@@ -25,7 +25,7 @@ const STEP = 4;
 /** On the finish, today's lamp is larger than the others by this much. */
 const TODAY = 0.38;
 /** And as the sun goes into it, it is this much larger again. */
-const KINDLED = 1.3;
+const KINDLED = 0.7;
 
 /** The week as the sun's own way over the sky. The sun stands at today, a lamp is left at each day behind it, and the days to come wait ahead. */
 export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, still, count, today, finished, high, shift, shown }, ref) {

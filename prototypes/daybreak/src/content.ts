@@ -76,10 +76,9 @@ export const QUIET_WORDS = {
 };
 /** What the open Duo's sky page shows while the reader is at a verse. */
 export const BESIDE: readonly { at: number; text: string; from: string }[] = [
-  { at: 0, text: SHORT[0]!, from: 'Psalm 27:1' },
-  { at: 3, text: SHORT[3]!, from: 'Psalm 27:4' },
-  { at: 7, text: SHORT[7]!, from: 'Psalm 27:8' },
-  { at: 13, text: SHORT[13]!, from: 'Psalm 27:14' },
+  { at: 2, text: SHORT[0]!, from: 'Psalm 27:1' },
+  { at: 5, text: SHORT[3]!, from: 'Psalm 27:4' },
+  { at: 9, text: SHORT[7]!, from: 'Psalm 27:8' },
 ];
 /** Once the morning has come it is the promise, beside the last lines, the question and the prayer. */
 export const PROMISE = { text: 'The LORD is good to those who wait for Him.', from: 'Lamentations 3:25' };

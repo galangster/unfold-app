@@ -42,7 +42,7 @@ export const UNDER = ['rgba(10,10,10,0)', 'rgba(10,8,8,.38)'] as const;
 /** The hour before dawn, in the light theme: a page and its ink under the stars. */
 const DUSK: Theme = { ...DARK, paper: '#231C38', paper0: 'rgba(35,28,56,0)', glass: 'rgba(58,56,92,.82)' };
 /** The edge of the light as it comes up the page: the night's paper, then plum, then rose, then the morning itself. */
-export const SUNRISE = { plum: '#573058', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#6A3A66', skyRose: '#D68486' };
+export const SUNRISE = { plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#CF9490' };
 /** A color as red, green and blue from 0 to 1, for the sky's own drawing. */
 export const light3 = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 export const nightOf = (theme: Theme): Theme => (theme.dark ? theme : DUSK);

@@ -35,8 +35,13 @@ vec3 g3(vec3 a,vec3 b,vec3 c,float t){return t<.5?mix(a,b,smoothstep(0.,1.,t*2.)
 half4 main(vec2 fc){
 // a band drawn over the words is only their top and foot, so the rest of it costs nothing
 float al=max(1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px),foot.x*smoothstep(foot.y,foot.z,fc.y/px));if(foot.x>0.&&fc.x/px<leaf.x)al=0.;if(al<.002)return half4(0.);
-vec2 p=fc/(px*393.);float H=R.y/(px*393.);vec2 s=sun/393.;float y=p.y/H;vec2 d=p-s;float r=length(d);
-float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,rise),nt=night;
+// beside a page that turns to morning the sun rides the light up, never far ahead of it
+vec2 at=vec2(sun.x,mix(sun.y,max(sun.y,dawnat.x-R.y/px*.12),min(leaf.z*1.2,1.)));
+vec2 p=fc/(px*393.);float H=R.y/(px*393.);vec2 s=at/393.;float y=p.y/H;vec2 d=p-s;float r=length(d);
+// the light comes up from the horizon, and first where the sun is: above it the sky is still the hour before
+float ahead=max(0.,dawnat.x-at.y+R.y/px*.1)*exp(-pow((fc.x/px-at.x)/(R.x/px*.3),2.))*smoothstep(.36,.7,rise);
+float front=dawnat.x-ahead,dim=1.-smoothstep(front-dawnat.y*.5,front+dawnat.y*.5,fc.y/px);
+float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,mix(rise,min(rise,.34),dim)),nt=night;
 // colors of light, not of paint: mixed bright, then exposed like film
 vec3 dawn=g3(vec3(.26,.48,1.10),vec3(1.75,.86,.80),vec3(3.3,1.50,.80),hz);
 vec3 noon=g3(vec3(.17,.50,1.30),vec3(.70,1.22,2.05),vec3(2.9,2.25,1.65),hz);
@@ -69,7 +74,7 @@ if(wave.w>.001){float wr=length(p-wave.xy/393.)-wave.z;float wb=wave.w*exp(-wr*w
 c=1.-exp(-c*.92);c=pow(c,vec3(1./2.2));
 if(veil<.999){vec2 e=vec2(d.x/(.004+veil*veil*1.7),(p.y-s.y)/(.30+veil*2.4));float m=1.-smoothstep(.72,1.04,length(e));vec3 wall=mix(vec3(.075,.060,.058),vec3(.020,.018,.024),nt);wall+=vec3(.46,.33,.20)*exp(-abs(d.x)*mix(9.,2.4,veil))*exp(-abs(p.y-s.y)*1.5)*.55*smoothstep(0.,.25,veil+.12);c=mix(wall,c,m);}
 // the page of an open phone: the sky lights up behind the words, with no edge
-if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7)*clamp((fc.y/px-dawnat.z*.3)/max(dawnat.z*.7,1.),0.,1.);float nw=1.-smoothstep(dawnat.x-dawnat.y*.5,dawnat.x+dawnat.y*.5,fc.y/px);float q=max(1.-smoothstep(0.,dawnat.y*.6,dawnat.x-R.y/px),smoothstep(.1,.6,rise)),nk=nw*mix(1.,smoothstep(0.,.95,lx),q),nl=mix(lx*leaf.z,smoothstep(0.,.7,lx)*min(1.,leaf.z*1.25),q);vec3 nc=mix(rose,mix(plum,leafn,smoothstep(.6,1.,nk)),smoothstep(.15,.6,nk));c=mix(mix(c,leafd,lx*leaf.w),nc,nl*nw);}
+if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7)*smoothstep(-min(96.,dawnat.z*.7)-1.,0.,fc.y/px-dawnat.z);float nw=1.-smoothstep(dawnat.x-dawnat.y*.5,dawnat.x+dawnat.y*.5,fc.y/px);vec3 nc=mix(rose,mix(plum,leafn,smoothstep(.6,1.,nw)),smoothstep(.15,.6,nw));c=mix(mix(c,leafd,lx*leaf.w),nc,lx*leaf.z*nw);}
 c+=(h(fc*3.+fract(T))-.5)*.014;
 return half4(half3(clamp(c,0.,1.)*al),half(al));}
 `;

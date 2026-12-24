@@ -103,7 +103,7 @@ if (!program) throw new Error('The sky program did not compile.');
 
 type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; disc: number; sun: number[]; fade: number[]; foot: number[]; leaf: number[]; leafn: number[]; leafd: number[]; dawnat: number[]; plum: number[]; rose: number[]; wave: number[] };
 /** Open, the reading's page is the sky itself, lit behind the words. Where it starts and is whole, its papers as red, green and blue from 0 to 1, and how much there is of each. */
-export type Leaf = { from: number; to: number; night: number[]; day: number[]; /** It thins into the sky above this height. */ top: number; by: SharedValue<{ night: number; day: number; /** How far down the light has come up to, and how tall its edge is. */ front: number; soft: number }>; plum: number[]; rose: number[] };
+export type Leaf = { from: number; to: number; night: number[]; day: number[]; by: SharedValue<{ /** It thins into the sky above this height. */ top: number; night: number; day: number; /** How far down the light has come up to, and how tall its edge is. */ front: number; soft: number }>; plum: number[]; rose: number[] };
 const NONE = [0, 0, 0];
 /** The two heights are never the same, which a shader can't be trusted with. */
 const NO_FOOT = [0, 0, 1];
@@ -138,7 +138,7 @@ export function Sky({ sky, width, height, band, leaf, covered }: Props) {
       hr: s.hr, veil: s.veil, disc: s.disc, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
       foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NO_FOOT,
       leaf: leaf ? [leaf.from, leaf.to, leaf.by.value.night, leaf.by.value.day] : [0, 1, 0, 0], leafn: leaf?.night ?? NONE, leafd: leaf?.day ?? NONE,
-      dawnat: leaf ? [leaf.by.value.front, leaf.by.value.soft, leaf.top] : [0, 1, 0], plum: leaf?.plum ?? NONE, rose: leaf?.rose ?? NONE,
+      dawnat: leaf ? [leaf.by.value.front, leaf.by.value.soft, leaf.by.value.top] : [0, 1, 0], plum: leaf?.plum ?? NONE, rose: leaf?.rose ?? NONE,
       wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p * g.p) * Math.min(1, g.p * 8)],
     };
   }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, leaf, covered]);

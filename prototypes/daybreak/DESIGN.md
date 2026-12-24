@@ -48,7 +48,7 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 |---|---|---|
 | Phone | Paper across the whole screen | A band above it, where the sun is |
 | Closed Duo | Paper that thins into the sky at its side | A strip beside it. The sun goes down it as the reader reads |
-| Open Duo | No paper: the sky itself lights up behind the words (`leaf`) | The whole left page, with a line worth resting on |
+| Open Duo | No paper: the sky itself lights up behind the words (`leaf`) | The whole left page. Below it stands the verse the reader kept, or a line already read |
 
 The words, their order and the reader's place are the same on all three. Only the measures in `PAGE` differ.
 

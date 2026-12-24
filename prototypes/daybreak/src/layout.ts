@@ -39,7 +39,7 @@ export const PAGE = {
   phone: { verse: { paddingLeft: 40, paddingRight: 24 }, read: { paddingLeft: 40, paddingRight: 24 }, hero: { top: 12, bottom: 122 }, psalm: 108, night: 90, ask: 210, prayer: 64, prayerGap: 116 },
   duo: { verse: { paddingLeft: 46, paddingRight: 28 }, read: { paddingLeft: 46, paddingRight: 28 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 24 },
   /** Open, the page is light on the sky, and comes up over its near side, so its words start further in. `light` is how far before the fold that starts, how wide it is, and how much of the night's paper there is, so the stars still come through. Closed, the page has the sky beside it, and `side` is how far its edge thins into that. `melt` is where the words go into the sky at the top, and how tall that is at the foot. */
-  light: { before: 130, wide: 286, night: 0.8, side: 28 },
+  light: { before: 130, wide: 286, night: 0.9, side: 28 },
   melt: { from: 4, to: 56, foot: 72 },
   open: { verse: { paddingLeft: 70, paddingRight: 10 }, read: { paddingLeft: 70, paddingRight: 10 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 44 },
   /** Beside a verse, in the room its `verse` padding leaves: the number, and the lamp that takes its place. */
@@ -126,11 +126,11 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
   const mid = f.W / 2;
   // It waits high until the last of a page has passed, so the paper never covers it. It comes up from behind the page.
   const stops: [number, number, number][] = dawned ? [
-    [morning, 104 * sx, 84], [m.ask - 230 * sy, 276 * sx, 84], [m.ask - 60, mid, 176 * sy],
+    [morning, 104 * sx, 76], [m.ask - 230 * sy, 276 * sx, 76], [m.ask - 60, mid, 176 * sy],
     // It never crosses the words: it leaves to the side, sets there, and waits under the Amen.
     [m.ask + 50 * sy, mid, 88 * sy], [m.ask + 200 * sy, f.W + 80, 96], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 40],
   ] : [
-    [0, day.x, day.y], [m.psalm - 20, 66 * sx, 84], [m.gap - f.H * NIGHT.from, 300 * sx, 84],
+    [0, day.x, day.y], [m.psalm - 20, 66 * sx, 76], [m.gap - f.H * NIGHT.from, 300 * sx, 76],
     // Down past the side of the page, never through what is left of it, and along under the edge of the world to where it will rise.
     [m.gap - f.H * 0.34, f.W + 70, 150], [m.gap - f.H * NIGHT.to, f.W + 30, under], [m.gap + f.H * 0.3, 140 * sx, under], [morning, 104 * sx, 230],
   ];
