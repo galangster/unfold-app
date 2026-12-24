@@ -37,7 +37,7 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 1. One gold button on a screen. It is the next step.
 2. A lamp means done: a finished day, or a kept verse. Nothing else gets one. A day to come is a rim with no light in it.
 3. A glow is brightest where the finger is or where the sun is, and it fades by itself.
-4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today, and the sky goes back to it at Amen.
+4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today and through the psalm. After the story's morning the day moves on to that hour again as the question comes, so the prayer is prayed under the reader's own sky.
 5. With reduced motion everything still changes, in a short fade. Nothing travels.
 
 ## The sun is one character

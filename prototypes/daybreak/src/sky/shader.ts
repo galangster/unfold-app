@@ -41,7 +41,7 @@ float al=max(1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px),foot.x*smoothstep(foot.
 vec2 at=vec2(sun.x,dawnat.y<R.y/px?max(sun.y,dawnat.x+R.y/px*ride):sun.y);
 vec2 p=fc/(px*393.);float H=R.y/(px*393.);vec2 s=at/393.;float y=p.y/H;vec2 d=p-s;float r=length(d);
 // the light comes up from the horizon, and first where the sun is: above it the sky is still the hour before
-float ax=(fc.x/px-at.x)/(R.x/px*.42),ahead=max(0.,dawnat.x-at.y+R.y/px*.1)*exp(-ax*ax)*smoothstep(.2,.6,rise);
+float ax=(fc.x/px-at.x)/(R.x/px*.8),ahead=max(0.,dawnat.x-at.y+R.y/px*.1)*exp(-ax*ax)*smoothstep(.2,.6,rise);
 float front=dawnat.x-ahead,dim=1.-smoothstep(front-dawnat.y*.5,front+dawnat.y*.5,fc.y/px);
 float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,mix(rise,min(rise,.18),dim)),nt=night;
 // colors of light, not of paint: mixed bright, then exposed like film
@@ -73,8 +73,9 @@ float veilc=exp(-k*2.1),core=smoothstep(0.,.3,disc)*exp(-pow(r/(.044*mix(.42,1.,
 c+=sc*pw*.022/(r*r*12.+.016)*mix(.40,1.,veilc)*(1.+bloom*.8)*mix(.3,1.,disc);
 c+=mix(vec3(1.,.62,.20),mix(mix(vec3(1.,.97,.90),vec3(1.,.72,.34),ev),vec3(1.,.90,.74),nt),smoothstep(.1,.9,disc))*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
 c+=sc*bloom*exp(-r*r*mix(9.,1.3,bloom))*mix(1.5,.8,nt);
-// a verse was kept in it: gold all through, brighter at the top as a lamp is, in a warm round of light
+// by day it is white, with a warm edge and a little more sky around it
 {float dy=(1.-nt)*(1.-gold)*smoothstep(0.,.3,disc)*smoothstep(0.,.3,up);c*=1.-vec3(.05,.07,.09)*dy*exp(-r*r*70.);c=mix(c,vec3(2.1,1.25,.56),dy*.5*pow(4.*min(core,1.)*(1.-min(core,1.)),2.));}
+// a verse was kept in it: gold all through, brighter at the top as a lamp is, in a warm round of light
 if(gold>.002){float gd=gold*smoothstep(0.,.3,disc)*smoothstep(0.,.3,up);c*=mix(vec3(1.),vec3(1.,.66,.36),gd*.9*exp(-r*r*40.));c=mix(c,mix(vec3(3.2,1.62,.46),vec3(2.4,.74,.09),smoothstep(-.05,.05,d.y)),gd*min(core*1.9,1.));}
 float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=st*mix(1.9,1.,nt)*vec3(.80,.86,1.)*step(mix(.90,.93-.09*deep,nt),q)*(1.-smoothstep(0.,.075,length(o)))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,mix(.95,.62,up),y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}
 if(wave.w>.001){float wr=length(p-wave.xy/393.)-wave.z;float wb=wave.w*exp(-wr*wr*30.);c*=1.-min(wb,1.)*vec3(0.,.07,.24);c+=vec3(1.,.66,.36)*wb*(.45+k*1.2);}

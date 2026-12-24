@@ -215,13 +215,13 @@ export function Daybreak() {
     const tops = PSALM.map((_, i) => at(`verse-${i}`));
     spots.modify((s) => { 'worklet'; tops.forEach((v, i) => { if (v !== undefined) s[i] = v + room.psalm; }); return s; });
   };
-  const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: at > marks.value.gap ? 0 : hour.sky }; };
+  const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: at > marks.value.gap ? hour.sky * ramp(marks.value.ask - f.H * NIGHT.ownHour[0], marks.value.ask - f.H * NIGHT.ownHour[1], at) : hour.sky }; };
   /** They went back above the night without a morning. The promise is there again, for a jump straight past it. */
   const resets = useCallback(() => promise.current?.finish(), []);
   const dawns = useCallback((up: boolean) => {
     if (!up) { promise.current?.hide(); told.value = 0; return; }
-    told.value = withDelay(still ? 0 : NIGHT.toldAt, withTiming(1, { duration: still ? REDUCED : NIGHT.told }));
-    promise.current?.light({ delay: still ? 0 : NIGHT.wordsAt, ...READ.word });
+    told.value = withDelay(still || spoken ? 0 : NIGHT.toldAt, withTiming(1, { duration: still ? REDUCED : NIGHT.told }));
+    promise.current?.light({ delay: still || spoken ? 0 : NIGHT.wordsAt, ...READ.word });
     if (still) { feel.soft(); return; }
     feel.sunrise(NIGHT.sun * 0.6);
     sky.to({ bloom: NIGHT.bloom }, NIGHT.bloomIn);
@@ -428,6 +428,12 @@ export function Daybreak() {
   const begin = () => go(() => { 'worklet'; return marks.value.psalm - band; }, READ.begin, feel.land);
   const skip = () => go(() => { 'worklet'; return marks.value.gap - 40; }, READ.skip);
   const pray = () => { Keyboard.dismiss(); go(() => { 'worklet'; return marks.value.prayer; }, READ.pray); };
+
+  /** A low screen's keyboard would cover the button under the line, so the page comes up until it is clear. */
+  const [keys, setKeys] = useState(0);
+  const [under, setUnder] = useState(0);
+  useEffect(() => { const on = Keyboard.addListener('keyboardDidShow', (e) => setKeys(e.endCoordinates.height)); const off = Keyboard.addListener('keyboardDidHide', () => setKeys(0)); return () => { on.remove(); off.remove(); }; }, []);
+  useEffect(() => { if (keys && under) go(() => { 'worklet'; return Math.max(y.value, marks.value.ask + under + SPACE[4] - (f.H - keys)); }, ASK.clear); }, [f.H, keys, under]); // eslint-disable-line
 
   // ---- staying with the prayer: the sun keeps the time
   const [minutes, setMinutes] = useState(QUIET.start);
@@ -753,8 +759,8 @@ export function Daybreak() {
           <View nativeID="mark-psalm" onLayout={(e) => { mark('psalm', e.nativeEvent.layout.y); setTop(Math.round(e.nativeEvent.layout.y)); }}>
             {facing ? <View style={{ height: room.psalm }} /> : <LinearGradient colors={paper} style={{ height: room.psalm }} />}
             <View style={[pad, sheetPad, { paddingTop: SPACE[2], backgroundColor: facing ? undefined : theme.paper }]}>
-              <View style={styles.ref}>
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ ...face('title', SIZE.title.heading), color: theme.ink }}>{DAY.passage}</Text>
+              <View style={[styles.ref, f.kind === 'open' ? styles.past : null]}>
+                {f.kind === 'open' ? null : <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ ...face('title', SIZE.title.heading), color: theme.ink }}>{DAY.passage}</Text>}
                 <Button label={DAY.skip} name="Skip to the reading" onPress={skip} theme={theme} style={{ marginRight: -SPACE[4] }} />
               </View>
               {PSALM.map((t, i) => (
@@ -780,7 +786,7 @@ export function Daybreak() {
           <View nativeID="mark-ask" onLayout={(e) => { mark('ask', e.nativeEvent.layout.y); mark('askH', e.nativeEvent.layout.height); }} style={[styles.gap, off, flush, { minHeight: f.H * 0.94, paddingTop: room.ask }]}>
             <Words ref={question} text={DAY.question} size={askSize} color={theme.ink} heading within={across} align={align} {...share} />
             <Animated.View style={[styles.answer, askS]}><Field value={answer} onChange={setAnswer} label={DAY.question} placeholder={DAY.placeholder} theme={theme} still={still} flush={facing} /></Animated.View>
-            <Animated.View style={askS}><Button gold={!!own} pill={!own} label={own ? DAY.pray : DAY.on} onPress={pray} onHold={own ? gather : undefined} still={still} theme={theme} sky={sky} mid={mid} style={styles.on} /></Animated.View>
+            <Animated.View style={askS} onLayout={(e) => setUnder(Math.ceil(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}><Button gold={!!own} pill={!own} label={own ? DAY.pray : DAY.on} onPress={pray} onHold={own ? gather : undefined} still={still} theme={theme} sky={sky} mid={mid} style={styles.on} /></Animated.View>
           </View>
 
           <View nativeID="mark-prayer" onLayout={(e) => { mark('prayer', e.nativeEvent.layout.y); mark('end', e.nativeEvent.layout.y + e.nativeEvent.layout.height); }} style={[styles.gap, off, flush, { minHeight: f.H, justifyContent: 'flex-end', paddingBottom: room.prayer }]}>
@@ -842,13 +848,14 @@ function Clip({ x, w, h, children }: { x: number; w: number; h: number; children
   return <View style={{ position: 'absolute', left: x, top: 0, width: w, height: h, overflow: 'hidden' }}><View style={{ position: 'absolute', left: -x, top: 0 }}>{children}</View></View>;
 }
 
-const NOTHING = { at: -5, text: '', from: '' };
+/** Before that it is the title page of the spread. */
+const TITLE = { at: -5, text: DAY.passage, from: DAY.title };
 /** Open Duo: the page of sky beside the words. It holds the verse you kept, and until you keep one, a line you have already read. */
 function Beside({ told, f, on, y, marks, verse, place, kept, carried, stay, away, theme, sky, still }: { /** Whether the promise on the page has been told, from 0 to 1. */ told: SharedValue<number>; away: SharedValue<number>; sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; /** The verse they kept last, if they have. */ kept: number | null; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
   // The dawn has this side to itself. Then the promise stands beside the question and the prayer, and after Amen the verse they kept.
   const [late, setLate] = useState(false);
   useAnimatedReaction(() => y.value > marks.value.body, (v, was) => { if (v !== was) scheduleOnRN(setLate, v); });
-  const now = useMemo(() => (place === 'fin' ? { at: -1, ...verseOf(carried) } : late ? { at: -3, ...PROMISE } : kept ? { at: -4, ...verseOf(kept) } : [...BESIDE].reverse().find((b) => verse >= b.at) ?? NOTHING), [carried, kept, late, place, verse]);
+  const now = useMemo(() => (place === 'fin' ? { at: -1, ...verseOf(carried) } : late ? { at: -3, ...PROMISE } : kept ? { at: -4, ...verseOf(kept) } : [...BESIDE].reverse().find((b) => verse >= b.at) ?? TITLE), [carried, kept, late, place, verse]);
   const [held, setHeld] = useState(now);
   const turn = useSharedValue(1);
   useEffect(() => {
@@ -860,8 +867,8 @@ function Beside({ told, f, on, y, marks, verse, place, kept, carried, stay, away
   const text = useAnimatedStyle(() => ({ opacity: on.value * stay.value * (1 - away.value) * turn.value * ramp(0.6, 1, y.value / Math.max(1, marks.value.psalm)) * (1 - ramp(marks.value.gap - f.H * 0.66, marks.value.gap - f.H * 0.46, y.value) + told.value * ramp(marks.value.ask - f.H * 0.95, marks.value.ask - f.H * 0.7, y.value)) }));
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: f.W / 2 }}>
-      <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1} importantForAccessibility={held.at === -1 ? 'auto' : 'no-hide-descendants'}>
-        <Words key={held.text + held.at} shown text={held.text} size={held.at === -1 ? heroSize(held.text) : SIZE.title.verseLong} leading={LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
+      <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1 && held.at !== TITLE.at} importantForAccessibility={held.at === -1 || held.at === TITLE.at ? 'auto' : 'no-hide-descendants'}>
+        <Words key={held.text + held.at} shown text={held.text} heading={held.at === TITLE.at} size={held.at === TITLE.at ? SIZE.title.hero.duo : held.at === -1 ? heroSize(held.text) : SIZE.title.verseLong} leading={LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
         {/* In the dark the horizon glows behind it, where gold is too faint for words this small. */}
         <Text style={[styles.from, { color: theme.dark ? theme.ink : theme.accent }]}>{held.from}</Text>
       </Animated.View>
@@ -908,6 +915,8 @@ const styles = StyleSheet.create({
   page: { position: 'absolute', top: 0, bottom: 0 },
   hero: { alignItems: 'center', paddingHorizontal: SPACE[6] },
   ref: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: TOUCH.least, marginBottom: SPACE[5] },
+  /** Open, the title is on the other page, so only the way past is left here. */
+  past: { justifyContent: 'flex-end', marginBottom: SPACE[1] },
   gap: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE[6], ...PAGE.gap },
   read: { marginBottom: SPACE[5] },
   inside: { marginVertical: SPACE[10] },

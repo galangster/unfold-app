@@ -34,8 +34,8 @@ const POINT = 7;
 const WAY = Array.from({ length: STEP + 1 }, (_, i) => i / STEP);
 
 /** One step on the way to tomorrow. It is lit as the light goes by, and stays lit. */
-function Step({ x, y, at, on, theme }: { x: number; y: number; at: number; on: SharedValue<number>; theme: Theme }) {
-  const s = useAnimatedStyle(() => ({ opacity: ramp(at - 0.1, at, on.value) }), [at]);
+function Step({ x, y, at, on, gold, theme }: { x: number; y: number; at: number; on: SharedValue<number>; gold: SharedValue<number>; theme: Theme }) {
+  const s = useAnimatedStyle(() => ({ opacity: gold.value * ramp(at - 0.1, at, on.value) }), [at]);
   return (
     <View style={[styles.step, { left: x - 1, top: y - 1 }]}>
       <View style={[styles.face, { backgroundColor: theme.path, opacity: AHEAD }]} />
@@ -50,6 +50,8 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   const flash = useSharedValue(0);
   /** How far the light has gone on to tomorrow. */
   const on = useSharedValue(finished ? 1 : 0);
+  /** How much of the gold it left on the way is showing. */
+  const gold = useSharedValue(1);
   useImperativeHandle(ref, () => ({
     kindle: () => {
       feel.kindle();
@@ -61,10 +63,11 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
       if (today === count) return;
       if (still) { on.value = withTiming(1, { duration: REDUCED }); return; }
       // Read again, yesterday's gold on the path goes out softly before the light sets off once more.
-      on.value = withSequence(withTiming(0, { duration: AMEN.kindle.meet, easing: IN_OUT }), withDelay(AMEN.kindle.goes - AMEN.kindle.meet, withTiming(1, { duration: AMEN.kindle.going, easing: IN_OUT }, (there) => { if (there) scheduleOnRN(feel.soft); })));
+      gold.value = withSequence(withTiming(0, { duration: AMEN.kindle.meet, easing: IN_OUT }), withDelay(AMEN.kindle.goes - AMEN.kindle.meet, withTiming(1, { duration: 0 })));
+      on.value = withDelay(AMEN.kindle.goes, withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: AMEN.kindle.going, easing: IN_OUT }, (there) => { if (there) scheduleOnRN(feel.soft); })));
     },
-    finish: () => { lit.value = 1; flash.value = 0; on.value = 1; },
-  }), [count, flash, lit, on, still, today]);
+    finish: () => { lit.value = 1; flash.value = 0; on.value = 1; gold.value = 1; },
+  }), [count, flash, gold, lit, on, still, today]);
   const all = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: high.value * shift }] }), [shift]);
   const now = useAnimatedStyle(() => ({ opacity: lit.value, transform: [{ scale: 1 + TODAY.size + KINDLED * flash.value }] }));
   const halo = useAnimatedStyle(() => ({ opacity: TODAY.halo + (1 - TODAY.halo) * flash.value }));
@@ -72,14 +75,14 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   const xs = way.map((p) => p.x - POINT / 2);
   const ys = way.map((p) => p.y - POINT / 2);
   const goes = useAnimatedStyle(() => ({ opacity: still ? 0 : ramp(0.12, 0.3, on.value) * (1 - ramp(0.88, 1, on.value)), transform: [{ translateX: interpolate(on.value, WAY, xs) }, { translateY: interpolate(on.value, WAY, ys) }] }), [still, xs, ys]);
-  const next = useAnimatedStyle(() => ({ opacity: ramp(0.86, 1, on.value) }));
+  const next = useAnimatedStyle(() => ({ opacity: gold.value * ramp(0.86, 1, on.value) }));
   const done = finished ? today : today - 1;
   return (
     <Animated.View pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel={`Day ${today} of ${count}. ${done} finished.`} style={[StyleSheet.absoluteFill, all]}>
       {Array.from({ length: (count - 1) * STEP + 1 }, (_, i) => {
         const day = 1 + i / STEP;
         const at = spot(f, day);
-        if (i % STEP && day > today && day < today + 1) return <Step key={i} x={at.x} y={at.y} at={day - today} on={on} theme={theme} />;
+        if (i % STEP && day > today && day < today + 1) return <Step key={i} x={at.x} y={at.y} at={day - today} on={on} gold={gold} theme={theme} />;
         if (i % STEP) return <View key={i} style={[styles.step, { left: at.x - 1, top: at.y - 1, backgroundColor: theme.path, opacity: day < today ? 0.95 : AHEAD }]} />;
         const place = { left: at.x - LAMP / 2, top: at.y - LAMP / 2 };
         if (day < today) return <View key={i} style={[styles.lamp, place, { boxShadow: GLOW.lamp }]}><LinearGradient colors={theme.lamp} style={styles.face} /></View>;

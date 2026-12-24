@@ -46,7 +46,7 @@ export const PAGE = {
   melt: { from: 4, to: 56, foot: 72 },
   open: { verse: { paddingLeft: 52, paddingRight: 4 }, read: { paddingLeft: 52, paddingRight: 4 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 44 },
   /** Beside a verse, in the room its `verse` padding leaves: the number, and the lamp that takes its place. */
-  beside: { number: { left: -34, top: 9, width: 20 }, lamp: { left: -25 } },
+  beside: { number: { left: -40, top: 9, width: 26 }, lamp: { left: -25 } },
   gap: { paddingTop: 150, paddingBottom: 70 },
   /** How much of the screen the line of the night has, at least. Closed, the page beside the sky has an edge, so none of the next one shows yet. */
   nightFor: { phone: 0.96, open: 0.96, closed: 1.1 },
