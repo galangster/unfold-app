@@ -582,7 +582,9 @@ export function Daybreak() {
       title.current?.hide(); passage.current?.hide();
       scheduleOnUI(() => { 'worklet'; scrollTo(scroller, 0, 0, false); y.value = 0; stay.value = 1; placeUI.value = 'day'; });
       dayOn.value = 1;
-      sky.to({ ...rest(f, 'after'), gold: mine === undefined ? 0 : 1, rise: 1, bloom: still ? 0 : HOME.bloom, hr: hour.sky }, SHIFT.settle);
+      sky.to({ ...rest(f, 'after'), gold: mine === undefined ? 0 : 1, rise: 1, bloom: still ? 0 : HOME.bloom }, SHIFT.settle);
+      // The hour comes back as slowly as after Amen, however soon the reader leaves.
+      sky.to({ hr: hour.sky }, AMEN.settle);
       show(0, 2.6);
     });
   };

@@ -56,7 +56,7 @@ export const ASK = { delay: 480, ms: 520 };
 export const PRESS = { in: 90, out: 420, scale: 0.955, spring: { mass: 1, stiffness: 420, damping: 26 }, hold: 0.16, after: 320, held: 0.5, gather: 1.3, ring: 620, breath: 900 };
 
 /** The ring of light when a day is finished: how long it travels, how far (1 is a phone's width) and how bright it starts. */
-export const WAVE = { ms: 3200, reach: 2.1, light: 0.8 };
+export const WAVE = { ms: 3200, reach: 2.1, light: 1 };
 
 export const AMEN = {
   bloom: 0.62,

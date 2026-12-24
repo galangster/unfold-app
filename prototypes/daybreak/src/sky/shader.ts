@@ -69,7 +69,7 @@ float g=0.;for(int i=1;i<=9;i++){float t=(float(i)-.5+h(fc*3.)*.8-.4)/9.;g+=1.-t
 float wide=exp(-r*mix(mix(2.3,3.1,nt),1.1,bloom));
 c+=sc*pw*wide*mix(.05,.62,g*g)*mix(1.,1.7,bloom);
 // the sun itself: no edge, only light
-float veilc=exp(-k*2.1),core=smoothstep(0.,.3,disc)*exp(-pow(r/(.044*mix(.42,1.,disc)*(1.+bloom*1.4)),mix(2.,mix(3.2,5.,deep),max(nt,gold*.7))));
+float veilc=exp(-k*2.1),core=smoothstep(0.,.3,disc)*exp(-pow(r/(.044*mix(.42,1.,disc)*(1.+bloom*1.4)),mix(2.,mix(3.2,5.,deep),max(max(nt,gold*.7),.5))));
 c+=sc*pw*.022/(r*r*12.+.016)*mix(.40,1.,veilc)*(1.+bloom*.8)*mix(.3,1.,disc);
 c+=mix(vec3(1.,.62,.20),mix(mix(vec3(1.,.97,.90),vec3(1.,.72,.34),ev),vec3(1.,.90,.74),nt),smoothstep(.1,.9,disc))*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
 c+=sc*bloom*exp(-r*r*mix(9.,1.3,bloom))*mix(1.5,.8,nt);

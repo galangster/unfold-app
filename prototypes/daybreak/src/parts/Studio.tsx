@@ -73,7 +73,7 @@ function Lens({ theme, still }: Look) {
   const light = useAnimatedStyle(() => ({ opacity: fill.value, transform: [{ translateX: at.value.x - STUDIO.lens / 2 }, { translateY: at.value.y - STUDIO.lens / 2 }, { scale: still ? 1 : 0.1 + fill.value }] }));
   return (
     <Animated.View style={s}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Lens" style={[styles.pill, { borderColor: theme.path, backgroundColor: theme.veil }]}
+      <Pressable accessibilityRole="button" accessibilityLabel="Lens" style={[styles.pill, { borderColor: theme.ring, backgroundColor: theme.veil }]}
         onPressIn={(e) => { at.value = { x: e.nativeEvent.locationX ?? 100, y: e.nativeEvent.locationY ?? 27 }; fill.value = withTiming(1, { duration: FADE.long, easing: OUT }); feel.press(); }}
         onPressOut={() => { fill.value = withTiming(0, { duration: FADE.slow, easing: OUT }); }}>
         <View pointerEvents="none" style={styles.clip}><Animated.View style={[styles.lens, { backgroundColor: SPARK.touch, boxShadow: GLOW.touch }, light]} /></View>

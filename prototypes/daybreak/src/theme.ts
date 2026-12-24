@@ -6,7 +6,7 @@ export const LIGHT = {
   glow: '255,190,80', onFill: '#1C1710',
   gold: ['#F6CF82', '#DFA445'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 1px rgba(160,96,24,.2), 0 1px 2px rgba(120,70,10,.2), 0 12px 32px -6px rgba(214,140,40,.45)',
   lamp: ['#FFE7A0', '#EE9A28'] as [string, string], sky: ['#8DB2E2', '#F0C3C0'] as [string, string],
-  glass: 'rgba(255,253,248,.82)', path: '#FFFFFF', /** A day not yet lit is only a rim. It is drawn at a little over half its size. */ ahead: { fill: '#FFFFFF', rim: '0 0 0 3px rgba(150,86,20,.8), 0 0 10px rgba(120,60,20,.34)' }, veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
+  glass: 'rgba(255,253,248,.82)', path: 'rgba(150,86,20,.62)', /** A day not yet lit is only a rim. It is drawn at a little over half its size. */ ahead: { fill: '#FFFFFF', rim: '0 0 0 3px rgba(150,86,20,.8), 0 0 10px rgba(120,60,20,.34)' }, veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
 };
 export type Theme = typeof LIGHT;
 export const DARK: Theme = {

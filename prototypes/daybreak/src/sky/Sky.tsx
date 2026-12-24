@@ -137,11 +137,13 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
     const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - ramp(0, 1, s.lift));
     return {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
-      hr: s.hr, veil: s.veil, disc: s.disc, gold: s.gold, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
+      hr: s.hr, veil: s.veil, disc: s.disc, gold: s.gold, sun: [s.x, y],
+      // Until the light has come up the page, the strip melts into the night over its full height. It has no edge then.
+      fade: [band ? 1 : 0, from * (1 - ramp(to, height * 0.6, dawn?.front.value ?? 0)), to],
       foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NO_FOOT,
       leaf: leaf ? [leaf.from, leaf.to, leaf.by.value.night, leaf.by.value.day] : [0, 1, 0, 0], leafn: leaf?.night ?? NONE, leafd: (leaf?.by.value.late ? leaf.late : leaf?.day) ?? NONE,
       dawnat: [dawn?.front.value ?? 0, dawn?.soft ?? 1, leaf?.by.value.top ?? 0], ride: dawn?.ride ?? 0, plum: leaf?.plum ?? NONE, rose: leaf?.rose ?? NONE,
-      wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p * g.p) * Math.min(1, g.p * 8)],
+      wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p) * (1 - g.p) * Math.min(1, g.p * 8)],
     };
   }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, leaf, dawn, covered]);
   const h = band && !foot ? Math.min(height, to) : height;
