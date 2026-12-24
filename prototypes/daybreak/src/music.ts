@@ -33,6 +33,7 @@ export function useMusic(): Music {
   const wanted = useRef(false);
   const begun = useRef(false);
   const fading = useRef(false);
+  const gone = useRef(false);
   const doubt = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ramp = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
@@ -55,7 +56,9 @@ export function useMusic(): Music {
     clearTimeout(doubt.current);
     doubt.current = undefined;
     setOn(false);
-    player.current?.pause();
+    const p = player.current;
+    // Silent as well as stopped, so nothing is heard if the phone starts it again, and Play always fades in.
+    if (p) { p.pause(); p.volume = 0; }
   }, []);
   const load = useCallback((n: number) => {
     now.current = n;
@@ -106,6 +109,7 @@ export function useMusic(): Music {
   /** One soft sound for a reader whose eyes are closed. On its own it keeps to the phone's silent switch. */
   const bell = useCallback(async () => {
     if (!wanted.current) await mode(true);
+    if (gone.current) return;
     bells.current ??= createAudioPlayer(BELL);
     bells.current.volume = MUSIC.bell;
     await bells.current.seekTo(0).catch(() => undefined);
@@ -113,7 +117,7 @@ export function useMusic(): Music {
   }, []);
   // Leaving the app is an answer too. It is quiet when the reader comes back.
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'background' && (wanted.current || fading.current)) off(); }); return () => sub.remove(); }, [off]);
-  useEffect(() => () => { clearInterval(ramp.current); clearTimeout(doubt.current); wanted.current = false; player.current?.remove(); bells.current?.remove(); player.current = null; bells.current = null; }, []);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; clearInterval(ramp.current); clearTimeout(doubt.current); wanted.current = false; player.current?.remove(); bells.current?.remove(); player.current = null; bells.current = null; }; }, []);
 
   return useMemo(() => ({
     on, title: PIECES[piece]!.title, next, bell: () => void bell(),
