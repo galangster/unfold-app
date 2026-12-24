@@ -34,9 +34,9 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   useImperativeHandle(ref, () => ({
     kindle: () => {
       feel.kindle();
-      // The lamp is there before the sun has gone into it, so the one turns into the other.
-      lit.value = withTiming(1, { duration: still ? REDUCED : FADE.short });
-      if (!still) flash.value = withSequence(withTiming(1, { duration: AMEN.kindle.up, easing: IN_OUT }), withDelay(AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
+      // The sun shrinks and warms until it is the lamp's size, and the one turns into the other.
+      lit.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(AMEN.kindle.meet, withTiming(1, { duration: FADE.short }));
+      if (!still) flash.value = withSequence(withDelay(AMEN.kindle.meet, withTiming(1, { duration: AMEN.kindle.up, easing: IN_OUT })), withDelay(AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
     },
     finish: () => { lit.value = 1; flash.value = 0; },
   }), [flash, lit, still]);

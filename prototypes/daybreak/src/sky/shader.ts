@@ -35,24 +35,25 @@ vec3 g3(vec3 a,vec3 b,vec3 c,float t){return t<.5?mix(a,b,smoothstep(0.,1.,t*2.)
 half4 main(vec2 fc){
 // a band drawn over the words is only their top and foot, so the rest of it costs nothing
 float al=max(1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px),foot.x*smoothstep(foot.y,foot.z,fc.y/px));if(foot.x>0.&&fc.x/px<leaf.x)al=0.;if(al<.002)return half4(0.);
-// beside a page that turns to morning the sun rides the light up, never far ahead of it
-vec2 at=vec2(sun.x,mix(sun.y,max(sun.y,dawnat.x-R.y/px*.12),min(leaf.z*1.2,1.)));
+// as night turns to morning the sun rides the light up, never far ahead of it. With reduced motion the light is a fade, and carries nothing
+vec2 at=vec2(sun.x,dawnat.y<R.y/px?max(sun.y,dawnat.x-R.y/px*.12):sun.y);
 vec2 p=fc/(px*393.);float H=R.y/(px*393.);vec2 s=at/393.;float y=p.y/H;vec2 d=p-s;float r=length(d);
 // the light comes up from the horizon, and first where the sun is: above it the sky is still the hour before
-float ahead=max(0.,dawnat.x-at.y+R.y/px*.1)*exp(-pow((fc.x/px-at.x)/(R.x/px*.3),2.))*smoothstep(.36,.7,rise);
+float ax=(fc.x/px-at.x)/(R.x/px*.3),ahead=max(0.,dawnat.x-at.y+R.y/px*.1)*exp(-ax*ax)*smoothstep(.2,.6,rise);
 float front=dawnat.x-ahead,dim=1.-smoothstep(front-dawnat.y*.5,front+dawnat.y*.5,fc.y/px);
-float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,mix(rise,min(rise,.34),dim)),nt=night;
+float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,mix(rise,min(rise,.18),dim)),nt=night;
 // colors of light, not of paint: mixed bright, then exposed like film
 vec3 dawn=g3(vec3(.26,.48,1.10),vec3(1.75,.86,.80),vec3(3.3,1.50,.80),hz);
 vec3 noon=g3(vec3(.17,.50,1.30),vec3(.70,1.22,2.05),vec3(2.9,2.25,1.65),hz);
 vec3 dusk=g3(vec3(.40,.27,.66),vec3(1.95,.60,.42),vec3(3.2,1.22,.42),hz);
-float ev=max(hr-1.,0.)*(1.-nt);
-vec3 day=hr<1.?mix(dawn,noon,hr):mix(noon,dusk,hr-1.);
+// after dusk (2) comes the deep of the night (3)
+float deep=clamp(hr-2.,0.,1.),hd=min(hr,2.),ev=max(hd-1.,0.)*(1.-nt);
+vec3 day=hd<1.?mix(dawn,noon,hd):mix(noon,dusk,hd-1.);
 float em=smoothstep(.66,1.05,y);
-vec3 ngt=g3(vec3(.006,.013,.050),vec3(.022,.024,.092),vec3(.042,.020,.062),hz)+vec3(.50,.135,.030)*em*em*em;
+vec3 ngt=g3(vec3(.006,.013,.050),vec3(.022,.024,.092),vec3(.042,.020,.062),hz)+vec3(.50,.135,.030)*em*em*em*(1.-.9*deep);
 vec3 bef=g3(vec3(.020,.028,.090),vec3(.115,.060,.135),vec3(.62,.21,.115),hz)*mix(1.,.2,nt);
 vec3 full=mix(day,ngt,nt),c=mix(bef,full,up);
-vec3 sc=mix(mix(vec3(1.,.80,.50),vec3(1.,.93,.78),hr<1.?hr:2.-hr),vec3(1.,.46,.17),nt);sc=mix(sc,vec3(1.,.60,.24),ev);
+vec3 sc=mix(mix(vec3(1.,.80,.50),vec3(1.,.93,.78),hd<1.?hd:2.-hd),vec3(1.,.46,.17),nt);sc=mix(sc,vec3(1.,.60,.24),ev);
 float pw=mix(1.7,.42,nt)*up+.25*(1.-up);
 // clouds: brighter on the side that faces the sun, and thin edges glow
 vec2 to=-d/max(r,.001);float k=dens(p),k1=dens(p+to*.035),k2=dens(p+to*.085);
@@ -65,11 +66,11 @@ float g=0.;for(int i=1;i<=9;i++){float t=(float(i)-.5+h(fc*3.)*.8-.4)/9.;g+=1.-t
 float wide=exp(-r*mix(mix(2.3,3.1,nt),1.1,bloom));
 c+=sc*pw*wide*mix(.05,.62,g*g)*mix(1.,1.7,bloom);
 // the sun itself: no edge, only light
-float veilc=exp(-k*2.1),core=disc*exp(-pow(r/(.044*(1.+bloom*1.4)),mix(2.,3.2,nt)));
+float veilc=exp(-k*2.1),core=smoothstep(0.,.3,disc)*exp(-pow(r/(.044*mix(.42,1.,disc)*(1.+bloom*1.4)),mix(2.,3.2,nt)));
 c+=sc*pw*.022/(r*r*12.+.016)*mix(.40,1.,veilc)*(1.+bloom*.8)*mix(.3,1.,disc);
-c+=mix(mix(vec3(1.,.97,.90),vec3(1.,.72,.34),ev),vec3(1.,.90,.74),nt)*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
+c+=mix(vec3(1.,.62,.20),mix(mix(vec3(1.,.97,.90),vec3(1.,.72,.34),ev),vec3(1.,.90,.74),nt),smoothstep(.1,.9,disc))*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
 c+=sc*bloom*exp(-r*r*mix(9.,1.3,bloom))*mix(1.5,.8,nt);
-float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=st*mix(1.9,1.,nt)*vec3(.80,.86,1.)*step(mix(.90,.93,nt),q)*smoothstep(.075,0.,length(o))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,mix(.95,.62,up),y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}
+float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=st*mix(1.9,1.,nt)*vec3(.80,.86,1.)*step(mix(.90,.93-.05*deep,nt),q)*smoothstep(.075,0.,length(o))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,mix(.95,.62,up),y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}
 if(wave.w>.001){float wr=length(p-wave.xy/393.)-wave.z;float wb=wave.w*exp(-wr*wr*30.);c*=1.-min(wb,1.)*vec3(0.,.07,.24);c+=vec3(1.,.66,.36)*wb*(.45+k*1.2);}
 c=1.-exp(-c*.92);c=pow(c,vec3(1./2.2));
 if(veil<.999){vec2 e=vec2(d.x/(.004+veil*veil*1.7),(p.y-s.y)/(.30+veil*2.4));float m=1.-smoothstep(.72,1.04,length(e));vec3 wall=mix(vec3(.075,.060,.058),vec3(.020,.018,.024),nt);wall+=vec3(.46,.33,.20)*exp(-abs(d.x)*mix(9.,2.4,veil))*exp(-abs(p.y-s.y)*1.5)*.55*smoothstep(0.,.25,veil+.12);c=mix(wall,c,m);}

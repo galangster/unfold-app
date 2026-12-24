@@ -14,10 +14,10 @@ import { face, LEADING, SIZE } from '../type';
 import { Button } from './Button';
 import { Words, type WordsHandle } from './Words';
 
-type Props = { f: Frame; sky: SkyHandle; /** Where the sun goes from here. */ at: { x: number; y: number }; night: Theme; still: boolean; /** Lets the words come in. */ on: boolean; onRise: () => void };
+type Props = { f: Frame; sky: SkyHandle; night: Theme; still: boolean; /** Lets the words come in. */ on: boolean; onRise: () => void };
 
 /** The first time anyone opens the app it is still night. One line, and a sun that waits below the edge for the reader to bring it up. */
-export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
+export function Morning({ f, sky, night, still, on, onRise }: Props) {
   const words = useRef<WordsHandle>(null);
   const more = useSharedValue(0);
   const held = useSharedValue(false);
