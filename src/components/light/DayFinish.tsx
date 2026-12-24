@@ -12,6 +12,8 @@ import { Touch } from '@/lib/haptics';
 import type { SkyFrame } from '@/lib/today-sky-frame';
 import { planSky, skyGeometry, type SkyFigure } from '@/lib/sky-figures';
 import { useTheme } from '@/lib/theme';
+import type { LandName } from '@/lib/day-lands';
+import { DayLand } from './DayLand';
 import { DaySky } from './DaySky';
 import { LightPool } from './LightPool';
 import { useLight } from './useLight';
@@ -65,10 +67,12 @@ const PULSES: readonly { at: number; feel: 'tap' | 'soft' | 'press' | 'success' 
  * series' sky and stays there as a star, on the same spot where Today keeps it.
  * On the last day of a series the whole picture then lights up.
  */
-export function DayFinish({ frame, figure, kept, day, last, clock, hurried, settled }: {
+export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried, settled }: {
   /** Today's sky, in window points. */
   frame: SkyFrame;
   figure: SkyFigure;
+  /** Today's own land, which the sun lights as it comes up. */
+  land: LandName;
   /** Which days have been read, with this one. */
   kept: readonly boolean[];
   /** The day that was just read, from 0. */
@@ -79,7 +83,7 @@ export function DayFinish({ frame, figure, kept, day, last, clock, hurried, sett
   clock: SharedValue<number>;
   /** The reader has seen enough: go to the end. */
   hurried: boolean;
-  /** The scene is over: the sky holds still. */
+  /** The scene is over: the sky holds still. The wind over the land drops by itself a little later. */
   settled: boolean;
 }) {
   const { light, mode } = useLight();
@@ -205,6 +209,7 @@ export function DayFinish({ frame, figure, kept, day, last, clock, hurried, sett
             </View>
           </>
         )}
+        <DayLand name={land} width={frame.width} height={frame.height} above={frame.y} still={reducedMotion} hurried={hurried} />
       </DaySky>
       {/* The light reaches over the horizon, onto the page the words stand on. */}
       {reducedMotion ? null : (

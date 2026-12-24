@@ -134,7 +134,7 @@ import { Touch } from '@/lib/haptics';
 
 // Zone components
 import { type ContextSlotType } from '@/lib/context-slot-priority';
-import { computeDevotionalState } from '@/components/home/compute-devotional-state';
+import { computeDevotionalState, inReadingOrder } from '@/components/home/compute-devotional-state';
 import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
 import { DevotionalCard } from '@/components/home/DevotionalCard';
 import { GreetingRow } from '@/components/home/GreetingRow';
@@ -963,7 +963,7 @@ export default function HomeScreen() {
   const readDays = useMemo(() => {
     if (!currentDevotional) return undefined;
     const total = getServerOwnedSeriesTotalDays(currentDevotional);
-    return currentDevotional.days.filter((day) => day.isRead && day.dayNumber <= total).map((day) => day.dayNumber);
+    return inReadingOrder(currentDevotional.days).filter((day) => day.dayNumber <= total).map((day) => day.dayNumber);
   }, [currentDevotional]);
 
   // The focus sync above runs before the focus pull lands, replaces or

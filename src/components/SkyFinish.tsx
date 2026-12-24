@@ -17,6 +17,7 @@ import { Measure, Page, PressOpacity, Spacing } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { copySeed } from '@/lib/copy-variation';
 import { formatSeriesCompletionSummary } from '@/lib/series-completion-summary';
+import { landFor } from '@/lib/day-lands';
 import { skyFigureFor } from '@/lib/sky-figures';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
@@ -110,7 +111,7 @@ export function SkyFinish({
     return () => clearTimeout(timer);
   }, [skipped, spoken]);
 
-  // Nothing keeps moving once the star, or the whole picture, is in its place.
+  // Nothing in the sky keeps moving once the star, or the whole picture, is in its place.
   useEffect(() => {
     if (settled) return;
     const timer = setTimeout(() => setSettled(true), skipped ? Duration.slow : whole ? Daybreak.pictured : Daybreak.lands);
@@ -169,7 +170,7 @@ export function SkyFinish({
         </Animated.View>
         <ScrollView style={styles.page} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
           <PressFade activeOpacity={PressOpacity.none} testID="finish-page" accessible={false} style={styles.page} onPress={skip}>
-            <DayFinish frame={frame} figure={figure} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} />
+            <DayFinish frame={frame} figure={figure} land={landFor(sky.seriesId, sky.day)} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} />
             <View style={[styles.words, { paddingTop: frame.y + frame.height, paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter }]}>
               <Animated.View style={[styles.lane, wordsStyle]}>
                 <View ref={headline} collapsable={false} accessible accessibilityRole="header" accessibilityLabel={line}>

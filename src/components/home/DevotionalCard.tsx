@@ -44,7 +44,9 @@ import { HeroGround } from './HeroGround';
 import { useCompletedDayReflection } from './use-completed-day-reflection';
 import type { DevotionalCardState } from './compute-devotional-state';
 import type { NextPick } from '@/lib/store';
+import { DayLand } from '@/components/light/DayLand';
 import { DaySky } from '@/components/light/DaySky';
+import { landFor } from '@/lib/day-lands';
 import { Unveil } from '@/components/light/Unveil';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { lineToCarry } from '@/lib/reading-ending';
@@ -82,7 +84,7 @@ interface Props {
   progressIdentity?: string;
   /** What the page shows without scrolling, under its header. A reading still to do fills it. */
   pageHeight?: number;
-  /** The days of this series that have been read, for its sky. */
+  /** The days of this series that have been read, the last one read at the end, for its sky. */
   readDays?: readonly number[];
   /** How many days this series has. */
   totalDays?: number;
@@ -856,6 +858,7 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   const place = useRef<View>(null);
   const shown = useSharedValue(1);
   const kept = Array.from({ length: total }, (_, i) => (readDays ? readDays.includes(i + 1) : i < daysCompleted));
+  const latest = readDays ? readDays.at(-1) ?? 0 : daysCompleted;
   return (
     <View
       ref={place}
@@ -871,7 +874,10 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
       onLayout={() => place.current?.measureInWindow?.((x, y, w, h) => publishSkyFrame({ x, y, width: w, height: h }))}
       style={styles.heroSky}
     >
-      <DaySky width={width} height={height} figure={skyFigureFor(seriesKey)} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined} />
+      <DaySky width={width} height={height} figure={skyFigureFor(seriesKey)} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined}>
+        {/* The land the last sun came up over, with a little of its light. */}
+        {dawn === 'rests' && latest > 0 ? <DayLand name={landFor(seriesKey, latest)} width={width} height={height} still /> : null}
+      </DaySky>
     </View>
   );
 }

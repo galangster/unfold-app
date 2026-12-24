@@ -4,6 +4,7 @@ import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { CompletionCelebration } from '../CompletionCelebration';
 import { Daybreak } from '@/constants/light';
+import { landFor } from '@/lib/day-lands';
 import { skyFigureFor } from '@/lib/sky-figures';
 
 const mockScene = jest.fn();
@@ -53,7 +54,7 @@ it('gives the line to carry, says what was finished, and names tomorrow', () => 
   expect(screen.getByText('Day 2 is finished. 4 days in a row.')).toBeTruthy();
   expect(screen.getByText('Tomorrow')).toBeTruthy();
   expect(screen.getByText('The faithful close.')).toBeTruthy();
-  expect(scene()).toMatchObject({ day: 1, last: false, kept: [true, true, false], hurried: false });
+  expect(scene()).toMatchObject({ day: 1, last: false, kept: [true, true, false], hurried: false, land: landFor('synthetic', 2) });
 });
 
 it('leads with the finished day when there is no line, and says it once', () => {
