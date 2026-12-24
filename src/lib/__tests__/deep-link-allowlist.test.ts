@@ -129,6 +129,7 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://(tabs)/(you)/series-detail?id=devotional-1725000000000-abc123xyz', '/series-detail');
     expectAllowed('unfold://(tabs)/(you)/settings?section=reminders', '/settings');
     expectAllowed('unfold://(tabs)/(you)/settings?section=appearance', '/settings');
+    for (const section of ['premium', 'support', 'data']) expectAllowed(`unfold://(tabs)/(you)/settings?section=${section}`, '/settings');
     expectRejected('unfold://(tabs)/(you)/settings?section=unknown', 'invalid-param');
     expectAllowed(
       'unfold://(tabs)/(study)/series-detail?id=devotional-1725000000000-abc123xyz&from=study',

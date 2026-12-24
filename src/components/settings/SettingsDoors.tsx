@@ -1,12 +1,15 @@
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BellIcon, BookOpenTextIcon, ChatCircleIcon, CreditCardIcon, TextAaIcon } from '@/components/icons';
+import { BellIcon, BookOpenTextIcon, ChatCircleIcon, CrownIcon, GiftIcon, InfoIcon, ShieldCheckIcon, TextAaIcon } from '@/components/icons';
+import { THEME_PAGES } from '@/components/appearance/ThemePages';
 import { Page } from '@/constants/spacing';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
-import { useUnfoldStore } from '@/lib/store';
+import { resolveEffectiveAccentThemeId } from '@/lib/accent-theme-policy';
+import { ACCENT_THEMES, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+import { canGift, hasPremiumGroup } from './premium-group';
 import { SettingsRow } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { DEPTH_OPTIONS, TONE_OPTIONS } from './WritingStyleSection';
@@ -26,8 +29,8 @@ export function SettingsDoors() {
   const user = useUnfoldStore((s) => s.user);
   const midday = useUnfoldStore((s) => s.middayCheckInEnabled);
   const evening = useUnfoldStore((s) => s.eveningWindDownEnabled);
-  const granted = usePremiumAccessPolicy() === 'granted';
-  const hasPremiumGroup = granted || Platform.OS === 'ios';
+  const policy = usePremiumAccessPolicy();
+  const granted = policy === 'granted';
   const { permission } = useNotificationPermission();
   // Until the phone answers, the row says what the reader chose.
   const reachable = permission === null || permission === 'granted';
@@ -39,6 +42,9 @@ export function SettingsDoors() {
   };
   const tone = TONE_OPTIONS.find((option) => option.value === (user?.writingStyle?.tone ?? 'warm'))?.label;
   const depth = DEPTH_OPTIONS.find((option) => option.value === (user?.writingStyle?.depth ?? 'balanced'))?.label;
+  const theme = THEME_PAGES.find((page) => page.value === (user?.themeMode ?? 'dark'))?.label;
+  const accentId = resolveEffectiveAccentThemeId(user?.accentTheme, policy);
+  const accent = ACCENT_THEMES.find((option) => option.id === accentId)?.name;
   const personality = resolveCompanionPersonality(user?.companionPersonality);
 
   return (
@@ -62,13 +68,17 @@ export function SettingsDoors() {
           })}
           onPress={open('reminders')}
         />
-        <SettingsRow icon={TextAaIcon} label="Look and sound" onPress={open('appearance')} />
-        <SettingsRow
-          icon={CreditCardIcon}
-          label={hasPremiumGroup ? 'Premium, help, data' : 'Help, data'}
-          last
-          onPress={open(hasPremiumGroup ? 'premium' : 'support')}
-        />
+        <SettingsRow icon={TextAaIcon} label="Look and sound" detail={`${theme} · ${accent}`} onPress={open('appearance')} />
+      </View>
+      <View style={getSettingsCardStyle(colors)}>
+        {policy === 'denied' && canGift ? (
+          <SettingsRow icon={GiftIcon} label="Gifts" detail="Give Premium, or claim a gift" onPress={open('premium')} />
+        ) : null}
+        {policy !== 'denied' && hasPremiumGroup(policy) ? (
+          <SettingsRow icon={CrownIcon} label="Premium" detail={canGift ? 'Your subscription, and gifts' : 'Your subscription'} onPress={open('premium')} />
+        ) : null}
+        <SettingsRow icon={InfoIcon} label="Support" detail="Feedback, a bug, your Support ID" onPress={open('support')} />
+        <SettingsRow icon={ShieldCheckIcon} label="Your data" detail="Privacy, terms, erase everything" last onPress={open('data')} />
       </View>
     </View>
   );
