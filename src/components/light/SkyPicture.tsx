@@ -27,40 +27,55 @@ function Layer({ turn, move, still, children }: { turn: number; move: WithTiming
   return <Animated.View style={[StyleSheet.absoluteFill, style]}>{children}</Animated.View>;
 }
 
+/** Some of a figure's stars, each in its own light. */
+function Stars({ points, width, height, box }: { points: SkyFigure['points']; width: number; height: number; box: string }) {
+  const { light, mode } = useLight();
+  const glow = `picture-star-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <Svg width={width} height={height} viewBox={box}>
+      <Defs>
+        <RadialGradient id={glow} cx="50%" cy="50%" r="50%">
+          {FALLOFF.map(([offset, share]) => <Stop key={offset} offset={offset} stopColor={light} stopOpacity={share * Glowing.mark[mode]} />)}
+        </RadialGradient>
+      </Defs>
+      {points.map(([x, y]) => <Circle key={`glow-${x}-${y}`} cx={x} cy={y} r={7} fill={`url(#${glow})`} />)}
+      {points.map(([x, y]) => <Circle key={`star-${x}-${y}`} cx={x} cy={y} r={1.5} fill={light} />)}
+    </Svg>
+  );
+}
+
 /**
  * The picture that the days of a finished series drew: its stars come out a
  * few at a time, then the lines between them. For a reader who has read every
  * day, since the picture is a surprise until then.
  */
-export const SkyPicture = memo(function SkyPicture({ figure, width }: { figure: SkyFigure; width: number }) {
+export const SkyPicture = memo(function SkyPicture({ figure, width, still = false }: {
+  figure: SkyFigure;
+  width: number;
+  /** One of many on a page: it is there at once, and drawn in fewer layers. */
+  still?: boolean;
+}) {
   const { light, mode } = useLight();
   const { reducedMotion } = useAccessibleAnimation();
-  const glow = `picture-star-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const across = FIGURE.width + EDGE * 2;
   const down = FIGURE.height + EDGE * 2;
   const height = (width * down) / across;
   const box = `${-EDGE} ${-EDGE} ${across} ${down}`;
-  const groups = Array.from({ length: GROUPS }, (_, group) => figure.points.filter((_point, at) => Math.floor((at * GROUPS) / figure.points.length) === group));
+  const groups = still
+    ? [figure.points]
+    : Array.from({ length: GROUPS }, (_, group) => figure.points.filter((_point, at) => Math.floor((at * GROUPS) / figure.points.length) === group));
 
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width, height }}>
-      <Layer turn={GROUPS} move={LightMove.travel} still={reducedMotion}>
+      <Layer turn={GROUPS} move={LightMove.travel} still={still || reducedMotion}>
         <LightPool width={width} height={height} color={light} strength={Glowing.passage[mode]} />
         <Svg width={width} height={height} viewBox={box} style={StyleSheet.absoluteFill}>
           <Path d={figureOutline(figure)} fill="none" stroke={light} strokeWidth={0.7} strokeLinecap="round" />
         </Svg>
       </Layer>
       {groups.map((points, group) => (
-        <Layer key={group} turn={group} move={LightMove.kindle} still={reducedMotion}>
-          <Svg width={width} height={height} viewBox={box}>
-            <Defs>
-              <RadialGradient id={`${glow}-${group}`} cx="50%" cy="50%" r="50%">
-                {FALLOFF.map(([offset, share]) => <Stop key={offset} offset={offset} stopColor={light} stopOpacity={share * Glowing.mark[mode]} />)}
-              </RadialGradient>
-            </Defs>
-            {points.map(([x, y]) => <Circle key={`glow-${x}-${y}`} cx={x} cy={y} r={7} fill={`url(#${glow}-${group})`} />)}
-            {points.map(([x, y]) => <Circle key={`star-${x}-${y}`} cx={x} cy={y} r={1.5} fill={light} />)}
-          </Svg>
+        <Layer key={group} turn={group} move={LightMove.kindle} still={still || reducedMotion}>
+          <Stars points={points} width={width} height={height} box={box} />
         </Layer>
       ))}
     </View>

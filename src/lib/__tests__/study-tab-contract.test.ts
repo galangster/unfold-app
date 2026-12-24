@@ -52,6 +52,7 @@ describe('Study tab route group', () => {
       'journal',
       'journal-detail',
       'my-content',
+      'your-sky',
     ];
     for (const screen of shared) {
       expect(resolveStackRoute('(study)', screen)).not.toContain('(you)');

@@ -63,4 +63,12 @@ describe('SkyPicture', () => {
     const shown = tree.root.findAll((node) => typeof node.type === 'string').map((node) => StyleSheet.flatten(node.props.style)?.opacity).filter((opacity) => opacity !== undefined);
     expect(shown).toEqual(Array(6).fill(1));
   });
+
+  it('is there at once, in two layers, as one of many', () => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => { tree = renderer.create(<SkyPicture figure={SKY_FIGURES[0]} width={120} still />); });
+    expect(withTiming).not.toHaveBeenCalled();
+    expect(tree.root.findAll((node) => (node.type as unknown) === 'Svg')).toHaveLength(2);
+    expect(tree.root.findAllByType(Circle)).toHaveLength(SKY_FIGURES[0].points.length * 2);
+  });
 });
