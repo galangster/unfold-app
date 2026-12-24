@@ -6,6 +6,7 @@ import { WaitingVerse } from '../WaitingVerse';
 let mockReducedMotion = false;
 let mockForegrounded = true;
 let mockListening = false;
+let mockSaving = false;
 jest.mock('@/hooks/useAccessibility', () => ({
   useAccessibleAnimation: () => ({ reducedMotion: mockReducedMotion, entering: () => undefined, exiting: () => undefined }),
 }));
@@ -33,10 +34,13 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: jest.requireActual('@/constants/colors').DarkColors }),
 }));
+jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => mockForegrounded && !mockSaving }));
+jest.mock('@/components/light/LightFigure', () => ({ LightFigure: 'LightFigure' }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => mockForegrounded }));
 jest.mock('@/hooks/useScreenReaderEnabled', () => ({ useScreenReaderEnabled: () => mockListening }));
 
 const shown = (tree: renderer.ReactTestRenderer) => tree.root.findAllByType(Text).map((node) => node.props.children);
+const picture = (tree: renderer.ReactTestRenderer) => tree.root.findByType('LightFigure' as never).props.name;
 const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
 function render(element: React.ReactElement) {
   let tree!: renderer.ReactTestRenderer;
@@ -49,6 +53,7 @@ beforeEach(() => {
   mockReducedMotion = false;
   mockForegrounded = true;
   mockListening = false;
+  mockSaving = false;
 });
 afterEach(() => jest.useRealTimers());
 
@@ -81,10 +86,60 @@ describe('GenerationPulse', () => {
     act(() => tree.unmount());
   });
 
-  it('shows none under Reduce Motion', () => {
+  it('stands as the reader until every word is in, then goes on to what goes into a series', () => {
+    const tree = render(pulse);
+    wait(5000);
+    expect(picture(tree)).toBe('you');
+    wait(5000);
+    const told = [picture(tree)];
+    for (let turn = 0; turn < 4; turn++) {
+      wait(4600);
+      told.push(picture(tree));
+    }
+    expect(told).toEqual(['you', 'heart', 'book', 'writing', 'you']);
+    act(() => tree.unmount());
+  });
+
+  it('keeps its picture while the app is not in front, and goes on from there', () => {
+    const again = () => <GenerationPulse color="#C8A55A" />;
+    const tree = render(again());
+    wait(4600);
+    expect(picture(tree)).toBe('heart');
+    mockForegrounded = false;
+    act(() => tree.update(again()));
+    for (let turn = 0; turn < 3; turn++) {
+      wait(4600);
+      expect(picture(tree)).toBe('heart');
+    }
+    mockForegrounded = true;
+    act(() => tree.update(again()));
+    expect(picture(tree)).toBe('heart');
+    wait(4600);
+    expect(picture(tree)).toBe('book');
+    act(() => tree.unmount());
+  });
+
+  it('takes every word but stays the reader while the phone saves power', () => {
+    mockSaving = true;
+    const tree = render(pulse);
+    const seen = [];
+    for (let turn = 0; turn < 4; turn++) {
+      seen.push(...shown(tree));
+      wait(5000);
+      expect(picture(tree)).toBe('you');
+    }
+    expect(seen).toEqual(['Maya', 'Patience']);
+    act(() => tree.unmount());
+  });
+
+  it('shows no words and stays the reader under Reduce Motion', () => {
     mockReducedMotion = true;
     const tree = render(pulse);
-    expect(shown(tree)).toEqual([]);
+    for (let turn = 0; turn < 3; turn++) {
+      expect(shown(tree)).toEqual([]);
+      expect(picture(tree)).toBe('you');
+      wait(5000);
+    }
     act(() => tree.unmount());
   });
 });
