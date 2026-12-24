@@ -1,15 +1,18 @@
 import renderer, { act } from 'react-test-renderer';
-import { StyleSheet, Text, View } from 'react-native';
-import { LightMove, LightStep, Beats } from '@/constants/light';
+import { AppState, StyleSheet, Text } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
+import { SKY_FIGURES } from '@/lib/sky-figures';
+import { Daybreak, LightMove } from '@/constants/light';
 
-const real = <T,>(piece: string) => jest.requireActual(`../${piece}`) as T;
+const real = <T, >(piece: string) => jest.requireActual(`../${piece}`) as T;
 
 let mockReduced = false;
 const mockSoft = jest.fn();
+const mockSuccess = jest.fn();
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced, entering: () => undefined }) }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => true }));
 jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => false }));
-jest.mock('@/lib/haptics', () => ({ Touch: { soft: () => mockSoft(), tap: jest.fn(), press: jest.fn() } }));
+jest.mock('@/lib/haptics', () => ({ Touch: { soft: () => mockSoft(), tap: jest.fn(), press: jest.fn(), success: () => mockSuccess() } }));
 jest.mock('@/lib/arrive', () => ({ Arrive: { soft: () => undefined } }));
 jest.mock('expo-router/react-navigation', () => ({ NavigationContext: require('react').createContext(undefined) }));
 jest.mock('react-native-svg', () => ({
@@ -129,25 +132,72 @@ describe('RisingSun', () => {
   });
 });
 
-describe('DaySuns', () => {
-  const { DaySuns } = real<typeof import('../DaySuns')>('DaySuns');
-  const row = (done: boolean[]) => <View><DaySuns done={done} /></View>;
+describe('DayFinish', () => {
+  const { DayFinish } = real<typeof import('../DayFinish')>('DayFinish');
+  const { DaySky } = jest.requireMock('@/components/light/DaySky');
+  const clock = { value: 0 } as SharedValue<number>;
+  const scene = (over: object = {}) => (
+    <DayFinish frame={{ x: 0, y: 60, width: 390, height: 400 }} figure={SKY_FIGURES[0]} kept={[true, true, false]} day={1} last={false} clock={clock} hurried={false} settled={false} {...over} />
+  );
+  beforeEach(() => { clock.value = 0; AppState.currentState = 'active'; });
 
-  it('answers once, when the newest day lights', () => {
-    const { show } = draw(row([true, true, false]));
-    act(() => { jest.advanceTimersByTime(Beats.days + LightStep.day - 1); });
-    expect(mockSoft).not.toHaveBeenCalled();
+  it('says it is done once, when the star is in its place', () => {
+    draw(scene());
+    act(() => { jest.advanceTimersByTime(Daybreak.lands - 1); });
+    expect(mockSuccess).not.toHaveBeenCalled();
     act(() => { jest.advanceTimersByTime(1); });
-    show(row([true, true, false]));
-    act(() => { jest.advanceTimersByTime(5000); });
-    expect(mockSoft).toHaveBeenCalledTimes(1);
+    expect(mockSuccess).toHaveBeenCalledTimes(1);
   });
 
-  it('stays quiet when the page closes first', () => {
-    const { tree } = draw(row([true, false]));
-    act(() => tree.unmount());
-    act(() => { jest.advanceTimersByTime(5000); });
-    expect(mockSoft).not.toHaveBeenCalled();
+  it('goes to the end when it is skipped, and says it once', () => {
+    const { show } = draw(scene());
+    show(scene({ hurried: true }));
+    expect(clock.value).toBe(Daybreak.over);
+    act(() => { jest.advanceTimersByTime(Daybreak.pictured); });
+    expect(mockSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays quiet when the screen reader comes on after it is done', () => {
+    const { show } = draw(scene());
+    act(() => { jest.advanceTimersByTime(Daybreak.over); });
+    show(scene({ settled: true, hurried: true }));
+    expect(mockSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the sky still once it has settled', () => {
+    const { tree, show } = draw(scene());
+    expect(tree.root.findByType(DaySky).props.still).toBe(false);
+    show(scene({ settled: true }));
+    expect(tree.root.findByType(DaySky).props.still).toBe(true);
+  });
+
+  it('is already finished under Reduce Motion', () => {
+    mockReduced = true;
+    const { tree } = draw(scene({ last: true }));
+    expect(clock.value).toBe(Daybreak.pictured);
+    expect(tree.root.findByType(DaySky).props.landing.at.value).toBe(1);
+    expect(tree.root.findByType(DaySky).props.whole.value).toBe(1);
+  });
+});
+
+describe('DaySky', () => {
+  const { DaySky } = real<typeof import('../DaySky')>('DaySky');
+  const sky = (over: object = {}) => draw(
+    <DaySky width={390} height={400} figure={SKY_FIGURES[0]} kept={[true, false, true, false]} next={1} dawn="waits" {...over} />,
+  ).tree.root;
+  const glows = (root: renderer.ReactTestInstance) => root.findAll((node) => (node.type as unknown) === 'Circle' && String(node.props.fill).startsWith('url(')).length;
+
+  it('lights one star for each day that was read, and leaves a skipped day dark', () => {
+    expect(glows(sky())).toBe(2);
+    expect(glows(sky({ kept: [false, false, false, false] }))).toBe(0);
+  });
+
+  it('draws the star that is landing once', () => {
+    expect(glows(sky({ landing: { day: 2, at: { value: 0 } } }))).toBe(1);
+  });
+
+  it('is hidden from VoiceOver', () => {
+    expect(sky().findAll((node) => node.props.accessibilityElementsHidden === true).length).toBeGreaterThan(0);
   });
 });
 
@@ -162,18 +212,16 @@ describe('RollingNumber', () => {
   });
 });
 
-describe('Horizon', () => {
-  it('marks every other day, and fills the ones that were read', () => {
-    const { Horizon } = real<typeof import('../Horizon')>('Horizon');
-    const { tree } = draw(<Horizon day={3} total={7} />);
-    layout(tree, 340, 124);
-    const marks = tree.root.findAll((node) => (node.type as unknown) === 'Circle' && node.props.r < 4);
-    expect(marks).toHaveLength(6);
-    expect(marks.filter((mark) => mark.props.fill === '#C8A55C')).toHaveLength(2);
-  });
-});
-
 describe('light that never stops', () => {
+  it('comes to rest when its scene is over', () => {
+    const { Breathing } = real<typeof import('../Breathing')>('Breathing');
+    const { show } = draw(<Breathing><Text>light</Text></Breathing>);
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+    show(<Breathing still><Text>light</Text></Breathing>);
+    expect(withTiming).toHaveBeenLastCalledWith(1, LightMove.release);
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+  });
+
   it('rests while its screen is not in front', () => {
     const { Breathing } = real<typeof import('../Breathing')>('Breathing');
     const { NavigationContext } = require('expo-router/react-navigation');

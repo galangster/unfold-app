@@ -266,6 +266,8 @@ Source: `src/constants/light.ts`. Pieces: `src/components/light`. Most of them t
 
 One light runs through the app. It sits behind a page (`PageLight`), gathers where a finger lands (`TouchLight`) and rises when something is finished (`Kindled`, `RisingSun`).
 
+Today is one scene, not a stack of cards: the day's light waits under a horizon (`DaySky`), and every finished day is a star above it. The stars of a series join into a picture from scripture (`lib/sky-figures.ts`) that is named only on the last day. The finish (`DayFinish`) opens on the same sky, on a phone at the same size, so the sun that rises there becomes the star Today keeps. Under the sky go one title, one quiet line and one button. Everything else is below the fold.
+
 - `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
@@ -280,7 +282,7 @@ Source: `src/constants/animations.ts`.
 | --- | --- | --- |
 | `Duration` | instant 100, fast 150, normal 250, slow 340 | Product UI |
 | `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500, trace 6000 | Onboarding, reveals, celebrations |
-| `Hold` | streak 1700, milestone 2200, undo 5000 | How long something stays before it leaves by itself |
+| `Hold` | milestone 2200, undo 5000 | How long something stays before it leaves by itself |
 | `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000, orbit 3000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |

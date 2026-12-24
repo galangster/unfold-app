@@ -6,9 +6,9 @@ import {
 } from '../today-ambient-rive';
 
 describe('today completed ambience gating', () => {
-  it('shows completed ambience only for completed/rest states', () => {
-    expect(shouldShowCompletedEmberAmbience({ stateType: 'complete-today', hasReadToday: true })).toBe(true);
-    expect(shouldShowCompletedEmberAmbience({ stateType: 'tomorrow-locked', hasReadToday: true })).toBe(true);
+  it('shows the art only for a finished series, since an open one has its own sky', () => {
+    expect(shouldShowCompletedEmberAmbience({ stateType: 'complete-today', hasReadToday: true })).toBe(false);
+    expect(shouldShowCompletedEmberAmbience({ stateType: 'tomorrow-locked', hasReadToday: true })).toBe(false);
     expect(shouldShowCompletedEmberAmbience({ stateType: 'journey-complete', hasReadToday: true })).toBe(true);
     expect(shouldShowCompletedEmberAmbience({ stateType: 'reveal-ready', hasReadToday: true })).toBe(false);
     expect(shouldShowCompletedEmberAmbience({ stateType: 'unread', hasReadToday: false })).toBe(false);
@@ -25,12 +25,12 @@ describe('today completed ambience gating', () => {
   it('randomizes completed-day ambience from a stable key', () => {
     const key = 'devotional-123:2026-06-15:1';
     const first = selectTodayCompletionAmbience({
-      stateType: 'complete-today',
+      stateType: 'journey-complete',
       hasReadToday: true,
       selectionKey: key,
     });
     const second = selectTodayCompletionAmbience({
-      stateType: 'complete-today',
+      stateType: 'journey-complete',
       hasReadToday: true,
       selectionKey: key,
     });
@@ -59,7 +59,7 @@ describe('today completed ambience gating', () => {
 
   it('falls back to embers when no stable key is available', () => {
     expect(selectTodayCompletionAmbience({
-      stateType: 'complete-today',
+      stateType: 'journey-complete',
       hasReadToday: true,
       selectionKey: null,
     })).toBe('ember');

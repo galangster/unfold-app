@@ -3,8 +3,7 @@ import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
 import { triggerUserDataPull, triggerUserDataPullAfterInFlight } from '@/lib/full-sync-pull';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
-import { usePrevious } from '@/hooks/usePrevious';
-import { View, StyleSheet, Alert, AppState, type ScrollView } from 'react-native';
+import { View, StyleSheet, Alert, AppState, useWindowDimensions, type ScrollView } from 'react-native';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useRouter, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
@@ -127,9 +126,27 @@ import { useReadBudgetBlocked } from '@/hooks/useReadBudgetBlocked';
 import { logBugEvent } from '@/lib/bug-logger';
 import { SyncPullRateLimitedError } from '@/lib/sync-pull-backoff';
 import { getQaTodayProfileMarker } from '@/lib/qa-today-marker';
-import { getStreakDayKey, shouldCelebrateStreakDayFlip } from '@/lib/streak-helpers';
+import { getStreakDayKey, takeStreakMilestone } from '@/lib/streak-helpers';
 import { shouldShowCompletedEmberAmbience } from '@/lib/today-ambient-rive';
 import { Touch } from '@/lib/haptics';
+
+// Zone components
+import { type ContextSlotType } from '@/lib/context-slot-priority';
+import { computeDevotionalState } from '@/components/home/compute-devotional-state';
+import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
+import { DevotionalCard } from '@/components/home/DevotionalCard';
+import { GreetingRow } from '@/components/home/GreetingRow';
+import { HeroGround } from '@/components/home/HeroGround';
+import { PageLight } from '@/components/light/PageLight';
+import { dayLight } from '@/lib/day-light';
+import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
+import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
+import { useAmbientPlayerScrollPadding, useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
+import { BentoGrid } from '@/components/home/BentoGrid';
+import { stripOuterQuotes } from '@/lib/cn';
+import { pickRememberThis, rememberThisQuote, rememberThisSource } from '@/lib/remember-this';
+import { SideRailAmbient } from '@/components/SideRail';
+import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 
 const QA_TODAY_PROFILE_MARKER = getQaTodayProfileMarker();
 const QA_TODAY_CONTEXT_SLOT_PREFIX = 'QA Today context slot:';
@@ -162,21 +179,6 @@ function getTodayPremiumFeature(feature: string): TodayPremiumFeature {
 }
 
 type QaContextSlotPreview = Extract<ContextSlotType, 'midday' | 'evening' | 'bridge' | 'bridge-loading'>;
-
-// Zone components
-import { type ContextSlotType } from '@/lib/context-slot-priority';
-import { computeDevotionalState } from '@/components/home/compute-devotional-state';
-import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
-import { DevotionalCard } from '@/components/home/DevotionalCard';
-import { GreetingRow } from '@/components/home/GreetingRow';
-import { HeroGround } from '@/components/home/HeroGround';
-import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
-import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
-import { useAmbientPlayerScrollPadding, useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
-import { BentoGrid } from '@/components/home/BentoGrid';
-import { stripOuterQuotes } from '@/lib/cn';
-import { pickRememberThis, rememberThisQuote, rememberThisSource } from '@/lib/remember-this';
-import { SideRailAmbient } from '@/components/SideRail';
 
 function formatResumeRelativeTime(iso?: string): string {
   if (!iso) return 'Saved just now';
@@ -327,6 +329,11 @@ export default function HomeScreen() {
   }>();
   const { colors } = useTheme();
   const adaptiveLayout = useAdaptiveLayout();
+  const sideRail = useSideRail();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const tabBarHeight = useTabBarContentHeight();
+  const pageHeight = windowHeight - insets.top - insets.bottom - tabBarHeight - HEADER_HEIGHT;
   const todayUsesSplit = adaptiveLayout.usesSplit;
   // Two equal pages that meet on the window midline, where a folding display
   // bends. The pane geometry carries its own offsets, so the frame sits flush
@@ -418,9 +425,6 @@ export default function HomeScreen() {
       });
     }
   }, [resumeContext?.touchedAt]);
-
-  // Safe area insets for tooltip y-offset calculation
-  const insets = useSafeAreaInsets();
 
   // Scroll tracking for the hero DevotionalCard parallax
   const scrollY = useSharedValue(0);
@@ -940,26 +944,24 @@ export default function HomeScreen() {
     hasReadDevotionalToday({ devotionals, currentDevotionalId, now: clockNow })
   ), [currentDevotionalId, devotionals, clockNow]);
 
-  // Streak celebration: once per calendar day, keyed off the unified streak
-  // engine's day-flip. streakLastReadDate is only written by recordStreakRead,
-  // which is a same-day no-op — so the key flips at most once per day and
-  // devotional switches cannot re-fire a misleading "+1" (COR-7).
   const streakDayKey = getStreakDayKey(streakLastReadDate);
-  const prevStreakDayKey = usePrevious(streakDayKey);
-  const [showCelebration, setShowCelebration] = useState(false);
+
+  // The finish says that the day is done. A streak worth stopping for has its
+  // own moment here, once the finish has closed.
+  const [milestone, setMilestone] = useState<number | null>(null);
   useEffect(() => {
-    if (shouldCelebrateStreakDayFlip({
-      prevDayKey: prevStreakDayKey,
-      dayKey: streakDayKey,
-      todayKey: new Date().toDateString(),
-    })) {
-      setShowCelebration(true);
-    }
-  }, [streakDayKey, prevStreakDayKey]);
+    if (!isTodayFocused) return;
+    const reached = takeStreakMilestone(new Date());
+    if (reached !== null) setMilestone(reached);
+  }, [isTodayFocused]);
 
   const currentDevotional = useMemo(() => (
     getCurrentDevotional(devotionals, currentDevotionalId)
   ), [currentDevotionalId, devotionals]);
+  const readDays = useMemo(
+    () => currentDevotional?.days.filter((day) => day.isRead).map((day) => day.dayNumber),
+    [currentDevotional],
+  );
 
   // The focus sync above runs before the focus pull lands, replaces or
   // restores a day, and the day watch below lands one while Today stays
@@ -2024,8 +2026,15 @@ export default function HomeScreen() {
     hasReadToday,
   });
 
+  // With a series open, Today is its sky. Every other state keeps the page's own light.
+  const hasDaySky = TODAY_SKY_STATES.has(devotionalState.type);
+  const sky = dayLight(clockNow.getHours());
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {/* The page's own light, until a finished day brings its art. */}
+      <PageLight {...sky} strength={ambienceVisible || hasDaySky ? 0 : sky.strength} rises />
+
       {/* Layer 0: Ambient art — one completed-day ambience owner. The
           selected option is stable for the completed devotional/day/date. */}
       <AmbientArtCanvas
@@ -2051,11 +2060,11 @@ export default function HomeScreen() {
           <HeroGround active={ambienceVisible} bleedLeft={0}>
             <GreetingRow
               userName={user?.name}
+              hasReadToday={hasReadToday}
               quiet={devotionalState.type === 'empty'}
               now={clockNow}
               avatarTestID="home-avatar-button"
               onAvatarPress={() => router.push('/(tabs)/(you)?from=home')}
-              headerActions={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
             />
           </HeroGround>
 
@@ -2069,6 +2078,8 @@ export default function HomeScreen() {
                 seriesId={currentDevotional?.id}
                 progressIdentity={getDeviceId()}
                 screenFocused={isTodayFocused}
+                readDays={readDays}
+                pageHeight={pageHeight}
                 scrollY={scrollY}
                 isReturningUser={isReturningUser && !isQaPreparingLoadingPreview}
                 gateCreation={gate}
@@ -2119,7 +2130,10 @@ export default function HomeScreen() {
 
           {/* Zone 7: Bento Grid */}
           <View style={styles.bentoWrapper}>
-            <BentoGrid />
+            <BentoGrid
+              onNewSeries={hasDaySky ? handleCreateNew : undefined}
+              music={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() && !sideRail ? <AmbientMusicEntry /> : null}
+            />
           </View>
           </View>
           </View>
@@ -2173,13 +2187,7 @@ export default function HomeScreen() {
         context="churned"
       />
 
-      {/* Streak celebration — fires once when today's reading is completed */}
-      {showCelebration && (
-        <StreakCelebration
-          streak={streakCurrent}
-          onComplete={() => setShowCelebration(false)}
-        />
-      )}
+      {milestone !== null ? <StreakCelebration streak={milestone} onComplete={() => setMilestone(null)} /> : null}
 
       {/* First-time onboarding tooltips — shown once, persisted in store.
           The debug "Replay Home Tooltips" button flips the flag back to false,
@@ -2195,6 +2203,11 @@ export default function HomeScreen() {
     </View>
   );
 }
+
+/** The greeting and the reader's picture. */
+const HEADER_HEIGHT = 62;
+/** The states that stand under the sky of their series. */
+const TODAY_SKY_STATES: ReadonlySet<string> = new Set(['unread', 'complete-today', 'tomorrow-locked', 'reveal-ready']);
 
 const styles = StyleSheet.create({
   todayStackWrapper: {

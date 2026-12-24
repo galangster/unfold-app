@@ -5,7 +5,6 @@ import {
   BREATH_RING_SIZE,
   BREATH_RING_SIZES,
   breathCueFromPhaseDelta,
-  progressFillMotion,
   reflectionCheckMode,
   shouldAnnounceReadingReady,
   shouldShowBreathGuide,
@@ -19,38 +18,6 @@ describe('meaningful motion contracts', () => {
     expect(shouldAnnounceReadingReady('preparing', 'reveal-ready')).toBe(true);
     expect(shouldAnnounceReadingReady('preparing', 'complete-today')).toBe(false);
     expect(shouldAnnounceReadingReady('unread', 'complete-today')).toBe(false);
-  });
-
-  it('snaps progress on mount, series change, and decrease, and advances only a real increase', () => {
-    expect(progressFillMotion(null, { seriesKey: 'still-waters:7', progress: 43 })).toEqual({
-      mode: 'snap',
-      from: 43,
-      to: 43,
-    });
-    expect(progressFillMotion(
-      { seriesKey: 'still-waters:7', progress: 43 },
-      { seriesKey: 'still-waters:7', progress: 57 },
-    )).toEqual({
-      mode: 'advance',
-      from: 43,
-      to: 57,
-    });
-    expect(progressFillMotion(
-      { seriesKey: 'still-waters:7', progress: 57 },
-      { seriesKey: 'new-series:5', progress: 20 },
-    )).toEqual({
-      mode: 'snap',
-      from: 20,
-      to: 20,
-    });
-    expect(progressFillMotion(
-      { seriesKey: 'still-waters:7', progress: 57 },
-      { seriesKey: 'still-waters:7', progress: 40 },
-    )).toEqual({
-      mode: 'snap',
-      from: 40,
-      to: 40,
-    });
   });
 
   it('keeps a persisted reflection check static until a finished save matches', () => {

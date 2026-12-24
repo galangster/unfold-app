@@ -278,7 +278,7 @@ describe('the first devotional on Today', () => {
   });
 
   // One source for the name: every state uses it, not only the finished one.
-  it('shows the series name on the unread first devotional before and after the server title lands', () => {
+  it('shows the unread first devotional the same way before and after the server title lands', () => {
     expect(persistOnboardingFirstReading({ id: SAMPLE_ID, day: firstDay })).toBe(true);
     expect(storedTitle()).toBe(DAY_TITLE);
     const before = renderTodayCard(UNREAD, 'unread');
@@ -288,7 +288,7 @@ describe('the first devotional on Today', () => {
     const after = renderTodayCard(UNREAD, 'unread');
 
     expect(after).toEqual(before);
-    expect(before).toContain(SERVER_SERIES_TITLE);
+    expect(before).toContain('Read day 1');
   });
 
   it('keeps the streak line for a finished series that is not the first reading', () => {

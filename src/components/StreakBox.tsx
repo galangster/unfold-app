@@ -2,16 +2,21 @@ import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { PressFade } from '@/components/ui/PressFade';
-import { CheckIcon, SunIcon } from '@/components/icons';
+import { CheckIcon } from '@/components/icons';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
-import { Spacing, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
+import { RollingNumber } from '@/components/light/RollingNumber';
+import { SunMark } from '@/components/light/SunMark';
+import { TouchLight, useTouchLight } from '@/components/light/TouchLight';
+import { useLight } from '@/components/light/useLight';
+import { WeekThread } from '@/components/light/WeekThread';
 import { alpha } from '@/components/ui';
+import { PressScale } from '@/components/ui/PressScale';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { STREAK_STARTS_TOMORROW_COPY, startsTomorrow } from '@/lib/streak-helpers';
@@ -36,6 +41,7 @@ interface StreakBoxProps {
 const DISPLAY_TEXT_MAX_SCALE = 1.16;
 const BODY_TEXT_MAX_SCALE = 1.24;
 const LABEL_TEXT_MAX_SCALE = 1.14;
+const DAY_DOT = 20;
 
 /** A line per streak tier, drawn by local day so a long streak keeps finding new words. */
 function getRhythmCopy(streak: number, hasReadToday: boolean, dayIndex: number): string {
@@ -106,6 +112,8 @@ function generateDaysData(
 
 export function StreakBox({ streakCount, hasReadToday = false, onPress }: StreakBoxProps) {
   const { colors } = useTheme();
+  const { light, mode } = useLight();
+  const { state: touchState, touch } = useTouchLight();
   const reducedMotion = useReducedMotion();
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const readDayKeys = useMemo(() => collectReadDayKeys(devotionals), [devotionals]);
@@ -128,20 +136,19 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
 
   return (
     <Animated.View entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}>
-      <PressFade
+      <PressScale
+        activeOpacity={PressOpacity.soft}
         onPress={onPress}
+        {...touch}
         accessibilityRole="button"
         accessibilityLabel={`${streakCount} ${streakLabel} devotional rhythm. ${todayStatus} Open streak settings`}
       >
         <GlassSurface radius={Corner.cardPanel} style={styles.card}>
-          <View style={styles.headerRow}>
+          <TouchLight state={touchState} radius={Corner.cardPanel} />
+          <View pointerEvents="none" style={styles.headerRow}>
             <View style={styles.headerLeft}>
               <View style={[styles.iconShell, { backgroundColor: alpha(colors.accent, streakCount > 0 ? Tint.wash : Tint.soft) }]}>
-                <SunIcon
-                  size={IconSize.lg}
-                  color={streakCount > 0 ? colors.accent : colors.textMuted}
-                  weight={streakCount >= 7 ? IconWeight.on : IconWeight.base}
-                />
+                <SunMark size={IconSize.xl} color={streakCount > 0 ? colors.accent : colors.textMuted} light={light} mode={mode} lit={streakCount > 0} breathes />
               </View>
               <View style={styles.copyColumn}>
                 <Text style={[styles.motivationText, { color: colors.textMuted }]} numberOfLines={2} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
@@ -151,14 +158,13 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
             </View>
 
             <View style={styles.streakCountRow}>
-              <Text style={[styles.streakNumber, { color: streakCount > 0 ? colors.accent : colors.text }]} maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}>
-                {streakCount}
-              </Text>
+              <RollingNumber value={streakCount} style={[styles.streakNumber, { color: streakCount > 0 ? colors.accent : colors.text }]} maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE} />
               <Text style={[styles.streakUnit, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>{streakLabel}</Text>
             </View>
           </View>
 
-          <View style={styles.calendarStrip}>
+          <View pointerEvents="none" style={styles.calendarStrip}>
+            <WeekThread days={daysData.map((day) => day.completed)} dot={DAY_DOT} />
             {daysData.map((day, index) => {
               const filled = day.completed;
               return (
@@ -183,11 +189,8 @@ export function StreakBox({ streakCount, hasReadToday = false, onPress }: Streak
             })}
           </View>
 
-          {!fromRealReads && streakCount > 0 && (
-            null
-          )}
         </GlassSurface>
-      </PressFade>
+      </PressScale>
     </Animated.View>
   );
 }
@@ -238,16 +241,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: Spacing['4'],
-    paddingTop: Spacing['3'],
+    marginTop: Spacing['6'],
   },
   dayColumn: {
+    width: DAY_DOT,
     alignItems: 'center',
     gap: Spacing['1.5'],
   },
   dayDot: {
-    width: 18,
-    height: 18,
+    width: DAY_DOT,
+    height: DAY_DOT,
     borderRadius: Radius.full,
     borderWidth: Stroke.line,
     alignItems: 'center',

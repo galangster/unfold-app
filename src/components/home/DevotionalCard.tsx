@@ -1,6 +1,5 @@
 import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import { PressFade } from '@/components/ui/PressFade';
 import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
 /**
  * DevotionalCard — 9-state hero card for the home screen.
@@ -12,9 +11,8 @@ import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { BlurView } from 'expo-blur';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -24,17 +22,16 @@ import Animated, {
   cancelAnimation,
   type SharedValue,
 } from 'react-native-reanimated';
-import { ArrowRightIcon, CheckIcon, PlusIcon } from '@/components/icons';
+import { ArrowRightIcon } from '@/components/icons';
 
-import { FontFamily, Tracking } from '@/constants/fonts';
-import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Measure } from '@/constants/spacing';
-import { Duration, PRESS_SCALE, Ease, Delay, beat, Move } from '@/constants/animations';
-import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
+import { Tracking } from '@/constants/fonts';
+import { Corner } from '@/constants/radius';
+import { Spacing, PressOpacity, Stroke, Page, Layer, Measure } from '@/constants/spacing';
+import { Duration, Ease, Delay, beat, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
-import { GLASS, HERO_GROUND } from '@/constants/today-surfaces';
+import { HERO_GROUND } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RecommendedSeriesCard } from './RecommendedSeriesCard';
 import { InlineReflectComposer } from './InlineReflectComposer';
@@ -47,17 +44,19 @@ import { HeroGround } from './HeroGround';
 import { useCompletedDayReflection } from './use-completed-day-reflection';
 import type { DevotionalCardState } from './compute-devotional-state';
 import type { NextPick } from '@/lib/store';
+import { DaySky } from '@/components/light/DaySky';
+import { Unveil } from '@/components/light/Unveil';
 import { smartQuotes } from '@/lib/smart-quotes';
+import { lineToCarry } from '@/lib/reading-ending';
 import { titleWithPeriod } from '@/lib/display-title';
-import { stripOuterQuotes } from '@/lib/cn';
+import { skyFigureFor } from '@/lib/sky-figures';
+import { publishSkyFrame, skyHeight } from '@/lib/today-sky-frame';
 import { Type, Typography } from '@/constants/typography';
 import { GenerationPulse } from '@/components/generating/GenerationPulse';
 import { PressScale } from '@/components/ui/PressScale';
-import { progressFillMotion, shouldAnnounceReadingReady } from '@/lib/meaningful-motion';
+import { shouldAnnounceReadingReady } from '@/lib/meaningful-motion';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
-import { useSideRail } from '@/hooks/useSideRail';
-import { getTodayProgressHistory, type ProgressHistoryRef } from '@/lib/today-progress-session';
-import { dayFraming, weekProgressLabel, type DayFraming } from '@/lib/series-weeks';
+import { dayFraming, weekProgressLabel } from '@/lib/series-weeks';
 import { Glow } from '@/constants/shadows';
 import { Tint } from '@/constants/tint';
 
@@ -82,33 +81,22 @@ interface Props {
   seriesId?: string;
   screenFocused?: boolean;
   progressIdentity?: string;
+  /** What the page shows without scrolling, under its header. A reading still to do fills it. */
+  pageHeight?: number;
+  /** The days of this series that have been read, for its sky. */
+  readDays?: readonly number[];
 }
 
 // ─── Character reveal for "Unfold" title (empty state) ──────────
 
 const REVEAL_EASE = Ease.out;
 const DISPLAY_TEXT_MAX_SCALE = 1.18;
-const BODY_TEXT_MAX_SCALE = 1.28;
 const LABEL_TEXT_MAX_SCALE = 1.14;
 
 const HERO_TEXT_CAP = { maxWidth: `${HERO_GROUND.textMaxWidthPct}%` } as const;
 
 function heroCopyCap(active: boolean) {
   return active ? HERO_TEXT_CAP : undefined;
-}
-
-function formatHeroSeriesTitle(title: string): string {
-  const trimmed = title.trim();
-  if (!trimmed || /[a-z]/.test(trimmed) || trimmed !== trimmed.toUpperCase()) return title;
-
-  return trimmed.replace(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu, (word) => (
-    word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-  ));
-}
-
-/** The week name once its week is planned, else the series title (Ruled 2 and 6). */
-function heroCaption(framing: DayFraming, seriesTitle: string): string {
-  return framing.caption ?? formatHeroSeriesTitle(seriesTitle);
 }
 
 const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: string; animDelay: number }) {
@@ -168,78 +156,6 @@ function shuffleRevealOrder(length: number): number[] {
     [indices[i], indices[j]] = [indices[j], indices[i]];
   }
   return indices;
-}
-
-// ─── AnimatedProgressBar ────────────────────────────────────────
-
-export function AnimatedProgressBar({
-  progress,
-  seriesKey,
-  colors,
-  active = true,
-  historyRef,
-  accessibilityLabel,
-}: {
-  progress: number;
-  seriesKey: string;
-  colors: { accent: string; border: string };
-  active?: boolean;
-  historyRef?: ProgressHistoryRef;
-  accessibilityLabel?: string;
-}) {
-  const { reducedMotion } = useAccessibleAnimation();
-  const localHistoryRef = useRef<{ seriesKey: string; progress: number } | null>(null);
-  const previousRef = historyRef ?? localHistoryRef;
-  const [initialProgress] = useState(() => progressFillMotion(previousRef.current, { seriesKey, progress }).from);
-  const fill = useSharedValue(initialProgress / 100);
-
-  useEffect(() => {
-    const next = { seriesKey, progress };
-    const motion = progressFillMotion(previousRef.current, next);
-    cancelAnimation(fill);
-    if (!active && motion.mode === 'advance') return;
-    previousRef.current = next;
-
-    if (motion.mode === 'advance' && !reducedMotion) {
-      fill.value = motion.from / 100;
-      fill.value = withTiming(motion.to / 100, {
-        duration: Duration.normal,
-        easing: Ease.out,
-      });
-      return;
-    }
-
-    fill.value = motion.to / 100;
-  }, [active, fill, previousRef, progress, reducedMotion, seriesKey]);
-
-  useEffect(() => () => cancelAnimation(fill), [fill]);
-
-  const barStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: fill.value }],
-  }));
-
-  return (
-    <View
-      testID="devotional-progress-bar"
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(progress) }}
-      style={[styles.progressTrack, { backgroundColor: colors.border }]}
-    >
-      <Animated.View
-        style={[
-          styles.progressFill,
-          {
-            backgroundColor: colors.accent,
-            width: '100%',
-            transformOrigin: 'left center',
-          },
-          barStyle,
-        ]}
-      />
-    </View>
-  );
 }
 
 // ─── Empty state ────────────────────────────────────────────────
@@ -506,62 +422,60 @@ function PendingInitialResumeState({
 
 function RevealReadyState({
   state,
-  ambienceVisible,
-  relaxHeroMinHeight,
   announceReady = false,
   width,
+  sceneHeight,
+  seriesKey,
+  readDays,
 }: {
   state: Extract<DevotionalCardState, { type: 'reveal-ready' }>;
-  ambienceVisible: boolean;
-  relaxHeroMinHeight?: boolean;
   announceReady?: boolean;
   width: number;
+  sceneHeight: number;
+  seriesKey: string;
+  readDays?: readonly number[];
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { entering } = useAccessibleAnimation();
-  const textCap = heroCopyCap(ambienceVisible);
-  const isLargeTextHero = fontScale >= 1.18;
-  const isCompactHero = width < 400 || isLargeTextHero;
+  const isCompactHero = width < 400 || fontScale >= 1.18;
   const isVeryCompactHero = width < 370 || fontScale >= 1.32;
-  const statusLabel = 'Ready to reveal';
   const framing = dayFraming(state.weeks, state.dayNumber, state.totalDays);
-  const displaySeriesTitle = heroCaption(framing, state.seriesTitle);
+  const daysRead = readDays?.length ?? state.dayNumber - 1;
 
   return (
     <Animated.View entering={announceReady ? entering(Arrive.soft()) : undefined}>
-      <View style={[styles.revealOpenHero, isCompactHero && styles.revealOpenHeroCompact, isVeryCompactHero && styles.revealOpenHeroVeryCompact, relaxHeroMinHeight && styles.heroMinHeightRelaxed]}>
-        <View style={[styles.openHeroContent]}>
-          <HeroGround active={ambienceVisible}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
-              numberOfLines={3}
-              maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
-            >
-              {titleWithPeriod(smartQuotes(state.dayData.title))}
-            </Text>
-
-            <Text
-              style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
-              maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
-            >
-              {displaySeriesTitle}
-            </Text>
-
-            <Text style={[styles.heroDayMeta, { color: colors.textMuted, textAlign: 'left' }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-              {statusLabel} · {framing.label}
-            </Text>
-          </HeroGround>
+      <HeroSky
+        width={width}
+        height={sceneHeight}
+        seriesKey={seriesKey}
+        total={state.totalDays}
+        readDays={readDays}
+        daysCompleted={daysRead}
+        next={state.dayNumber}
+        dawn="waits"
+        label={weekProgressLabel(state.weeks, daysRead, state.totalDays) ?? `${daysRead} of ${state.totalDays} days complete.`}
+        progress={state.totalDays > 0 ? (daysRead / state.totalDays) * 100 : 0}
+      />
+      <View style={styles.heroWords}>
+        <Unveil
+          text={titleWithPeriod(smartQuotes(state.dayData.title))}
+          style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text }]}
+          numberOfLines={3}
+          maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
+        />
+        <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+          {dayUnderTitle(state.dayLabel, framing)}
+        </Text>
+        <View style={styles.heroActions}>
           <Button
             size="lg"
+            lit
             fullWidth
             haptic={false}
-            label="Reveal your devotional"
-            icon={<ArrowRightIcon />}
-            iconPosition="right"
+            label={`Reveal ${framing.short.toLowerCase()}`}
             onPress={state.onReveal}
-            accessibilityLabel={`Reveal ${state.seriesTitle}, ${framing.inWeek ? framing.spoken : `day ${state.dayNumber}`}`}
+            accessibilityLabel={`Reveal ${framing.short.toLowerCase()}. ${state.seriesTitle}, ${framing.spoken}`}
             accessibilityHint="Opens the reveal screen for this devotional reading"
           />
         </View>
@@ -576,12 +490,10 @@ function PreparingState({
   state,
   ambienceVisible,
   motionActive,
-  width,
 }: {
   state: Extract<DevotionalCardState, { type: 'preparing' }>;
   ambienceVisible: boolean;
   motionActive: boolean;
-  width: number;
 }) {
   const { colors } = useTheme();
   const textCap = heroCopyCap(ambienceVisible);
@@ -836,38 +748,25 @@ function JourneyCompleteState({
 
 interface MainCardProps {
   state: Extract<DevotionalCardState, { type: 'unread' | 'complete-today' | 'tomorrow-locked' }>;
-  ambienceVisible: boolean;
-  relaxHeroMinHeight?: boolean;
   announceReady?: boolean;
-  motionActive: boolean;
   seriesKey: string;
   identityKey: string;
   screenFocused: boolean;
-  progressIdentity?: string;
+  /** How tall the sky over the words is. */
+  sceneHeight: number;
+  readDays?: readonly number[];
   onComposerFocusChange: (focused: boolean) => void;
   width: number;
 }
 
-function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = false, motionActive, seriesKey, identityKey, screenFocused, progressIdentity, onComposerFocusChange, width }: MainCardProps) {
-  const { colors, isDark } = useTheme();
-  const localProgressHistoryRef = useRef<ProgressHistoryRef['current']>(null);
-  const progressHistoryRef = progressIdentity
-    ? getTodayProgressHistory(progressIdentity, seriesKey)
-    : localProgressHistoryRef;
+function MainCard({ state, announceReady = false, seriesKey, identityKey, screenFocused, onComposerFocusChange, width, sceneHeight, readDays }: MainCardProps) {
+  const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const readyOpacity = useSharedValue(announceReady && !reducedMotion ? 0 : 1);
-  const textCap = heroCopyCap(ambienceVisible);
-  const glassMode = isDark ? 'dark' : 'light';
   const { fontScale } = useWindowDimensions();
   const isLargeTextHero = fontScale >= 1.18;
   const isCompactHero = width < 400 || isLargeTextHero;
   const isVeryCompactHero = width < 370 || fontScale >= 1.32;
-  const scale = useSharedValue(1);
-
-  const scaleStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
   useEffect(() => {
     if (announceReady && !reducedMotion) {
       readyOpacity.value = 0;
@@ -883,28 +782,9 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
 
   const hasCompletedToday = state.type === 'complete-today';
   const isTomorrowLocked = state.type === 'tomorrow-locked';
-  const usesEmberState = hasCompletedToday || isTomorrowLocked;
+  const isAfter = hasCompletedToday || isTomorrowLocked;
   const dayData = state.dayData;
-  const dayLabel = state.dayLabel;
-  const isEarlierReading = dayLabel === 'Overdue';
-
-  const progress = state.progress;
-  const daysCompleted = state.daysCompleted;
-  const showProgress = daysCompleted > 0;
-  const totalDays = state.totalDays;
-  const seriesTitle = state.seriesTitle;
-  const statusLabel = hasCompletedToday ? 'Completed' : isTomorrowLocked ? 'Tomorrow' : isEarlierReading ? 'Ready to read' : dayLabel;
-  const studyMethodName = dayData.studyMethod && BIBLE_STUDY_METHODS[dayData.studyMethod]
-    ? BIBLE_STUDY_METHODS[dayData.studyMethod].name
-    : null;
-
-  const scripturePreview = dayData.scriptureText
-    ? dayData.scriptureText.replace(/\s+/g, ' ').trim().slice(0, 104)
-    : '';
-  const quotable = stripOuterQuotes(dayData.quotableLine || '');
-  const devotionalLine = usesEmberState
-    ? (quotable || 'Today’s reading is tucked into your rhythm.')
-    : (quotable || (scripturePreview ? `${scripturePreview}…` : 'A personalized reading is ready for this part of your story.'));
+  const { totalDays, seriesTitle, daysCompleted } = state;
 
   const lockedState = state.type === 'tomorrow-locked' ? state : null;
   const lockedCompletedDay = lockedState?.completedDayData ?? null;
@@ -912,7 +792,6 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
     ? (lockedCompletedDay?.dayNumber ?? Math.max(1, daysCompleted))
     : dayData.dayNumber;
   const onPress = 'onContinue' in state ? () => state.onContinue(continueDayNumber) : undefined;
-  const { onCreateNew } = state;
 
   // Post-read, reflection not yet complete: the inline composer IS the primary
   // action — writing beats re-reading (see Dino feedback 2026-08-02). "Read
@@ -956,227 +835,159 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
     ? framing
     : dayFraming(state.weeks, continueDayNumber, totalDays);
   // The button names the day it opens, and says "again" once that day is read.
-  const ctaText = `Read ${continueFraming.short}${hasCompletedToday || isTomorrowLocked ? ' again' : ''}`;
+  const ctaText = `Read ${continueFraming.short.toLowerCase()}${isAfter ? ' again' : ''}`;
   const accessibilityLabel = `${ctaText}. ${seriesTitle}, ${continueFraming.spoken}.${lockedNote}`;
-  // "Day 3 of 7" and "2 of 7 completed" say the same thing, so a reader who is
-  // in step gets one line, on the bar. A series with weeks, or a reader who
-  // skipped days, still needs both numbers.
-  const saysDayOnce = !usesEmberState && !framing.inWeek && daysCompleted === dayData.dayNumber - 1;
-  const dayLine = statusLabel === 'Today' ? framing.label : `${statusLabel} · ${framing.label}`;
+
+  // One line stays from the day that was read. Without one, its title does.
+  const readDay = completedState ? dayData : lockedCompletedDay;
+  const carried = lineToCarry(readDay) || (readDay ? titleWithPeriod(readDay.title) : '');
+  const sizes = [styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact];
 
   return (
-    <Animated.View style={[scaleStyle, readyFadeStyle]}>
-      <View style={styles.heroTouchable}>
-        <View style={[styles.openHero, isCompactHero && styles.openHeroCompact, isVeryCompactHero && styles.openHeroVeryCompact, relaxHeroMinHeight && styles.heroMinHeightRelaxed]}>
-          <View style={[styles.openHeroContent, { alignItems: 'flex-start' }]}>
-            <HeroGround active={ambienceVisible}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
-              numberOfLines={3}
-              maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
-            >
-              {titleWithPeriod(smartQuotes(dayData.title))}
-            </Text>
-
-            <Text
-              style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
-              maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
-            >
-              {heroCaption(framing, seriesTitle)}
-            </Text>
-
-            {hasCompletedToday ? (
-              <View
-                style={styles.heroDayMetaRow}
-                accessible
-                accessibilityLabel={`Completed. ${framing.inWeek ? framing.spoken : framing.label}`}
-              >
-                <View
-                  style={[
-                    styles.completedStatusPill,
-                    {
-                      backgroundColor: Platform.OS === 'ios'
-                        ? alpha(colors.backgroundElevated, GLASS.tintAlpha[glassMode])
-                        : alpha(colors.backgroundElevated, GLASS.androidTintAlpha),
-                      borderColor: alpha(colors.accent, Tint.edge),
-                    },
-                  ]}
-                >
-                  {Platform.OS === 'ios' && (
-                    <BlurView
-                      intensity={GLASS.blurIntensity[glassMode]}
-                      tint={glassMode}
-                      style={StyleSheet.absoluteFill}
-                    />
-                  )}
-                  <CheckIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.small} />
-                  <Text style={[styles.completedStatusText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                    Completed
-                  </Text>
-                </View>
-                <Text style={[styles.heroDayMetaDayText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                  {framing.label}
-                </Text>
-              </View>
-            ) : saysDayOnce ? null : (
-              <Text style={[styles.heroDayMeta, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                {statusLabel} · {framing.label}
-              </Text>
-            )}
-
-            <View style={[styles.heroQuoteBlock, saysDayOnce && styles.heroQuoteBlockApart]}>
-              <Text style={[styles.heroQuoteMark, { color: colors.accent }]}>“</Text>
-              <Text
-                style={[styles.heroQuoteText, isCompactHero && styles.heroQuoteTextCompact, isVeryCompactHero && styles.heroQuoteTextVeryCompact, { color: colors.text, textAlign: 'left' }, textCap]}
-                numberOfLines={4}
+    <Animated.View style={readyFadeStyle}>
+      <HeroSky
+        width={width}
+        height={sceneHeight}
+        seriesKey={seriesKey}
+        total={totalDays}
+        readDays={readDays}
+        daysCompleted={daysCompleted}
+        next={hasCompletedToday ? dayData.dayNumber + 1 : dayData.dayNumber}
+        dawn={isAfter ? 'rests' : 'waits'}
+        label={weekProgressLabel(state.weeks, daysCompleted, totalDays) ?? `${daysCompleted} of ${totalDays} days complete.`}
+        progress={state.progress}
+      />
+      <View style={styles.heroWords}>
+        {isAfter ? (
+          <>
+            {carried ? (
+              // Already lit when the finish closes over it, so it stands still here.
+              <Unveil
+                lit
+                text={smartQuotes(carried)}
+                style={[styles.heroCarried, { color: colors.text }]}
+                containerStyle={styles.heroCarriedLane}
+                numberOfLines={5}
                 maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
-              >
-                {smartQuotes(devotionalLine)}
-              </Text>
-              {state.type === 'tomorrow-locked' && state.tomorrowTeaser ? (
-                <Text style={[styles.heroTomorrowTeaser, { color: colors.textMuted, textAlign: 'left' }, textCap]} numberOfLines={3} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
-                  Tomorrow’s thread: {smartQuotes(state.tomorrowTeaser)}
-                </Text>
-              ) : null}
-            </View>
-
-            {studyMethodName ? (
-              <View style={styles.heroMethodRow}>
-                <Text style={[styles.heroMethodText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                  {studyMethodName}
+              />
+            ) : null}
+            {isTomorrowLocked ? (
+              <View style={styles.heroTomorrow} accessible accessibilityLabel={`Tomorrow. ${dayData.title}`}>
+                <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Tomorrow</Text>
+                <Text style={[styles.heroTomorrowTitle, { color: colors.text }]} numberOfLines={3} maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}>
+                  {titleWithPeriod(smartQuotes(dayData.title))}
                 </Text>
               </View>
             ) : null}
+          </>
+        ) : (
+          <>
+            <Unveil
+              text={titleWithPeriod(smartQuotes(dayData.title))}
+              style={[...sizes, { color: colors.text }]}
+              numberOfLines={3}
+              maxFontSizeMultiplier={DISPLAY_TEXT_MAX_SCALE}
+            />
+            <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+              {dayUnderTitle(state.dayLabel, framing)}
+            </Text>
+          </>
+        )}
 
-              <View style={[styles.heroProgressSection, !showProgress && !saysDayOnce && styles.progressHidden]}>
-                <Text style={[styles.heroProgressText, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                  {saysDayOnce ? dayLine : `${daysCompleted} of ${totalDays} completed`}
-                </Text>
-                <View style={!showProgress && styles.progressHidden}>
-                  <AnimatedProgressBar
-                    progress={progress}
-                    seriesKey={seriesKey}
-                    colors={colors}
-                    active={motionActive}
-                    historyRef={progressHistoryRef}
-                    accessibilityLabel={saysDayOnce
-                      ? `${daysCompleted} of ${totalDays} days complete.`
-                      : weekProgressLabel(state.weeks, daysCompleted, totalDays)}
-                  />
-                </View>
-              </View>
-
-            {showInlineComposer && composer ? (
-              <View style={styles.heroComposerBlock}>
-                <InlineReflectComposer
-                  key={`reflect-${identityKey}:${seriesKey}:${composer.dayNumber}`}
-                  initialDraft={composer.draft}
-                  storedText={storedText}
-                  readStoredText={readStoredText}
-                  reflectionStatus={composer.status}
-                  onSaveDraft={(text) => composer.onSave(composer.dayNumber, text)}
-                  onOpenFull={() => composer.onOpenFull(composer.dayNumber)}
-                  onReadAgain={onPress}
-                  onFocus={() => onComposerFocusChange(true)}
-                  onBlur={() => onComposerFocusChange(false)}
-                  screenFocused={screenFocused}
-                />
-              </View>
-            ) : !hasCompletedToday && !isTomorrowLocked ? (
-              // The reading still to do is the one filled button on Today. Once it is read, the way back in is quiet.
+        {showInlineComposer && composer ? (
+          <View style={styles.heroComposerBlock}>
+            <InlineReflectComposer
+              key={`reflect-${identityKey}:${seriesKey}:${composer.dayNumber}`}
+              initialDraft={composer.draft}
+              storedText={storedText}
+              readStoredText={readStoredText}
+              reflectionStatus={composer.status}
+              onSaveDraft={(text) => composer.onSave(composer.dayNumber, text)}
+              onOpenFull={() => composer.onOpenFull(composer.dayNumber)}
+              onReadAgain={onPress}
+              onFocus={() => onComposerFocusChange(true)}
+              onBlur={() => onComposerFocusChange(false)}
+              screenFocused={screenFocused}
+            />
+          </View>
+        ) : (
+          <View style={styles.heroActions}>
+            {/* The reading still to do is the one filled button on Today. Once it is read, the way back in is quiet. */}
+            <Button
+              size="lg"
+              variant={isAfter ? 'ghost' : 'primary'}
+              quiet={isAfter}
+              lit={!isAfter}
+              fullWidth
+              haptic={false}
+              label={ctaText}
+              onPress={onPress}
+              testID="home-devotional-cta"
+              accessibilityLabel={accessibilityLabel}
+            />
+            {lockedState ? (
               <Button
-                size="lg"
+                variant="ghost"
                 fullWidth
                 haptic={false}
-                label={ctaText}
-                icon={<ArrowRightIcon />}
-                iconPosition="right"
-                onPress={onPress}
-                testID="home-devotional-cta"
-                accessibilityLabel={accessibilityLabel}
-              />
-            ) : (
-            <PressScale
-              activeOpacity={PressOpacity.default}
-              onPress={onPress}
-              onPressIn={() => {
-                scale.value = withTiming(PRESS_SCALE, Move.answer);
-              }}
-              onPressOut={() => {
-                scale.value = withTiming(1, Move.leave);
-              }}
-              testID="home-devotional-cta"
-              accessibilityRole="button"
-              accessibilityLabel={accessibilityLabel}
-              accessibilityHint={hasCompletedToday ? "Opens the completed reading again" : isTomorrowLocked ? "Opens today's completed reading instead of the locked tomorrow reading" : undefined}
-              style={[
-                styles.heroActions,
-                hasCompletedToday && styles.heroActionsSecondary,
-                {
-                  borderColor: alpha(colors.accent, hasCompletedToday ? Tint.edge : Tint.edge),
-                  backgroundColor: Platform.OS === 'ios'
-                    ? alpha(colors.backgroundElevated, GLASS.tintAlpha[glassMode])
-                    : alpha(colors.backgroundElevated, GLASS.androidTintAlpha),
-                },
-              ]}
-            >
-              {Platform.OS === 'ios' && (
-                <BlurView
-                  intensity={GLASS.blurIntensity[glassMode]}
-                  tint={glassMode}
-                  style={StyleSheet.absoluteFill}
-                />
-              )}
-              <View style={styles.heroActionContent}>
-                <Text style={[styles.heroActionText, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}>
-                  {ctaText}
-                </Text>
-                <Text style={[styles.heroActionArrow, { color: colors.accent }]}>→</Text>
-              </View>
-            </PressScale>
-            )}
-
-            {lockedState && !showInlineComposer && (
-              <PressFade
+                label="Reflect on today"
                 onPress={() => lockedState.onReflect(continueDayNumber)}
-                accessibilityRole="button"
                 accessibilityLabel="Reflect on today's reading"
                 accessibilityHint="Opens the journal for the day you completed"
-                style={styles.heroReflectLink}
-              >
-                <Text style={[styles.heroReflectLinkText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
-                  Reflect on today →
-                </Text>
-              </PressFade>
-            )}
-
-            {onCreateNew && (
-              <PressFade
-                onPress={onCreateNew}
-                accessibilityRole="button"
-                accessibilityLabel="Start a new devotional series"
-                accessibilityHint="Your current series stays available until the new one is ready"
-                style={styles.heroNewSeriesButton}
-              >
-                <View style={styles.heroNewSeriesInner}>
-                  <PlusIcon size={IconSize.md} color={colors.accent} weight={IconWeight.firm} />
-                  <Text style={[styles.newSeriesText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Start a new series</Text>
-                </View>
-              </PressFade>
-            )}
-            </HeroGround>
+              />
+            ) : null}
           </View>
-        </View>
+        )}
       </View>
     </Animated.View>
   );
 }
 
+/** A day that has been open for a while is offered, never counted as missed. */
+function dayUnderTitle(dayLabel: string, framing: { short: string; label: string }) {
+  return dayLabel === 'Overdue' ? `${framing.short} is still here.` : framing.label;
+}
+
+/** The sky over the words: the same series always draws the same picture. */
+function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, next, dawn, label, progress }: {
+  width: number;
+  height: number;
+  seriesKey: string;
+  total: number;
+  /** The days that have been read. Without them, the first ones have. */
+  readDays?: readonly number[];
+  daysCompleted: number;
+  /** The day whose place is waiting. */
+  next: number;
+  dawn: 'waits' | 'rests';
+  label: string;
+  progress: number;
+}) {
+  const place = useRef<View>(null);
+  const kept = Array.from({ length: total }, (_, i) => (readDays ? readDays.includes(i + 1) : i < daysCompleted));
+  return (
+    <View
+      ref={place}
+      collapsable={false}
+      testID="today-sky"
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(progress) }}
+      onLayout={() => place.current?.measureInWindow?.((x, y, w, h) => publishSkyFrame({ x, y, width: w, height: h }))}
+      style={styles.heroSky}
+    >
+      <DaySky width={width} height={height} figure={skyFigureFor(seriesKey)} kept={kept} next={next - 1} dawn={dawn} />
+    </View>
+  );
+}
+
 // ─── DevotionalCard (root) ──────────────────────────────────────
 
-/** A reading still being written fills this much beside the rail. */
-const RAIL_HERO_MIN_HEIGHT = 300;
+/** The header, tabs and system bars, where the page does not say. */
+const CHROME = 200;
+/** A title on two lines, its day and the button. */
+const WORDS_MIN_HEIGHT = 200;
 
 export function DevotionalCard({
   state,
@@ -1192,11 +1003,15 @@ export function DevotionalCard({
   seriesId,
   screenFocused = true,
   progressIdentity,
+  readDays,
+  pageHeight,
 }: Props) {
   const { entering } = useAccessibleAnimation();
   const appForegrounded = useAppForegrounded();
   const motionActive = screenFocused && appForegrounded;
-  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const page = pageHeight ?? windowHeight - CHROME;
+  const sceneHeight = skyHeight(page);
   const width = availableWidth ?? windowWidth;
   const seriesKey = seriesId ?? ('dayData' in state ? state.dayData.devotionalId : undefined)
     ?? ('seriesTitle' in state ? state.seriesTitle : 'empty');
@@ -1234,11 +1049,8 @@ export function DevotionalCard({
   }
   const announceReady = readiness.announce;
   const reservesReadySpace = cardState.type === 'preparing' || cardState.type === 'unread' || cardState.type === 'reveal-ready';
-  // The reserve keeps the page still when a reading becomes ready. The iPhone Duo's
-  // front screen is short, so beside the side rail it holds only what that needs.
-  const besideRail = useSideRail() !== null;
-  const heroMinHeight = besideRail ? RAIL_HERO_MIN_HEIGHT
-    : width < 370 || fontScale >= 1.32 ? 360 : width < 400 || fontScale >= 1.18 ? 380 : 416;
+  // The reserve keeps the page still when a reading becomes ready.
+  const heroMinHeight = Math.max(page, sceneHeight + WORDS_MIN_HEIGHT);
 
   // Subtle parallax when scrollY is provided
   const parallaxStyle = useAnimatedStyle(() => {
@@ -1265,7 +1077,7 @@ export function DevotionalCard({
         />
       )}
       {cardState.type === 'preparing' && (
-        <PreparingState state={cardState} ambienceVisible={ambienceVisible} motionActive={motionActive} width={width} />
+        <PreparingState state={cardState} ambienceVisible={ambienceVisible} motionActive={motionActive} />
       )}
       {cardState.type === 'first-series-failed' && (
         <FirstSeriesFailedState state={cardState} ambienceVisible={ambienceVisible} />
@@ -1289,10 +1101,11 @@ export function DevotionalCard({
       {cardState.type === 'reveal-ready' && (
         <RevealReadyState
           state={cardState}
-          ambienceVisible={ambienceVisible}
-          relaxHeroMinHeight={relaxHeroMinHeight || besideRail}
           announceReady={announceReady}
           width={width}
+          sceneHeight={sceneHeight}
+          seriesKey={seriesKey}
+          readDays={readDays}
         />
       )}
       {(cardState.type === 'unread' ||
@@ -1300,16 +1113,14 @@ export function DevotionalCard({
         cardState.type === 'tomorrow-locked') && (
         <MainCard
           state={cardState}
-          ambienceVisible={ambienceVisible}
-          relaxHeroMinHeight={relaxHeroMinHeight || besideRail}
           announceReady={announceReady}
-          motionActive={motionActive}
           seriesKey={seriesKey}
           identityKey={identityKey}
           screenFocused={screenFocused}
-          progressIdentity={progressIdentity}
           onComposerFocusChange={handleComposerFocusChange}
           width={width}
+          sceneHeight={sceneHeight}
+          readDays={readDays}
         />
       )}
     </Animated.View>
@@ -1319,6 +1130,18 @@ export function DevotionalCard({
 // ─── Styles ─────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  // The sky reaches both sides of its column.
+  heroSky: { marginHorizontal: -Page.gutter, alignSelf: 'stretch' },
+  heroWords: { alignItems: 'center', width: '100%', maxWidth: Measure.card, alignSelf: 'center' },
+  heroDayTitle: { ...Type.block.title['4xl'], letterSpacing: Tracking.snug, textAlign: 'center' },
+  heroDayTitleCompact: { ...Type.block.title.hero },
+  heroDayTitleVeryCompact: { ...Type.block.title.headline },
+  heroCarried: { ...Type.block.title['2xl'], textAlign: 'center' },
+  heroCarriedLane: { paddingHorizontal: Spacing['4'] },
+  heroSmall: { ...Type.block.text.sm, textAlign: 'center', marginTop: Spacing['3'] },
+  heroTomorrow: { marginTop: Spacing['5'], alignItems: 'center' },
+  heroTomorrowTitle: { ...Type.block.title.lg, textAlign: 'center', marginTop: Spacing['1'] },
+  heroActions: { alignSelf: 'stretch', marginTop: Spacing['8'], gap: Spacing['1'] },
   root: {
     paddingHorizontal: Page.gutter,
     marginTop: Spacing['5'],
@@ -1342,28 +1165,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  // Open editorial hero
-  heroTouchable: {
-    borderRadius: Corner.cardLead,
-  },
-  heroMinHeightRelaxed: {
-    minHeight: 0,
-  },
-  openHero: {
-    minHeight: 416,
-    paddingTop: Spacing['3'],
-    paddingBottom: Spacing['7'],
-    overflow: 'visible',
-    position: 'relative',
-  },
-  openHeroCompact: {
-    minHeight: 380,
-    paddingBottom: Spacing['6'],
-  },
-  openHeroVeryCompact: {
-    minHeight: 360,
-    paddingBottom: Spacing['5'],
-  },
   openHeroContent: {
     width: '100%',
     // Wide enough that the main button ends where the card below it does on any phone.
@@ -1375,163 +1176,9 @@ const styles = StyleSheet.create({
     ...Typography.cardMeta,
     marginBottom: Spacing['2'],
   },
-  heroDayMeta: {
-    ...Typography.cardMeta,
-    marginBottom: Spacing['5'],
-  },
-  heroDayMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    flexWrap: 'wrap',
-    gap: Spacing['2'],
-    marginBottom: Spacing['5'],
-  },
-  completedStatusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['1.5'],
-    paddingHorizontal: Spacing['2.5'],
-    paddingVertical: Spacing['1'],
-    borderRadius: Radius.full,
-    borderWidth: Stroke.line,
-    overflow: 'hidden',
-  },
-  completedStatusText: {
-    ...Typography.cardMeta,
-    fontFamily: FontFamily.uiMedium,
-  },
-  heroDayMetaDayText: {
-    ...Typography.cardMeta,
-  },
-  heroDayTitle: {
-    ...Type.block.title['4xl'],
-    letterSpacing: Tracking.tight,
-    marginBottom: Spacing['3'],
-  },
-  heroDayTitleCompact: {
-    ...Type.block.title.hero,
-    letterSpacing: Tracking.snug,
-    marginBottom: Spacing['4'],
-  },
-  heroDayTitleVeryCompact: {
-    ...Type.block.title.headline,
-    letterSpacing: Tracking.snug,
-  },
-  heroQuoteBlock: {
-    position: 'relative',
-    paddingLeft: Spacing[6],
-    marginBottom: Spacing['6'],
-  },
-  heroQuoteMark: {
-    position: 'absolute',
-    left: 0,
-    top: -2,
-    ...Type.block.title['2xl'],
-    letterSpacing: Tracking.snug,
-  },
-  heroQuoteText: {
-    ...Type.read.title.lg,
-  },
-  heroQuoteTextCompact: {
-    ...Type.block.title.base,
-  },
-  heroQuoteTextVeryCompact: {
-    ...Type.block.title.subhead,
-  },
-  heroTomorrowTeaser: {
-    ...Type.read.text.footnote,
-    marginTop: Spacing['3'],
-  },
-  heroMethodRow: {
-    alignSelf: 'flex-start',
-    marginBottom: Spacing['5'],
-  },
-  heroMethodText: {
-    ...Typography.cardMeta,
-  },
-  // The day line above the quote carried this space; without it the quote sat on the series name.
-  heroQuoteBlockApart: {
-    marginTop: Spacing['4'],
-  },
-  heroProgressSection: {
-    marginBottom: Spacing['6'],
-    // Keep the progress cluster in the left "calm" zone: every Today ambient
-    // scene concentrates its art on the right ~40-55%, so capping the width
-    // keeps the track off the animation and pulls the % off the busy edge.
-    alignSelf: 'flex-start',
-    width: '54%',
-  },
-  heroProgressText: {
-    ...Type.line.text.xs,
-    marginBottom: Spacing['2'],
-  },
-  heroActions: {
-    alignSelf: 'stretch',
-    width: '100%',
-    minHeight: Size.large,
-    paddingVertical: Spacing['3'],
-    paddingHorizontal: Spacing['5'],
-    borderRadius: Radius.full,
-    borderWidth: Stroke.line,
-    marginTop: Spacing['1'],
-    overflow: 'hidden',
-  },
-  heroActionsSecondary: {
-    minHeight: Size.touch,
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing['4'],
-  },
-  heroActionContent: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing['2'],
-  },
-  heroActionArrow: {
-    ...Type.block.medium.body,
-    marginTop: -Spacing.px,
-  },
-  heroActionText: {
-    ...Type.block.medium.subhead,
-    letterSpacing: Tracking.wide,
-  },
   heroComposerBlock: {
     alignSelf: 'stretch',
     marginTop: Spacing['1'],
-  },
-  heroReflectLink: {
-    alignSelf: 'flex-start',
-    marginTop: Spacing['3'],
-    minHeight: Size.touch,
-    justifyContent: 'center',
-  },
-  heroReflectLinkText: {
-    ...Type.line.medium.sm,
-  },
-  heroNewSeriesButton: {
-    alignSelf: 'flex-start',
-    marginTop: Spacing['3'],
-    minHeight: Size.touch,
-    justifyContent: 'center',
-  },
-  heroNewSeriesInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['1.5'],
-    paddingVertical: Spacing[2],
-  },
-  // Progress bar
-  progressTrack: {
-    height: 3,
-    borderRadius: Radius.full,
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: Corner.track,
-  },
-  progressHidden: {
-    display: 'none',
   },
 
   // Empty state
@@ -1592,22 +1239,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
 
-  // Reveal-ready open hero
-  revealOpenHero: {
-    minHeight: 352,
-    paddingTop: Spacing['3'],
-    paddingBottom: Spacing['6'],
-    overflow: 'visible',
-    position: 'relative',
-  },
-  revealOpenHeroCompact: {
-    minHeight: 326,
-    paddingBottom: Spacing['5'],
-  },
-  revealOpenHeroVeryCompact: {
-    minHeight: 304,
-    paddingBottom: Spacing['4'],
-  },
 
   // Preparing state
   preparingContainer: {
@@ -1656,15 +1287,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
 
-  // Main card
-
-  // Completed state (complete-today / tomorrow-locked)
-
-  // CTA
-
-
-  // New series secondary CTA
-  newSeriesText: {
-    ...Type.line.medium.footnote,
-  },
 });

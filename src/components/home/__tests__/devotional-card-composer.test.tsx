@@ -156,10 +156,8 @@ jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
 }));
 
-import { DevotionalCard, AnimatedProgressBar } from '../DevotionalCard';
-import { HeroGround } from '../HeroGround';
+import { DevotionalCard } from '../DevotionalCard';
 import { PageMark } from '@/components/motion/PageMark';
-import { clearTodayProgressHistory, getTodayProgressHistory } from '@/lib/today-progress-session';
 import {
   beginLocalResetSession,
   endLocalResetSession,
@@ -318,9 +316,9 @@ describe('DevotionalCard composer integration', () => {
     expect(copy).not.toContain('Your next reading is ready.');
     expect(copy).not.toContain(state.dayData.scriptureReference);
     expect(tree.root.findAllByProps({ testID: 'reading-page-mark' })).toHaveLength(0);
-    expect(copy).toContain('Reveal your devotional');
+    expect(copy).toContain('Day 4 is still here.');
     expect(copy).not.toMatch(/yesterday|catch up|still waiting/i);
-    act(() => { findByLabel(tree, `Reveal ${state.seriesTitle}, day ${state.dayNumber}`)[0].props.onPress(); });
+    act(() => { findByLabel(tree, `Reveal day ${state.dayNumber}. ${state.seriesTitle}, day ${state.dayNumber} of ${state.totalDays}`)[0].props.onPress(); });
     expect(onReveal).toHaveBeenCalledTimes(1);
     act(() => tree.unmount());
   });
@@ -334,7 +332,7 @@ describe('DevotionalCard composer integration', () => {
     };
     const tree = renderInAct(<DevotionalCard state={state} />);
     const copy = textContent(tree.root);
-    expect(copy).toContain('Ready to read');
+    expect(copy).toContain('Day 5 is still here.');
     expect(copy).not.toMatch(/yesterday|still waiting/i);
     act(() => tree.root.findAllByProps({ testID: 'home-devotional-cta' })[0].props.onPress());
     expect(onContinue).toHaveBeenCalledWith(5);
@@ -365,7 +363,7 @@ describe('DevotionalCard composer integration', () => {
     expect(cta).toBeTruthy();
     expect(
       tree.root.findAll(
-        (node: any) => node.type === 'Text' && /^Read Day \d+ again$/.test(node.children?.join('') ?? ''),
+        (node: any) => node.type === 'Text' && /^Read day \d+ again$/.test(node.children?.join('') ?? ''),
       ).length,
     ).toBeGreaterThan(0);
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
@@ -373,6 +371,18 @@ describe('DevotionalCard composer integration', () => {
 
   it('shows "Finish your reflection" link text when reflectionStatus is started', () => {
     const state = makeCompleteTodayState({ reflectionStatus: 'started', freeWriteDraft: 'Halfway there.' });
+    const tree = renderInAct(<DevotionalCard state={state} />);
+
+    expect(tree.root.findByProps({ testID: 'home-reflect-composer' })).toBeTruthy();
+    expect(
+      tree.root.findAll(
+        (node: any) => node.type === 'Text' && textContent(node).includes('Continue'),
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('keeps the way back when the answers given are not in this field', () => {
+    const state = makeCompleteTodayState({ reflectionStatus: 'started', freeWriteDraft: '' });
     const tree = renderInAct(<DevotionalCard state={state} />);
 
     expect(tree.root.findByProps({ testID: 'home-reflect-composer' })).toBeTruthy();
@@ -396,16 +406,6 @@ describe('DevotionalCard composer integration', () => {
     });
 
     expect(onReflect).toHaveBeenCalledWith(5);
-  });
-
-  it('keeps the actions on the hero ground while the art shows', () => {
-    const tree = renderInAct(<DevotionalCard state={makeTomorrowLockedState({ daysCompleted: 5 })} ambienceVisible />);
-
-    const ground = tree.root.findByType(HeroGround);
-    const onGround = (label: string) => ground.findAll((node: any) => node.props.accessibilityLabel === label).length > 0;
-
-    expect(onGround("Reflect on today's reading")).toBe(true);
-    expect(ground.findAll((node: any) => node.props.testID === 'home-devotional-cta').length).toBeGreaterThan(0);
   });
 
   it('renders the reflect link with daysCompleted=0 clamped to 1 via Math.max(1, daysCompleted)', () => {
@@ -633,10 +633,10 @@ describe('DevotionalCard completed-day hold while editing', () => {
     const heldComposer = tree.root.findByProps({ testID: 'home-reflect-composer' });
     expect(heldComposer.props.value).toBe('Day 3 still with me. More to say.');
     expect(
-      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Walking by Faith')).length,
+      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Faith is not the absence of doubt')).length,
     ).toBeGreaterThan(0);
     expect(
-      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
+      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal day')).length,
     ).toBe(0);
 
     act(() => {
@@ -777,7 +777,7 @@ describe('DevotionalCard completed-day hold while editing', () => {
 
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
     expect(
-      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
+      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal day')).length,
     ).toBeGreaterThan(0);
   });
 
@@ -817,7 +817,7 @@ describe('DevotionalCard completed-day hold while editing', () => {
 
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
     expect(
-      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
+      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal day')).length,
     ).toBeGreaterThan(0);
   });
 
@@ -852,7 +852,7 @@ describe('DevotionalCard completed-day hold while editing', () => {
 
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
     expect(
-      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
+      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal day')).length,
     ).toBeGreaterThan(0);
     expect(JSON.stringify(tree.toJSON())).not.toContain('First series draft. Still typing.');
     expect(onSaveFreeWrite).toHaveBeenCalledTimes(1);
@@ -1027,7 +1027,7 @@ describe('DevotionalCard completed-day hold while editing', () => {
     });
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
     expect(
-      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
+      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal day')).length,
     ).toBeGreaterThan(0);
     jest.useRealTimers();
   });
@@ -1053,7 +1053,7 @@ describe('DevotionalCard completed-day hold while editing', () => {
 
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
     expect(
-      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
+      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal day')).length,
     ).toBeGreaterThan(0);
   });
 });
@@ -1368,28 +1368,6 @@ describe('DevotionalCard daily recovery', () => {
 });
 
 describe('DevotionalCard meaningful motion', () => {
-  beforeEach(() => {
-    clearTodayProgressHistory();
-  });
-
-  it('plays a newly earned delta once when Home becomes visible, then remains still', () => {
-    const timing = jest.requireMock('react-native-reanimated').withTiming;
-    const tree = renderInAct(<AnimatedProgressBar progress={43} seriesKey="series-a" colors={mockTestColors} />);
-    timing.mockClear();
-    act(() => tree.update(<AnimatedProgressBar progress={57} seriesKey="series-a" colors={mockTestColors} active={false} />));
-    expect(timing).not.toHaveBeenCalled();
-    act(() => tree.update(<AnimatedProgressBar progress={57} seriesKey="series-a" colors={mockTestColors} />));
-    expect(timing).toHaveBeenCalledTimes(1);
-    expect(timing).toHaveBeenCalledWith(0.57, expect.objectContaining({ duration: 250 }));
-    timing.mockClear();
-    act(() => tree.update(<AnimatedProgressBar progress={57} seriesKey="series-a" colors={mockTestColors} active={false} />));
-    act(() => tree.update(<AnimatedProgressBar progress={57} seriesKey="series-a" colors={mockTestColors} />));
-    expect(timing).not.toHaveBeenCalled();
-    act(() => tree.update(<AnimatedProgressBar progress={86} seriesKey="series-b" colors={mockTestColors} />));
-    expect(timing).not.toHaveBeenCalled();
-    act(() => tree.unmount());
-  });
-
   function makeUnreadState(
     overrides: Partial<Extract<DevotionalCardState, { type: 'unread' }>> = {},
   ): Extract<DevotionalCardState, { type: 'unread' }> {
@@ -1410,118 +1388,12 @@ describe('DevotionalCard meaningful motion', () => {
   it('shows current progress immediately on an initial ready mount without a page-mark entrance', () => {
     const tree = renderInAct(<DevotionalCard state={makeUnreadState()} />);
 
-    expect(tree.root.findByProps({ testID: 'devotional-progress-bar' }).props.accessibilityValue).toEqual({
+    expect(tree.root.findByProps({ testID: 'today-sky' }).props.accessibilityValue).toEqual({
       min: 0,
       max: 100,
       now: 43,
     });
     expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
-  });
-
-  it('keeps an earned delta when completion ambience remounts the progress bar', () => {
-    const timing = jest.requireMock('react-native-reanimated').withTiming;
-    const tree = renderInAct(<DevotionalCard state={makeUnreadState({ progress: 43 })} />);
-    act(() => tree.update(<DevotionalCard state={makeUnreadState({ progress: 43 })} screenFocused={false} />));
-    act(() => tree.update(<DevotionalCard state={makeUnreadState({ progress: 57 })} screenFocused={false} ambienceVisible />));
-    timing.mockClear();
-
-    act(() => tree.update(<DevotionalCard state={makeUnreadState({ progress: 57 })} ambienceVisible />));
-    expect(timing).toHaveBeenCalledWith(0.57, expect.objectContaining({ duration: 250 }));
-    timing.mockClear();
-    act(() => tree.update(<DevotionalCard state={makeUnreadState({ progress: 57 })} screenFocused={false} ambienceVisible />));
-    act(() => tree.update(<DevotionalCard state={makeUnreadState({ progress: 57 })} ambienceVisible />));
-    expect(timing).not.toHaveBeenCalled();
-    act(() => tree.unmount());
-  });
-
-  it('snaps the first cached session entry and after identity or series change', () => {
-    const timing = jest.requireMock('react-native-reanimated').withTiming;
-    const first = getTodayProgressHistory('device-1', 'series-a');
-    const tree = renderInAct(
-      <AnimatedProgressBar progress={43} seriesKey="series-a" colors={mockTestColors} historyRef={first} />,
-    );
-    expect(timing).not.toHaveBeenCalled();
-    act(() => tree.unmount());
-
-    const sameValue = getTodayProgressHistory('device-1', 'series-a');
-    const replay = renderInAct(
-      <AnimatedProgressBar progress={43} seriesKey="series-a" colors={mockTestColors} historyRef={sameValue} />,
-    );
-    expect(timing).not.toHaveBeenCalled();
-    act(() => replay.unmount());
-
-    const otherIdentity = getTodayProgressHistory('device-2', 'series-a');
-    const remounted = renderInAct(
-      <AnimatedProgressBar progress={57} seriesKey="series-a" colors={mockTestColors} historyRef={otherIdentity} />,
-    );
-    expect(timing).not.toHaveBeenCalled();
-    act(() => remounted.unmount());
-
-    const otherSeries = getTodayProgressHistory('device-2', 'series-b');
-    const changed = renderInAct(
-      <AnimatedProgressBar progress={86} seriesKey="series-b" colors={mockTestColors} historyRef={otherSeries} />,
-    );
-    expect(timing).not.toHaveBeenCalled();
-    act(() => changed.unmount());
-  });
-
-  it('keeps a pending current-session earned delta after Home remounts', () => {
-    const timing = jest.requireMock('react-native-reanimated').withTiming;
-    const history = getTodayProgressHistory('device-1', 'series-a');
-    const tree = renderInAct(
-      <AnimatedProgressBar progress={43} seriesKey="series-a" colors={mockTestColors} historyRef={history} />,
-    );
-    timing.mockClear();
-    act(() => tree.unmount());
-
-    const remounted = renderInAct(
-      <AnimatedProgressBar
-        progress={57}
-        seriesKey="series-a"
-        colors={mockTestColors}
-        active={false}
-        historyRef={history}
-      />,
-    );
-    expect(timing).not.toHaveBeenCalled();
-    act(() => remounted.update(
-      <AnimatedProgressBar progress={57} seriesKey="series-a" colors={mockTestColors} historyRef={history} />,
-    ));
-    expect(timing).toHaveBeenCalledTimes(1);
-    expect(timing).toHaveBeenCalledWith(0.57, expect.objectContaining({ duration: 250 }));
-    act(() => remounted.unmount());
-  });
-
-  it('wires retained session history through a DevotionalCard remount', () => {
-    const timing = jest.requireMock('react-native-reanimated').withTiming;
-    const tree = renderInAct(
-      <DevotionalCard
-        state={makeUnreadState({ progress: 43 })}
-        seriesId="series-a"
-        progressIdentity="device-1"
-      />,
-    );
-    timing.mockClear();
-    act(() => tree.unmount());
-
-    const remounted = renderInAct(
-      <DevotionalCard
-        state={makeUnreadState({ progress: 57 })}
-        seriesId="series-a"
-        progressIdentity="device-1"
-        screenFocused={false}
-      />,
-    );
-    expect(timing).not.toHaveBeenCalled();
-    act(() => remounted.update(
-      <DevotionalCard
-        state={makeUnreadState({ progress: 57 })}
-        seriesId="series-a"
-        progressIdentity="device-1"
-      />,
-    ));
-    expect(timing).toHaveBeenCalledWith(0.57, expect.objectContaining({ duration: 250 }));
-    act(() => remounted.unmount());
   });
 
   it('marks a live preparing-to-ready transition without changing the settled progress value', () => {
@@ -1547,7 +1419,7 @@ describe('DevotionalCard meaningful motion', () => {
     });
 
     expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
-    expect(tree.root.findByProps({ testID: 'devotional-progress-bar' }).props.accessibilityValue.now).toBe(43);
+    expect(tree.root.findByProps({ testID: 'today-sky' }).props.accessibilityValue.now).toBe(43);
   });
 });
 
@@ -1582,7 +1454,7 @@ describe('DevotionalCard reveal-ready main button', () => {
     );
 
     expect(
-      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal your devotional')).length,
+      tree.root.findAll((node: any) => node.type === 'Text' && textContent(node).includes('Reveal day')).length,
     ).toBeGreaterThan(0);
     expect(tree.root.findAll((node: any) => typeof node.type === 'string' && node.props?.testID === 'glass-surface-blur')).toHaveLength(0);
 

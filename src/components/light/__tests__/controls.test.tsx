@@ -111,6 +111,12 @@ describe('Unveil', () => {
     expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual(expect.arrayContaining(['Be', 'still', 'and', 'know']));
   });
 
+  it('stands still from the first frame when it is already lit', () => {
+    const { tree } = draw(<Unveil lit text="Be still" style={{ fontSize: 30 }} />);
+    expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual(expect.arrayContaining(['Be', 'still']));
+    expect(withTiming).not.toHaveBeenCalled();
+  });
+
   it('is plain text under Reduce Motion', () => {
     mockReduced = true;
     const { tree } = draw(<Unveil text="Be still" style={{ fontSize: 30 }} />);

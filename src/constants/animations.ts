@@ -56,7 +56,6 @@ export const Loop = {
 
 /** How long something stays before it leaves by itself (ms). */
 export const Hold = {
-  streak: 1700,
   milestone: 2200,
   /** Time to undo a delete. */
   undo: 5000,
