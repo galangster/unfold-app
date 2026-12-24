@@ -1,0 +1,8 @@
+name: Send Unfold iOS 1.1.31 (322) to TestFlight
+
+jobs:
+  submit_ios:
+    type: submit
+    params:
+      build_id: f6ce9a43-6cac-4cef-940d-7dc96c88d473
+      profile: testflight-322
