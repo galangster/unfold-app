@@ -208,7 +208,12 @@ describe('life update before a new series', () => {
     // Their own words come back, so they can see what was kept.
     expect(JSON.stringify(view.toJSON())).toContain('Caring for my father.');
     expect(JSON.stringify(view.toJSON())).toContain('kindled');
+    // The second tap of a double tap on Save lands on Done, and must not close the page.
     press('Done');
+    expect(mockBack).not.toHaveBeenCalled();
+    const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    press('Done');
+    later.mockRestore();
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
@@ -235,5 +240,9 @@ describe('the words shown once an update is saved', () => {
     const excerpt = lifeContextExcerpt('patience, '.repeat(40));
     expect(excerpt).toMatch(/patience…$/);
     expect(excerpt.length).toBeLessThanOrEqual(141);
+  });
+
+  it('never leaves half a character', () => {
+    expect(lifeContextExcerpt(`a${'🙏'.repeat(200)}`)).toBe(`a${'🙏'.repeat(139)}…`);
   });
 });

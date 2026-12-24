@@ -936,8 +936,6 @@ exports[`exceptions to the design system are these settings and no others 1`] = 
     "files": [
       "src/app/share-card.tsx",
       "src/lib/share-card-*",
-      "src/app/life-update.tsx",
-      "src/components/LifeContextInput.tsx",
       "src/components/settings/AppearanceSection.tsx",
       "src/components/reader/ReaderAppearanceControls.tsx",
       "src/components/bible/ReadingSettingsSheet.tsx",

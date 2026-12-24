@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { LifeContextInput } from '../LifeContextInput';
 import { DarkColors } from '@/constants/colors';
@@ -15,9 +16,9 @@ jest.mock('@/components/ui/Button', () => ({
   },
 }));
 jest.mock('@/components/ui/Input', () => ({
-  Input: ({ onFocus, onBlur, onChangeText, defaultValue, accessibilityLabel }: object & Record<string, any>) => {
+  Input: ({ onFocus, onBlur, onChangeText, defaultValue, accessibilityLabel, style }: object & Record<string, any>) => {
     const { TextInput } = jest.requireActual('react-native');
-    return <TextInput {...{ onFocus, onBlur, onChangeText, defaultValue, accessibilityLabel }} />;
+    return <TextInput {...{ onFocus, onBlur, onChangeText, defaultValue, accessibilityLabel, style }} />;
   },
 }));
 jest.mock('@/components/companion/CompanionAvatar', () => ({
@@ -62,4 +63,13 @@ it('leaves the companion to a page that shows its own, and tells it when the rea
   fireEvent.press(screen.getByText('Use these words'));
   expect(onChangeText).toHaveBeenCalledWith('Spoken words.');
   expect(onRecordingChange).toHaveBeenLastCalledWith(false);
+});
+
+it('gives up room on its page when the words name a crisis, so the help under it shows', () => {
+  const room = () => StyleSheet.flatten(screen.getByLabelText('Your life update').props.style).maxHeight as number;
+  const { unmount } = render(input({ page: true, value: 'A quiet week.' }));
+  const usual = room();
+  unmount();
+  render(input({ page: true, value: 'I want to end my life.' }));
+  expect(room()).toBeLessThan(usual);
 });

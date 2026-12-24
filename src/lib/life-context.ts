@@ -8,7 +8,8 @@ export const LIFE_CONTEXT_PROMISE = 'What you share here shapes your devotionals
 /** Enough of the words to know them again. */
 export function lifeContextExcerpt(text: string): string {
   const words = text.trim().replace(/\s+/g, ' ');
-  return words.length <= EXCERPT_LENGTH ? words : `${words.slice(0, EXCERPT_LENGTH).replace(/[\s,;:.]+\S*$/, '')}…`;
+  const letters = [...words];
+  return letters.length <= EXCERPT_LENGTH ? words : `${letters.slice(0, EXCERPT_LENGTH).join('').replace(/[\s,;:.]+\S*$/, '')}…`;
 }
 const EXCERPT_LENGTH = 140;
 

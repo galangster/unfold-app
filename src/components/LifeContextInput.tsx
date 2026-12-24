@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useIsFocused } from 'expo-router';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
-import { Keyboard, StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { Input } from '@/components/ui/Input';
@@ -12,6 +12,8 @@ import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import type { ColorTheme } from '@/constants/colors';
 import { LIFE_CONTEXT_MAX_LENGTH } from '@/lib/life-context';
+import { namesCrisis } from '@/lib/crisis-words';
+import { useCrisisMentions } from '@/hooks/useCrisisMentions';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
 import { Size, Spacing } from '@/constants/spacing';
 
@@ -30,8 +32,10 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
   const [recording, setRecording] = useState(false);
   const [editing, setEditing] = useState(false);
   const isFocused = useIsFocused();
+  const { height } = useWindowDimensions();
   const [inputKey, setInputKey] = useState(0);
   const session = useRef(captureSyncSession());
+  const needsHelp = namesCrisis(useCrisisMentions(value));
   const overLimit = value.length > LIFE_CONTEXT_MAX_LENGTH;
 
   const changeEditing = (now: boolean) => {
@@ -50,30 +54,30 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
         <CompanionAvatar size={compact ? 64 : 80} expression="welcome" idleStyle="inviting" active={isFocused && !recording && !editing} />
       </View>}
       <View style={page && styles.fill}>
-      <Input
-        key={inputKey}
-        defaultValue={value}
-        onChangeText={onChangeText}
-        onFocus={() => changeEditing(true)}
-        onBlur={() => changeEditing(false)}
-        accessibilityLabel="Your life update"
-        placeholder="What’s new, what’s hard, or what you’d like to explore"
-        multiline
-        scrollEnabled
-        invalid={overLimit}
-        wrapperStyle={page && styles.fill}
-        containerStyle={[styles.field, page && styles.fill]}
-        style={[styles.input, compact && styles.inputCompact, page && styles.inputPage]}
-      />
-      {/* Speaking fills this same field, so its button stands inside it. */}
-      <Button
-        variant="soft"
-        style={styles.speak}
-        label={value.trim() ? 'Add by voice' : 'Speak'}
-        icon={<MicrophoneIcon />}
-        accessibilityHint="Record up to 2 minutes, then review the text before using it."
-        onPress={() => { Keyboard.dismiss(); changeRecording(true); }}
-      />
+        <Input
+          key={inputKey}
+          defaultValue={value}
+          onChangeText={onChangeText}
+          onFocus={() => changeEditing(true)}
+          onBlur={() => changeEditing(false)}
+          accessibilityLabel="Your life update"
+          placeholder={page ? 'What’s new, what’s hard, or what you’d like to explore' : 'What’s new?'}
+          multiline
+          scrollEnabled
+          invalid={overLimit}
+          wrapperStyle={page && styles.fill}
+          containerStyle={[styles.field, page && styles.fill]}
+          style={[styles.input, compact && styles.inputCompact, page && [styles.inputPage, { maxHeight: height * (needsHelp ? PAGE_FIELD_SHARE_WITH_HELP : PAGE_FIELD_SHARE) }]]}
+        />
+        {/* Speaking fills this same field, so its button stands inside it. */}
+        <Button
+          variant="soft"
+          style={styles.speak}
+          label={value.trim() ? 'Add by voice' : 'Speak'}
+          icon={<MicrophoneIcon />}
+          accessibilityHint="Record up to 2 minutes, then review the text before using it."
+          onPress={() => { Keyboard.dismiss(); changeRecording(true); }}
+        />
       </View>
       <CrisisHelp words={value} />
       {value.length > LIFE_CONTEXT_MAX_LENGTH - 500 && (
@@ -105,6 +109,9 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
 }
 
 const SPEAK_INSET = Spacing[3];
+/** The most of the screen a page's words take before they scroll inside the field. Less while crisis help stands under it. */
+const PAGE_FIELD_SHARE = 0.55;
+const PAGE_FIELD_SHARE_WITH_HELP = 0.3;
 
 const styles = StyleSheet.create({
   container: { gap: Spacing[3] },
@@ -115,6 +122,6 @@ const styles = StyleSheet.create({
   companionCompact: { height: 68 },
   input: { minHeight: 150, maxHeight: 290, ...Type.read.text.body },
   inputCompact: { minHeight: 88 },
-  inputPage: { alignSelf: 'stretch', maxHeight: undefined },
+  inputPage: { alignSelf: 'stretch' },
   note: { ...Type.read.text.footnote },
 });

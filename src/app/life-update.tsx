@@ -29,6 +29,7 @@ import { IconSize, PressOpacity, Spacing, IconWeight, Size, Page, Gap, Measure }
 const SHORT_SCREEN_HEIGHT = 740;
 /** Above this the question needs the whole width, so the companion stands over it. */
 const STACKED_FROM = 1.6;
+const DOUBLE_TAP_MS = 500;
 
 export default function LifeUpdateScreen() {
   const hydrated = useHasHydrated();
@@ -68,6 +69,7 @@ function LifeUpdateForm() {
   const short = height < SHORT_SCREEN_HEIGHT;
   const session = useRef(captureSyncSession());
   const leaving = useRef(false);
+  const savedAt = useRef(0);
 
   const finish = (save: boolean) => {
     if (leaving.current || !isSyncSessionCurrent(session.current)) return;
@@ -88,8 +90,14 @@ function LifeUpdateForm() {
       router.replace('/generating');
     } else {
       Keyboard.dismiss();
+      savedAt.current = Date.now();
       setSaved(true);
     }
+  };
+
+  // Done stands where Save was, so the second tap of a double tap is not a Done.
+  const done = () => {
+    if (Date.now() - savedAt.current > DOUBLE_TAP_MS) close();
   };
 
   return (
@@ -119,22 +127,22 @@ function LifeUpdateForm() {
                 </View>
               </View>
               <View style={styles.writing}>
-              <LifeContextInput page compact={short} value={text} colors={colors} isDark={isDark} onEditingChange={setEditing} onRecordingChange={setRecording} onChangeText={(value) => {
-                if (!isSyncSessionCurrent(session.current)) return;
-                setText(value);
-                writeDraft(value);
-              }} />
-              {readDraft() !== null && (
-                <Button variant="ghost" quiet label="Discard unfinished edits" onPress={() => {
-                  Alert.alert('Discard changes?', 'Your saved life context will stay unchanged.', [
-                    { text: 'Keep editing', style: 'cancel' },
-                    { text: 'Discard', style: 'destructive', onPress: () => {
-                      writeDraft(null);
-                      close();
-                    } },
-                  ]);
+                <LifeContextInput page compact={short} value={text} colors={colors} isDark={isDark} onEditingChange={setEditing} onRecordingChange={setRecording} onChangeText={(value) => {
+                  if (!isSyncSessionCurrent(session.current)) return;
+                  setText(value);
+                  writeDraft(value);
                 }} />
-              )}
+                {readDraft() !== null && (
+                  <Button variant="ghost" quiet label="Discard unfinished edits" onPress={() => {
+                    Alert.alert('Discard changes?', 'Your saved life context will stay unchanged.', [
+                      { text: 'Keep editing', style: 'cancel' },
+                      { text: 'Discard', style: 'destructive', onPress: () => {
+                        writeDraft(null);
+                        close();
+                      } },
+                    ]);
+                  }} />
+                )}
               </View>
             </>
           )}
@@ -143,7 +151,7 @@ function LifeUpdateForm() {
         <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }}>
           <View onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)} style={[styles.footer, { backgroundColor: colors.background }]}>
             {saved ? (
-              <Button size="hero" label="Done" onPress={close} />
+              <Button size="hero" label="Done" onPress={done} />
             ) : (
               <>
                 <Button size="hero" label={newSeries ? 'Save and continue' : 'Save'} disabled={!canSaveLifeContext(text)} onPress={() => finish(true)} />
