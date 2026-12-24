@@ -44,7 +44,7 @@ export function recapLongRhythmDays(series: readonly RecapSeries[]): number {
 
 export function recapClosingMessage(totalDaysRead: number, longRhythmDays: number): string {
   if (totalDaysRead >= longRhythmDays) {
-    return 'You have built something rare — a rhythm of returning. Whatever comes next, you have the roots for it.';
+    return 'You have built something rare: a rhythm of returning. Whatever comes next, you have the roots for it.';
   }
   if (totalDaysRead >= 7) {
     return 'A week of showing up changes more than you think. The seeds are already taking root.';
