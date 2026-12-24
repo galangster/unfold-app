@@ -40,7 +40,7 @@ export const READ = { begin: 1150, skip: 1300, pray: 1100, word: { per: 1.9 } };
 export const KEEP = { msPerPoint: 0.62, least: 120, off: 180, mark: 320 };
 /** The reader's own words, arriving above the prayer, and the kept verse's place in the book. Past `lines` they trail off, so the prayer and Amen stay in view. */
 export const OWN = { lines: 4, ms: 900, rise: 14, fromAt: 1100, fromMs: 500 };
-export const PRESS = { in: 90, out: 420, scale: 0.955, spring: { mass: 1, stiffness: 420, damping: 26 }, hold: 0.16 };
+export const PRESS = { in: 90, out: 420, scale: 0.955, spring: { mass: 1, stiffness: 420, damping: 26 }, hold: 0.16, after: 320, held: 0.5, gather: 1.3, ring: 620, breath: 900 };
 
 export const AMEN = {
   bloom: 0.62,
@@ -58,14 +58,13 @@ export const AMEN = {
   hour: 0.35,
   settle: 1.7,
   verse: { delay: 120, per: 2 },
-  /** "Day 3 is finished" follows the bead it speaks of. */
+  /** "Day 3 is finished" follows the lamp it speaks of. */
   day: { delay: 1950, per: 1 },
-  beadsAt: 620,
-  beadEach: 40,
-  /** The way back waits until the day's bead is lit. */
+  /** The way back waits until the day's lamp is lit. */
   backAt: 2700,
-  sparkAt: 1580,
-  spark: 680,
+  /** The day's lamp is left where the sun stands, and the sun goes on a little. Milliseconds from the words, and seconds for the sun. */
+  kindleAt: 1500,
+  on: 1.8,
   kindle: 760,
 };
 
@@ -83,8 +82,9 @@ export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000,
 /**
  * Night falls as the psalm ends, over this much of the scroll. The sun comes up at the words marked `dawn`, once they are this far up the screen,
  * and goes back down only when they are well out of view. Milliseconds for the page, seconds for the sky.
- */
-/** `sunset` is how unhurried the sun is on the way back down, as a share of its rising. */
+ * `sunset` is how unhurried the sun is on the way back down, as a share of its rising. */
 export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 1500, down: 900, sun: 1.9, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 420, dim: 0.34 };
+/** The answer grows with what is written, up to a point, then scrolls. The line under it starts at `idle` of the width and reaches out by `letter` for each one written. */
+export const FIELD = { least: 55, most: 232, idle: 0.34, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 } };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
 export const TOOLS = { away: 240, back: 320, pause: 700, room: 44 };

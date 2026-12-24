@@ -1,5 +1,6 @@
 import { useWindowDimensions } from 'react-native';
 import { useMemo } from 'react';
+import { DAY } from './content';
 import { useInsets } from './insets';
 import { NIGHT, ramp } from './motion';
 
@@ -28,12 +29,25 @@ export function useFrame(): Frame {
 /** Where each part of the reading starts, down the scroll. `dawn` is measured from `body`. */
 export type Marks = { psalm: number; gap: number; body: number; dawn: number; ask: number; prayer: number; end: number; gapH: number; askH: number };
 
-/** Where the sun rests in a place, in points. On a phone these are one-set.md's shares of the screen. */
-export function rest(f: Frame, place: 'day' | 'fin' | 'after'): { x: number; y: number } {
+/** The way the sun goes over the week, per screen: where it starts and ends, its height on Today and on the finish, and how far it falls at each end. In shares of the screen. */
+const PATH = {
+  phone: { day: 300 / 852, fin: 214 / 852, fall: 96 / 852, side: 46 },
+  closed: { day: 216 / 678, fin: 132 / 678, fall: 74 / 678, side: 44 },
+  open: { day: 196 / 669, fin: 150 / 669, fall: 96 / 669, side: 56 },
+};
+/** Where a day of the series stands on the sun's way. Halves are between two days. */
+export function spot(f: Frame, day: number, place: 'day' | 'fin'): { x: number; y: number } {
   'worklet';
-  if (f.kind === 'phone') return { x: f.W * 0.5, y: f.H * (place === 'fin' ? 296 / 852 : place === 'after' ? 262 / 852 : 372 / 852) };
-  if (f.kind === 'closed') return { x: f.page.w / 2, y: f.H * (place === 'fin' ? 214 / 678 : place === 'after' ? 190 / 678 : 292 / 678) };
-  return { x: f.W * 0.25, y: f.H * (place === 'fin' ? 232 / 669 : place === 'after' ? 200 / 669 : 292 / 669) };
+  const p = PATH[f.kind];
+  const w = f.kind === 'open' ? f.W / 2 : f.page.w;
+  const t = (day - 1) / (DAY.of - 1);
+  return { x: p.side + (w - p.side * 2) * t, y: f.H * (p[place] + p.fall * 4 * (t - 0.5) * (t - 0.5)) };
+}
+
+/** Where the sun rests in a place, in points: at today's spot on its way, and a little past it once today is finished. */
+export function rest(f: Frame, place: 'day' | 'fin' | 'after' | 'done'): { x: number; y: number } {
+  'worklet';
+  return spot(f, DAY.number + (place === 'after' || place === 'done' ? 0.5 : 0), place === 'fin' || place === 'done' ? 'fin' : 'day');
 }
 
 /** From the foot of a phone's screen to where the sun rests when the time is up. */
@@ -70,11 +84,12 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
   const sx = f.W / 393;
   const sy = f.H / 852;
   const under = f.H * 1.06;
+  const mid = f.W / 2;
   // It waits high until the last of a page has passed, so the paper never covers it. It comes up from behind the page.
   const stops: [number, number, number][] = dawned ? [
-    [morning, 104 * sx, 84], [m.ask - 230 * sy, 276 * sx, 84], [m.ask - 60, day.x, 176 * sy],
+    [morning, 104 * sx, 84], [m.ask - 230 * sy, 276 * sx, 84], [m.ask - 60, mid, 176 * sy],
     // It never crosses the words: it leaves to the side, sets there, and waits under the Amen.
-    [m.ask + 110 * sy, f.W + 80, 110], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, day.x, f.H + 14],
+    [m.ask + 110 * sy, f.W + 80, 110], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 14],
   ] : [
     [0, day.x, day.y], [m.psalm - 20, 66 * sx, 84], [m.gap - f.H * NIGHT.from, 300 * sx, 84],
     // Down past the side of the page, never through what is left of it, and along under the edge of the world to where it will rise.

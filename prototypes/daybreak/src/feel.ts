@@ -30,6 +30,8 @@ export const feel = {
   kindle: () => play([[0, 0.4], [0.12, 0.25], [0.5, 0]], [[0, 0.65, 0.5]], Light),
   /** A finger on something that will answer. */
   press: () => play([], swells ? [[0, 0.28, 0.45]] : [], Soft),
+  /** Light drawn in for as long as a finger stays. */
+  gather: (seconds: number) => play([[0, 0.05], [seconds, 0.6], [seconds + 0.4, 0.45], [seconds + 2, 0]], [], Soft),
   /** A page coming to rest. */
   land: () => play([], [[0, 0.42, 0.2]], Light),
   soft: () => play([], [[0, 0.5, 0.05]], Soft),
