@@ -3,18 +3,17 @@ import React, { startTransition, useCallback, useEffect, useMemo, useRef, useSta
 import { StyleSheet, UIManager, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type ViewStyle } from 'react-native';
 import { GestureDetector, type NativeGesture } from 'react-native-gesture-handler';
 import Animated, {
-  runOnJS, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue,
+  runOnJS, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
 } from 'react-native-reanimated';
 import { ChapterEnd } from '@/components/bible/ChapterEnd';
 import { ChapterOpening } from '@/components/bible/ChapterOpening';
 import { ReaderBlock, type ReaderInks, type ReaderPageType, type VersePlace } from '@/components/bible/ReaderBlock';
 import { VerseLight } from '@/components/bible/VerseLight';
-import { alpha, Button } from '@/components/ui';
+import { LinesToCome, type LineToCome } from '@/components/light/LinesToCome';
+import { Button } from '@/components/ui';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Ease, Loop, Move } from '@/constants/animations';
-import { Corner } from '@/constants/radius';
+import { Move } from '@/constants/animations';
 import { Spacing } from '@/constants/spacing';
-import { Tint } from '@/constants/tint';
 import { Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useBibleChapter } from '@/hooks/useBibleChapter';
@@ -95,25 +94,13 @@ interface ChapterPageProps extends ReaderPageType {
   onOpenNavigator: () => void;
 }
 
-const SKELETON_WIDTHS = ['100%', '94%', '88%', '100%', '76%', '96%', '90%', '62%'] as const;
+const CHAPTER_TO_COME: readonly LineToCome[] = (['100%', '94%', '88%', '100%', '76%', '96%', '90%', '62%'] as const)
+  .map((width) => ({ width, height: 18, gap: Spacing['3'] }));
 
-function ChapterSkeleton() {
-  const { colors } = useTheme();
-  const { reducedMotion } = useAccessibleAnimation();
-  const pulse = useSharedValue(reducedMotion ? 0.55 : 0.38);
-  const pulsing = useAnimatedStyle(() => ({ opacity: pulse.value }));
-  useEffect(() => {
-    if (reducedMotion) return;
-    pulse.value = withRepeat(withSequence(
-      withTiming(0.62, { duration: Loop.breath, easing: Ease.loop }),
-      withTiming(0.38, { duration: Loop.breath, easing: Ease.loop }),
-    ), -1, false);
-  }, [pulse, reducedMotion]);
+function ChapterToCome() {
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel="Loading chapter" style={styles.skeleton}>
-      {SKELETON_WIDTHS.map((width, index) => (
-        <Animated.View key={index} style={[styles.skeletonLine, { width, backgroundColor: alpha(colors.text, Tint.faint) }, pulsing]} />
-      ))}
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading chapter" style={styles.toCome}>
+      <LinesToCome lines={CHAPTER_TO_COME} />
     </View>
   );
 }
@@ -513,7 +500,7 @@ export const ChapterPage = React.memo(function ChapterPage({
               arrived={active && settled && placed}
               onPress={onOpenNavigator}
             />
-            {isLoading ? <ChapterSkeleton /> : null}
+            {isLoading ? <ChapterToCome /> : null}
             {!isLoading && layout.length === 0 ? (
               <View style={styles.failed}>
                 <Text maxFontSizeMultiplier={0} style={[styles.failedText, { color: colors.textMuted }]}>
@@ -561,8 +548,7 @@ export const ChapterPage = React.memo(function ChapterPage({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { paddingHorizontal: Spacing['8'] },
-  skeleton: { paddingTop: Spacing['6'], gap: Spacing['3'] },
-  skeletonLine: { height: 18, borderRadius: Corner.trackThick },
+  toCome: { paddingTop: Spacing['6'] },
   failed: { alignItems: 'center', gap: Spacing['5'], paddingTop: Spacing['10'] },
   failedText: { ...Type.read.text.base, textAlign: 'center' },
 });
