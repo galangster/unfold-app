@@ -6,7 +6,7 @@ export const LIGHT = {
   glow: '255,190,80', onFill: '#1C1710',
   gold: ['#F6CF82', '#DFA445'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 1px rgba(160,96,24,.2), 0 1px 2px rgba(120,70,10,.2), 0 12px 32px -6px rgba(214,140,40,.45)',
   lamp: ['#FFE7A0', '#EE9A28'] as [string, string], sky: ['#8DB2E2', '#F0C3C0'] as [string, string],
-  glass: 'rgba(255,253,248,.82)', path: '#FFFFFF', veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
+  glass: 'rgba(255,253,248,.82)', path: '#FFFFFF', /** A day not yet lit is only a rim. It is drawn at a little over half its size. */ ahead: { fill: '#FFFFFF', rim: '0 0 0 3px rgba(150,86,20,.8), 0 0 10px rgba(120,60,20,.34)' }, veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
 };
 export type Theme = typeof LIGHT;
 export const DARK: Theme = {
@@ -14,7 +14,7 @@ export const DARK: Theme = {
   fill: '#C8A55C', accent: '#D8B76E', kept: 'rgba(214,150,60,.26)', ring: 'rgba(245,240,235,.3)',
   glow: '255,214,140', onFill: '#1C1710',
   gold: ['#F0CF8B', '#D59F49'], goldEdge: 'inset 0 1px 0 rgba(255,250,230,.55), 0 10px 44px -4px rgba(255,160,60,.34)',
-  lamp: ['#FFFDF2', '#F0A94A'], sky: ['#232B52', '#7A4E58'], glass: 'rgba(48,42,46,.82)', path: 'rgba(245,240,235,.62)', veil: 'rgba(18,14,21,.34)', behind: '#1D1D39',
+  lamp: ['#FFFDF2', '#F0A94A'], sky: ['#232B52', '#7A4E58'], glass: 'rgba(48,42,46,.82)', path: 'rgba(245,240,235,.62)', ahead: { fill: 'rgba(245,240,235,0)', rim: '0 0 0 2.5px rgba(245,240,235,.66)' }, veil: 'rgba(18,14,21,.34)', behind: '#1D1D39',
 };
 /** The theme's own light, as strong as `a`. */
 export const lightOf = (theme: Theme, a: number) => `rgba(${theme.glow},${a})`;
@@ -24,8 +24,6 @@ export const SPARK = { point: '#FFFBEA', flight: '#F2AC3C', glint: 'rgba(255,253
 export const GLOW = {
   /** Around a finished day, and a kept verse's lamp. */
   lamp: '0 0 6px rgba(255,190,80,.9), 0 0 22px 3px rgba(240,150,40,.45)',
-  /** A lamp not yet lit: only its rim. It is drawn at half size, so this is one point. */
-  ahead: '0 0 0 3px rgba(150,86,20,.8), 0 0 10px rgba(120,60,20,.34)',
   kindled: '0 0 40px 16px rgba(255,205,100,.85)',
   point: '0 0 10px 3px rgba(255,214,120,.95), 0 0 26px 10px rgba(255,190,80,.5)',
   flight: '0 0 8px 2px rgba(244,172,60,.75), 0 0 22px 7px rgba(255,190,80,.45)',

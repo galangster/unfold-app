@@ -539,10 +539,10 @@ export function Daybreak() {
     after(still ? 0 : AMEN.dayAt, () => {
       dayOn.value = withTiming(0, { duration: REDUCED });
       finOn.value = 1;
-      sky.to({ bloom: still ? 0 : AMEN.rest, hr: hour.sky }, AMEN.settle);
+      sky.to({ bloom: still ? 0 : AMEN.rest }, AMEN.settle);
       done.current?.light({ ...AMEN.day, sun: dawn });
       carry.current?.light({ ...AMEN.verse, sun: dawn });
-      after(still ? 0 : AMEN.kindleAt, () => { passed.current = true; week.current?.kindle(); after(still ? 0 : AMEN.kindle.leaves, () => sky.to(finSun(), AMEN.on)); after(AMEN.sendAt, () => sky.send(finSun())); });
+      after(still ? 0 : AMEN.kindleAt, () => { passed.current = true; week.current?.kindle(); after(still ? 0 : AMEN.kindle.leaves, () => sky.to(finSun(), AMEN.on)); after(still ? 0 : AMEN.sendAt, () => { sky.send(finSun()); sky.to({ hr: hour.sky }, AMEN.settle); }); });
       fromOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(OWN.fromAt, withTiming(1, { duration: OWN.fromMs, easing: OUT }));
       backOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(AMEN.backAt, withTiming(1, { duration: FADE.long, easing: OUT }));
       AccessibilityInfo.announceForAccessibility(`${DAY.done} ${held.text}`);
@@ -610,8 +610,8 @@ export function Daybreak() {
   // It comes up with the page, and never stands on the sky before it.
   const foot = useAnimatedStyle(() => ({ opacity: footOn.value, transform: [{ translateY: Math.max(0, pageTop.value - f.H + fade.height) + (duo || still ? 0 : (1 - tools.value) * TOOLS.room) - risen.value + (fade.solid - 30) * Math.min(1, edge.value / 60) }] }));
   /** Open, the page has gone before the question comes, so neither stands beside the other's half. */
-  const leaves = useDerivedValue(() => (f.kind !== 'open' ? 1 : 1 - ramp(marks.value.ask - f.H * 0.86, marks.value.ask - f.H * 0.64, y.value)), [f.H, f.kind]);
-  const askS = useAnimatedStyle(() => ({ opacity: Math.max(spoken ? LEAST : 0, askOn.value) }), [spoken]);
+  const leaves = useDerivedValue(() => (f.kind !== 'open' ? 1 : 1 - ramp(marks.value.ask - f.H * 0.76, marks.value.ask - f.H * 0.56, y.value)), [f.H, f.kind]);
+  const askS = useAnimatedStyle(() => ({ opacity: Math.max(spoken ? LEAST : 0, askOn.value), pointerEvents: askOn.value > 0.5 || spoken ? 'auto' as const : 'none' as const }), [spoken]);
   const bodyS = useAnimatedStyle(() => ({ opacity: Math.max(spoken ? LEAST : 0, leaves.value) }), [spoken]);
   const closed = f.kind === 'closed';
   /** Closed, only what stands beside the paper, from its top down, and never beside a lifted one. */

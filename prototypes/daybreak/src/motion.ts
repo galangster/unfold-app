@@ -72,8 +72,8 @@ export const AMEN = {
   clear: 104,
   /** And to the lowest of the lamps. */
   lamps: 40,
-  /** The sky leaves the reading's morning for the hour it really is, by way of the day. */
-  settle: 2.4,
+  /** The sky leaves the reading's morning for the hour it really is, by way of the day. The ring of light brings it. */
+  settle: 2.8,
   verse: { delay: 120, per: 2 },
   /** "Day 3 is finished" follows the lamp it speaks of. */
   day: { delay: 1650, per: 1 },
@@ -84,7 +84,7 @@ export const AMEN = {
   on: 0.75,
   /** It holds there a moment before its light goes out over everything. */
   sendAt: 1100,
-  kindle: { /** The lamp shows inside the sun, as large as it is, and only then does the sun leave. */ meet: 560, leaves: 560, held: 180, down: 1100 },
+  kindle: { /** The lamp shows inside the sun, as large as it is, and only then does the sun leave. */ meet: 560, leaves: 560, held: 180, down: 1300 },
 };
 
 export const HOME = { leave: 240, sky: 0.9, bloom: 0.06 };
