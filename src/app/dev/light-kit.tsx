@@ -102,6 +102,7 @@ export default function LightKit() {
             <StreakSky key={`week-${take}`} days={7} />
             <StreakSky key={`month-${take}`} days={30} />
             <StreakSky key={`year-${take}`} days={365} />
+            <StreakSky key={`toward-${take}`} days={12} toward={30} waits />
           </View>
           <DaySky width={300} height={260} figure={SKY_FIGURES[0]} kept={Array.from({ length: 10 }, (_, i) => i < 6)} next={6} dawn="waits" />
         </Piece>

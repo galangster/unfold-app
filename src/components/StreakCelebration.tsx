@@ -10,11 +10,11 @@ import Animated, {
   withDelay,
   runOnJS,
 } from 'react-native-reanimated';
-import type { StreakMilestone } from '@/lib/streak-helpers';
+import { STREAK_LEVELS, type StreakMilestone } from '@/lib/streak-helpers';
 import { StreakSky } from '@/components/light/StreakSky';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
-import { Layer, Spacing } from '@/constants/spacing';
+import { Layer, Measure, Spacing } from '@/constants/spacing';
 import { Hold, Duration, Ease, Spring, beat, Move } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -30,6 +30,7 @@ const MILESTONE_LABELS: Record<StreakMilestone, string> = {
   14: '14 days',
   30: '30 days',
   60: '60 days',
+  90: '90 days',
   100: '100 days',
   365: 'A year',
 };
@@ -54,9 +55,14 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
 
   const milestoneLabel = MILESTONE_LABELS[streak as StreakMilestone] ?? `${streak} days`;
   const milestoneScale = getMilestoneScale(streak);
+  // A day that begins a new level says its name; the count is already above it.
+  const level = STREAK_LEVELS.find((each) => each.minDays === streak);
+  const under = level ? `You’ve reached ${level.name}` : streak === 365 ? '365 days in a row' : 'in a row';
+
+  const said = level ? `${streak}-day streak. ${under}` : `${streak}-day streak`;
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${streak}-day streak`);
+    AccessibilityInfo.announceForAccessibility(said);
     if (reducedMotion) {
       // Show immediately, then dismiss after hold
       opacity.value = 1;
@@ -122,7 +128,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           innerStyle,
         ]}
       >
-        <View accessible accessibilityLabel={`${streak}-day streak`} style={{ alignItems: 'center' }}>
+        <View accessible accessibilityLabel={said} style={{ alignItems: 'center' }}>
           <StreakSky days={streak} />
           <AccentGlow color={colors.accent} intensity="strong" active>
             <AnimatedText
@@ -140,12 +146,15 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           <AnimatedText
             entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(2)))}
             style={{
-              ...Type.line.medium.sm,
+              ...Type.block.medium.sm,
               color: colors.textMuted,
+              // The page is drawn larger for a bigger day, so this keeps its width on screen.
+              maxWidth: Measure.caption / milestoneScale,
+              textAlign: 'center',
               marginTop: Spacing['1.5'],
             }}
           >
-            {streak}-day streak
+            {under}
           </AnimatedText>
         </View>
       </Animated.View>

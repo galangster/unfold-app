@@ -274,3 +274,41 @@ describe('light that never stops', () => {
     expect(withRepeat).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('the ring of a streak', () => {
+  const ring = (props: { days: number; toward?: number; waits?: boolean }) => {
+    const { StreakSky } = real<typeof import('../StreakSky')>('StreakSky');
+    let tree!: ReturnType<typeof renderer.create>;
+    act(() => { tree = renderer.create(<StreakSky {...props} />); });
+    // The sun is drawn from circles too, all around its own center.
+    const points = tree.root.findAll((node) => (node.type as unknown) === 'Circle' && !(node.props.cx === 16 && node.props.cy === 16));
+    const ahead = points.filter((point) => point.props.fillOpacity !== undefined).length;
+    const reach = Math.max(...points.map(({ props: { cx, cy } }) => Math.hypot(cx - 120, cy - 120)));
+    const next = tree.root.findAll((node) => typeof node.type === 'function' && node.type.name === 'Breathing')[0];
+    const nextRests = next?.props.still;
+    act(() => tree.unmount());
+    return { kept: points.length - ahead, ahead, reach, nextRests };
+  };
+
+  it('has a place for every day up to the next level', () => {
+    // The thirteenth place is the empty ring that waits, so it is in neither count.
+    expect(ring({ days: 12, toward: 30, waits: true })).toMatchObject({ kept: 12, ahead: 17 });
+  });
+
+  it('has every place empty before the first day', () => {
+    expect(ring({ days: 0, toward: 7, waits: true })).toMatchObject({ kept: 0, ahead: 6 });
+  });
+
+  it('holds only the days that were kept when nothing is ahead', () => {
+    expect(ring({ days: 120 })).toMatchObject({ kept: 120, ahead: 0 });
+  });
+
+  it('stays inside its own drawing after years', () => {
+    expect(ring({ days: 1460 }).reach).toBeLessThan(120);
+  });
+
+  it('breathes at the next place until today is read', () => {
+    expect(ring({ days: 3, toward: 7, waits: true }).nextRests).toBe(false);
+    expect(ring({ days: 3, toward: 7, waits: false }).nextRests).toBe(true);
+  });
+});
