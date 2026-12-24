@@ -5,9 +5,10 @@ import { Size, Under, type LiftHandle } from './Lift';
 
 export const TEXT = { min: 18, max: 30, start: 22, height: 214 };
 
-export function TextSheet({ lift, open, wide, theme, size, onSize, onDark }: { lift: LiftHandle; open: boolean; wide: boolean; theme: Theme; size: number; onSize: (v: number) => void; onDark: (v: boolean) => void }) {
+export function TextSheet({ lift, open, wide, inset, theme, size, onSize, onDark }: { lift: LiftHandle; open: boolean; wide: boolean; inset: number; theme: Theme; size: number; onSize: (v: number) => void; onDark: (v: boolean) => void }) {
   return (
     <Under lift={lift} open={open} wide={wide} theme={theme} height={TEXT.height} label="Text">
+      <View style={{ paddingRight: inset }}>
       <Size value={size} min={TEXT.min} max={TEXT.max} onChange={onSize} theme={theme} />
       <View style={styles.row}>
         {[LIGHT, DARK].map((t) => {
@@ -19,6 +20,7 @@ export function TextSheet({ lift, open, wide, theme, size, onSize, onDark }: { l
             </Pressable>
           );
         })}
+      </View>
       </View>
     </Under>
   );

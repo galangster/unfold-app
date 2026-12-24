@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { cancelAnimation, scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { BESIDE, BODY, DAY, PSALM, SHORT } from './content';
@@ -65,7 +65,8 @@ export function Daybreak() {
   const mine = kept[kept.length - 1];
   const carried = mine ?? DAY.keep;
   const own = answer.trim();
-  const todays = mine && (finished || place === 'fin') ? SHORT[mine - 1]! : DAY.passage;
+  // Today changes its line only at Amen, while it is out of sight.
+  const [todays, setTodays] = useState<string>(DAY.passage);
   const [tall, setTall] = useState(FIELD.least);
   const [writing, setWriting] = useState(false);
   const run = useRef(0);
@@ -149,7 +150,7 @@ export function Daybreak() {
   const tools = useSharedValue(0);
   useAnimatedReaction(() => y.value, (now, was) => {
     if (was === null || now === was) return;
-    const reading = now > marks.value.psalm * 0.8 && now < marks.value.ask - f.H * 0.5;
+    const reading = now > marks.value.psalm * 0.8 && now < marks.value.ask - f.H * 0.72;
     const on = reading && (duo || now < was || glide.value >= 0);
     if (on) { tools.value = withTiming(1, { duration: TOOLS.back }); return; }
     tools.value = reading ? withSequence(withTiming(0, { duration: TOOLS.away }), withDelay(TOOLS.pause, withTiming(1, { duration: TOOLS.back }))) : withTiming(0, { duration: TOOLS.away });
@@ -179,7 +180,7 @@ export function Daybreak() {
     if (k === 'prayer') ownOn.value = withTiming(1, { duration: still ? REDUCED : OWN.ms, easing: OUT });
     ({ line, question, prayer })[k].current?.light(READ.word);
   }, [ownOn, still]);
-  useAnimatedReaction(() => { const v = y.value + f.H * 0.62; const m = marks.value; return (v > m.gap + m.gapH * 0.4 ? 1 : 0) + (v > m.ask + m.askH * 0.35 ? 1 : 0) + (v > m.prayer + f.H * 0.5 ? 1 : 0); }, (n, was) => {
+  useAnimatedReaction(() => { const v = y.value + f.H * 0.62; const m = marks.value; return (v > m.gap + m.gapH * 0.4 ? 1 : 0) + (v > m.ask + m.askH * 0.28 - f.H * 0.22 ? 1 : 0) + (v > m.prayer + f.H * 0.5 ? 1 : 0); }, (n, was) => {
     if (n === was || y.value <= 0) return;
     if (n > 0) scheduleOnRN(reach, 'line');
     if (n > 1) scheduleOnRN(reach, 'question');
@@ -220,7 +221,7 @@ export function Daybreak() {
   const band = duo ? -30 : 26;
   const begin = () => go(() => { 'worklet'; return marks.value.psalm - band; }, READ.begin, feel.land);
   const skip = () => go(() => { 'worklet'; return marks.value.gap - 40; }, READ.skip);
-  const pray = () => go(() => { 'worklet'; return marks.value.prayer; }, READ.pray);
+  const pray = () => { Keyboard.dismiss(); go(() => { 'worklet'; return marks.value.prayer; }, READ.pray); };
 
   // ---- Amen: the button gives its light to the sky
   const gather = (down: boolean) => { if (!still && placeUI.value === 'day') sky.to({ bloom: down ? PRESS.hold : 0 }, down ? 0.5 : 0.7); };
@@ -229,6 +230,7 @@ export function Daybreak() {
     stop();
     glide.value = -1;
     setPlace('fin');
+    setTodays(mine ? SHORT[mine - 1]! : DAY.passage);
     placeUI.value = 'fin';
     feel.amen(still ? 0.05 : AMEN.dayAt / 1000);
     prayer.current?.leave();
@@ -292,7 +294,7 @@ export function Daybreak() {
     const low = y.value + f.H - 10;
     const m = marks.value;
     const inside = (low > m.psalm + 110 && low < m.gap - 150) || (low > m.body + 110 && low < m.ask - 150);
-    return { opacity: withTiming(inside ? 1 : 0, { duration: 250 }), transform: [{ translateY: duo ? 0 : (1 - tools.value) * TOOLS.room }] };
+    return { opacity: withTiming(inside ? 1 : 0, { duration: 250 }), transform: [{ translateY: duo || still ? 0 : (1 - tools.value) * TOOLS.room }] };
   });
   const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
   const [meter, setMeter] = useState(false);
@@ -322,7 +324,7 @@ export function Daybreak() {
       {f.kind === 'open' ? <Beside f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} finished={finished} carried={carried} theme={theme} still={still} /> : null}
 
       <Animated.View style={[styles.page, { left: f.page.x, width: W + bleed }, dayS]} pointerEvents={place === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'day'} importantForAccessibility={place === 'day' ? 'auto' : 'no-hide-descendants'}>
-        <TextSheet lift={lift} open={sheet} wide={!duo} theme={theme} size={size} onSize={setSize} onDark={setPicked} />
+        <TextSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={theme} size={size} onSize={setSize} onDark={setPicked} />
         <Page lift={lift} H={f.H} open={sheet}>
         <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} scrollEnabled={!sheet} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
           <View style={[styles.hero, off, { height: f.H, paddingTop: (duo ? 20 : f.top) + 12, paddingBottom: duo ? 62 : 122 }]}>
@@ -470,7 +472,7 @@ const NO_RING = process.env.EXPO_OS === 'web' ? ({ outlineStyle: 'none' } as obj
 
 const styles = StyleSheet.create({
   answer: { alignSelf: 'stretch', marginTop: 26 },
-  measure: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 },
+  measure: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   on: { marginTop: 20, minHeight: 54, justifyContent: 'center' },
   own: { alignSelf: 'stretch', marginBottom: 22 },
   carried: { ...face('uiMedium', 15), marginTop: 6, marginBottom: 32 },
