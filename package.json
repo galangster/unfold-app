@@ -13,6 +13,8 @@
     "web": "DARK_MODE=class expo start --web",
     "lint": "eslint src scripts/*.mjs eslint.config.js babel.config.js metro.config.js --ext .ts,.tsx,.js,.mjs",
     "typecheck": "tsc --noEmit",
+    "check:design": "node --test scripts/__tests__/install-hooks.test.mjs && eslint src eslint-rules eslint.config.js --quiet --rule import/namespace:off && jest --silent src/lib/__tests__/design- src/lib/__tests__/eslint- src/lib/__tests__/type-scale src/lib/__tests__/accent-contrast",
+    "prepare": "node scripts/install-hooks.mjs",
     "health:adaptive": "node scripts/adaptive-healthcheck.mjs",
     "verify:profiles": "node scripts/verify-profile-safety.mjs",
     "verify:changed": "node scripts/verify-changed.mjs",
