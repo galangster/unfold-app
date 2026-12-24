@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { alpha } from '@/components/ui/utils/alpha';
+import { MarkGlow } from '@/components/light/MarkGlow';
 import { Button } from '@/components/ui/Button';
 import type { WarningCircleIcon } from '@/components/icons';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
@@ -37,6 +38,7 @@ export function EmptyState({ icon: Icon, title, message, actionLabel, onAction, 
   return (
     <View style={[styles.container, style]} testID={testID}>
       <View style={[styles.icon, compact && styles.iconCompact, { backgroundColor: alpha(colors.accent, Tint.wash) }]}>
+        <MarkGlow size={compact ? Size.field : WELL} />
         <Icon size={compact ? IconSize['2xl'] : IconSize['3xl']} color={colors.accent} weight={IconWeight.base} />
       </View>
       <Text accessibilityRole="header" style={[styles.title, compact && styles.titleCompact, { color: colors.text }]}>{title}</Text>
@@ -49,11 +51,13 @@ export function EmptyState({ icon: Icon, title, message, actionLabel, onAction, 
   );
 }
 
+const WELL = 64;
+
 const styles = StyleSheet.create({
   container: { alignItems: 'center', paddingHorizontal: Page.gutter },
   icon: {
-    width: 64,
-    height: 64,
+    width: WELL,
+    height: WELL,
     borderRadius: Radius.full,
     alignItems: 'center',
     justifyContent: 'center',

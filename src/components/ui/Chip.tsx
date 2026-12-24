@@ -22,6 +22,8 @@ import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { IconSize, PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { PressScale } from './PressScale';
+import { Flood } from '@/components/light/Flood';
+import { TouchLight, useTouchLight } from '@/components/light/TouchLight';
 import { accentFillInk, selectedAccentSurface } from '@/constants/contrast';
 import { alpha, renderIcon } from './utils';
 import { Touch } from '@/lib/haptics';
@@ -115,12 +117,15 @@ export function Chip({
   count,
   onPress,
   onLongPress,
+  onPressIn,
+  onPressOut,
   haptic = true,
   disabled = false,
   style,
   ...rest
 }: ChipProps) {
   const { colors } = useTheme();
+  const { state: touchState, touch } = useTouchLight();
   const config = SIZE_CONFIG[size];
 
   // --- Haptic feedback -----------------------------------------------------
@@ -138,14 +143,15 @@ export function Chip({
     switch (variant) {
       case 'filter':
         return {
-          backgroundColor: selected ? colors.accent : 'transparent',
+          backgroundColor: 'transparent',
           borderWidth: Stroke.line,
           borderColor: selected ? colors.accent : colors.border,
           borderRadius: Corner.chip, // 20 — pill shape
         };
       case 'answer':
         return {
-          backgroundColor: selected ? selectedAccentSurface(colors.accent) : colors.inputBackground,
+          // The fill replaces the ground, so the gold label stays readable on it.
+          backgroundColor: selected ? 'transparent' : colors.inputBackground,
           borderWidth: Stroke.line,
           borderColor: selected ? colors.accent : colors.border,
           borderRadius: Corner.chip,
@@ -209,6 +215,7 @@ export function Chip({
   };
 
   const variantStyles = getVariantStyles();
+  const chooses = variant === 'filter' || variant === 'answer';
   const textColor = getTextColor();
   const fontFamily = getFontFamily();
 
@@ -224,6 +231,14 @@ export function Chip({
       disabled={disabled}
       onPress={handlePress}
       onLongPress={onLongPress}
+      onPressIn={(event) => {
+        touch.onPressIn(event);
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        touch.onPressOut();
+        onPressOut?.(event);
+      }}
       accessibilityRole="button"
       accessibilityState={{ disabled, selected: variant === 'filter' || variant === 'answer' ? selected : undefined }}
       accessibilityLabel={label}
@@ -239,6 +254,20 @@ export function Chip({
       ]}
       {...rest}
     >
+      {chooses ? (
+        <Flood
+          on={selected}
+          color={variant === 'filter' ? colors.accent : selectedAccentSurface(colors.accent)}
+          from={touchState}
+          radius={variantStyles.borderRadius}
+          atOnce={variant === 'filter'}
+        />
+      ) : null}
+      {/* On a chosen answer the fill is the light: more behind a gold label would dull it. */}
+      {variant === 'answer' && selected ? null : (
+        <TouchLight state={touchState} on={variant === 'filter' && selected ? 'fill' : 'surface'} radius={variantStyles.borderRadius} />
+      )}
+      <View pointerEvents="none" style={styles.content}>
       {/* Color dot (folders) */}
       {colorDot && (
         <View
@@ -302,6 +331,7 @@ export function Chip({
           </Text>
         </View>
       )}
+      </View>
     </PressScale>
   );
 }
@@ -316,6 +346,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
   },
+  content: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   label: {
     flexShrink: 1,
   },

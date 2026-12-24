@@ -24,6 +24,7 @@ import { XCircleIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { alpha, renderIcon } from './utils';
 import { PressScale } from './PressScale';
+import { FocusLight } from '@/components/light/FocusLight';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
@@ -134,6 +135,9 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   const showClear = clearable && value && value.length > 0;
   const charCount = value?.length ?? 0;
 
+  const given = StyleSheet.flatten(containerStyle)?.borderRadius;
+  const corner = typeof given === 'number' ? given : Corner.field;
+
   return (
     <View style={wrapperStyle}>
       {/* Label */}
@@ -161,6 +165,8 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           containerStyle,
         ]}
       >
+        <FocusLight focused={focused && !error && !invalid} radius={corner} />
+
         {/* Leading icon */}
         {iconElement && <View style={styles.iconLeft}>{iconElement}</View>}
 

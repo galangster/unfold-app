@@ -1,0 +1,114 @@
+/**
+ * Unfold Light
+ * One light runs through the app: it sits behind a page, gathers where a finger
+ * lands and rises when something is finished. How bright it is and how it moves
+ * are set here, by job, so the whole app warms or dims from one file.
+ *
+ * Light is never the only sign of a state, and never sits behind small words at
+ * more than `Glowing.behindWords`.
+ */
+
+import { Easing } from 'react-native-reanimated';
+import { Ease } from './animations';
+
+/**
+ * How a pool of light falls off, from its center to its edge: `[offset, share
+ * of its strength]`. A bell curve, so a pool has no rim.
+ */
+export const FALLOFF: readonly (readonly [number, number])[] = [
+  [0, 1],
+  [0.12, 0.92],
+  [0.25, 0.71],
+  [0.38, 0.47],
+  [0.52, 0.26],
+  [0.66, 0.12],
+  [0.82, 0.035],
+  [1, 0],
+];
+
+/** How strong a pool is at its center. On paper, light needs more of itself to be seen. */
+export const Glowing = {
+  /** Behind a page or a passage. */
+  behindWords: { dark: 0.16, light: 0.34 },
+  /** Behind one passage of larger words, such as a closing prayer. Quiet words on it still hold 4.5 to 1. */
+  passage: { dark: 0.3, light: 0.55 },
+  /** Around a mark: a streak's sun, a finished check. */
+  mark: { dark: 0.42, light: 0.6 },
+  /** The sun of a finished day. */
+  sun: { dark: 0.5, light: 0.85 },
+  /** Beneath the one thing to do now. */
+  action: { dark: 0.34, light: 0.42 },
+  /** Under the lit tab. */
+  tab: { dark: 0.26, light: 0.4 },
+} as const;
+
+/**
+ * White light laid on a filled control. In the light theme the label is the pale
+ * part, so what falls across it stays under 0.1, one at a time, and the label keeps
+ * 4.5 to 1.
+ */
+export const Sheen = {
+  top: { dark: 0.26, light: 0.14 },
+  rim: { dark: 0.5, light: 0.26 },
+  /** Where a finger lands. */
+  touch: { dark: 0.38, light: 0.08 },
+  /** Where a finger lands on a surface that is not filled, in the light's own color. */
+  touchQuiet: { dark: 0.2, light: 0.34 },
+  /** A band of light passing over. */
+  pass: { dark: 0.3, light: 0.08 },
+} as const;
+
+/** How light moves (ms and curve), by what happened. */
+export const LightMove = {
+  /** Gathers under a finger. */
+  gather: { duration: 420, easing: Ease.out },
+  /** Lets go after the finger lifts. */
+  release: { duration: 520, easing: Ease.out },
+  /** One mark being lit. */
+  kindle: { duration: 640, easing: Ease.out },
+  /** The ring a newly lit mark sends out. */
+  ring: { duration: 1100, easing: Ease.drift },
+  /** Runs along a line, such as progress. */
+  travel: { duration: 900, easing: Ease.glide },
+  /** A band passing over a surface. */
+  pass: { duration: 1400, easing: Ease.glide },
+  /** The sun coming up on a finished day. */
+  rise: { duration: 1900, easing: Easing.bezier(0.16, 1, 0.3, 1) },
+  /** The sun going down at the end of the evening. */
+  set: { duration: 4200, easing: Ease.loop },
+  /** One line of ink being drawn. */
+  ink: { duration: 380, easing: Ease.glide },
+  /** Half of one slow breath. */
+  breath: { duration: 3200, easing: Ease.loop },
+} as const;
+
+/** The gap between marks that light one after another (ms). */
+export const LightStep = {
+  /** Words of a title. */
+  word: 55,
+  /** Rays of the sun. */
+  ray: 45,
+  /** Days in a row. */
+  day: 90,
+  /** Lines of ink: the pen lifts, comes back and starts the next one. */
+  ink: 300,
+} as const;
+
+/** When each part of a finished day falls (ms from its start). */
+export const Beats = {
+  /** The sun is nearly up and sends out its rings. */
+  rings: 700,
+  /** The days in the row light, one after another. */
+  days: 1100,
+} as const;
+
+/** A night sky. */
+export const Night = {
+  /** The one star that falls, once, after the rest are out (ms). */
+  falls: { delay: 5200, duration: 900 },
+  /** Stars that sit behind words keep this much of their light. */
+  behindWords: 0.3,
+} as const;
+
+/** The ring of light around the field being written in (points). */
+export const FOCUS_RING = 4;

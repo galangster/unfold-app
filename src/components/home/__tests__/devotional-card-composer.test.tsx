@@ -1311,7 +1311,7 @@ describe('DevotionalCard daily recovery', () => {
     const button = findByLabel(tree, 'Checking...').find((node: any) => node.props.accessibilityState);
     expect(button.props.disabled).toBe(true);
     expect(button.props.accessibilityState).toEqual({ disabled: true, busy: true });
-    expect(tree.root.findAllByType(require('react-native').ActivityIndicator)).toHaveLength(1);
+    expect(tree.root.findAll((node: any) => node.type === 'View' && node.props.testID === 'working-mark')).toHaveLength(1);
     expect(tree.root.findAll((node: any) => textContent(node).includes('Checking for Day 2.')).length).toBeGreaterThan(0);
   });
 

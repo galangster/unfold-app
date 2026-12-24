@@ -85,3 +85,44 @@ jest.mock('@/components/ui/PressScale', () => {
   const { TouchableOpacity } = require('react-native');
   return { PressScale: TouchableOpacity };
 });
+
+// Light is decoration: VoiceOver never sees it and no state depends on it. Many
+// tests replace react-native-reanimated with only the parts their own screen
+// uses, so the light is left out here. Its own tests in components/light load
+// the real pieces with jest.requireActual.
+for (const piece of [
+  'Breathing', 'Caught', 'DaySuns', 'Flood', 'FocusLight', 'Halo', 'Horizon', 'Kindled', 'NightSky', 'DawnEdge', 'TimeLeft', 'ReadingStar', 'LightPass', 'LineTip',
+  'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'Sheen', 'SheetLight', 'SoundRings', 'StreakSky', 'SunMark', 'TravelingLine', 'WeekThread',
+]) {
+  jest.doMock(`@/components/light/${piece}`, () => ({ [piece]: () => null }));
+}
+jest.doMock('@/components/light/TouchLight', () => ({
+  TouchLight: () => null,
+  useTouchLight: () => ({ answers: true, state: {}, touch: { onPressIn: () => {}, onPressOut: () => {} } }),
+}));
+jest.doMock('@/components/light/MoonGlow', () => ({ MoonGlow: ({ children }) => children }));
+jest.doMock('@/components/light/InkStroke', () => ({
+  INK_DRIES: 0,
+  InkStroke: ({ style, children }) => require('react').createElement(require('react-native').View, { style }, children),
+}));
+// Marks that show a state keep a view the tests can find.
+for (const [piece, isOn, testID] of [
+  ['ChosenCheck', (props) => props.chosen, 'chosen-mark'],
+  ['RadioMark', (props) => props.selected, 'chosen-mark'],
+  ['EmberDots', () => true, 'working-mark'],
+]) {
+  jest.doMock(`@/components/light/${piece}`, () => ({
+    [piece]: (props) => (isOn(props) ? require('react').createElement(require('react-native').View, { testID }) : null),
+  }));
+}
+// Words that arrive or climb are plain words.
+jest.doMock('@/components/light/Unveil', () => ({
+  Unveil: ({ text, style, containerStyle, maxFontSizeMultiplier, testID }) => require('react').createElement(
+    require('@/components/ui/AppText').AppText,
+    { accessibilityRole: 'header', style: [style, containerStyle], maxFontSizeMultiplier, testID },
+    text,
+  ),
+}));
+jest.doMock('@/components/light/RollingNumber', () => ({
+  RollingNumber: ({ value, ...rest }) => require('react').createElement(require('@/components/ui/AppText').AppText, rest, value),
+}));

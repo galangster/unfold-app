@@ -13,6 +13,8 @@ const stub = new Proxy(noop, {
     if (prop === '__esModule') return true;
     if (prop === 'default') return stub;
     if (prop === Symbol.toPrimitive || prop === 'toString') return () => '[native-stub]';
+    // A hook's caller reads fields from what it returns.
+    if (typeof prop === 'string' && /^use[A-Z]/.test(prop)) return () => ({});
     return stub;
   },
   apply() {
