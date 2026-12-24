@@ -1,5 +1,5 @@
 // Made by scripts/sync-sky.mjs from the design page. Change the sky there, then run the script.
-// The stars before dawn (`st`), the ring of light (`wave`) and the soft side (`side`), an evening of its own (`dusk`, `ev`), the sun going into its lamp (`disc`) and the moon's crisper edge were added here first, so carry them over to the page before the next run.
+// The stars before dawn (`st`), the ring of light (`wave`), an evening of its own (`dusk`, `ev`), the open Duo's page (`leaf`, `leafn`, `leafd`) with its soft lower edge (`foot`), the sun going into its lamp (`disc`) and the moon's crisper edge were added here first, so carry them over to the page before the next run.
 export const SKY = `
 uniform vec2 R;
 uniform float px;
@@ -11,8 +11,11 @@ uniform float hr;
 uniform float veil;
 uniform vec2 sun;
 uniform vec3 fade;
+uniform vec3 foot;
+uniform vec4 leaf;
+uniform vec3 leafn;
+uniform vec3 leafd;
 uniform float disc;
-uniform vec3 side;
 uniform vec4 wave;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -27,6 +30,8 @@ float dens(vec2 p){vec2 u=pl(p);float w=f3(u*.9+vec2(3.,T*.003));float c=f6(u*ve
 float thin(vec2 p){vec2 u=pl(p);float w=n(u*.9+vec2(3.,T*.003));return smoothstep(.42,.66,f2(u*vec2(1.7,2.5)+vec2(w*1.7,w*.8)))*cover(p.y/(R.y/(px*393.)));}
 vec3 g3(vec3 a,vec3 b,vec3 c,float t){return t<.5?mix(a,b,smoothstep(0.,1.,t*2.)):mix(b,c,smoothstep(0.,1.,t*2.-1.));}
 half4 main(vec2 fc){
+// a band drawn over the words is only their top and foot, so the rest of it costs nothing
+float al=max(1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px),foot.x*smoothstep(foot.y,foot.z,fc.y/px));if(foot.x>0.&&fc.x/px<leaf.x)al=0.;if(al<.002)return half4(0.);
 vec2 p=fc/(px*393.);float H=R.y/(px*393.);vec2 s=sun/393.;float y=p.y/H;vec2 d=p-s;float r=length(d);
 float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,rise),nt=night;
 // colors of light, not of paint: mixed bright, then exposed like film
@@ -60,6 +65,8 @@ float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*
 if(wave.w>.001){float wr=length(p-wave.xy/393.)-wave.z;float wb=wave.w*exp(-wr*wr*30.);c*=1.-min(wb,1.)*vec3(0.,.07,.24);c+=vec3(1.,.66,.36)*wb*(.45+k*1.2);}
 c=1.-exp(-c*.92);c=pow(c,vec3(1./2.2));
 if(veil<.999){vec2 e=vec2(d.x/(.004+veil*veil*1.7),(p.y-s.y)/(.30+veil*2.4));float m=1.-smoothstep(.72,1.04,length(e));vec3 wall=mix(vec3(.075,.060,.058),vec3(.020,.018,.024),nt);wall+=vec3(.46,.33,.20)*exp(-abs(d.x)*mix(9.,2.4,veil))*exp(-abs(p.y-s.y)*1.5)*.55*smoothstep(0.,.25,veil+.12);c=mix(wall,c,m);}
-c+=(h(fc*3.+fract(T))-.5)*.014;float al=(1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px))*(1.-side.x*smoothstep(side.y,side.z,fc.x/px));
+// the page of an open phone: the sky lights up behind the words, with no edge
+if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7);c=mix(mix(c,leafn,lx*leaf.z),leafd,lx*leaf.w);}
+c+=(h(fc*3.+fract(T))-.5)*.014;
 return half4(half3(clamp(c,0.,1.)*al),half(al));}
 `;

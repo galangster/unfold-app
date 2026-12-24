@@ -58,7 +58,7 @@ function usePull({ edge, full, held, settle }: LiftHandle) {
 }
 
 /** The page of words. Its lower edge rises and the rest of it stays where it is, shifted only enough to keep the reader's line in view. */
-export function Page({ lift, H, open, theme, inset, children }: { inset: number; lift: LiftHandle; H: number; open: boolean; theme: Theme; children: ReactNode }) {
+export function Page({ lift, H, open, theme, inset, over, children }: { /** Lies over the words and keeps its place on the screen while the page moves. */ over?: ReactNode; inset: number; lift: LiftHandle; H: number; open: boolean; theme: Theme; children: ReactNode }) {
   const { edge, full } = lift;
   const { pan, ended } = usePull(lift);
   const grip = useAnimatedStyle(() => ({ opacity: 0.32 * Math.max(0, Math.min(1, edge.value / 60)) }));
@@ -66,10 +66,12 @@ export function Page({ lift, H, open, theme, inset, children }: { inset: number;
     const r = LIFT.corner * Math.max(0, Math.min(1, edge.value / 60));
     return { transform: [{ translateY: -whole(edge.value) }], borderBottomLeftRadius: r, borderBottomRightRadius: r };
   });
+  const stays = useAnimatedStyle(() => ({ transform: [{ translateY: whole(edge.value) }] }));
   const inner = useAnimatedStyle(() => ({ transform: [{ translateY: whole(edge.value) - whole(LIFT.shift * Math.min(edge.value, full.value)) }] }));
   return (
     <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, overflow: 'hidden', borderCurve: 'continuous' }, outer]}>
       <Animated.View style={[{ height: H }, inner]}>{children}</Animated.View>
+      {over ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, stays]}>{over}</Animated.View> : null}
       <Animated.View pointerEvents="none" style={[styles.handle, { backgroundColor: theme.ink, marginRight: inset }, grip]} />
       {open ? <GestureDetector gesture={pan}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => { if (Date.now() - ended.value > 120) lift.close(); }} style={StyleSheet.absoluteFill} /></GestureDetector> : null}
     </Animated.View>

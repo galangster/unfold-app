@@ -71,15 +71,15 @@ export const AMEN = {
   settle: 1.7,
   verse: { delay: 120, per: 2 },
   /** "Day 3 is finished" follows the lamp it speaks of. */
-  day: { delay: 1950, per: 1 },
+  day: { delay: 2250, per: 1 },
   /** The way back waits until the day's lamp is lit. */
-  backAt: 2700,
+  backAt: 3000,
   /** The sun becomes the day's lamp. Milliseconds from the words, and seconds for the sun to go into it. */
   kindleAt: 1500,
   on: 0.6,
   /** It holds there a moment before its light goes out over everything. */
-  sendAt: 650,
-  kindle: 760,
+  sendAt: 700,
+  kindle: { up: 260, held: 420, down: 800 },
 };
 
 export const HOME = { leave: 240, sky: 0.9, bloom: 0.06 };

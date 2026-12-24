@@ -36,9 +36,11 @@ export const firstMarks = (H: number): Marks => ({ psalm: H, gap: H * 3, body: H
 
 /** Where words sit on each kind of screen. `verse` leaves room at the left for the numbers. The rest is the clear space above and below the parts of a day. */
 export const PAGE = {
-  phone: { verse: { paddingLeft: 40, paddingRight: 24 }, read: { paddingLeft: 40, paddingRight: 24 }, hero: { top: 12, bottom: 122 }, psalm: 108, night: 90, ask: 210, prayer: 64, prayerGap: 80 },
+  phone: { verse: { paddingLeft: 40, paddingRight: 24 }, read: { paddingLeft: 40, paddingRight: 24 }, hero: { top: 12, bottom: 122 }, psalm: 108, night: 90, ask: 210, prayer: 64, prayerGap: 116 },
   duo: { verse: { paddingLeft: 46, paddingRight: 28 }, read: { paddingLeft: 46, paddingRight: 28 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 24 },
-  /** Open, the page's near side dissolves into the sky, so its words start further in. */
+  /** Open, the page is light on the sky, and comes up over its near side, so its words start further in. `light` is how far before the fold that starts, how wide it is, and how much of the night's paper there is, so the stars still come through. `melt` is where the words go into the sky at the top, and how tall that is at the foot. */
+  light: { before: 84, wide: 420, night: 0.8 },
+  melt: { from: 4, to: 56, foot: 72 },
   open: { verse: { paddingLeft: 70, paddingRight: 10 }, read: { paddingLeft: 70, paddingRight: 10 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 44 },
   /** Beside a verse, in the room its `verse` padding leaves: the number, and the lamp that takes its place. */
   beside: { number: { left: -34, top: 9, width: 20 }, lamp: { left: -25 } },
@@ -115,7 +117,7 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
     const p = Math.max(0, Math.min(1, (y - m.psalm) / Math.max(1, m.prayer - m.psalm)));
     // Closed, it goes down its strip with the reading, and waits below for Amen as it does on a phone.
     const set = over(m.ask, m.prayer - 20);
-    const to = f.kind === 'closed' ? { x: f.W - f.strip / 2, y: mix(f.H * mix(248 / 678, 434 / 678, p), f.H + 14, set) } : { x: f.W * mix(250 / 952, 214 / 952, p), y: f.H * mix(300 / 669, 150 / 669, p) };
+    const to = f.kind === 'closed' ? { x: f.W - f.strip / 2, y: mix(f.H * mix(248 / 678, 434 / 678, p), f.H + 40, set) } : { x: f.W * mix(250 / 952, 214 / 952, p), y: f.H * mix(300 / 669, 150 / 669, p) };
     return { x: mix(day.x, to.x, into), y: mix(mix(day.y, to.y, into), f.H * mix(1.08, 0.99, paling), fell), rise, disc };
   }
   const sx = f.W / 393;
@@ -126,7 +128,7 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
   const stops: [number, number, number][] = dawned ? [
     [morning, 104 * sx, 84], [m.ask - 230 * sy, 276 * sx, 84], [m.ask - 60, mid, 176 * sy],
     // It never crosses the words: it leaves to the side, sets there, and waits under the Amen.
-    [m.ask + 50 * sy, mid, 88 * sy], [m.ask + 200 * sy, f.W + 80, 96], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 14],
+    [m.ask + 50 * sy, mid, 88 * sy], [m.ask + 200 * sy, f.W + 80, 96], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 40],
   ] : [
     [0, day.x, day.y], [m.psalm - 20, 66 * sx, 84], [m.gap - f.H * NIGHT.from, 300 * sx, 84],
     // Down past the side of the page, never through what is left of it, and along under the edge of the world to where it will rise.
