@@ -47,7 +47,7 @@ describe('#12 — folder long-press uses the branded sheet, not the OS Alert', (
   });
 
   it('reuses the shared branded Sheet primitive (no bespoke modal)', () => {
-    expect(screenSrc).toContain("import { alpha, Sheet } from '@/components/ui'");
+    expect(screenSrc).toContain("import { Sheet } from '@/components/ui'");
     expect(screenSrc).toMatch(/<Sheet[\s\S]*?visible=\{visible\}/);
   });
 
@@ -67,9 +67,15 @@ describe('#12 — folder long-press uses the branded sheet, not the OS Alert', (
   });
 
   it('uses the destructive token (colors.error) for delete, never a hardcoded red', () => {
-    expect(screenSrc).toMatch(/label="Delete folder"[\s\S]*?destructive/);
-    expect(screenSrc).toContain('colors.error');
+    expect(screenSrc).toMatch(/title="Delete folder"[\s\S]*?destructive/);
+    const row = fs.readFileSync(path.join(__dirname, '../../components/ui/ActionRow.tsx'), 'utf-8');
+    expect(row).toContain('destructive ? colors.error');
     expect(screenSrc).not.toMatch(/color:\s*['"]red['"]/);
+  });
+
+  it('opens the new-folder sheet only once this one has left, since iOS drops a sheet opened sooner', () => {
+    expect(screenSrc).toContain('title="Add subfolder" onPress={choose(dismiss, onAddSubfolder)}');
+    expect(screenSrc).toMatch(/function FolderActionsSheet[\s\S]*?useChoiceAfterClose\(onClose\)[\s\S]*?onClose=\{handleClosed\}/);
   });
 
   it('preserves the folder-delete undo wiring (delete pushes an undo action)', () => {

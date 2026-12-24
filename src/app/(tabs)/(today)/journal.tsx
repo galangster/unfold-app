@@ -33,13 +33,12 @@ import {
   LockIcon,
   CheckCircleIcon,
   CaretDownIcon,
-  CaretUpIcon,
   CaretRightIcon,
   PlusIcon,
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { Corner, Radius } from '@/constants/radius';
+import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Delay, Spring, stagger, Move } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -73,6 +72,7 @@ import {
   resolveJournalCloseAction,
 } from '@/lib/journal-entry-state';
 import { rebaseJournalDraft } from '@/lib/journal-entry-merge';
+import { dropJournalDraft, keepJournalDraft, type JournalDraftField } from '@/lib/writing-drafts';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import {
   createAutosaveController,
@@ -88,6 +88,10 @@ import { SONNET_REQUEST_MODEL } from '@/lib/ai-model';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Hush, useStillness } from '@/components/journal/Hush';
+import { useHiddenTabBar } from '@/hooks/useHiddenTabBar';
+import { PageLight } from '@/components/light/PageLight';
+import { Unveil } from '@/components/light/Unveil';
 
 const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; placeholder: string }[] = [
   {
@@ -177,7 +181,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const guardedBack = useGuardedBack();
   const segments = useSegments();
   const navigation = useNavigation();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const adaptiveLayout = useAdaptiveLayout();
   const clusterFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
@@ -206,6 +210,9 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const premiumPolicy = usePremiumAccessPolicy();
   const isPremium = premiumPolicy === 'granted';
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
+  // Words come before the subscription check: until it answers, everything the
+  // reader writes is taken. Only a known "no" stops writing.
+  const mayWrite = useCallback(() => premiumPolicy === 'unknown' || gate(), [premiumPolicy, gate]);
   // Subscribe to journalEntries for reactive updates (prayer toggles, etc.)
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
 
@@ -224,14 +231,17 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
   const [content, setContent] = useState(existingEntry?.content ?? '');
   const [hasChanges, setHasChanges] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
+  const [saved, setSaved] = useState(false);
   const savedEntryIdRef = useRef<string | null>(existingEntry?.id ?? null);
   const isMountedRef = useRef(true);
 
   // Journal mode
   // Initialize mode from existing entry, or auto-suggest based on study method
+  // A reader who tapped a question sees that question, and questions live on the free page.
   const [activeMode, setActiveMode] = useState<JournalMode>(() =>
-    resolveInitialJournalMode(existingEntry, currentDay)
+    focusQuestionIndex != null && currentDay?.reflectionQuestions?.length
+      ? 'freewrite'
+      : resolveInitialJournalMode(existingEntry, currentDay)
   );
 
   // SOAP state. Read the persisted object through normalizeSoapResponses: an
@@ -247,9 +257,9 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const soapValuesRef = useRef(soapValues);
   soapValuesRef.current = soapValues;
   const hasPendingSoapRef = useRef(false);
+  const hasPendingPageRef = useRef(false);
   const flushSoapSavesRef = useRef<() => void>(() => {});
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const justSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Shared debounced autosave (800 ms debounce / 2 s max-wait) — one controller
   // per writing surface, both flushed on background/unmount so a force-quit
@@ -360,12 +370,31 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const newPrayerTextRef = useRef('');
   const flushPrayerDraftRef = useRef<() => void>(() => {});
   const [showPrayerInput, setShowPrayerInput] = useState(false);
+  // While it listens, the voice bar holds the only ways to keep or drop the words.
+  const [prayerListening, setPrayerListening] = useState(false);
   const prayerInputRef = useRef<TextInput>(null);
+
+  // Every keystroke is kept outside the autosave's pause, so a crash in the
+  // middle of a sentence cannot take it. A save lets its field go.
+  const keepDraft = useCallback((field: JournalDraftField, base: string, text: string) => {
+    keepJournalDraft({ devotionalId, dayNumber, field, base, text });
+  }, [devotionalId, dayNumber]);
+  const dropDraft = useCallback((field: JournalDraftField) => {
+    dropJournalDraft({ devotionalId, dayNumber, field });
+  }, [devotionalId, dayNumber]);
 
   const handlePrayerTextChange = useCallback((text: string) => {
     newPrayerTextRef.current = text;
     setNewPrayerText(text);
-  }, []);
+    if (text.trim()) keepDraft('prayer', '', text);
+    else dropDraft('prayer');
+  }, [keepDraft, dropDraft]);
+
+  const handlePrayerHeard = useCallback((text: string) => {
+    setPrayerListening(false);
+    handlePrayerTextChange(text);
+  }, [handlePrayerTextChange]);
+  const handlePrayerListeningEnd = useCallback(() => setPrayerListening(false), []);
 
   // Go Deeper state — restore from persisted entry if available
   const [deeperPrompts, setDeeperPrompts] = useState<string[]>(
@@ -380,13 +409,16 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // TEXT — the store's key — never by index: the rendered list is either the
   // day's reflection questions (focusQuestion flow) or the AI prompts, and an
   // index into one is meaningless in the other.
-  const [expandedQuestionIndex, setExpandedQuestionIndex] = useState<number | null>(null);
+  // The open one is held by its words: a sync or "Ask me more" can move its row.
+  const [openQuestion, setOpenQuestion] = useState<string | null>(null);
   const [questionResponses, setQuestionResponses] = useState<Map<string, string>>(() =>
     buildInitialQuestionResponses(existingEntry)
   );
-  const questionInputRefs = useRef<Map<number, TextInput | null>>(new Map());
+  const questionInputRefs = useRef<Map<string, TextInput | null>>(new Map());
 
   const inputRef = useRef<TextInput>(null);
+  const { writing, wrote } = useStillness();
+  useHiddenTabBar();
   const scrollViewRef = useRef<any>(null);
 
   // Track refs for unmount save
@@ -397,19 +429,21 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
   // Handle focusQuestion param from the hub / reader: expand that reflection
   // question (allQuestions renders the reflection list in this flow).
+  const focused = focusQuestionIndex != null ? currentDay?.reflectionQuestions?.[focusQuestionIndex] : undefined;
+  // By its words: a sync hands over the same questions as a new list, and must not reopen this one.
   useEffect(() => {
-    if (focusQuestionIndex != null && currentDay?.reflectionQuestions?.length) {
-      setExpandedQuestionIndex(focusQuestionIndex);
+    if (focused) {
+      setOpenQuestion(focused);
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
         if (!isMountedRef.current) return;
-        const ref = questionInputRefs.current.get(focusQuestionIndex);
+        const ref = questionInputRefs.current.get(focused);
         if (ref) {
           ref.focus();
         }
       }, 600);
     }
-  }, [focusQuestionIndex, currentDay?.reflectionQuestions]);
+  }, [focused]);
 
   useEffect(() => {
     // Today's resume card opens the series this pointer names, so only the
@@ -468,22 +502,20 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // Reads refs (not closures) so background/unmount flushes never save stale text.
   const performFreewriteSave = useCallback(() => {
     saveEntry(contentRef.current);
-    hasChangesRef.current = false;
+    dropDraft('content');
+    hasPendingPageRef.current = false;
+    // The other layout can still have words waiting for their own save.
+    hasChangesRef.current = hasPendingSoapRef.current;
     if (!isMountedRef.current) return;
-    setHasChanges(false);
-    setJustSaved(true);
-    if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
-    justSavedTimerRef.current = setTimeout(() => {
-      if (isMountedRef.current) setJustSaved(false);
-    }, 2000);
-  }, [saveEntry]);
+    setHasChanges(hasChangesRef.current);
+    setSaved(true);
+  }, [saveEntry, dropDraft]);
   freewriteSaveRef.current = performFreewriteSave;
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
-      if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
       // Flush (never cancel) pending edits on unmount so nothing is lost.
       // Controllers no-op when idle. isMountedRef is cleared first so the
       // save callbacks skip setState on the unmounted screen.
@@ -501,7 +533,6 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       if (!shouldFlushAutosaveOnAppState(nextState)) return;
       freewriteAutosaveRef.current?.flush();
       soapAutosaveRef.current?.flush();
-      flushPrayerDraftRef.current();
       // The store registered its own persist flush at module load, so it ran
       // BEFORE this one; the writes just made above would otherwise sit in the
       // 1000 ms coalescing window (WR-23) and die with a force-kill.
@@ -512,11 +543,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   }, []);
 
   const handleTextChange = (text: string) => {
-    if (!gate()) return;
+    if (!mayWrite()) return;
+    wrote();
     contentRef.current = text;
     setContent(text);
+    hasPendingPageRef.current = true;
     hasChangesRef.current = true;
     setHasChanges(true);
+    keepDraft('content', getJournalEntry(devotionalId, dayNumber)?.content ?? '', text);
     freewriteAutosaveRef.current?.schedule();
   };
 
@@ -538,19 +572,12 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   }, [segments, navigation, router, guardedBack]);
 
   const handleDone = () => {
-    if (!gate()) return;
     Touch.tap();
-    if (activeMode === 'freewrite') {
-      // Flush any pending debounced save; fall back to an unconditional save
-      // (pre-existing behavior) when nothing is pending.
-      if (!freewriteAutosaveRef.current?.flush()) {
-        saveEntry(content);
-      }
-    } else if (activeMode === 'soap') {
-      if (!soapAutosaveRef.current?.flush()) {
-        flushSoapSaves();
-      }
-    }
+    // Both, whichever is showing: the reader can switch before a save is due.
+    freewriteAutosaveRef.current?.flush();
+    soapAutosaveRef.current?.flush();
+    // A prayer still being spoken is added whole when the screen closes.
+    if (!prayerListening) flushPrayerDraftRef.current();
     AccessibilityInfo.announceForAccessibility('Journal entry saved');
     closeJournal();
   };
@@ -563,15 +590,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // Mode switching
   const handleModeSwitch = useCallback((mode: JournalMode) => {
     if (mode === activeMode) return;
-    if (!gate()) return;
+    if (!mayWrite()) return;
     Touch.tap();
     setActiveMode(mode);
     Keyboard.dismiss();
 
-    const entryId = ensureEntry();
-    if (entryId) {
-      updateJournalMode(entryId, mode);
-    }
+    // With nothing written yet there is no entry. The first save makes it in
+    // this mode, so looking at the other layout leaves no blank page behind.
+    if (savedEntryIdRef.current) updateJournalMode(savedEntryIdRef.current, mode);
 
     if (mode === 'soap' && !expandedSoapSection) {
       setExpandedSoapSection('scripture');
@@ -582,27 +608,30 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         if (isMountedRef.current) inputRef.current?.focus();
       }, 300);
     }
-  }, [activeMode, ensureEntry, updateJournalMode, expandedSoapSection, gate]);
+  }, [activeMode, updateJournalMode, expandedSoapSection, mayWrite]);
 
   // SOAP handlers
   const handleSoapChange = useCallback((field: keyof SoapResponses, text: string) => {
-    if (!gate()) return;
+    if (!mayWrite()) return;
     // Sync the ref immediately (not at next render) so a background/unmount
     // flush inside the same tick persists this keystroke. flushSoapSaves reads
     // soapValuesRef, so ALL pending fields are persisted (FAP-UI-1 / COR-6).
+    wrote();
     const next = { ...soapValuesRef.current, [field]: text };
     soapValuesRef.current = next;
     setSoapValues(next);
     hasPendingSoapRef.current = true;
     hasChangesRef.current = true;
     setHasChanges(true);
+    const saved = normalizeSoapResponses(getJournalEntry(devotionalId, dayNumber)?.soapResponses);
+    keepDraft(`soap:${field}`, saved?.[field] ?? '', text);
     soapAutosaveRef.current?.schedule();
-  }, [gate]);
+  }, [mayWrite, wrote, keepDraft, getJournalEntry, devotionalId, dayNumber]);
 
   // Flush all pending SOAP values to the store immediately. Writes every
   // field that differs from the persisted entry — including cleared (empty)
   // fields — so deletions made inside the debounce window stick (COR-6).
-  // Drives the same hasChanges/justSaved state as the free-write path so the
+  // Drives the same hasChanges/saved state as the free-write path so the
   // Saving/Saved band (and the section's "Auto-saved" caption) reflect the
   // actual flush, not a static label.
   const flushSoapSaves = useCallback(() => {
@@ -614,16 +643,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         updateSoapResponse(entryId, field, value);
       }
     }
+    for (const field of SOAP_FIELDS) dropDraft(`soap:${field}`);
     hasPendingSoapRef.current = false;
-    hasChangesRef.current = false;
+    hasChangesRef.current = hasPendingPageRef.current;
     if (!isMountedRef.current) return;
-    setHasChanges(false);
-    setJustSaved(true);
-    if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
-    justSavedTimerRef.current = setTimeout(() => {
-      if (isMountedRef.current) setJustSaved(false);
-    }, 2000);
-  }, [ensureEntry, updateSoapResponse, getJournalEntry, devotionalId, dayNumber]);
+    setHasChanges(hasChangesRef.current);
+    setSaved(true);
+  }, [ensureEntry, updateSoapResponse, getJournalEntry, devotionalId, dayNumber, dropDraft]);
   flushSoapSavesRef.current = flushSoapSaves;
 
   const handleSoapSectionTap = useCallback((field: keyof SoapResponses) => {
@@ -642,8 +668,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
   // Prayer handlers
   const handleAddPrayer = useCallback(() => {
-    if (!newPrayerText.trim()) return;
-    if (!gate()) return;
+    if (prayerListening || !newPrayerText.trim()) return;
+    if (!mayWrite()) return;
     Touch.tap();
 
     const entryId = ensureEntry();
@@ -651,32 +677,35 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       addPrayerRequest(entryId, newPrayerText.trim());
     }
     newPrayerTextRef.current = '';
+    dropDraft('prayer');
     setNewPrayerText('');
     setShowPrayerInput(false);
-  }, [newPrayerText, ensureEntry, addPrayerRequest, gate]);
+  }, [newPrayerText, prayerListening, ensureEntry, addPrayerRequest, mayWrite, dropDraft]);
 
-  // An uncommitted prayer draft used to die with the process: unlike freewrite
-  // and SOAP it had no autosave controller and no flush, so text typed but not
-  // submitted was lost on force-quit. Commit it on background/unmount.
+  // A prayer typed but not added is added on the way out. Leaving the app keeps
+  // it in the field instead: its draft is already on disk, and the reader comes
+  // back to an unfinished sentence, not to half a prayer in the list.
   //
-  // Deliberately does NOT call gate(): this runs while the app is backgrounding
-  // or the screen is unmounting, where surfacing a paywall/offer (gate's side
-  // effect) or calling setState would be wrong. It only writes to an entry that
-  // already exists, so it never creates content a blocked user couldn't — the
-  // freewrite/SOAP flushes run first and will have created the entry if the
-  // user wrote anything at all.
+  // Deliberately does NOT call gate(): the screen can be unmounting, where
+  // surfacing a paywall/offer (gate's side effect) would be wrong.
+  // The field only opens for a reader who may write, so its words are kept. A
+  // prayer can be the first thing written in a day and makes the entry itself.
   const flushPendingPrayerDraft = useCallback(() => {
     const text = newPrayerTextRef.current.trim();
     if (!text) return;
-    const entryId = savedEntryIdRef.current;
+    const entryId = savedEntryIdRef.current ?? ensureEntry();
     if (!entryId) return;
     addPrayerRequest(entryId, text);
     newPrayerTextRef.current = '';
-  }, [addPrayerRequest]);
+    dropDraft('prayer');
+    if (!isMountedRef.current) return;
+    setNewPrayerText('');
+    setShowPrayerInput(false);
+  }, [addPrayerRequest, ensureEntry, dropDraft]);
   flushPrayerDraftRef.current = flushPendingPrayerDraft;
 
   const handleTogglePrayer = useCallback((prayerId: string) => {
-    if (!gate()) return;
+    if (!mayWrite()) return;
     const entryId = savedEntryIdRef.current ?? ensureEntry();
     if (!entryId) return;
     // Find current prayer state to determine direction
@@ -688,7 +717,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       Touch.tap();
     }
     togglePrayerAnswered(entryId, prayerId);
-  }, [togglePrayerAnswered, ensureEntry, existingEntry, gate]);
+  }, [togglePrayerAnswered, ensureEntry, existingEntry, mayWrite]);
 
   // SOAP completion count
   const soapCompletedCount = useMemo(() => {
@@ -698,7 +727,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // Save a question response to the store
   const handleQuestionResponseChange = useCallback(
     (question: string, response: string) => {
-      if (!gate()) return;
+      if (!mayWrite()) return;
+      wrote();
       setQuestionResponses((prev) => {
         const next = new Map(prev);
         next.set(question, response);
@@ -715,39 +745,43 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 
       if (savedEntryIdRef.current) {
         updateQuestionResponse(savedEntryIdRef.current, question, response);
+        setSaved(true);
       }
     },
-    [content, devotionalId, dayNumber, addJournalEntry, saveEntry, updateQuestionResponse, activeMode, gate]
+    [content, devotionalId, dayNumber, addJournalEntry, saveEntry, updateQuestionResponse, activeMode, mayWrite, wrote]
   );
 
   const handleToggleQuestion = useCallback(
-    (index: number) => {
+    (question: string) => {
       Touch.tap();
-      if (expandedQuestionIndex === index) {
+      if (openQuestion === question) {
         Keyboard.dismiss();
-        setExpandedQuestionIndex(null);
+        setOpenQuestion(null);
       } else {
-        setExpandedQuestionIndex(index);
+        setOpenQuestion(question);
         if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
         focusTimerRef.current = setTimeout(() => {
           if (!isMountedRef.current) return;
-          const ref = questionInputRefs.current.get(index);
+          const ref = questionInputRefs.current.get(question);
           if (ref) {
             ref.focus();
           }
         }, 300);
       }
     },
-    [expandedQuestionIndex]
+    [openQuestion]
   );
 
-  // The list the prompts section renders: the day's reflection questions when
-  // the hub/reader deep-linked to one of them, otherwise the AI prompts.
+  // The questions on the page: the day's own when the hub or the reader opened
+  // one of them, otherwise the AI prompts, and then what the other list answered.
   const reflectionQuestions = currentDay?.reflectionQuestions;
   const allQuestions = useMemo(() => {
-    if (focusQuestionIndex != null && reflectionQuestions?.length) return reflectionQuestions;
-    return deeperPrompts;
-  }, [focusQuestionIndex, reflectionQuestions, deeperPrompts]);
+    const asked = reflectionQuestions ?? [];
+    // Whichever list leads, every answer the reader gave stays on the page.
+    return [...new Set(focusQuestionIndex != null && asked.length > 0
+      ? [...asked, ...deeperPrompts]
+      : [...deeperPrompts, ...asked.filter((question) => questionResponses.has(question))])];
+  }, [focusQuestionIndex, reflectionQuestions, deeperPrompts, questionResponses]);
 
   const getResponseForQuestion = useCallback(
     (question: string): string => {
@@ -759,10 +793,18 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     [questionResponses, existingEntry]
   );
 
-  const answeredCount = useMemo(
-    () => allQuestions.filter((question) => getResponseForQuestion(question).trim().length > 0).length,
-    [allQuestions, getResponseForQuestion]
-  );
+  /** The reader opened one of the day's questions, so the questions lead the page. */
+  const answering = focusQuestionIndex != null && Boolean(reflectionQuestions?.length);
+  // Stays once there were words: a bar that is listening must not leave with them.
+  const hadPageWordsRef = useRef(false);
+  if (content) hadPageWordsRef.current = true;
+  const hasAnswer = allQuestions.some((question) => getResponseForQuestion(question).trim().length > 0);
+  /** The next question without an answer, after the open one and then from the top. */
+  const nextQuestion = useMemo(() => {
+    const from = openQuestion === null ? 0 : allQuestions.indexOf(openQuestion) + 1;
+    return [...allQuestions.slice(from), ...allQuestions.slice(0, from)]
+      .find((question) => question !== openQuestion && !getResponseForQuestion(question).trim());
+  }, [allQuestions, getResponseForQuestion, openQuestion]);
 
   const handleGoDeeper = async () => {
     if (loadingDeeper) return;
@@ -892,7 +934,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     }
   };
 
-  const showDeeperButton = activeMode === 'freewrite' && content.trim().length >= 10 && deeperPrompts.length === 0 && focusQuestionIndex == null && !deeperError;
+  const showDeeperButton = activeMode === 'freewrite' && content.trim().length >= 10 && deeperPrompts.length === 0 && !deeperError;
 
   // Prayer requests from existing entry
   const prayerRequests = existingEntry?.prayerRequests ?? [];
@@ -947,105 +989,30 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     </PressFade>
   ) : null;
 
-  return (
-    <PressFade accessible={false} activeOpacity={PressOpacity.none} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
-      <SafeAreaView style={jStyles.flex1} edges={PRIMARY_SAFE_AREA_EDGES}>
-        {/* The draft is always the second pane: an unpaired window stacks it
-            alone, so it keeps one tree position in every layout. */}
-        <FacingPanes
-          panes={deskPanes}
-          unpaired="stack"
-          testID="journal-desk"
-          first={sourceDay && deskPanes ? (
-            <JournalSourcePage day={sourceDay} bottomInset={adaptiveLayout.insetBottom} />
-          ) : null}
-          second={
-            <>
-          {/* Header */}
-          <View style={clusterFrameStyle}>
-          <View style={jStyles.headerRow}>
-            <PressScale
-              onPress={handleSkip}
-              hitSlop={Reach.base}
-              activeOpacity={PressOpacity.default}
-              accessibilityRole="button"
-              accessibilityLabel="Close journal"
-              style={jStyles.headerButton}
-            >
-              <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-            </PressScale>
-
-            {/* In the header, so the keyboard and the tab bar never cover it. */}
-            <AnimatedText
-              key={hasChanges ? 'saving' : justSaved ? 'saved' : 'idle'}
-              testID="journal-save-status"
-              numberOfLines={1}
-              entering={reducedMotion ? undefined : Arrive.soft()}
-              style={[jStyles.saveStatus, { color: colors.textMuted }]}
-            >
-              {hasChanges ? 'Saving...' : justSaved ? 'Saved' : 'Saves as you write'}
-            </AnimatedText>
-
-            {/* Words save as they are typed, so this only says "I'm finished". With
-                nothing written there is nothing to finish, and Close is enough. */}
-            {content.trim() || soapCompletedCount > 0 ? (
-              <PressScale
-                onPress={handleDone}
-                hitSlop={Reach.base}
-                activeOpacity={PressOpacity.default}
-                accessibilityRole="button"
-                accessibilityLabel="Done"
-                accessibilityHint="Saves and closes"
-                testID="journal-done"
-                style={jStyles.doneButton}
-              >
-                <Text style={[jStyles.doneText, { color: colors.accent }]}>Done</Text>
-              </PressScale>
-            ) : (
-              // Keeps the status centered while there is nothing to finish.
-              <View style={jStyles.doneButton} />
-            )}
-          </View>
-
-          {/* Mode Selector */}
-          <SegmentTabs tabs={MODE_TABS} value={activeMode} onChange={handleModeSwitch} haptic={false} inset={false} style={jStyles.modeSelector} />
-          </View>
-
-          {/* Content */}
-          <KeyboardAwareScrollView
-            ref={scrollViewRef}
-            style={jStyles.flex1}
-            contentContainerStyle={[jStyles.scrollContent, readableFrameStyle]}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-            bottomOffset={20}
-            extraKeyboardSpace={120}
-          >
-            {activeMode === 'soap' && sourceLink}
-
-            {/* ===== FREE WRITE MODE ===== */}
-            {activeMode === 'freewrite' && (
-              <>
-                <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
-                  <Text accessibilityRole="header" style={[jStyles.freewriteTitle, { color: colors.text, marginBottom: sourceLink ? 0 : Spacing['6'] }]}>
-                    What's stirring?
-                  </Text>
-                  {sourceLink}
-                </Animated.View>
-
+  // The free page. When the reader came to answer a question, it waits under the questions without a title of its own.
+  const freePage = (
+    <>
+      {answering ? null : (
+        <Hush quiet={writing}>
+          <Unveil text="What's stirring?" style={[jStyles.freewriteTitle, { color: colors.text }]} containerStyle={{ marginBottom: sourceLink ? 0 : Spacing['6'] }} />
+          {sourceLink}
+        </Hush>
+      )}
                 <Animated.View entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}>
                   <WritingField
+                    maxFontSizeMultiplier={0}
                     ref={inputRef}
                     value={content}
                     onChangeText={handleTextChange}
-                    placeholder={buildFreeWritePlaceholder({ reflectionQuestions: currentDay?.reflectionQuestions })}
+                    placeholder={answering ? 'Anything else' : buildFreeWritePlaceholder({ reflectionQuestions: currentDay?.reflectionQuestions })}
                     multiline
                     accessibilityLabel="Journal entry"
                     style={[jStyles.freewriteInput, { color: colors.text, paddingBottom: Spacing[4], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                   />
                   {/* What can be done with the writing, in one row. A recording takes the whole row. */}
                   <View style={jStyles.writingActions}>
-                    <VoiceInputBar named value={content} onChangeText={handleTextChange} />
+                    {/* Under the questions, an empty page has no button of its own: the open question has one. */}
+                    {answering && !hadPageWordsRef.current ? null : <VoiceInputBar named keepsHeard value={content} onChangeText={handleTextChange} />}
                     {showDeeperButton && (
                       <Animated.View entering={reducedMotion ? undefined : Arrive.page()}>
                         <Button
@@ -1075,95 +1042,157 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   </Animated.View>
                 )}
 
-                {/* Deeper prompts */}
-                {allQuestions.length > 0 && (
-                  <Animated.View entering={reducedMotion ? undefined : Arrive.rise()} style={jStyles.deeperPromptsSection}>
-                    <View style={jStyles.deeperHeaderRow}>
-                      <Text style={[jStyles.deeperProgress, { color: answeredCount === allQuestions.length ? colors.accent : colors.textMuted }]}>
-                        {answeredCount} of {allQuestions.length} complete
-                      </Text>
-                    </View>
+    </>
+  );
 
-                    {allQuestions.map((prompt, index) => {
-                      const isExpanded = expandedQuestionIndex === index;
-                      const responseText = getResponseForQuestion(prompt);
-                      const isAnswered = responseText.trim().length > 0;
+  // One question at a time holds the page. The others wait as quiet lines.
+  const questionPages = allQuestions.length > 0 ? (
+    <Animated.View entering={reducedMotion ? undefined : Arrive.rise()} style={answering ? jStyles.questionsFirst : jStyles.questionsAfter}>
+      {answering ? <Hush quiet={writing}>{sourceLink}</Hush> : null}
+      {allQuestions.map((prompt, index) => {
+        const isExpanded = openQuestion === prompt;
+        const responseText = getResponseForQuestion(prompt);
+        const isAnswered = responseText.trim().length > 0;
 
-                      return (
-                        <Animated.View
-                          key={`q-${index}`}
-                          entering={reducedMotion ? undefined : Arrive.rise(stagger(index, Delay.sm))}
-                          style={jStyles.questionItem}
-                        >
-                          <PressFade
-                            onPress={() => handleToggleQuestion(index)}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Reflection prompt ${index + 1}: ${prompt}`}
-                            accessibilityState={{ expanded: isExpanded }}
-                            style={jStyles.questionRow}
-                          >
-                            <View style={jStyles.questionIconWrapper}>
-                              {isAnswered ? (
-                                <CheckCircleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} />
-                              ) : isExpanded ? (
-                                <CaretUpIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
-                              ) : (
-                                <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
-                              )}
-                            </View>
-                            <Text style={[jStyles.questionText, { color: colors.text }]}>
-                              {prompt}
-                            </Text>
-                          </PressFade>
+        return (
+          <Animated.View
+            key={prompt}
+            entering={reducedMotion ? undefined : Arrive.rise(stagger(index, Delay.sm))}
+            style={jStyles.questionItem}
+          >
+            <PressFade
+              onPress={() => handleToggleQuestion(prompt)}
+              accessibilityRole="button"
+              accessibilityLabel={`Reflection prompt ${index + 1}: ${prompt}`}
+              accessibilityValue={isAnswered && !isExpanded ? { text: responseText } : undefined}
+              accessibilityState={{ expanded: isExpanded }}
+              style={jStyles.questionRow}
+            >
+              <View style={jStyles.questionWords}>
+                <Text style={[isExpanded ? jStyles.questionOpen : jStyles.questionText, { color: colors.text }]}>{prompt}</Text>
+                {!isExpanded && isAnswered ? (
+                  <Text style={[jStyles.questionPreviewText, { color: colors.textMuted }]} numberOfLines={2}>{responseText}</Text>
+                ) : null}
+              </View>
+              {isExpanded ? null : isAnswered ? (
+                <CheckCircleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} />
+              ) : (
+                <CaretDownIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
+              )}
+            </PressFade>
 
-                          {isExpanded && (
-                            <Animated.View
-                              entering={reducedMotion ? undefined : Arrive.rise()}
-                              style={jStyles.questionInputWrapper}
-                            >
-                              <View style={[jStyles.questionInputCard, { backgroundColor: colors.inputBackground, borderColor: colors.borderFocused }]}>
-                                <WritingField
-                                  ref={(ref) => {
-                                    questionInputRefs.current.set(index, ref);
-                                  }}
-                                  value={responseText}
-                                  onChangeText={(text) => handleQuestionResponseChange(prompt, text)}
-                                  placeholder="Write a line"
-                                  multiline
-                                  accessibilityLabel={`Response to prompt ${index + 1}`}
-                                  style={[jStyles.questionTextInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
-                                />
-                                <VoiceInputBar
-                                  inline
-                                  value={responseText}
-                                  onChangeText={(text) => handleQuestionResponseChange(prompt, text)}
-                                />
-                              </View>
-                            </Animated.View>
-                          )}
+            {isExpanded && (
+              <Animated.View entering={reducedMotion ? undefined : Arrive.rise()}>
+                <WritingField
+                  maxFontSizeMultiplier={0}
+                  ref={(ref) => {
+                    questionInputRefs.current.set(prompt, ref);
+                  }}
+                  value={responseText}
+                  onChangeText={(text) => handleQuestionResponseChange(prompt, text)}
+                  placeholder="Write a line"
+                  multiline
+                  accessibilityLabel={`Response to prompt ${index + 1}`}
+                  style={[jStyles.questionTextInput, { color: colors.text, fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
+                />
+                <View style={jStyles.writingActions}>
+                  <VoiceInputBar named keepsHeard value={responseText} onChangeText={(text) => handleQuestionResponseChange(prompt, text)} />
+                  {isAnswered && nextQuestion ? (
+                    <Button variant="ghost" quiet haptic={false} label="Next question" onPress={() => handleToggleQuestion(nextQuestion)} />
+                  ) : null}
+                </View>
+              </Animated.View>
+            )}
+          </Animated.View>
+        );
+      })}
+    </Animated.View>
+  ) : null;
 
-                          {!isExpanded && isAnswered && (
-                            <PressFade
-                              onPress={() => handleToggleQuestion(index)}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Edit your response to prompt ${index + 1}`}
-                              accessibilityHint="Tap to edit your response"
-                            >
-                              <Animated.View
-                                entering={reducedMotion ? undefined : Arrive.soft()}
-                                style={jStyles.questionPreview}
-                              >
-                                <Text style={[jStyles.questionPreviewText, { color: colors.textMuted }]} numberOfLines={2}>
-                                  {responseText}
-                                </Text>
-                              </Animated.View>
-                            </PressFade>
-                          )}
-                        </Animated.View>
-                      );
-                    })}
-                  </Animated.View>
-                )}
+  return (
+    <PressFade accessible={false} activeOpacity={PressOpacity.none} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
+      <PageLight strength={writing ? 0.45 : 1} rises />
+      <SafeAreaView style={jStyles.flex1} edges={PRIMARY_SAFE_AREA_EDGES}>
+        {/* The draft is always the second pane: an unpaired window stacks it
+            alone, so it keeps one tree position in every layout. */}
+        <FacingPanes
+          panes={deskPanes}
+          unpaired="stack"
+          testID="journal-desk"
+          first={sourceDay && deskPanes ? (
+            <JournalSourcePage day={sourceDay} bottomInset={adaptiveLayout.insetBottom} />
+          ) : null}
+          second={
+            <>
+          {/* Header */}
+          <View style={clusterFrameStyle}>
+          <View style={jStyles.headerRow}>
+            <PressScale
+              onPress={handleSkip}
+              hitSlop={Reach.base}
+              activeOpacity={PressOpacity.default}
+              accessibilityRole="button"
+              accessibilityLabel="Close journal"
+              style={jStyles.headerButton}
+            >
+              <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
+            </PressScale>
+
+            {/* In the header, so the keyboard and the tab bar never cover it. */}
+            <AnimatedText
+              key={writing ? 'writing' : saved ? 'saved' : 'idle'}
+              testID="journal-save-status"
+              numberOfLines={1}
+              entering={reducedMotion ? undefined : Arrive.soft()}
+              style={[jStyles.saveStatus, { color: colors.textMuted }]}
+            >
+              {writing ? '' : saved ? 'Saved' : 'Saves as you write'}
+            </AnimatedText>
+
+            {/* Words save as they are typed, so this only says "I'm finished". With
+                nothing written there is nothing to finish, and Close is enough. */}
+            {content.trim() || soapCompletedCount > 0 || hasAnswer ? (
+              <PressScale
+                onPress={handleDone}
+                hitSlop={Reach.base}
+                activeOpacity={PressOpacity.default}
+                accessibilityRole="button"
+                accessibilityLabel="Done"
+                accessibilityHint="Saves and closes"
+                testID="journal-done"
+                style={jStyles.doneButton}
+              >
+                <Text style={[jStyles.doneText, { color: colors.accent }]}>Done</Text>
+              </PressScale>
+            ) : (
+              // Keeps the status centered while there is nothing to finish.
+              <View style={jStyles.doneButton} />
+            )}
+          </View>
+
+          {/* Mode Selector */}
+          <Hush quiet={writing}>
+            <SegmentTabs tabs={MODE_TABS} value={activeMode} onChange={handleModeSwitch} haptic={false} inset={false} style={jStyles.modeSelector} />
+          </Hush>
+          </View>
+
+          {/* Content */}
+          <KeyboardAwareScrollView
+            ref={scrollViewRef}
+            style={jStyles.flex1}
+            contentContainerStyle={[jStyles.scrollContent, readableFrameStyle]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            bottomOffset={20}
+            extraKeyboardSpace={120}
+          >
+            {activeMode === 'soap' ? <Hush quiet={writing}>{sourceLink}</Hush> : null}
+
+            {/* ===== FREE WRITE MODE ===== */}
+            {activeMode === 'freewrite' && (
+              <>
+                {answering ? questionPages : freePage}
+                {answering ? freePage : questionPages}
               </>
             )}
 
@@ -1179,40 +1208,17 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     <Animated.View
                       key={section.key}
                       entering={reducedMotion ? undefined : Arrive.rise(stagger(idx, Delay.sm))}
-                      style={{ marginBottom: isExpanded ? Spacing[5] : Spacing[3] }}
+                      style={[jStyles.soapSection, { borderBottomColor: colors.border }]}
                     >
                       <PressFade
                         onPress={() => handleSoapSectionTap(section.key)}
                         accessibilityRole="button"
                         accessibilityLabel={`${section.label} section`}
                         accessibilityState={{ expanded: isExpanded }}
-                        style={[
-                          jStyles.soapSectionButton,
-                          {
-                            backgroundColor: isExpanded
-                              ? alpha(colors.accent, Tint.whisper)
-                              : hasContent
-                              ? alpha(colors.accent, Tint.whisper)
-                              : 'transparent',
-                            borderColor: isExpanded
-                              ? alpha(colors.accent, Tint.line)
-                              : hasContent
-                              ? alpha(colors.accent, Tint.soft)
-                              : colors.border,
-                          },
-                        ]}
+                        style={jStyles.soapSectionButton}
                       >
-                        {/* Letter badge */}
-                        <View style={[jStyles.soapLetterBadge, { backgroundColor: hasContent ? colors.accent : colors.buttonBackground }]}>
-                          <Text style={[jStyles.soapLetterText, { color: hasContent ? colors.background : colors.textMuted }]}>
-                            {section.letter}
-                          </Text>
-                        </View>
-
-                        <Text style={[jStyles.soapSectionLabel, { color: colors.text }]}>
-                          {section.label}
-                        </Text>
-
+                        <Text style={[jStyles.soapLetter, { color: hasContent || isExpanded ? colors.accent : colors.textMuted }]}>{section.letter}</Text>
+                        <Text style={[jStyles.soapSectionLabel, { color: colors.text }]}>{section.label}</Text>
                         {hasContent && !isExpanded && (
                           <CheckCircleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} />
                         )}
@@ -1224,22 +1230,17 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           entering={reducedMotion ? undefined : Arrive.rise()}
                           style={jStyles.soapExpandedWrapper}
                         >
-                          <View style={[jStyles.soapInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.line) }]}>
                             <WritingField
+                              maxFontSizeMultiplier={0}
                               ref={(ref) => { soapInputRefs.current.set(section.key, ref); }}
                               value={soapValues[section.key]}
                               onChangeText={(text) => handleSoapChange(section.key, text)}
                               placeholder={section.placeholder}
                               multiline
                               accessibilityLabel={`${section.label} journal entry`}
-                              style={[jStyles.soapTextInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
+                              style={[jStyles.soapTextInput, { color: colors.text, fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                             />
-                            <VoiceInputBar
-                              inline
-                              value={soapValues[section.key]}
-                              onChangeText={(text) => handleSoapChange(section.key, text)}
-                            />
-                          </View>
+                          <VoiceInputBar named keepsHeard value={soapValues[section.key]} onChangeText={(text) => handleSoapChange(section.key, text)} />
                         </Animated.View>
                       )}
 
@@ -1261,14 +1262,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             {/* ===== PRAYER REQUESTS SECTION ===== */}
             <Animated.View
               entering={reducedMotion ? undefined : Arrive.soft(Delay.md)}
-              style={{ marginTop: activeMode === 'soap' ? Spacing[8] : allQuestions.length > 0 ? 0 : Spacing[10] }}
+              style={{ marginTop: Spacing['8'] }}
             >
               {/* Existing prayer requests */}
               {prayerRequests.map((prayer) => (
                 <Animated.View
                   key={prayer.id}
                   entering={reducedMotion ? undefined : Arrive.page()}
-                  style={jStyles.prayerItemWrapper}
                 >
                   <PressFade
                     onPress={() => handleTogglePrayer(prayer.id)}
@@ -1279,13 +1279,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     accessibilityHint={
                       prayer.isAnswered ? 'Marks the prayer as unanswered' : 'Marks the prayer as answered'
                     }
-                    style={[
-                      jStyles.prayerItemButton,
-                      {
-                        backgroundColor: prayer.isAnswered ? alpha(colors.accent, Tint.whisper) : 'transparent',
-                        borderColor: prayer.isAnswered ? alpha(colors.accent, Tint.line) : colors.border,
-                      },
-                    ]}
+                    style={jStyles.prayerItemButton}
                   >
                     <AnimatedPrayerCircle
                       isAnswered={prayer.isAnswered}
@@ -1293,17 +1287,10 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       hintColor={colors.textHint}
                       checkColor={colors.background}
                     />
-                    <Text
-                      style={[
-                        jStyles.prayerText,
-                        {
-                          color: prayer.isAnswered ? colors.textMuted : colors.text,
-                          textDecorationLine: prayer.isAnswered ? 'line-through' : 'none',
-                        },
-                      ]}
-                    >
-                      {prayer.text}
-                    </Text>
+                    <View style={jStyles.prayerWords}>
+                      <Text style={[jStyles.prayerText, { color: prayer.isAnswered ? colors.textMuted : colors.text }]}>{prayer.text}</Text>
+                      {prayer.isAnswered ? <Text style={[jStyles.prayerAnswered, { color: colors.accent }]}>Answered</Text> : null}
+                    </View>
                   </PressFade>
                 </Animated.View>
               ))}
@@ -1311,8 +1298,9 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               {/* Add prayer input */}
               {showPrayerInput ? (
                 <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={jStyles.prayerInputMargin}>
-                  <View style={[jStyles.prayerInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.line) }]}>
+                  <View style={[jStyles.prayerInputCard, { borderBottomColor: alpha(colors.accent, Tint.bold) }]}>
                     <WritingField
+                      maxFontSizeMultiplier={0}
                       ref={prayerInputRef}
                       value={newPrayerText}
                       onChangeText={handlePrayerTextChange}
@@ -1324,25 +1312,35 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       onSubmitEditing={handleAddPrayer}
                       blurOnSubmit
                     />
-                    <VoiceInputBar inline value={newPrayerText} onChangeText={handlePrayerTextChange} />
+                    <VoiceInputBar
+                      inline
+                      keepsHeard
+                      value={newPrayerText}
+                      onChangeText={handlePrayerHeard}
+                      onStarted={() => setPrayerListening(true)}
+                      onCancel={handlePrayerListeningEnd}
+                      onEnded={handlePrayerListeningEnd}
+                    />
                   </View>
                   {/* Action buttons below input */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing[4], marginTop: Spacing['2.5'] }}>
-                    <Button
-                      variant="ghost"
-                      quiet
-                      haptic={false}
-                      label="Cancel"
-                      onPress={() => { setShowPrayerInput(false); newPrayerTextRef.current = ''; setNewPrayerText(''); }}
-                    />
-                    <Button label="Add" accessibilityLabel="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
-                  </View>
+                  {prayerListening ? null : (
+                    <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: Spacing[4], marginTop: Spacing['2.5'] }}>
+                      <Button
+                        variant="ghost"
+                        quiet
+                        haptic={false}
+                        label="Cancel"
+                        onPress={() => { setShowPrayerInput(false); handlePrayerTextChange(''); }}
+                      />
+                      <Button label="Add" accessibilityLabel="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
+                    </View>
+                  )}
                 </Animated.View>
               ) : (
                 <PressFade
                   accessibilityRole="button"
                   onPress={() => {
-                    if (!gate()) return;
+                    if (!mayWrite()) return;
                     Touch.tap();
                     setShowPrayerInput(true);
                   }}
@@ -1415,7 +1413,7 @@ const jStyles = StyleSheet.create({
     ...Type.read.text.footnote,
   },
   freewriteTitle: {
-    ...Type.line.title.headline,
+    ...Type.block.title.headline,
     // Rescaled from 30 (ex-FontSize.headline) for the display serif's larger optical size.
     // "What's stirring?" is short enough not to wrap at common widths.
     letterSpacing: Tracking.snug,
@@ -1430,128 +1428,50 @@ const jStyles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: Spacing['2'],
+    marginTop: Spacing['3'],
   },
   errorWrapper: {
     marginTop: Spacing['6'],
     alignItems: 'center',
   },
-  deeperPromptsSection: {
-    marginTop: Spacing['8'],
-    marginBottom: Spacing['8'],
-  },
-  deeperHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing['4'],
-  },
-  deeperProgress: {
-    ...Type.line.text.xs,
-  },
-  questionItem: {
-    marginBottom: Spacing['3.5'],
-  },
-  questionRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing['2.5'],
-  },
-  questionIconWrapper: {
-    marginTop: Spacing[1],
-  },
-  questionText: {
-    flex: 1,
-    ...Type.read.text.subhead,
-  },
-  questionInputWrapper: {
-    marginLeft: Spacing[7],
-    marginTop: Spacing['2.5'],
-  },
-  questionInputCard: {
-    borderRadius: Corner.field,
-    borderWidth: Stroke.line,
-    padding: Spacing['3.5'],
-  },
+  questionsFirst: { marginBottom: Spacing['6'] },
+  questionsAfter: { marginTop: Spacing['8'] },
+  questionItem: { marginBottom: Spacing['5'] },
+  questionRow: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'] },
+  questionWords: { flex: 1, gap: Spacing['1'] },
+  questionOpen: { ...Type.block.title.headline, letterSpacing: Tracking.snug, marginBottom: Spacing['3'] },
+  questionText: { ...Type.read.text.subhead },
   questionTextInput: {
     minHeight: 80,
     ...Type.read.text.subhead,
     padding: 0,
   },
-  questionPreview: {
-    marginLeft: Spacing['10'],
-    marginTop: Spacing['1.5'],
-  },
   questionPreviewText: {
     ...Type.read.text.footnote,
   },
-  soapSectionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing['3'],
-    paddingHorizontal: Spacing['3.5'],
-    borderRadius: Corner.cardNested,
-    borderWidth: Stroke.line,
-  },
-  soapLetterBadge: {
-    minWidth: 28,
-    minHeight: 28,
-    borderRadius: Corner.chipSmall,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: Spacing['3'],
-  },
-  soapLetterText: {
-    ...Type.line.medium.sm,
-  },
+  soapSection: { borderBottomWidth: Stroke.hair, paddingVertical: Spacing['2'] },
+  soapSectionButton: { minHeight: Size.field, flexDirection: 'row', alignItems: 'center' },
+  soapLetter: { width: Spacing['9'], ...Type.block.title['2xl'] },
   soapSectionLabel: {
     flex: 1,
     ...Type.line.medium.subhead,
   },
-  soapExpandedWrapper: {
-    marginTop: Spacing['2.5'],
-    paddingHorizontal: Spacing[1],
-  },
-  soapInputCard: {
-    borderRadius: Corner.field,
-    borderWidth: Stroke.line,
-    padding: Spacing['3.5'],
-  },
+  soapExpandedWrapper: { paddingLeft: Spacing['9'], paddingBottom: Spacing['4'] },
   soapTextInput: {
     minHeight: 100,
     ...Type.read.text.subhead,
     padding: 0,
   },
-  soapPreview: {
-    ...Type.read.text.footnote,
-    marginTop: Spacing['1.5'],
-    marginLeft: Spacing[14],
-    marginRight: Spacing['2'],
-  },
-  prayerItemWrapper: {
-    marginBottom: Spacing['2.5'],
-  },
-  prayerItemButton: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing['2.5'],
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing['3'],
-    borderRadius: Corner.row,
-    borderWidth: Stroke.line,
-  },
+  soapPreview: { ...Type.read.text.sm, marginLeft: Spacing['9'], marginBottom: Spacing['3'] },
+  prayerItemButton: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingVertical: Spacing['2.5'] },
+  prayerWords: { flex: 1, gap: Spacing['0.5'] },
+  prayerAnswered: { ...Type.line.medium.xs },
   // prayerCheckWrapper and prayerEmptyCircle replaced by AnimatedPrayerCircle
-  prayerText: {
-    flex: 1,
-    ...Type.read.text.sm,
-  },
+  prayerText: { ...Type.read.text.subhead },
   prayerInputMargin: {
     marginTop: Spacing[1],
   },
-  prayerInputCard: {
-    borderRadius: Corner.field,
-    borderWidth: Stroke.line,
-    padding: Spacing['3'],
-  },
+  prayerInputCard: { borderBottomWidth: Stroke.line },
   prayerTextInput: {
     flex: 1,
     minHeight: Size.touch,

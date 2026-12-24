@@ -8,6 +8,9 @@ import {
 } from '@/constants/daily-copy';
 import { copyVariationFor } from '@/lib/copy-variation';
 
+import { CompanionInput } from '../CompanionInput';
+import { clearCompanionDrafts } from '@/lib/companion-drafts';
+
 const renderer = require('react-test-renderer');
 const { act } = renderer;
 
@@ -83,9 +86,6 @@ jest.mock('react-native-reanimated', () => {
     },
   };
 });
-
-import { CompanionInput } from '../CompanionInput';
-import { clearCompanionDrafts } from '@/lib/companion-drafts';
 
 const COMPANION_MESSAGE_MAX_CHARS = 4000;
 

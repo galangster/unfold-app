@@ -27,7 +27,9 @@ jest.mock('../api-config', () => ({
   getAuthHeaders: jest.fn(async () => ({ 'Content-Type': 'application/json' })),
 }));
 jest.mock('../device-credential', () => ({
-  authenticatedFetch: jest.fn(async (_url: string, options: { body: string }) => {
+  authenticatedFetch: jest.fn(async (url: string, options: { body: string }) => {
+    // A push of writing asks for other devices' writing first. There is none here.
+    if (url.endsWith('/api/sync/pull')) return { ok: true, json: async () => ({ changes: {}, timestamp: '2026-01-02T00:00:00.000Z' }) };
     const { changes } = JSON.parse(options.body) as { changes: SyncPushChange[] };
     mockPostStarted?.();
     await mockResponseGate;
@@ -104,8 +106,8 @@ function holdResponse() {
 }
 
 const sibling: SyncPushChange = {
-  table: 'notes', id: 'synthetic-note', clientUpdatedAt: CREATED,
-  data: { title: 'Synthetic note', content: 'Synthetic note content' }, deleted: false,
+  table: 'note_folders', id: 'synthetic-folder', clientUpdatedAt: CREATED,
+  data: { name: 'Synthetic folder' }, deleted: false,
 };
 
 beforeEach(() => {
@@ -137,7 +139,8 @@ it.each([
   expectRecovered(first, snapshot);
   expect(first.peekSyncOutbox()).toEqual([snapshot]);
   await first.drainSyncOutbox();
-  expect(jest.requireMock('../device-credential').authenticatedFetch).toHaveBeenCalledTimes(1);
+  const requests = jest.requireMock('../device-credential').authenticatedFetch.mock.calls.map(([url]: [string]) => url);
+  expect(requests.filter((url: string) => url.endsWith('/api/sync/push'))).toHaveLength(1);
   expect(first.peekSyncOutbox()).toEqual(accepts ? [] : [snapshot]);
   for (let restart = 0; restart < 3; restart += 1) {
     const next = coldBoot();
@@ -201,10 +204,10 @@ it.each(['accepted', 'conflict', 'rejected', 'missing', 'malformed'] as const)(
     const { snapshot, baselineDisk } = await seed();
     const boot = coldBoot();
     boot.replaceSyncOutbox([snapshot, sibling]);
-    mockResults = () => [accepted(sibling), ...(status === 'missing' ? [] : [{
+    mockResults = (changes) => [accepted(sibling), ...(status === 'missing' ? [] : [{
       ...accepted(snapshot), status: status === 'malformed' ? 'unrecognized' : status,
       ...(status === 'conflict' ? { serverData: { id: snapshot.id, ...snapshot.data } } : {}),
-    }])];
+    }])].filter((result) => changes.some((change) => change.id === result.id));
     const response = holdResponse();
     const draining = boot.drainSyncOutbox();
     await response.started;
@@ -214,7 +217,8 @@ it.each(['accepted', 'conflict', 'rejected', 'missing', 'malformed'] as const)(
     expect(boot.useUnfoldStore.persist.hasHydrated()).toBe(false);
     response.release();
     await draining;
-    expect(boot.peekSyncOutbox()).toEqual(status === 'accepted' || status === 'conflict' ? [snapshot, sibling] : [snapshot]);
+    // The folder went out before any writing and settles on its own.
+    expect(boot.peekSyncOutbox()).toEqual([snapshot]);
   },
 );
 
@@ -309,7 +313,7 @@ it.each(['equal clock', 'newer local', 'missing series', 'occupied day', 'queued
   },
 );
 
-it('keeps non-journal settlement independent of store hydration failure', async () => {
+it('keeps other settlement independent of store hydration failure', async () => {
   const { boot: seedBoot } = await seed();
   seedBoot.replaceSyncOutbox([sibling]);
   mockDisk.set(STORE_KEY, '{');

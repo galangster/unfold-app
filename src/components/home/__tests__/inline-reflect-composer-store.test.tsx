@@ -35,6 +35,7 @@ import { useCompletedDayReflection } from '../use-completed-day-reflection';
 import { applyPulledUserData } from '@/lib/full-sync-pull';
 import { canonicalJournalEntryId } from '@/lib/journal-entry-merge';
 import { peekSyncOutbox } from '@/lib/sync-outbox';
+import { readWritingDrafts } from '@/lib/writing-drafts';
 import { useUnfoldStore, type Devotional, type DevotionalDay } from '@/lib/store';
 
 const DAY = { dayNumber: 3, title: 'Day 3' } as DevotionalDay;
@@ -57,6 +58,7 @@ function Today({ seriesId = 'series', day = DAY, screenFocused = true }: { serie
         if (entry) store.updateJournalEntry(entry.id, text);
         else if (text.trim()) store.addJournalEntry({ devotionalId: seriesId, dayNumber: day.dayNumber, content: text });
       }}
+      day={{ devotionalId: seriesId, dayNumber: day.dayNumber }}
       onOpenFull={() => {}}
       screenFocused={screenFocused}
     />
@@ -115,6 +117,16 @@ describe('leaving the app mid-sentence', () => {
     expect(entries()).toEqual(['series:3:Be still. I needed']);
     const queued = peekSyncOutbox().filter((change) => change.table === 'journal_entries');
     expect(queued.map((change) => [change.id, change.data?.content])).toEqual([[ID, 'Be still. I needed']]);
+  });
+
+  it('brings back what a crash caught before any save, once', async () => {
+    type('Be still. I nee');
+    expect(entries()).toEqual([]);
+    await act(async () => { await useUnfoldStore.persist.rehydrate(); });
+    expect(entries()).toEqual(['series:3:Be still. I nee']);
+    wait(5000);
+    expect(entries()).toEqual(['series:3:Be still. I nee']);
+    expect(readWritingDrafts()).toEqual({ journal: {}, notes: {} });
   });
 
   it('saves nothing when nothing was typed', () => {

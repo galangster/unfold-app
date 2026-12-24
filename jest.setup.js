@@ -100,6 +100,7 @@ jest.doMock('@/components/light/TouchLight', () => ({
   TouchLight: () => null,
   useTouchLight: () => ({ answers: true, state: {}, touch: { onPressIn: () => {}, onPressOut: () => {} } }),
 }));
+jest.doMock('@/components/light/LightFigure', () => ({ LightFigure: () => null }));
 jest.doMock('@/components/light/MoonGlow', () => ({ MoonGlow: ({ children }) => children }));
 jest.doMock('@/components/light/InkStroke', () => ({
   INK_DRIES: 0,
@@ -126,3 +127,6 @@ jest.doMock('@/components/light/Unveil', () => ({
 jest.doMock('@/components/light/RollingNumber', () => ({
   RollingNumber: ({ value, ...rest }) => require('react').createElement(require('@/components/ui/AppText').AppText, rest, value),
 }));
+
+// No test may reach a live server. A test that needs an answer mocks fetch itself.
+global.fetch = () => Promise.reject(new Error('Tests have no network. Mock fetch in this test.'));

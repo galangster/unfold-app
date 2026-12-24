@@ -25,8 +25,12 @@ describe('computeCompanionStatusSlotHeight (WR-17)', () => {
 
   it('grows with the OS font scale so scaled chips never clip', () => {
     expect(computeCompanionStatusSlotHeight(1.5)).toBe(chipsRowHeight(1.5));
-    expect(computeCompanionStatusSlotHeight(2)).toBe(chipsRowHeight(2));
-    expect(computeCompanionStatusSlotHeight(2)).toBeGreaterThan(computeCompanionStatusSlotHeight(1));
+    expect(computeCompanionStatusSlotHeight(1.8)).toBe(chipsRowHeight(1.8));
+    expect(computeCompanionStatusSlotHeight(1.8)).toBeGreaterThan(computeCompanionStatusSlotHeight(1));
+  });
+
+  it('stops growing where the chip words stop', () => {
+    expect(computeCompanionStatusSlotHeight(3.1)).toBe(chipsRowHeight(1.8));
   });
 
   it('never shrinks below the typing indicator height', () => {

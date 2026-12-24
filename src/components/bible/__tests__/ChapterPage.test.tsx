@@ -41,7 +41,8 @@ jest.mock('@/components/bible/ReaderBlock', () => ({ ReaderBlock: () => null }))
 jest.mock('@/components/bible/ChapterOpening', () => ({ ChapterOpening: () => null }));
 jest.mock('@/components/bible/ChapterEnd', () => ({ ChapterEnd: () => null }));
 jest.mock('@/components/bible/VerseLight', () => ({ VerseLight: () => null }));
-jest.mock('@/components/ui', () => ({ ...jest.requireActual('@/components/ui/utils/alpha'), Button: () => null }));
+jest.mock('@/components/ui', () => ({ Button: () => null }));
+jest.mock('@/components/light/LinesToCome', () => ({ LinesToCome: () => null }));
 
 const shared = <T,>(value: T) => ({ value }) as never;
 const chrome = { hidden: shared(false), held: shared(false), offset: shared(0), progress: shared(0), onHidden: () => {} };

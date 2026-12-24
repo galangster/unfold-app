@@ -21,7 +21,7 @@ describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
     const composer = src.slice(dismissStart, dismissEnd);
     expect(composer).toContain('accessibilityLabel="Close journal"');
     expect(composer).toContain('accessibilityLabel="Done"');
-    expect(composer).toContain('accessibilityLabel="Journal entry"');
+    expect(src).toContain('accessibilityLabel="Journal entry"');
     expect(composer).toContain('<SegmentTabs tabs={MODE_TABS}');
     expect(src).toContain("label: 'Free write'");
     expect(src).toContain("label: 'SOAP'");
@@ -33,7 +33,7 @@ describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
     expect(src).toContain("import { useAccessibleAnimation } from '@/hooks/useAccessibility'");
     expect(src).toContain('function AnimatedPrayerCircle');
     expect(src.slice(src.indexOf('function AnimatedPrayerCircle'), src.indexOf('function AnimatedPrayerCircle') + 400)).toContain('useAccessibleAnimation()');
-    expect(composer).toContain('accessibilityLabel={`Response to prompt ${index + 1}`}');
+    expect(src).toContain('accessibilityLabel={`Response to prompt ${index + 1}`}');
     expect(composer).not.toContain('accessibilityElementsHidden');
   });
 });

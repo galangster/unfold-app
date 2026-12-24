@@ -14,8 +14,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { FontFamily } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { parseScriptureReferences, type ScriptureRef } from '@/lib/scripture-parser';
@@ -54,9 +54,7 @@ const LIST_LINE = /^(\u2022|\d+\.) ([\s\S]*)$/;
 
 const styles = StyleSheet.create({
   header: {
-    fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[26],
+    ...Type.block.text.lg, fontFamily: FontFamily.bodyBold ?? FontFamily.uiSemiBold,
   },
   listItem: { flexDirection: 'row' },
   listItemGap: { marginTop: Spacing['2'] },
@@ -74,9 +72,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: Stroke.hair,
   },
   quoteWithReference: { paddingBottom: 0 },
-  quoteWords: { fontSize: FontSize.lg, lineHeight: Leading[30] },
+  quoteWords: { ...Type.read.text.lg },
   quoteReference: { alignSelf: 'flex-start', minWidth: Size.touch, minHeight: Size.touch, justifyContent: 'center' },
-  quoteReferenceLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, lineHeight: Leading[20] },
+  quoteReferenceLabel: { ...Type.block.medium.sm },
 });
 
 // ── Pre-process full text: strip markdown line-level syntax ──────────────
@@ -514,8 +512,7 @@ function MessageLine({
               accessibilityRole="button"
               accessibilityLabel={`Open ${seg.reference}`}
               style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.sm,
+                ...Type.line.medium.sm,
                 // The same as the text around it, so a line that holds a
                 // reference is no taller than its neighbours.
                 lineHeight: Typography.bodyRelaxed.lineHeight,
@@ -561,8 +558,6 @@ function MessageLine({
 // Memoized: during streaming the stable-paragraph prefix re-renders with an
 // unchanged `text` on every token (WR-18) — skip the parse + block rebuild.
 export const RichMessageText = memo(function RichMessageText({ text, onVersePress, layoutFontScale = 1 }: Props) {
-  const { colors } = useTheme();
-
   const blocks = useMemo(() => {
     // Typographic quotes, then markdown pre-process (headers, lists -> bullets)
     const processed = preprocessMarkdown(smartQuotes(text));

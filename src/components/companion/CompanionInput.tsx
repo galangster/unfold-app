@@ -18,11 +18,10 @@ import {
   Linking,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { ArrowUpIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
+import { ArrowUpIcon, PlusIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
 import { Corner, Radius } from '@/constants/radius';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
@@ -35,9 +34,9 @@ import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { Touch } from '@/lib/haptics';
+import { TextCap, Type } from '@/constants/typography';
 
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
-const MAX_APP_FONT_SCALE = 1.8;
 
 /** Why the last recording ended. One line, cleared by the next try or edit. */
 type VoiceNotice = VoiceInputOutcome | 'denied';
@@ -56,8 +55,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['2'],
   },
   noticeText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     textAlign: 'center',
   },
   actionFrame: {
@@ -86,6 +84,12 @@ interface Props {
   passageReference?: string;
   /** Whether there are unsent words, so the page can step aside for them. */
   onWritingChange?: (writing: boolean) => void;
+  /** Opens everything the companion can do. */
+  onOpenActions?: () => void;
+  /** What the companion is waiting to hear, in place of the day's placeholder. */
+  prompt?: string;
+  /** Words to put in the field, once for each `at`. */
+  putBack?: { text: string; at: number } | null;
   /** The side rail stands at this bar's edge, so the field keeps clear of it. */
   besideRail?: boolean;
 }
@@ -93,7 +97,7 @@ interface Props {
 // Memoized: the companion screen re-renders on every streaming token flush —
 // the input bar's props (stable callbacks + isStreaming/fontScale) only change
 // at stream or text-size boundaries, so the memo skips token-flush rerenders.
-export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId, passageReference, onWritingChange, besideRail = false }: Props) {
+export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId, passageReference, onWritingChange, onOpenActions, prompt, putBack, besideRail = false }: Props) {
   const { colors, isDark } = useTheme();
   const draftKey = companionDraftKey(conversationId);
   const [shown, setShown] = useState(() => ({ draftKey, text: readCompanionDraft(draftKey) }));
@@ -131,7 +135,17 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     () => companionInputPlaceholder({ seed: copySeed(), dayIndex: placeholderDay }),
     [placeholderDay],
   );
-  const placeholder = passageReference ? `Ask about ${passageReference}` : dailyPlaceholder;
+  const placeholder = prompt ?? (passageReference ? `Ask about ${passageReference}` : dailyPlaceholder);
+
+  useEffect(() => {
+    if (!putBack) return;
+    // Words already waiting there stay, under the ones that came back.
+    const waiting = text.trim();
+    setText(waiting && waiting !== putBack.text.trim() ? `${putBack.text}\n\n${waiting}` : putBack.text);
+    inputRef.current?.focus();
+    // Only a new request puts words back, never a change of conversation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [putBack]);
 
   const writing = text.trim().length > 0;
   useEffect(() => {
@@ -265,16 +279,35 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           borderColor: colors.border,
           // A pill at one line. Fixed, so taller text stays inside the corners.
           borderRadius: Corner.fieldRound,
-          paddingLeft: Spacing['4'],
+          paddingLeft: onOpenActions ? Spacing['0'] : Spacing['4'],
           paddingRight: Spacing['0.5'],
           minHeight: Size.touch,
         }}
       >
+        {onOpenActions && (
+          <PressScale
+            activeOpacity={PressOpacity.default}
+            onPress={() => {
+              Touch.tap();
+              onOpenActions();
+            }}
+            testID="companion-actions-button"
+            // One thing at a time: a reply that is coming in finishes first.
+            disabled={isStreaming}
+            accessibilityState={{ disabled: isStreaming }}
+            accessibilityLabel="What I can do"
+            accessibilityHint="Opens everything your companion can do for you"
+            accessibilityRole="button"
+            style={styles.actionFrame}
+          >
+            <PlusIcon size={IconSize.xl} color={isStreaming ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
+          </PressScale>
+        )}
         <TextInput
           ref={inputRef}
           testID="companion-input"
           value={text}
-          maxFontSizeMultiplier={Math.min(MAX_APP_FONT_SCALE, Math.max(1, fontScale))}
+          maxFontSizeMultiplier={Math.min(TextCap.app, Math.max(TextCap.fixed, fontScale))}
           onChangeText={setText}
           placeholder={placeholder}
           placeholderTextColor={colors.textMuted}
@@ -292,8 +325,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           onSubmitEditing={handleSend}
           style={{
             flex: 1,
-            fontFamily: FontFamily.body,
-            fontSize: FontSize.base,
+            ...Type.line.text.base,
             color: colors.text,
             // iOS multiline TextInput adds its own top inset; extra padding
             // plus the old flex-end row sat the placeholder ~8pt low in the
@@ -310,8 +342,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
           <Text
             key={`counter-font-scale-${fontScale}`}
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.xs,
+              ...Type.line.text.xs,
               color: isOverMessageLimit ? colors.error : colors.textMuted,
               marginLeft: Spacing['1.5'],
               minWidth: 74,

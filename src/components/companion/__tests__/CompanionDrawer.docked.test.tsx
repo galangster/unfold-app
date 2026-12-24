@@ -51,6 +51,7 @@ jest.mock('@/components/ui/Input', () => {
 jest.mock('@/components/ui/PressScale', () => ({ PressScale: require('react-native').TouchableOpacity }));
 jest.mock('@/components/ui/Button', () => ({ Button: require('react-native').TouchableOpacity }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
+jest.mock('../CompanionLookOptions', () => ({ CompanionLookOptions: () => null }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
     isDark: false,

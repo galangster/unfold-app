@@ -34,7 +34,7 @@ describe('free quota chrome after a send, not at idle', () => {
     expect(quotaBlock).not.toContain('colors.textHint');
     expect(quotaBlock).not.toContain('alpha(');
     expect(quotaBlock).not.toMatch(/fontSize:\s*1[12],/);
-    expect(quotaBlock).toMatch(/fontSize: FontSize\.(xs|sm)/);
+    expect(quotaBlock).toMatch(/Type\.\w+\.\w+\.(xs|sm)/);
   });
 
   it('exposes upgrade touch semantics only when the quota is exhausted', () => {
@@ -54,12 +54,12 @@ describe('todayTheme wired into the companion empty state', () => {
     // The day the reader can open today, not the next one that finishing
     // today's reading already moves the series to.
     expect(source).toContain('const todayTheme = readingDay?.title;');
-    expect(source).toMatch(/<CompanionEmptyState onSelectStarter=\{handleSend\} todayTheme=\{todayTheme\} \/>/);
+    expect(source).toMatch(/<CompanionEmptyState onSelectStarter=\{handleSend\} todayTheme=\{todayTheme\}/);
   });
 });
 
 describe('Ask header and retry wiring', () => {
-  it('keeps one 64-point live Companion centered in the toolbar', () => {
+  it('keeps one live Companion, at home in a 64-point place in the toolbar', () => {
     expect(source).not.toContain('companionDisplayName ?? \'Companion\'');
     expect(source).toContain('Open chat history');
     expect(source).toContain('New chat');
@@ -68,9 +68,11 @@ describe('Ask header and retry wiring', () => {
     expect(source).toContain('const HEADER_COMPANION_SIZE = 64');
     expect(source).toContain('const TOOLBAR_SIDE_SLOT_WIDTH = 88');
     expect(source.match(/width: TOOLBAR_SIDE_SLOT_WIDTH/g)).toHaveLength(2);
-    expect(source).toContain('size={HEADER_COMPANION_SIZE}');
-    expect(source).toContain('thinking={isStreaming}');
-    expect(source).toContain('active={isFocused && !drawerOpen}');
+    expect(source).toContain('toolbarSize={HEADER_COMPANION_SIZE}');
+    expect(source).toContain('size={PAGE_COMPANION_SIZE}');
+    expect(source).toContain('thinking={isStreaming && !isSpeaking}');
+    expect(source).toContain('talking={isStreaming && isSpeaking}');
+    expect(source).toContain('active={isFocused && !drawerOpen && !talkOpen && !actionsOpen}');
     expect(source).toContain("accessibilityLabel={isStreaming ? `${companionLabel} is replying` : talkTitle}");
     expect(source).toContain("accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}");
   });
@@ -108,7 +110,7 @@ describe('Companion response motion', () => {
 });
 
 describe('Companion action row chrome', () => {
-  it('keeps only copy and native iOS share', () => {
+  it('copies, shares, keeps, tries again and edits, and nothing more', () => {
     expect(actionsSource).toContain('Copy response');
     expect(actionsSource).toContain('Share response');
     expect(actionsSource).toContain('square.and.arrow.up');
@@ -119,10 +121,9 @@ describe('Companion action row chrome', () => {
     expect(actionsSource).not.toContain('NotePencilIcon');
     expect(actionsSource).not.toContain('ArrowsClockwiseIcon');
     expect(actionsSource).not.toContain('What was off?');
-    expect(actionsSource).not.toContain('Save to journal');
-    expect(actionsSource).not.toContain('Try another reply');
-    expect(source).not.toContain('onRegenerate');
-    expect(source).not.toContain('onSaveToJournal');
+    expect(actionsSource).toContain('Keep in my journal');
+    expect(actionsSource).toContain('Try another reply');
+    expect(actionsSource).toContain('Edit and send again');
   });
 
   it('uses the shared press feedback, copy swap, and 44pt hit targets', () => {
@@ -154,7 +155,7 @@ describe('finding and keeping older turns', () => {
   });
 
   it('shows copy and share on any message when held, and on all with a screen reader', () => {
-    expect(source).toContain("(isLastMessage || actionsOpen)");
+    expect(source).toContain("(actionsOpen || (isLastMessage && (!item.action || item.action.follows)))");
     expect(source).toContain('isReader ? actionsOpen');
     expect(source.match(/onLongPress=\{canToggleActions \? toggleActions : undefined\}/g)).toHaveLength(2);
     expect(source).toContain('actionsOpen={screenReaderOn || item.id === actionsMessageId}');

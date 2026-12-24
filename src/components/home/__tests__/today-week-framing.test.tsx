@@ -7,6 +7,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { render, type RenderResult } from '@testing-library/react-native';
 
+jest.mock('@/components/FeelingDoor', () => ({ FeelingDoor: () => 'FeelingDoor' }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
   const chain: Record<string, unknown> = {};
