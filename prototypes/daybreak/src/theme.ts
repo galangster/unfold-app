@@ -4,7 +4,7 @@ export const LIGHT = {
   dark: false, paper: '#FAF7F2', paper0: 'rgba(250,247,242,0)', ink: '#1C1710', soft: '#5A5145', /** The words that ask for an answer. They stand on the sky, whatever its hour. */ prompt: '#4C4439', line: 'rgba(28,23,16,.14)',
   fill: '#DCB158', accent: '#6B5524', kept: 'rgba(244,196,96,.36)', ring: 'rgba(28,23,16,.26)',
   glow: '255,190,80', onFill: '#1C1710',
-  gold: ['#F8D68F', '#E9B75E'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.45), 0 10px 30px -4px rgba(214,140,40,.42)',
+  gold: ['#F4C770', '#E4AA4A'] as [string, string], /** A fine edge of its own, so it keeps its shape on an evening's yellow. */ goldEdge: 'inset 0 0 0 1px rgba(150,88,18,.16), inset 0 1.5px 0 rgba(255,246,220,.5), 0 8px 24px -4px rgba(196,120,30,.4)',
   lamp: ['#FFE7A0', '#EE9A28'] as [string, string], sky: ['#8DB2E2', '#F0C3C0'] as [string, string],
   glass: 'rgba(255,253,248,.82)', path: 'rgba(150,86,20,.62)', /** A day not yet lit is only a rim. It is drawn at a little over half its size. `lit` is the path to tomorrow once today's light has gone on, and `next` is tomorrow's rim then. */ ahead: { fill: '#FFFFFF', rim: '0 0 0 3px rgba(150,86,20,.8), 0 0 10px rgba(120,60,20,.34)', lit: '#C87414', next: '0 0 0 3.5px rgba(214,130,24,1), 0 0 20px 7px rgba(255,190,80,.75)' }, veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
 };
@@ -41,7 +41,7 @@ export const UNDER = ['rgba(10,10,10,0)', 'rgba(10,8,8,.38)'] as const;
 const DUSK: Theme = { ...DARK, paper: '#231C38', paper0: 'rgba(35,28,56,0)', glass: 'rgba(58,56,92,.82)' };
 /** The edge of the light as it comes up the page: the night's paper, then plum, then rose, then the morning itself. On a phone the sun comes up the page with it, and `disc` and `glow` are that sun. */
 const SUNRISE = { first: '#2A213F', disc: '#FFFDF6', /** And its color once it carries a kept verse. */ gold: ['#FCDD90', '#F4B044'] as [string, string], glow: '0 0 22px 12px rgba(255,251,238,.95), 0 0 70px 40px rgba(255,236,200,.62), 0 0 110px 62px rgba(255,206,160,.32), 0 -40px 110px 100px rgba(196,112,118,.5)', plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#DBA39A' };
-/** In the dark theme it comes as embers. Only the sun itself is bright, and it is only a light while it is behind the words. */
+/** In the dark theme it comes as embers. Only the sun itself is bright, and it goes out of sight behind the words. */
 const EMBERS: typeof SUNRISE = { first: '#1A121E', disc: '#F0C092', gold: ['#FAD68A', '#EFA840'], glow: '0 0 26px 4px rgba(226,150,98,.55), 0 0 44px 24px rgba(168,94,60,.5), 0 0 110px 70px rgba(134,72,52,.4), 0 -64px 90px 50px rgba(92,48,58,.6)', plum: '#33202F', rose: 'rgba(120,62,50,.78)', rose0: 'rgba(108,54,44,0)', skyPlum: '#3A2432', skyRose: '#8A4A3C' };
 /** The dark theme's morning: the page is warm, and still dark. */
 const DAWN: Theme = { ...DARK, paper: '#322038', paper0: 'rgba(50,32,56,0)' };

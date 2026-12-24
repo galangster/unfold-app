@@ -14,9 +14,6 @@ export type Frame = {
   up: number;
 };
 
-/** A screen lower than this has no room for a second large line. */
-export const LOW = 720;
-
 export function resolveFrame(W: number, H: number, inset: { top: number; bottom: number; left: number; right: number }): Frame {
   const base = { W, H, top: inset.top, bottom: inset.bottom, up: 0 };
   // The same tests as Unfold's side-rail.ts and adaptive-layout.ts: shape and safe areas, never a device name.

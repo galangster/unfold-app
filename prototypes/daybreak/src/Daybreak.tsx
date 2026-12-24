@@ -8,7 +8,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { BESIDE, BODY, DAY, PROMISE, PSALM, QUIET_WORDS, SHORT } from './content';
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
-import { clearOf, firstMarks, firstSun, PAGE, LOW, quietSun, rest, spot, sunAt, useFrame, type Frame, type Marks } from './layout';
+import { clearOf, firstMarks, firstSun, PAGE, quietSun, rest, spot, sunAt, useFrame, type Frame, type Marks } from './layout';
 import { AMEN, ASK, GLIDE, FADE, FIRST_LIGHT, HOME, LONG, SHIFT, IN_OUT, KEEP, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, RISING, SKY as TIME, TOOLS } from './motion';
 import { useMusic } from './music';
 import { Bars } from './parts/Bars';
@@ -608,6 +608,7 @@ export function Daybreak() {
   const dayS = useAnimatedStyle(() => ({ opacity: dayOn.value * lifted.value }));
   const finS = useAnimatedStyle(() => ({ opacity: finOn.value * lifted.value }));
   const fade = FOOT[shape];
+  const lid = LID[shape];
   // The fade rides the page's lower edge as it lifts, so no line of words is cut through.
   const risen = useDerivedValue(() => edge.value - LIFT.shift * Math.min(edge.value, full.value));
   const footOn = useSharedValue(0);
@@ -647,7 +648,7 @@ export function Daybreak() {
         {b.dawn
           ? <Words ref={promise} shown={!dusky} text={b.verse} size={size + STEP.above} role="read" leading={LEADING.passage} align="left" cap={0} color={t.ink} {...share} />
           : <Text onLayout={dark ? undefined : row(`${i}verse`)} style={[face('read', size + STEP.above, LEADING.passage), { color: t.ink }]}>{scripture(b.verse, size + STEP.above)}</Text>}
-        <Told onLayout={dark || b.dawn ? undefined : row(`${i}from`)} told={b.dawn ? told : undefined} comes={TOLD.from} spoken={spoken} style={[styles.from, { color: facing && !b.dawn ? t.ink : t.accent }]}>{b.from}</Told>
+        <Told onLayout={dark || b.dawn ? undefined : row(`${i}from`)} told={b.dawn ? told : undefined} comes={TOLD.from} spoken={spoken} style={[styles.from, { color: b.dawn ? t.accent : t.ink }]}>{b.from}</Told>
       </View>
     );
   });
@@ -777,7 +778,7 @@ export function Daybreak() {
 
           <Animated.View nativeID="mark-body" style={bodyS} onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
             <Fade {...turn} bare={facing} style={{ height: BODY_TOP }} />
-            <Paper {...turn} top={paperTop} rows={rows} fade={fades} past={TAIL} bare={facing} head={facing ? 0 : (duo ? 62 * 0.55 : 180 * 0.72) + SPACE[2]} sun={climbs} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
+            <Paper {...turn} top={paperTop} rows={rows} fade={fades} past={TAIL} bare={facing} head={facing ? 0 : lid.solid + SPACE[2]} sun={climbs} style={{ paddingLeft: room.read.paddingLeft, paddingRight: room.read.paddingRight + bleed, paddingTop: SPACE[2] }} words={reading} />
             <Animated.View style={endS}><Fade {...turn} plain bare={facing} up style={{ height: TAIL }} /></Animated.View>
           </Animated.View>
 
@@ -800,7 +801,7 @@ export function Daybreak() {
         </Animated.ScrollView>
         {facing ? null : <>
         <Animated.View pointerEvents="none" style={[styles.foot, { height: fade.height }, foot]}><Fade {...thins} locations={[0, 1 - fade.solid / fade.height]} style={styles.fill} /></Animated.View>
-        <Animated.View pointerEvents="none" style={[styles.head, { height: duo ? 62 : 180 }, head]}><Fade {...thins} up locations={[duo ? 0.55 : 0.72, 1]} style={styles.fill} /></Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.head, { height: lid.height }, head]}><Fade {...thins} up locations={[lid.solid / lid.height, 1]} style={styles.fill} /></Animated.View>
         <View pointerEvents="none" style={{ position: 'absolute', left: -f.page.x, top: 0 }}>
           <Clip x={f.page.x} w={W + bleed} h={topBand.to - 2}><Sky sky={sky} width={f.W} height={f.H} band={topBand} dawn={dawn} /></Clip>
         </View>
@@ -884,6 +885,8 @@ const STEP = { below: 2, above: 3 };
 const DAWN = BODY.findIndex((b) => 'dawn' in b && b.dawn);
 const TOLD = { from: [0, 0.5], after: [0.4, 1] } as const;
 /** The fade at the foot of the page: its height, and how much of that is plain paper. */
+/** The paper at the page's top, and how much of it is solid before it thins. */
+const LID = { duo: { height: 62, solid: 34 }, phone: { height: 180, solid: 130 } };
 const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 110 + TOOLS.room, solid: 92 } };
 /** How long a page takes to thin into the sky at its end. */
 const TAIL = 190;
