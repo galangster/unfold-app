@@ -121,6 +121,7 @@ function boot() {
     outbox: typeof import('../sync-outbox');
     pull: typeof import('../full-sync-pull');
     deleted: typeof import('../deleted-series');
+    undo: typeof import('../journal-undo');
   };
   mockBooting = true;
   jest.isolateModules(() => {
@@ -129,6 +130,7 @@ function boot() {
       outbox: jest.requireActual('../sync-outbox'),
       pull: jest.requireActual('../full-sync-pull'),
       deleted: jest.requireActual('../deleted-series'),
+      undo: jest.requireActual('../journal-undo'),
     };
   });
   mockBooting = false;
@@ -347,7 +349,7 @@ describe('one day written on two phones', () => {
     await settle(a);
     a.actions.restoreNote(id);
     await settle(a);
-    expect(a.actions.notes.map((note) => note.id)).toEqual([id]);
+    expect(a.actions.notes).toHaveLength(1);
   });
 
   const sharedNote = async () => {
@@ -429,6 +431,52 @@ describe('one day written on two phones', () => {
     }
   });
 
+  it.each(['restored', 'undone', 'deleted twice'])('knows its own late push after a note is %s', async (way) => {
+    const a = new Phone('a');
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Keep this.</p><p>Regret this.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    mockNetwork = (url) => (url.endsWith('/push') ? 'answer-lost' : 'down');
+    await a.sync();
+    pass(1_000);
+    a.actions.updateNote(id, { content: '<p>Keep this.</p>' });
+    pass(1_000);
+    const [note] = a.actions.notes;
+    a.actions.deleteNote(id);
+    if (way === 'undone') {
+      a.use(({ store, undo }) => store.useUnfoldStore.setState((state) => undo.undoJournalDeletions(state, [{ type: 'note', note }])));
+    } else a.actions.restoreNote(id);
+    if (way === 'deleted twice') {
+      a.actions.deleteNote(id);
+      a.actions.restoreNote(id);
+    }
+    await settle(a);
+    expect(a.actions.notes.map(({ content }) => content)).toEqual(['<p>Keep this.</p>']);
+  });
+
+  it('keeps unsent words when the app dies right after a note is deleted', async () => {
+    const { a, b, id } = await sharedNote();
+    a.actions.updateNote(id, { content: '<p>Shared.</p><p>Apples from A.</p>' });
+    a.use(({ store }) => store.flushUnfoldStorePersist());
+    pass(1_000);
+    a.actions.deleteNote(id);
+    a.crash();
+    expect(a.actions.notes).toEqual([]);
+    await a.sync();
+    await b.sync();
+    b.actions.restoreNote(id);
+    b.actions.updateNote(b.actions.notes[0].id, { content: '<p>Shared, and more.</p><p>Bread from B.</p>' });
+    await b.sync();
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      const words = phone.actions.notes.map((note) => note.content).join();
+      expect(words).toContain('Apples from A.');
+      expect(words).toContain('Bread from B.');
+    }
+  });
+
   it('sends writing as soon as the connection is back', async () => {
     const a = new Phone('a');
     a.write(() => 'Written offline.');
@@ -495,5 +543,44 @@ describe('writing through a bad week', () => {
     for (const phone of phones) {
       expect(phone.entry?.content.split('\n').filter(Boolean).sort()).toEqual([...written].sort());
     }
+  });
+
+  /** The same for one note, also deleted and restored. Restore can leave more than one copy, but no line may be gone. */
+  it.each(Array.from({ length: 12 }, (_, seed) => seed + 1))('loses no line of a note deleted and restored, seed %i', async (seed) => {
+    let state = seed * 104729;
+    const random = (limit: number) => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return Math.floor((state / 2147483648) * limit);
+    };
+    const phones = [new Phone('a'), new Phone('b')];
+    phones[0].actions.addNote({
+      title: 'Synthetic note', content: '<p>Line first.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(...phones);
+    const written = ['Line first.'];
+    for (let step = 0; step < 60; step += 1) {
+      const phone = phones[random(2)];
+      pass(1 + random(90_000));
+      const { notes, deletedNotes } = phone.actions;
+      const action = random(12);
+      if (action < 4 && notes.length > 0) {
+        const note = notes[random(notes.length)];
+        const line = `Line ${written.length} on ${phone.name}.`;
+        written.push(line);
+        phone.actions.updateNote(note.id, { content: `${note.content}<p>${line}</p>` });
+      } else if (action === 4 && notes.length > 0) phone.actions.deleteNote(notes[random(notes.length)].id);
+      else if (action < 7 && deletedNotes.length > 0) phone.actions.restoreNote(deletedNotes[random(deletedNotes.length)].note.id);
+      else if (action === 7) {
+        if (random(2)) phone.use(({ store }) => store.flushUnfoldStorePersist());
+        phone.crash();
+      } else {
+        mockNetwork = () => (['ok', 'ok', 'down', 'answer-lost'] as const)[random(4)];
+        await phone.sync();
+      }
+    }
+    await settle(...phones);
+    const kept = phones.flatMap(({ actions }) => [...actions.notes, ...actions.deletedNotes.map(({ note }) => note)])
+      .map((note) => note.content).join();
+    expect(written.filter((line) => !kept.includes(line))).toEqual([]);
   });
 });

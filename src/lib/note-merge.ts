@@ -1,4 +1,3 @@
-import type { AgreedRow } from './writing-sync-base';
 import { stripHtml } from './note-html';
 import type { Note } from './store';
 import { holdsWholeWords } from './text-merge';
@@ -72,10 +71,13 @@ export function mergeNoteThreeWay(base: Note | null, local: Note, remote: Note):
   };
 }
 
-/** `agreed` is the row the server held when the note was deleted, so that a restore can merge with it. */
-export type DeletedNote = { note: Note; deletedAt: string; agreed?: AgreedRow | null };
+export type DeletedNote = { note: Note; deletedAt: string };
 
 const sameWords = (left: Note, right: Note) => left.title === right.title && left.content === right.content;
+
+export function newNoteId(): string {
+  return `note_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
 
 /** The same note under an id of its own, for when its words differ from another copy's. */
 export function asOwnNote(note: Note): Note {

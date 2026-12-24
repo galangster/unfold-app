@@ -23,8 +23,6 @@ const MAX_HOLD_MS = 24 * 60 * 60 * 1000;
  */
 export type LookAtOtherDevices = 'seen' | 'refused' | 'unreached';
 
-export type AgreedRow = { data: Record<string, unknown>; clock: string | null };
-
 export type WritingSyncBase = {
   /** The row both sides last agreed on, or null when there was none. */
   data: Record<string, unknown> | null;
@@ -68,7 +66,7 @@ export function readWritingSyncBase(table: SyncTable, id: string): WritingSyncBa
 export function setWritingSyncBase(
   table: SyncTable,
   id: string,
-  row: AgreedRow | null,
+  row: { data: Record<string, unknown>; clock: string | null } | null,
 ): void {
   const bases = readBases();
   const key = baseKey(table, id);
@@ -77,6 +75,11 @@ export function setWritingSyncBase(
   const sent = clock ? (bases[key]?.sent ?? []).filter((sentAt) => sentAt > clock) : [];
   bases[key] = { data: row?.data ?? null, clock, sent };
   writeBases(bases);
+}
+
+/** Puts a base back as it was, with the clocks sent since: this device's own late pushes are not another's writing. */
+export function restoreWritingSyncBase(table: SyncTable, id: string, base: WritingSyncBase): void {
+  writeBases({ ...readBases(), [baseKey(table, id)]: base });
 }
 
 export function forgetWritingSyncBases(records: readonly { table: SyncTable; id: string }[]): void {

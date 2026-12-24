@@ -34,7 +34,8 @@ import {
   dropSeriesDrafts, readWritingDrafts, settleWritingDrafts, type JournalDraft, type WritingDrafts,
 } from './writing-drafts';
 import { EMPTY_SOAP_RESPONSES, SOAP_FIELDS } from './journal-entry-state';
-import { asOwnNote, mergeNoteThreeWay, parkNote, type DeletedNote } from './note-merge';
+import { asOwnNote, mergeNoteThreeWay, newNoteId, parkNote, type DeletedNote } from './note-merge';
+import { restoreWritingSyncBase } from './writing-sync-base';
 import { hasMeaningfulNoteContent } from './note-html';
 import { answerDecidedAt, canonicalJournalEntryId, rebaseJournalDraft } from './journal-entry-merge';
 import type { NudgeType, NudgeImpression } from './nudges';
@@ -63,7 +64,6 @@ import { isSeriesComplete } from './book-of-seasons';
 import { isProgressiveSeriesCandidate, isStrictActiveSeriesWinner } from './devotional-active-selection';
 import { bookmarkIdentityEquals, type BookmarkIdentity, type BookmarkKind } from './bookmark-identity';
 import {
-  agreedNoteRow,
   bibleHighlightSyncData,
   bibleReadingPositionSyncData,
   bookmarkSyncData,
@@ -76,6 +76,7 @@ import {
   enqueuePersonalDataSyncChange,
   methodUsageSyncData,
   noteFolderSyncData,
+  noteSyncBase,
   queuedJournalEntries,
   queuedNotes,
   seriesPersonaSyncData,
@@ -1261,6 +1262,23 @@ function restoreQueuedNotes(notes: Note[]): Note[] {
     }
   }
   return result;
+}
+
+/** A deletion reaches the outbox at once and the store's disk a moment later. After a crash in between, it is finished here. */
+function finishQueuedNoteDeletes(state: Pick<UnfoldState, 'notes' | 'deletedNotes'>): boolean {
+  const deletes = peekSyncOutbox().filter((change) => change.table === 'notes' && change.deleted);
+  const gone = state.notes.filter((note) => deletes.some((change) => change.id === note.id));
+  if (gone.length === 0) return false;
+  state.notes = state.notes.filter((note) => !gone.includes(note));
+  for (const note of gone) state.deletedNotes = withDeletedNote(state.deletedNotes, note, new Date().toISOString());
+  return true;
+}
+
+/** WR-15: keeps a note recoverable for 30 days. A blank one has nothing to recover. */
+function withDeletedNote(deletedNotes: DeletedNote[], note: Note, deletedAt: string): DeletedNote[] {
+  return hasMeaningfulNoteContent({ title: note.title, html: note.content })
+    ? parkNote(deletedNotes, { note, deletedAt })
+    : deletedNotes;
 }
 
 /** Drafts from the last run whose series or note is not on this phone. */
@@ -2494,7 +2512,7 @@ export const useUnfoldStore = create<UnfoldState>()(
 
       // Notebook actions
       addNote: (note) => {
-        const id = `note_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+        const id = newNoteId();
         const now = new Date().toISOString();
         const newNote: Note = { ...note, id, createdAt: now, updatedAt: now };
         enqueueNote(undefined, newNote);
@@ -2508,22 +2526,24 @@ export const useUnfoldStore = create<UnfoldState>()(
           return changed ? { notes: state.notes.map((n) => (n.id === id ? changed : n)) } : {};
         }),
 
-      deleteNote: (id) =>
+      deleteNote: (id) => {
         set((state) => {
           const existing = state.notes.find((n) => n.id === id);
           const now = new Date().toISOString();
-          // Read before the deletion takes the place of an unsent change.
-          const agreed = existing && agreedNoteRow(existing);
-          if (existing) enqueuePersonalDataSyncChange('notes', id, {}, writingClock(existing.updatedAt, now), true);
+          if (existing) {
+            // Until the deletion is sent, a restore merges from here.
+            restoreWritingSyncBase('notes', id, noteSyncBase(existing));
+            enqueuePersonalDataSyncChange('notes', id, {}, writingClock(existing.updatedAt, now), true);
+          }
           return {
             notes: state.notes.filter((n) => n.id !== id),
-            // WR-15: keep the note recoverable locally for 30 days.
-            // A blank one has nothing to recover.
-            deletedNotes: existing && hasMeaningfulNoteContent({ title: existing.title, html: existing.content })
-              ? parkNote(state.deletedNotes, { note: existing, deletedAt: now, agreed })
-              : state.deletedNotes,
+            deletedNotes: existing ? withDeletedNote(state.deletedNotes, existing, now) : state.deletedNotes,
           };
-        }),
+        });
+        // Until now an unsent change held the newest words. The deletion took its
+        // place, so Recently Deleted goes to disk at once.
+        flushUnfoldStorePersist();
+      },
 
       restoreNote: (id) =>
         set((state) => {
@@ -2540,7 +2560,6 @@ export const useUnfoldStore = create<UnfoldState>()(
             { notes: state.notes, folders: state.folders },
             [{ type: 'note', note }],
             new Date().toISOString(),
-            [entry],
           );
           return {
             notes: restored.notes,
@@ -2782,6 +2801,7 @@ export const useUnfoldStore = create<UnfoldState>()(
             const restoredNotes = restoreQueuedNotes(state.notes);
             journalRecoveryNeedsCheckpoint ||= restoredNotes !== state.notes;
             state.notes = restoredNotes;
+            journalRecoveryNeedsCheckpoint = finishQueuedNoteDeletes(state) || journalRecoveryNeedsCheckpoint;
             journalRecoveryNeedsCheckpoint = recoverWritingDrafts(state) || journalRecoveryNeedsCheckpoint;
             state.scripturePracticeReturn = resolvePracticeReturn(state.scripturePracticeReturn, state.devotionals, state.currentDevotionalId);
             if (repairedKeys.length > 0) {

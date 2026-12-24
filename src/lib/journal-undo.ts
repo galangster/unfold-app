@@ -1,12 +1,13 @@
 import {
-  agreedNoteRow,
   buildPersonalDataSyncChange,
+  isNoteDeletionUnsent,
   noteFolderSyncData,
+  noteSyncBase,
   noteSyncData,
 } from '@/lib/personal-data-sync-records';
 import { enqueueSyncChanges, removeSyncChangesForRecords } from '@/lib/sync-outbox';
-import { unparkNotes, type DeletedNote } from '@/lib/note-merge';
-import { setWritingSyncBase } from '@/lib/writing-sync-base';
+import { newNoteId, unparkNotes, type DeletedNote } from '@/lib/note-merge';
+import { readWritingSyncBase, restoreWritingSyncBase, setWritingSyncBase } from '@/lib/writing-sync-base';
 import type { Note, NoteFolder } from '@/lib/store';
 import type { JournalFolderUndoAction } from '@/lib/journal-folder-delete';
 import type { SyncTable } from '@/lib/sync-types';
@@ -134,7 +135,6 @@ export function applyUndoActionsWithSync(
   state: { notes: Note[]; folders: NoteFolder[] },
   actions: JournalUndoAction[],
   now = new Date().toISOString(),
-  deletedNotes: readonly DeletedNote[] = [],
 ): { notes: Note[]; folders: NoteFolder[] } {
   // A note dated ahead of this phone's clock was deleted just past its own
   // clock. The restore goes past that delete, or a sync would take it back.
@@ -142,21 +142,39 @@ export function applyUndoActionsWithSync(
     const pastDelete = action.type === 'note' ? Date.parse(action.note.updatedAt) + 2 : Number.NaN;
     return pastDelete > Date.parse(latest) ? new Date(pastDelete).toISOString() : latest;
   }, now);
-  const restored = stampRestoredUndoEntities(
+  const inPlace = stampRestoredUndoEntities(
     applyUndoActions(state, actions),
     actions,
     clientUpdatedAt,
   );
-  const records = restoredUndoSyncRecords(restored, actions);
+  // A deletion that was sent can have met words from another device that this
+  // one never saw. Writing over that row would lose them, so the note comes
+  // back under a new id.
+  const newIds = new Map(actions.flatMap((action) => (
+    action.type === 'note' && !state.notes.some((note) => note.id === action.note.id)
+    && !isNoteDeletionUnsent(action.note.id)
+      ? [[action.note.id, newNoteId()] as const]
+      : []
+  )));
+  const restored = {
+    ...inPlace,
+    notes: inPlace.notes.map((note) => ({ ...note, id: newIds.get(note.id) ?? note.id })),
+  };
+  const records = restoredUndoSyncRecords(inPlace, actions).map((record) => (
+    record.table === 'notes' ? { ...record, id: newIds.get(record.id) ?? record.id } : record
+  ));
   if (records.length > 0) {
     // Another device may have written in a note meanwhile. The restore merges
-    // with that from the row the server is known to hold.
-    const agreed = records.filter(({ table }) => table === 'notes').map(({ id }) => {
+    // with that from what the server was known to hold.
+    const bases = records.filter(({ table }) => table === 'notes').map(({ id }) => {
       const live = state.notes.find((note) => note.id === id);
-      return { id, row: live ? agreedNoteRow(live) : deletedNotes.find(({ note }) => note.id === id)?.agreed ?? null };
+      return { id, base: live ? noteSyncBase(live) : readWritingSyncBase('notes', id) };
     });
     removeSyncChangesForRecords(records.map(({ table, id }) => ({ table, id })));
-    for (const { id, row } of agreed) setWritingSyncBase('notes', id, row);
+    for (const { id, base } of bases) {
+      if (base) restoreWritingSyncBase('notes', id, base);
+      else setWritingSyncBase('notes', id, null);
+    }
     enqueueSyncChanges(
       records.map((record) =>
         buildPersonalDataSyncChange(record.table, record.id, record.data, clientUpdatedAt, false),
@@ -180,7 +198,6 @@ export function undoJournalDeletions(
     { notes: state.notes, folders: state.folders },
     actions,
     clientUpdatedAt,
-    state.deletedNotes,
   );
   const { noteIds } = restoredUndoIds(actions);
   return {

@@ -2,7 +2,7 @@ import { enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { devotionalLifecycleSyncFields } from './devotional-lifecycle';
 import { normalizeJournalMode, normalizeSoapResponses } from './journal-entry-state';
 import { asArray, asBoolean, asNumber, asRecord, asString } from './sync-row-values';
-import { readWritingSyncBase, setWritingSyncBase, type AgreedRow } from './writing-sync-base';
+import { readWritingSyncBase, setWritingSyncBase, type WritingSyncBase } from './writing-sync-base';
 import type {
   BibleHighlight,
   BibleReadingPosition,
@@ -106,24 +106,24 @@ export function journalEntryFromSyncData(id: string, data: unknown, updatedAt: s
 function enqueueWriting(
   table: 'journal_entries' | 'notes',
   id: string,
-  previous: AgreedRow | null,
+  previous: { data: Record<string, unknown>; clock: string | null } | null,
   data: Record<string, unknown>,
   clientUpdatedAt: string,
 ): void {
-  if (!isQueued(table, id)) setWritingSyncBase(table, id, previous);
+  const queued = peekSyncOutbox().some((change) => change.table === table && change.id === id && !change.deleted);
+  if (!queued) setWritingSyncBase(table, id, previous);
   enqueueSyncChanges([buildPersonalDataSyncChange(table, id, data, clientUpdatedAt)]);
 }
 
-/** Whether a change that keeps the row is still waiting to be sent. */
-function isQueued(table: 'journal_entries' | 'notes', id: string): boolean {
-  return peekSyncOutbox().some((change) => change.table === table && change.id === id && !change.deleted);
+/** What the server is known to hold for a note on this device, for a deletion or a change that undoes one. */
+export function noteSyncBase(note: Note): WritingSyncBase {
+  return readWritingSyncBase('notes', note.id) ?? { data: noteSyncData(note), clock: note.updatedAt, sent: [] };
 }
 
-/** The row the server is known to hold for a note, or null when that is not known. */
-export function agreedNoteRow(note: Note, hasUnsent = isQueued('notes', note.id)): AgreedRow | null {
-  if (!hasUnsent) return { data: noteSyncData(note), clock: note.updatedAt };
-  const base = readWritingSyncBase('notes', note.id);
-  return base?.data ? { data: base.data, clock: base.clock } : null;
+/** Whether a note's deletion can still be taken back before it leaves this device. */
+export function isNoteDeletionUnsent(id: string): boolean {
+  const deletion = peekSyncOutbox().find((change) => change.table === 'notes' && change.id === id && change.deleted);
+  return deletion !== undefined && !readWritingSyncBase('notes', id)?.sent.includes(deletion.clientUpdatedAt);
 }
 
 /** `previous` is the entry before this change, or undefined when the change created it. */

@@ -27,7 +27,6 @@ import {
   journalEntryBase,
   journalEntryFromSyncData,
   journalEntrySyncData,
-  agreedNoteRow,
   noteBase,
   noteFromSyncData,
   noteSyncData,
@@ -1024,8 +1023,7 @@ function applyMainStoreChanges(
             record.deleted && mine && next !== items
             && hasMeaningfulNoteContent({ title: mine.title, html: mine.content })
           ) {
-            const agreed = agreedNoteRow(mine, rejectedPushes || undefined);
-            deletedNotes = parkNote(deletedNotes, { note: mine, deletedAt: collapsedAt, agreed });
+            deletedNotes = parkNote(deletedNotes, { note: mine, deletedAt: collapsedAt });
           }
           return next;
         }, state.notes);
