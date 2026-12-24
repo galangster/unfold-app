@@ -1,10 +1,11 @@
 import { Arrive } from '@/lib/arrive';
 import { MissingContent } from '@/components/MissingContent';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
 import { PressScale } from '@/components/ui/PressScale';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useEffect, useRef, useState } from 'react';
-import { View, ScrollView, TouchableOpacity } from 'react-native';
+import { View, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -328,7 +329,7 @@ function DayRow({
         pulseStyle,
       ]}
     >
-      <TouchableOpacity activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
+      <PressFade activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
         accessibilityRole="button"
         onPress={onPress}
         onPressIn={onPressIn}
@@ -408,7 +409,7 @@ function DayRow({
             }}
           />
         )}
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 }

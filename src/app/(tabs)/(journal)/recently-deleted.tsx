@@ -5,8 +5,9 @@
  */
 import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { PressFade } from '@/components/ui/PressFade';
 import { AppText as Text } from '@/components/ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
@@ -14,7 +15,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ArrowCounterClockwiseIcon, TrashIcon } from '@/components/icons';
 import { Type, Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -105,8 +106,7 @@ export default function RecentlyDeletedScreen() {
                       {preview ? <Text numberOfLines={2} style={[styles.preview, { color: colors.textMuted }]}>{preview.trim()}</Text> : null}
                       <Text style={[styles.expiry, { color: colors.textMuted }]}>{remaining === 0 ? 'Expires today' : `${remaining} days left`}</Text>
                     </View>
-                    <TouchableOpacity
-                      activeOpacity={PressOpacity.default}
+                    <PressFade
                       onPress={() => handleRestore(note.id)}
                       accessibilityRole="button"
                       accessibilityLabel={`Restore ${note.title || 'untitled note'}`}
@@ -114,7 +114,7 @@ export default function RecentlyDeletedScreen() {
                     >
                       <ArrowCounterClockwiseIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                       <Text style={[styles.restoreText, { color: colors.accent }]}>Restore</Text>
-                    </TouchableOpacity>
+                    </PressFade>
                   </View>
                 </Animated.View>
               );

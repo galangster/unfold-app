@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   View,
-  TouchableOpacity,
   ScrollView,
   StyleSheet,
   Keyboard,
-  ActivityIndicator,
   useWindowDimensions,
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 // reanimated no longer needed — all animations removed for instant transitions
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
@@ -32,7 +32,7 @@ import {
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
 import { useLatestRequest } from '@/hooks/useLatestRequest';
@@ -331,8 +331,7 @@ export function BookChapterNavigator({
     return (
       <View style={styles.suggestionsContainer}>
         {parsedRef && (
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             accessibilityRole="button"
             onPress={handleGoToRef}
             style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
@@ -344,13 +343,12 @@ export function BookChapterNavigator({
               Go to {BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} {parsedRef.chapter}
               {parsedRef.verse ? `:${parsedRef.verse}` : ''}
             </Text>
-          </TouchableOpacity>
+          </PressFade>
         )}
 
         {!parsedRef &&
           bookMatches.map((book) => (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <PressFade
               accessibilityRole="button"
               key={book.id}
               onPress={() => { handleBookSelect(book); setSearchQuery(''); }}
@@ -359,13 +357,12 @@ export function BookChapterNavigator({
             >
               <BookBookmarkIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} style={styles.suggestionIcon} />
               <Text style={[styles.suggestionText, { color: colors.text }]}>{book.name}</Text>
-            </TouchableOpacity>
+            </PressFade>
           ))}
 
         {hasSearchResults &&
           searchResults.map((result) => (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <PressFade
               accessibilityRole="button"
               key={result.id}
               onPress={() => {
@@ -380,12 +377,12 @@ export function BookChapterNavigator({
               <Text style={[styles.searchSnippet, { color: colors.text }]} numberOfLines={2}>
                 {result.text}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
           ))}
 
         {showSearchLoading && (
           <View style={styles.searchLoadingRow}>
-            <ActivityIndicator accessible accessibilityLabel="Searching" size="small" color={colors.textSubtle} />
+            <Spinner accessible accessibilityLabel="Searching" color={colors.textSubtle} />
           </View>
         )}
       </View>
@@ -403,8 +400,7 @@ export function BookChapterNavigator({
           // Single-accent / neutral coding — no per-book rainbow. The current
           // book reads as the one accent moment; everything else is neutral text.
           return (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <PressFade
               key={book.id}
               onPress={() => handleBookSelect(book)}
               style={[
@@ -428,7 +424,7 @@ export function BookChapterNavigator({
               >
                 {book.name}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
           );
         })}
       </View>
@@ -463,8 +459,7 @@ export function BookChapterNavigator({
           {chapterNumbers.map((ch) => {
             const isCurrent = currentBookId === selectedBook.id && currentChapter === ch;
             return (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 accessibilityRole="button"
                 accessibilityState={{ selected: isCurrent }}
                 key={ch}
@@ -485,7 +480,7 @@ export function BookChapterNavigator({
                 >
                   {ch}
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
             );
           })}
         </View>
@@ -499,7 +494,7 @@ export function BookChapterNavigator({
     if (!selectedBook || verseCount === 0) {
       return (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator accessible accessibilityLabel="Loading verses" size="small" color={colors.textSubtle} />
+          <Spinner accessible accessibilityLabel="Loading verses" color={colors.textSubtle} />
         </View>
       );
     }
@@ -512,8 +507,7 @@ export function BookChapterNavigator({
       >
         <View style={styles.chipGrid}>
           {verseNumbers.map((v) => (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <PressFade
               accessibilityRole="button"
               key={v}
               onPress={() => handleVerseSelect(v)}
@@ -521,7 +515,7 @@ export function BookChapterNavigator({
               accessibilityLabel={`Verse ${v}`}
             >
               <Text style={[styles.numberText, { color: colors.text }]}>{v}</Text>
-            </TouchableOpacity>
+            </PressFade>
           ))}
         </View>
       </ScrollView>

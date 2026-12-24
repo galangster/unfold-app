@@ -1,7 +1,8 @@
 import { Arrive } from '@/lib/arrive';
 import { useEffect } from 'react';
-import { View, TouchableOpacity } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useRouter } from 'expo-router';
 import { SunIcon, SnowflakeIcon } from '@/components/icons';
 import Animated, {
@@ -118,8 +119,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
   }
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`${streak} day${streak !== 1 ? 's' : ''} streak`}
@@ -198,6 +198,6 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
         </View>
       )}
       </Animated.View>
-    </TouchableOpacity>
+    </PressFade>
   );
 }

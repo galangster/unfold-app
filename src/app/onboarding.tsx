@@ -1,17 +1,17 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
+import { WritingField } from '@/components/ui/WritingField';
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   AppState,
   View,
-  TextInput,
-  TouchableOpacity,
   ScrollView,
   Platform,
   NativeSyntheticEvent,
   NativeScrollEvent,
   Keyboard,
-  ActivityIndicator,
 } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -1984,7 +1984,7 @@ function OnboardingFlow() {
     if (step.type === 'hook') {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2018,7 +2018,7 @@ function OnboardingFlow() {
 
             {/* Bottom spacer */}
             <View style={{ paddingBottom: Spacing['8'] }} />
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2029,7 +2029,7 @@ function OnboardingFlow() {
     if (step.type === 'solution') {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2069,7 +2069,7 @@ function OnboardingFlow() {
               </View>
             </View>
 
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2078,7 +2078,7 @@ function OnboardingFlow() {
     if (step.type === 'unfoldIntro') {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2106,7 +2106,7 @@ function OnboardingFlow() {
               </View>
             </View>
 
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2162,7 +2162,7 @@ function OnboardingFlow() {
     if (step.type === 'shockStat') {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2181,7 +2181,7 @@ function OnboardingFlow() {
             <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Page.gutter, opacity: screenReady ? 1 : 0 }}>
               <TapPrompt color={colors.text} />
             </View>
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2201,7 +2201,7 @@ function OnboardingFlow() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <TouchableOpacity
+          <PressFade
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2270,7 +2270,7 @@ function OnboardingFlow() {
             <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
               <TapPrompt color={colors.text} />
             </Animated.View>
-          </TouchableOpacity>
+          </PressFade>
         </ScrollView>
       );
     }
@@ -2884,13 +2884,10 @@ function OnboardingFlow() {
             padding: Spacing['5'],
             minHeight: 100,
           }}>
-            <TextInput
+            <WritingField
               value={diagnosticDraft}
               onChangeText={setDiagnosticDraft}
               placeholder="Type your answer..."
-              placeholderTextColor={colors.textMuted}
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
               style={{
                 ...Type.line.text.body,
                 color: colors.text,
@@ -3289,7 +3286,7 @@ function OnboardingFlow() {
               exclusionZones={ONBOARDING_MIRROR_LOADING_EXCLUSION}
             />
             <View style={{ alignItems: 'center', gap: Spacing['4'] }}>
-              <ActivityIndicator size="small" color={colors.accent} />
+              <Spinner />
               <Text style={{ ...Type.line.text.sm, color: colors.textMuted }}>
                 Crafting something for you...
               </Text>
@@ -3390,13 +3387,10 @@ function OnboardingFlow() {
                   padding: Spacing['5'],
                   minHeight: 100,
                 }}>
-                  <TextInput
+                  <WritingField
                     value={mirrorCorrectionDraft}
                     onChangeText={setMirrorCorrectionDraft}
                     placeholder="What did we get wrong?"
-                    placeholderTextColor={colors.textMuted}
-                    selectionColor={colors.accent}
-                    cursorColor={colors.accent}
                     style={{
                       ...Type.line.text.body,
                       color: colors.text,
@@ -4164,7 +4158,7 @@ function OnboardingFlow() {
       {/* DEV: Floating step picker — jump to any onboarding screen */}
       {__DEV__ && (
         <>
-          <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
+          <PressFade accessibilityRole="button"
             onPress={() => setDevStepPickerVisible(!devStepPickerVisible)}
             style={{
               position: 'absolute',
@@ -4180,7 +4174,7 @@ function OnboardingFlow() {
             }}
           >
             <Text style={{ ...Type.line.text.sm, color: colors.accent }}>⚙</Text>
-          </TouchableOpacity>
+          </PressFade>
 
           {devStepPickerVisible && (
             <View
@@ -4198,7 +4192,7 @@ function OnboardingFlow() {
                 overflow: 'hidden',
               }}
             >
-              <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
+              <PressFade accessibilityRole="button"
                 onPress={() => setDevShowAllSteps(!devShowAllSteps)}
                 style={{
                   paddingVertical: Spacing[2],
@@ -4216,12 +4210,12 @@ function OnboardingFlow() {
                 <Text style={{ ...Type.line.text.micro, color: devShowAllSteps ? colors.accent : colors.textMuted }}>
                   {devShowAllSteps ? 'ON' : 'OFF'}
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
               <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
                 {ALL_STEPS.map((s) => {
                   const isFiltered = !STEPS.find((fs) => fs.id === s.id);
                   return (
-                  <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button"
+                  <PressFade accessibilityRole="button"
                     key={s.id}
                     onPress={() => {
                       setCurrentStepId(s.id as StepId);
@@ -4242,7 +4236,7 @@ function OnboardingFlow() {
                     }}>
                       {s.id}{isFiltered ? ' (skipped)' : ''}
                     </Text>
-                  </TouchableOpacity>
+                  </PressFade>
                   );
                 })}
               </ScrollView>

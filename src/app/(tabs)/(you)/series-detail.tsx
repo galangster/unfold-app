@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
+import { View, StyleSheet, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -22,7 +23,7 @@ import { markShelfContentsReady } from '@/lib/shelf-opening';
 import { getSeriesCover } from '@/lib/series-cover';
 import { seriesReadingProgress } from '@/lib/bookshelf';
 import { isPausedSeries } from '@/lib/devotional-day-access';
-import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { alpha } from '@/components/ui/utils/alpha';
 import { LIBRARY_PALETTE } from '@/constants/library-palette';
 import { MissingContent } from '@/components/MissingContent';
@@ -33,12 +34,12 @@ import { Type } from '@/constants/typography';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
-  return <TouchableOpacity testID="book-past-series" activeOpacity={PressOpacity.default} onPress={onPress}
+  return <PressFade testID="book-past-series" onPress={onPress}
     accessibilityRole="button" accessibilityLabel="Past series"
     accessibilityHint="Opens your library of past and in-progress series" style={[styles.pastSeriesLink, style]}>
     <Text style={[styles.pastSeriesLabel, { color: colors.textMuted }]}>Past series</Text>
     <CaretRightIcon size={IconSize.sm} color={colors.textMuted} />
-  </TouchableOpacity>;
+  </PressFade>;
 }
 export type SeriesArcChrome = 'stack' | 'tabRoot';
 interface SeriesArcScreenProps { hostTab?: TabGroup; chrome?: SeriesArcChrome }

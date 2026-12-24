@@ -1,8 +1,9 @@
 import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { Spinner } from '@/components/ui/Spinner';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import { View, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleSheet, Linking } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -1455,7 +1456,7 @@ export default function GeneratingScreen() {
                   entering={entering(Arrive.soft(beat(2)))}
                   colors={colors}
                   text={NOTIFY_NOTE_COPY.pending}
-                  icon={<ActivityIndicator size="small" color={colors.textMuted} />}
+                  icon={<Spinner color={colors.textMuted} />}
                 />
               )}
 

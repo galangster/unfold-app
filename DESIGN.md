@@ -311,14 +311,20 @@ Source: `src/components/ui`.
 | `SegmentButton` | One of a few settings side by side, such as theme or translation |
 | `OptionCard` | One choice in a list where one is picked: the first questions, writing style, the companion's manner |
 | `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
-| `Input` | Boxed text fields and search bars. Free writing surfaces stay plain |
+| `Input` | Boxed text fields and search bars |
+| `WritingField` | Writing that is the page: the journal, a note, an answer, a message. No box of its own; it owns the ink, placeholder, caret and keyboard |
+| `Toggle` | A setting that is on or off |
+| `Spinner` | Something short is on its way. Small and in the accent |
+| `TapAway` | The space around a sheet or menu, which closes it |
 | `Sheet` | A bottom sheet with standard layout. The default |
 | `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet that uses `SheetFrame`. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
-| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label. Full-width rows and the number grids only fade (`TouchableOpacity` with `PressOpacity.default`), because a wide row that shrinks pulls away from its edges |
+| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label |
+| `PressFade` | A touchable that only fades, for full-width rows, tabs and the number grids: a wide row that shrinks pulls away from its edges |
+| `GesturePressFade` | `PressFade` on You and in Settings, where the gesture library has to own the press or it is lost |
 | `OptionRow` | One choice in a list inside a card or sheet, such as a font, a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
@@ -330,10 +336,10 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 - `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes and press fades. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
+- `unfold/shared-parts` rejects React Native's own text, fields, touchables, spinner, switch, modal and blur outside `components/ui`. `eslint.config.js` lists the files that need one, with a reason for each.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
 - `design-doc.test.ts` holds the tables in this file to the code.
 - `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`. Words in a widget are `text`, `textMuted` or the accent, as in the app.
-- A `TouchableOpacity` always says its `activeOpacity`; `PressScale` already has the default. The library's own press fades to 0.2.
 
 ## Not defined
 

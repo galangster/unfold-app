@@ -6,8 +6,10 @@
 
 import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import Animated from 'react-native-reanimated';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTheme } from '@/lib/theme';
@@ -20,7 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { IconSize, Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
+import { IconSize, Spacing, Size, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { useUnfoldStore } from '@/lib/store';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
@@ -275,8 +277,7 @@ export function RecommendedSeriesCard({
   // so the completion card shows it while the recommendation loads too.
   const otherLabel = isCompletion ? 'Choose my own' : 'Something else';
   const otherAction = (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={onChooseOther}
       accessibilityRole="button"
       accessibilityLabel={isCompletion ? otherLabel : 'Choose a different devotional direction'}
@@ -284,7 +285,7 @@ export function RecommendedSeriesCard({
       style={styles.secondaryAction}
     >
       <Text style={[styles.secondaryText, { color: colors.textMuted }]}>{otherLabel}</Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 
   if (loading) {
@@ -317,9 +318,7 @@ export function RecommendedSeriesCard({
             </View>
           </View>
 
-          <ActivityIndicator
-            color={colors.accent}
-            size="small"
+          <Spinner
             style={styles.loadingSpinner}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"

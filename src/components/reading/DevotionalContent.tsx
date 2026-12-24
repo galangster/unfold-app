@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type React from 'react';
-import { AccessibilityInfo, View, TouchableOpacity, StyleSheet, findNodeHandle, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, View, StyleSheet, findNodeHandle, type LayoutChangeEvent } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { BookOpenIcon, BookmarkSimpleIcon, CaretRightIcon } from '@/components/icons';
 import Animated, {
@@ -42,6 +42,7 @@ import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
 import { Spring, beat, Move } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
+import { PressFade } from '@/components/ui/PressFade';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 
@@ -506,8 +507,7 @@ export function DevotionalContent({
       >
         {/* Reference + bookmark */}
         <View style={dcStyles.scriptureRefRow}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={() => {
               Touch.tap();
               onScriptureTap?.(day.scriptureReference);
@@ -519,7 +519,7 @@ export function DevotionalContent({
             <Text style={[dcStyles.scriptureRef, { color: colors.accent }]}>
               {day.scriptureReference}
             </Text>
-          </TouchableOpacity>
+          </PressFade>
 
           {onToggleBookmark && (
             <PressScale activeOpacity={PressOpacity.default}
@@ -616,8 +616,7 @@ export function DevotionalContent({
           </View>
           {day.crossReferences.map((ref) => (
             <View key={ref.reference} style={dcStyles.crossRefItem}>
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={() => {
                   Touch.tap();
                   onScriptureTap?.(ref.reference);
@@ -629,7 +628,7 @@ export function DevotionalContent({
                 <Text style={[dcStyles.crossRefReference, { color: colors.accent }]}>
                   {ref.reference}
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
               <Text
                 style={{
                   fontFamily: readingFont.body,

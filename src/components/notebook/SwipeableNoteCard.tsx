@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -19,7 +20,7 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { NoteCard } from './NoteCard';
 import type { Note } from '@/lib/store';
-import { PressOpacity, IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
@@ -155,9 +156,8 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
       {/* Action buttons — positioned inside the card area only */}
       <View style={styles.cardArea}>
         <Animated.View style={[styles.actionsContainer, { width: totalActionsWidth }, actionsStyle]}>
-          <TouchableOpacity
+          <PressFade
             onPress={handleShare}
-            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Share note ${note.title}`}
@@ -166,11 +166,10 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
               <ArrowUpRightIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Share</Text>
-          </TouchableOpacity>
+          </PressFade>
 
-          <TouchableOpacity
+          <PressFade
             onPress={handleMove}
-            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Move note ${note.title} to folder`}
@@ -179,11 +178,10 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
               <FolderSimpleIcon size={IconSize.lg} color={colors.text} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Move</Text>
-          </TouchableOpacity>
+          </PressFade>
 
-          <TouchableOpacity
+          <PressFade
             onPress={handleDelete}
-            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Delete note ${note.title}`}
@@ -192,7 +190,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
               <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Delete</Text>
-          </TouchableOpacity>
+          </PressFade>
         </Animated.View>
       </View>
 

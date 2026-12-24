@@ -1,18 +1,19 @@
 import { Arrive } from '@/lib/arrive';
 import { useState, useCallback, useRef } from 'react';
-import { View, TouchableOpacity, ScrollView, Platform, Switch } from 'react-native';
+import { View, ScrollView, Platform } from 'react-native';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { PressFade } from '@/components/ui/PressFade';
+import { Toggle } from '@/components/ui/Toggle';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Spacing, PressOpacity, Stroke, Page, Size } from '@/constants/spacing';
+import { Spacing, Stroke, Page, Size } from '@/constants/spacing';
 import { Delay, stagger } from '@/constants/animations';
 import { Type, Typography } from '@/constants/typography';
-import { Fixed } from '@/constants/colors';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
@@ -206,8 +207,7 @@ export default function CheckInScheduleScreen() {
             {customizeByDay ? 'Time' : 'Time'}
           </Text>
 
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={() => {
               Touch.tap();
               setActivePicker(activePicker === 'default' ? null : 'default');
@@ -240,7 +240,7 @@ export default function CheckInScheduleScreen() {
             >
               {formatReminderTime(defaultTime)}
             </Text>
-          </TouchableOpacity>
+          </PressFade>
 
           {activePicker === 'default' && (
             <Animated.View entering={reducedMotion ? undefined : Arrive.quick()}>
@@ -280,14 +280,9 @@ export default function CheckInScheduleScreen() {
                 Different days
               </Text>
             </View>
-            <Switch
+            <Toggle
               value={customizeByDay}
               onValueChange={handleToggleCustomize}
-              trackColor={{ false: colors.border, true: colors.accent }}
-              thumbColor={Fixed.white}
-              // Web only: the ON thumb otherwise falls back to RN-web's teal.
-              activeThumbColor={Fixed.white}
-              accessibilityRole="switch"
               accessibilityLabel="Different days"
               accessibilityHint="Set different times or skip days"
             />
@@ -342,8 +337,7 @@ export default function CheckInScheduleScreen() {
                         Off
                       </Text>
                     ) : (
-                      <TouchableOpacity
-                        activeOpacity={PressOpacity.default}
+                      <PressFade
                         onPress={() => {
                           Touch.tap();
                           setActivePicker(activePicker === day ? null : day);
@@ -366,17 +360,12 @@ export default function CheckInScheduleScreen() {
                         >
                           {formatReminderTime(dayTime)}
                         </Text>
-                      </TouchableOpacity>
+                      </PressFade>
                     )}
 
-                    <Switch
+                    <Toggle
                       value={!isSkipped}
                       onValueChange={() => handleToggleDaySkip(day)}
-                      trackColor={{ false: colors.border, true: colors.accent }}
-                      thumbColor={Fixed.white}
-                      // Web only: the ON thumb otherwise falls back to RN-web's teal.
-                      activeThumbColor={Fixed.white}
-                      accessibilityRole="switch"
                       accessibilityLabel={DAY_NAMES[day]}
                       accessibilityHint={isSkipped ? 'Turns this day back on' : 'Skips this day'}
                     />

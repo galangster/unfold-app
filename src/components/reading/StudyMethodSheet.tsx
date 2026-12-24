@@ -8,8 +8,9 @@
  */
 
 import { useCallback, useEffect, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, Modal } from 'react-native';
+import { View, StyleSheet, ScrollView, Modal } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import {
   adaptiveFrameStyle,
@@ -377,7 +378,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
       <GestureHandlerRootView style={StyleSheet.absoluteFill}>
         {/* Backdrop */}
         <Animated.View style={[smStyles.backdrop, backdropStyle]}>
-          <TouchableOpacity
+          <PressFade
             style={StyleSheet.absoluteFill}
             activeOpacity={PressOpacity.none}
             onPress={handleClose}

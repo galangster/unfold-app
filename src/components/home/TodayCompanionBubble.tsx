@@ -4,11 +4,11 @@ import {
   Platform,
   StyleProp,
   StyleSheet,
-  TouchableOpacity,
   View,
   ViewStyle,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
 import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke } from '@/constants/spacing';
@@ -165,15 +165,14 @@ export function TodayCompanionBubble({
 
       <View style={styles.bubbleWrap}>
         {onPress ? (
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={onPress}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel ?? `${label ? `${label}: ` : ''}${text}`}
             accessibilityHint={accessibilityHint}
           >
             {bubbleContent}
-          </TouchableOpacity>
+          </PressFade>
         ) : (
           <View
             accessible

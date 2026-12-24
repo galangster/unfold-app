@@ -1,11 +1,11 @@
 import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   StyleSheet,
   View,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { WarningCircleIcon, XIcon } from '@/components/icons';
 
@@ -260,7 +260,7 @@ export function ScriptureExplainSheet({
 
         {status === 'loading' && (
           <View style={styles.loadingWrap}>
-            <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Loading" />
+            <Spinner accessibilityLabel="Loading" />
           </View>
         )}
 

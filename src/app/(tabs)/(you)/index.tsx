@@ -1,11 +1,12 @@
 import { Arrive } from '@/lib/arrive';
 import { Veil } from '@/constants/tint';
 import { useState, useCallback } from 'react';
-import { View, useWindowDimensions, TextInput } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { WritingField } from '@/components/ui/WritingField';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
-import { TouchableOpacity } from 'react-native-gesture-handler';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion, useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
@@ -30,7 +31,7 @@ import { recapOffer } from '@/lib/recap-stats';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { alpha } from '@/components/ui';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
@@ -157,19 +158,18 @@ export default function YouScreen() {
             }}
           >
             <View style={{ position: 'absolute', zIndex: 1, top: Spacing['2'], left: Spacing['3'] }}>
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <GesturePressFade
                 onPress={leaveYou}
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
                 style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
               >
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
-              </TouchableOpacity>
+              </GesturePressFade>
             </View>
             <ProfileAvatar size={64} editable />
             {isEditingName ? (
-              <TextInput
+              <WritingField
                 value={nameDraft}
                 onChangeText={setNameDraft}
                 onBlur={commitNameEdit}
@@ -179,9 +179,6 @@ export default function YouScreen() {
                 maxLength={40}
                 returnKeyType="done"
                 placeholder="Your name"
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.accent}
-                cursorColor={colors.accent}
                 style={{
                   ...Type.line.title['2xl'],
                   color: colors.text,
@@ -197,8 +194,7 @@ export default function YouScreen() {
                 }}
               />
             ) : (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <GesturePressFade
                 onPress={() => {
                   setNameDraft(user?.name ?? '');
                   setIsEditingName(true);
@@ -227,7 +223,7 @@ export default function YouScreen() {
                 >
                   {user?.name ?? 'Add your name'}
                 </Text>
-              </TouchableOpacity>
+              </GesturePressFade>
             )}
             {/* The name's own touch area already leaves a small gap, so the pill stays with it. */}
             <View>
@@ -237,9 +233,8 @@ export default function YouScreen() {
 
           {!isPremium && (
             <View style={{ paddingHorizontal: Page.gutter, marginBottom: Spacing['5'] }}>
-              <TouchableOpacity
+              <GesturePressFade
                 accessibilityRole="button"
-                activeOpacity={PressOpacity.default}
                 onPress={() => {
                   logger.log('[YOU] Premium banner tapped!');
                   Touch.press();
@@ -279,7 +274,7 @@ export default function YouScreen() {
                     </View>
                   </View>
                 </View>
-              </TouchableOpacity>
+              </GesturePressFade>
             </View>
           )}
 
@@ -295,8 +290,7 @@ export default function YouScreen() {
               }}
             >
               {menuItems.map((item, index) => (
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                <GesturePressFade
                   key={item.label}
                   onPress={() => {
                     Touch.tap();
@@ -351,7 +345,7 @@ export default function YouScreen() {
                     </View>
                     <CaretRightIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.base} />
                   </View>
-                </TouchableOpacity>
+                </GesturePressFade>
               ))}
             </View>
           </View>

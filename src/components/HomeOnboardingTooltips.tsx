@@ -1,7 +1,8 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Modal, View, TouchableOpacity, useWindowDimensions, StyleSheet } from 'react-native';
+import { Modal, View, useWindowDimensions, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   runOnJS,
@@ -24,7 +25,7 @@ import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 import { buildBubblePath } from '@/lib/bubble-path';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity } from '@/constants/spacing';
+import { Spacing } from '@/constants/spacing';
 import {
   foldedTabRow,
   TAB_BAR_HORIZONTAL_PADDING,
@@ -567,8 +568,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
 
           <View style={styles.actionsRow}>
             {!isLastStep && (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={dismiss}
                 accessibilityRole="button"
                 accessibilityLabel="Skip"
@@ -583,7 +583,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
                 >
                   Skip
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
             )}
             <Button
               size="sm"

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -10,7 +11,6 @@ import Animated, {
 import { CompanionAvatar, type CompanionIdleStyle } from '@/components/companion/CompanionAvatar';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { CompanionExpression } from '@/lib/companion-avatar-model';
-import { PressOpacity } from '@/constants/spacing';
 import { Move } from '@/constants/animations';
 import { Radius } from '@/constants/radius';
 import { Touch } from '@/lib/haptics';
@@ -92,8 +92,7 @@ export function CompanionOrb({
   return (
     <View style={{ width: size, height: size, overflow: 'visible' }}>
       {onPress ? (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <PressFade
           onPress={handlePress}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           accessibilityRole="button"
@@ -103,7 +102,7 @@ export function CompanionOrb({
           <Animated.View style={[{ width: size, height: size, overflow: 'visible' }, pressStyle]}>
             {face}
           </Animated.View>
-        </TouchableOpacity>
+        </PressFade>
       ) : (
         <View style={{ width: size, height: size }}>
           {face}

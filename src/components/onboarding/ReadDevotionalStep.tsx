@@ -7,8 +7,9 @@
  */
 
 import { useEffect, useState } from 'react';
-import { View, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // LinearGradient removed — button is now inline, not fixed with gradient
 import { Tracking } from '@/constants/fonts';
@@ -84,7 +85,7 @@ export function ReadDevotionalStep({
 
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <Spinner size="large" />
         <Text style={[styles.loadingText, { color: colors.textMuted }]}>
           Opening your reading…
         </Text>

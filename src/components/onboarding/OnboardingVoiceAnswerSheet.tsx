@@ -1,14 +1,12 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   AppState,
   Linking,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -17,6 +15,8 @@ import {
 } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
+import { TapAway } from '@/components/ui/TapAway';
+import { Spinner } from '@/components/ui/Spinner';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -737,7 +737,7 @@ export function OnboardingVoiceAnswerSheet({
 
   const renderTranscribing = () => (
     <View style={voiceSheetStyles.stateContent}>
-      <ActivityIndicator size="large" color={colors.accent} />
+      <Spinner size="large" color={colors.accent} />
       <Text style={[voiceSheetStyles.title, { color: colors.text }]}>Transcribing</Text>
       <Text style={[voiceSheetStyles.body, { color: colors.textMuted }]}>
         A few seconds
@@ -826,12 +826,7 @@ export function OnboardingVoiceAnswerSheet({
         >
           <SheetScrim motion={sheetMotion} />
         </Animated.View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close voice answer"
-          onPress={() => void closeSheet()}
-          style={voiceSheetStyles.backdrop}
-        />
+        <TapAway label="Close voice answer" onPress={() => void closeSheet()} style={voiceSheetStyles.backdrop} />
         {/* The sheet gives up height to the keyboard, so its Close button stays on short screens. */}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none" style={voiceSheetStyles.keyboardFit}>
           <Animated.View pointerEvents="box-none" style={[adaptiveSafeGutterStyle(insets.left, insets.right), voiceSheetStyles.keyboardFit, { width: '100%' }, sheetMotion.sheetMotionStyle]}>

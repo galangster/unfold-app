@@ -3,6 +3,7 @@ const { defineConfig } = require("eslint/config");
 const expoConfig = require("eslint-config-expo/flat");
 const pluginQuery = require("@tanstack/eslint-plugin-query");
 const designTokens = require("./eslint-rules/design-tokens");
+const sharedParts = require("./eslint-rules/shared-parts");
 const typePresets = require("./eslint-rules/type-presets");
 
 // Hoisted so the src/lib/navigation.ts override below can re-list them: flat
@@ -61,6 +62,8 @@ const ROUTER_BACK_SELECTORS = [
     "Popping the stack directly is a silent no-op when there is no history, and pops onto the synthesized root anchor when there is none that is real. Use useGuardedBack from @/hooks/useGuardedBack.",
 }));
 
+const unfoldRules = { rules: { "design-tokens": designTokens, "shared-parts": sharedParts, "type-presets": typePresets } };
+
 const DESIGN_TOKEN_EXEMPT = [
   // The tokens themselves.
   "src/constants/**",
@@ -95,10 +98,67 @@ const DESIGN_TOKEN_EXEMPT = [
 ];
 
 /**
- * Screens another branch is changing tonight. They move to the presets after it
+ * Where a part of React Native's own is right, and why. Everything else is built
+ * from components/ui. src/lib/__tests__/eslint-shared-parts-rule.test.ts pins this list.
+ */
+const OWN_PARTS = [
+  // The shared components are made of them.
+  { files: ["src/components/ui/**"], allow: ["Text", "Animated.Text", "TextInput", "TouchableOpacity", "Pressable", "ActivityIndicator", "Switch", "Modal", "BlurView"] },
+  // Covers the whole screen, so there is no sheet to frame.
+  {
+    files: [
+      "src/app/(tabs)/(today)/reading.tsx",
+      "src/components/CompletionCelebration.tsx",
+      "src/components/EveningCelebration.tsx",
+      "src/components/HomeOnboardingTooltips.tsx",
+      "src/components/ambient/AmbientQuietEnding.tsx",
+      "src/components/bookshelf/SeriesBookShareSheet.tsx",
+    ],
+    allow: ["Modal"],
+  },
+  // A dialog in the middle of the page.
+  { files: ["src/app/(tabs)/(bible)/index.tsx"], allow: ["Modal"] },
+  // Sheets with a height or a way of closing that SheetFrame does not have. DESIGN.md says what each one is.
+  {
+    files: [
+      "src/components/CheckInSheet.tsx",
+      "src/components/ambient/AmbientSoundControls.tsx",
+      "src/components/onboarding/OnboardingVoiceAnswerSheet.tsx",
+      "src/components/reading/StudyMethodSheet.tsx",
+      "src/components/voice-check-in/VoiceCheckInSheet.tsx",
+    ],
+    allow: ["Modal"],
+  },
+  // Works when the theme can't load, so it cannot use a part that reads the theme.
+  { files: ["src/components/RecoveryButton.tsx"], allow: ["Pressable"] },
+  // The word itself lights up while the finger is on it.
+  { files: ["src/app/feelings.tsx"], allow: ["Pressable"] },
+  // The breathing shape is the button, and its size is already moving.
+  { files: ["src/components/motion/BreathPrayerGuide.tsx"], allow: ["Pressable"] },
+  // One letter or word at a time, so there is no line to break well.
+  {
+    files: [
+      "src/app/how-it-works.tsx",
+      "src/components/CheckInSheet.tsx",
+      "src/components/ScatterTitle.tsx",
+      "src/components/TypewriterText.tsx",
+      "src/components/home/DevotionalCard.tsx",
+      "src/components/onboarding/ShockStat.tsx",
+    ],
+    allow: ["Animated.Text"],
+  },
+  // Frosted pills and cards whose outer view is moved by a gesture, so they cannot be a GlassSurface.
+  {
+    files: ["src/components/home/ContextSlot.tsx", "src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
+    allow: ["BlurView"],
+  },
+];
+
+/**
+ * Screens another branch is changing tonight. They move over after it
  * merges, and this list goes away.
  */
-const TYPE_PRESETS_PENDING = [
+const DESIGN_SYSTEM_PENDING = [
   "src/app/share-card.tsx",
   "src/lib/share-card-*",
   "src/app/life-update.tsx",
@@ -246,12 +306,19 @@ module.exports = defineConfig([
     // pins the exemptions below, so adding a file here is a decision and not a shortcut.
     files: ["src/**/*.{ts,tsx}"],
     ignores: DESIGN_TOKEN_EXEMPT,
-    plugins: { unfold: { rules: { "design-tokens": designTokens, "type-presets": typePresets } } },
-    rules: { "unfold/design-tokens": "error", "unfold/type-presets": "error" },
+    plugins: { unfold: unfoldRules },
+    rules: { "unfold/design-tokens": "error", "unfold/type-presets": "error", "unfold/shared-parts": "error" },
   },
+  // Flat config replaces a rule's options, so a file listed twice gets both allowances here.
+  ...[...new Set(OWN_PARTS.flatMap(({ files }) => files))].map((file) => ({
+    files: [file],
+    ignores: DESIGN_TOKEN_EXEMPT,
+    plugins: { unfold: unfoldRules },
+    rules: { "unfold/shared-parts": ["error", { allow: OWN_PARTS.filter(({ files }) => files.includes(file)).flatMap(({ allow }) => allow) }] },
+  })),
   {
-    files: TYPE_PRESETS_PENDING,
-    rules: { "unfold/type-presets": "off" },
+    files: DESIGN_SYSTEM_PENDING,
+    rules: { "unfold/type-presets": "off", "unfold/shared-parts": "off" },
   },
   {
     // `fontSize` here is the reader's saved text setting, not a style.

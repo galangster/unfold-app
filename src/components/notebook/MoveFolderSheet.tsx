@@ -28,11 +28,11 @@
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
-  TouchableOpacity,
   ScrollView,
   StyleSheet,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -250,7 +250,7 @@ export function MoveFolderSheet({
             {/* Breadcrumb navigation when drilled into a subfolder */}
             {sheetBreadcrumbs.length > 0 && (
               <View style={styles.breadcrumbRow}>
-                <TouchableOpacity
+                <PressFade
                   onPress={() => {
                     const parentFolder = sheetBreadcrumbs.length > 1
                       ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2]
@@ -258,7 +258,6 @@ export function MoveFolderSheet({
                     setSheetParentId(parentFolder?.id ?? null);
                     Touch.tap();
                   }}
-                  activeOpacity={PressOpacity.default}
                   hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                   style={styles.backButton}
                   accessibilityRole="button"
@@ -270,7 +269,7 @@ export function MoveFolderSheet({
                       ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2].name
                       : 'All folders'}
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               </View>
             )}
 
@@ -282,9 +281,8 @@ export function MoveFolderSheet({
             >
               {/* "All Notes" option — only in filter/picker mode */}
               {showAllNotes && (
-                <TouchableOpacity
+                <PressFade
                   onPress={() => handleSelect(null)}
-                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Show all notes"
                   accessibilityState={{ selected: currentFolderId === undefined || currentFolderId === null }}
@@ -314,14 +312,13 @@ export function MoveFolderSheet({
                   {!currentFolderId && (
                     <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   )}
-                </TouchableOpacity>
+                </PressFade>
               )}
 
               {/* Unfiled option — only in move-note mode (not filter mode) */}
               {!showAllNotes && (
-                <TouchableOpacity
+                <PressFade
                   onPress={() => handleSelect(null)}
-                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Move to unfiled"
                   accessibilityState={{ selected: !currentFolderId }}
@@ -351,7 +348,7 @@ export function MoveFolderSheet({
                   {!currentFolderId && (
                     <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   )}
-                </TouchableOpacity>
+                </PressFade>
               )}
 
               {/* Divider */}
@@ -401,13 +398,12 @@ export function MoveFolderSheet({
                   {displayFolders.length > 0 && (
                     <View style={[styles.divider, { backgroundColor: colors.border }]} />
                   )}
-                  <TouchableOpacity
+                  <PressFade
                     onPress={() => {
                       Touch.tap();
                       onClose();
                       onCreateFolder();
                     }}
-                    activeOpacity={PressOpacity.default}
                     accessibilityRole="button"
                     accessibilityLabel="Create new folder"
                     style={styles.folderRow}
@@ -428,7 +424,7 @@ export function MoveFolderSheet({
                     >
                       New folder
                     </Text>
-                  </TouchableOpacity>
+                  </PressFade>
                 </>
               )}
 
@@ -531,9 +527,8 @@ function DraggableFolderRow({
 
   return (
     <Animated.View style={animatedRowStyle}>
-      <TouchableOpacity
+      <PressFade
         onPress={onSelect}
-        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`${showAllNotes ? 'Filter by' : 'Move to'} ${folder.name}`}
         accessibilityState={{ selected: isSelected }}
@@ -639,7 +634,7 @@ function DraggableFolderRow({
             <TrashIcon size={IconSize.md} color={colors.error} weight={IconWeight.base} />
           </PressScale>
         )}
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 }

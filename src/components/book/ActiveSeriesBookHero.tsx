@@ -1,6 +1,7 @@
 import { useRef } from 'react';
-import { TouchableOpacity, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Button } from '@/components/ui/Button';
 import { ArrowRightIcon } from '@/components/icons';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -46,7 +47,7 @@ export function ActiveSeriesBookHero({
       {/* The canvas covers this source atomically with its book and backdrop. */}
       <View style={styles.coverWrap}>
         <GestureDetector gesture={opening.gesture}>
-          <TouchableOpacity
+          <PressFade
             testID="active-series-cover"
             accessibilityRole="button"
             accessibilityLabel={`${book.title}. ${actionLabel ?? 'Reading is being prepared'}`}
@@ -76,7 +77,7 @@ export function ActiveSeriesBookHero({
                 <SeriesBookCover devotional={book} width={size.width} height={size.height} />
               </View>
             </View>
-          </TouchableOpacity>
+          </PressFade>
         </GestureDetector>
         {/* The hint is about the book, so it sits under the book and not under the button. */}
         {opening.showHint && actionLabel && page.canOpen ? (

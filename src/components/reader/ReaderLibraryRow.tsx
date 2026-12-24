@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BookmarkSimpleIcon, CaretRightIcon } from '@/components/icons';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Type } from '@/constants/typography';
 
@@ -28,10 +29,9 @@ export function ReaderLibraryRow({
   const { colors } = useTheme();
 
   return (
-    <TouchableOpacity
+    <PressFade
       testID={testID}
       style={[styles.row, { borderTopColor: colors.border }]}
-      activeOpacity={PressOpacity.default}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? `${label}${count != null ? `, ${count} saved` : ''}`}
@@ -45,7 +45,7 @@ export function ReaderLibraryRow({
         </View>
       ) : null}
       <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.firm} />
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 

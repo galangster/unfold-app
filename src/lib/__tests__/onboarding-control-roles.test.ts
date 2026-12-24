@@ -14,7 +14,7 @@ const FILES = [
 /** The opening tags of every touchable control, with their props. */
 function openingTags(source: string): { line: number; tag: string }[] {
   const tags: { line: number; tag: string }[] = [];
-  const start = /<(?:TouchableOpacity|PressScale|Pressable)\b/g;
+  const start = /<(?:TouchableOpacity|PressScale|PressFade|Pressable)\b/g;
   for (let match = start.exec(source); match; match = start.exec(source)) {
     let depth = 0;
     let end = match.index;

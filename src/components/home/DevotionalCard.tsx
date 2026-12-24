@@ -1,5 +1,6 @@
 import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
 import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
 /**
  * DevotionalCard — 9-state hero card for the home screen.
@@ -11,7 +12,7 @@ import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, useWindowDimensions, Platform } from 'react-native';
+import { View, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BlurView } from 'expo-blur';
 import Animated, {
@@ -1137,8 +1138,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
             )}
 
             {lockedState && !showInlineComposer && (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={() => lockedState.onReflect(continueDayNumber)}
                 accessibilityRole="button"
                 accessibilityLabel="Reflect on today's reading"
@@ -1148,12 +1148,11 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                 <Text style={[styles.heroReflectLinkText, { color: colors.accent }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
                   Reflect on today →
                 </Text>
-              </TouchableOpacity>
+              </PressFade>
             )}
 
             {onCreateNew && (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={onCreateNew}
                 accessibilityRole="button"
                 accessibilityLabel="Start a new devotional series"
@@ -1164,7 +1163,7 @@ function MainCard({ state, ambienceVisible, relaxHeroMinHeight, announceReady = 
                   <PlusIcon size={IconSize.md} color={colors.accent} weight={IconWeight.firm} />
                   <Text style={[styles.newSeriesText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>Start a new series</Text>
                 </View>
-              </TouchableOpacity>
+              </PressFade>
             )}
             </HeroGround>
           </View>

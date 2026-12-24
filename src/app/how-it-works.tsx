@@ -1,9 +1,9 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useState, useEffect, useCallback, useMemo, memo } from 'react';
 import {
   View,
-  TouchableOpacity,
   StyleSheet,
   ScrollView,
   useWindowDimensions,
@@ -919,8 +919,7 @@ function HowItWorksPages() {
           ) : (
             <View style={{ width: Size.medium, height: Size.medium }} />
           )}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={handleSkip}
             accessibilityRole="button"
             accessibilityLabel="Skip introduction"
@@ -929,7 +928,7 @@ function HowItWorksPages() {
             <Text key={`skip-font-${fontScale}`} style={{ ...Type.line.medium.subhead, color: colors.textMuted }}>
               Skip
             </Text>
-          </TouchableOpacity>
+          </PressFade>
         </View>
 
         {/* Swipeable pages — state-driven (no scroll API, guaranteed to work) */}

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Sheet } from '@/components/ui';
 import { BookOpenIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { HIGHLIGHT_COLOR_LABELS, type DevotionalDay, type Highlight, type JournalEntry } from '@/lib/store';
 import { highlightSwatch } from '@/lib/highlight-palette';
@@ -117,9 +118,8 @@ export function ReaderOutlineSheet({
           const ready = availableSections.has(row.section);
           const current = ready && row.section === currentSection;
           return (
-            <TouchableOpacity
+            <PressFade
               key={row.section}
-              activeOpacity={PressOpacity.default}
               disabled={!ready}
               onPress={() => onJumpToSection(row.section)}
               style={[styles.row, { borderBottomColor: colors.border}]}
@@ -137,7 +137,7 @@ export function ReaderOutlineSheet({
                   {row.detail}
                 </Text>
               ) : null}
-            </TouchableOpacity>
+            </PressFade>
           );
         })}
 
@@ -154,9 +154,8 @@ export function ReaderOutlineSheet({
           sortedHighlights.map((h) => {
             const ink = highlightSwatch(h.color);
             return (
-              <TouchableOpacity
+              <PressFade
                 key={h.id}
-                activeOpacity={PressOpacity.default}
                 onPress={() => onJumpToHighlight(h)}
                 style={[styles.row, { borderBottomColor: colors.border }]}
                 accessibilityRole="button"
@@ -169,7 +168,7 @@ export function ReaderOutlineSheet({
                     {stripOuterQuotes(h.highlightedText)}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </PressFade>
             );
           })
         ))}
@@ -187,9 +186,8 @@ export function ReaderOutlineSheet({
             sortedEntries.map((entry) => {
               const preview = entryPreview(entry);
               return (
-                <TouchableOpacity
+                <PressFade
                   key={entry.id}
-                  activeOpacity={PressOpacity.default}
                   onPress={() => onOpenEntry(entry)}
                   style={[styles.row, { borderBottomColor: colors.border }]}
                   accessibilityRole="button"
@@ -201,7 +199,7 @@ export function ReaderOutlineSheet({
                   <Text style={[styles.rowLabel, { color: colors.text }]} numberOfLines={3}>
                     {preview || 'Untitled reflection'}
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               );
             })
           )}

@@ -1,11 +1,12 @@
 import { Arrive } from '@/lib/arrive';
 import { useState, useEffect, useMemo } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { TouchableOpacity } from 'react-native-gesture-handler';
+import { Toggle } from '@/components/ui/Toggle';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { useRouter } from 'expo-router';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { IconSize, Spacing, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { suggestReminderTime } from '@/lib/reminder-time-suggestion';
@@ -25,7 +26,6 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 // See ~/vault/standards/one-owner-per-os-resource.md
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { BellIcon, CaretRightIcon, ClockIcon, MoonIcon, SunIcon } from '@/components/icons';
-import { Fixed } from '@/constants/colors';
 import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
@@ -43,16 +43,11 @@ const REMINDER_TIMES = [
 ];
 
 function ReminderSwitch({ label, value, onChange }: { label: string; value: boolean; onChange: (next: boolean) => void }) {
-  const { colors } = useTheme();
   return (
-    <Switch
+    <Toggle
       accessibilityLabel={label}
       value={value}
       onValueChange={onChange}
-      trackColor={{ false: colors.border, true: colors.accent }}
-      thumbColor={Fixed.white}
-      // Web only: the ON thumb otherwise falls back to RN-web's teal.
-      {...{ activeThumbColor: Fixed.white }}
     />
   );
 }
@@ -70,8 +65,7 @@ function ScheduleRow({ icon, label, time, granted, enabled, onOpen, onToggle }: 
   const { colors } = useTheme();
   return (
     <View style={[styles.row, styles.divided, { borderTopColor: colors.border }]}>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <GesturePressFade
         onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${granted ? time : 'Premium'}`}
@@ -88,7 +82,7 @@ function ScheduleRow({ icon, label, time, granted, enabled, onOpen, onToggle }: 
           </View>
         </View>
         {!granted && <Text style={[styles.value, { color: colors.accent }]}>Upgrade</Text>}
-      </TouchableOpacity>
+      </GesturePressFade>
       {granted && <ReminderSwitch label={label} value={enabled} onChange={onToggle} />}
     </View>
   );
@@ -237,7 +231,7 @@ export function RemindersSection() {
         </View>
 
         {notificationsEnabled && isPremium && (
-          <TouchableOpacity activeOpacity={PressOpacity.default}
+          <GesturePressFade
             onPress={() => setShowTimeSelector(!showTimeSelector)}
             accessibilityRole="button"
             accessibilityLabel="Reminder time"
@@ -249,7 +243,7 @@ export function RemindersSection() {
             <Text style={[styles.value, { color: colors.textMuted }]}>
               {formatReminderTime(user?.reminderTime ?? '8:00 AM')}
             </Text>
-          </TouchableOpacity>
+          </GesturePressFade>
         )}
 
         <ScheduleRow

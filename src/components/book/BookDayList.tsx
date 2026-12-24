@@ -1,8 +1,9 @@
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { FontFamily } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, Stroke } from '@/constants/spacing';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
 import type { ColorTheme } from '@/constants/colors';
 import type { Devotional } from '@/lib/store';
@@ -60,7 +61,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
         // Where the reader is: heavier as well as gold, so it doesn't rest on color.
         const isNext = isToday && !isRead;
         return (
-          <TouchableOpacity
+          <PressFade
             key={dayNumber}
             testID={`book-day-${dayNumber}`}
             accessibilityRole="button"
@@ -68,7 +69,6 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
             accessibilityLabel={`Day ${dayNumber}, ${title}, ${status}`}
             disabled={!canOpen}
             onPress={() => { if (canOpen) onOpenDay(dayNumber); }}
-            activeOpacity={PressOpacity.default}
             style={[styles.row, { borderBottomColor: colors.border }]}
           >
             <Text style={[styles.number, isNext && styles.next, { color: isNext ? colors.accent : colors.textMuted }]}>{String(dayNumber).padStart(2, '0')}</Text>
@@ -78,7 +78,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
               {status === 'Read' ? null : <Text style={[styles.status, isNext && styles.next, { color: isNext ? colors.accent : colors.textMuted }]}>{status}</Text>}
             </View>
             {isRead ? <CheckIcon size={IconSize.lg} color={colors.accent} /> : canOpen ? <CaretRightIcon size={IconSize.md} color={isNext ? colors.accent : colors.textMuted} /> : null}
-          </TouchableOpacity>
+          </PressFade>
         );
       })}
     </View>

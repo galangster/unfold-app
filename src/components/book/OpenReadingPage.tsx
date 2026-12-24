@@ -3,8 +3,9 @@ import Animated from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { bookActionLabel, bookDayCaption, bookPlaceLine } from '@/lib/book-opening';
 import { useBookPageOpening } from './useBookPageOpening';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { LinearGradient as PageGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Tracking } from '@/constants/fonts';
@@ -142,7 +143,7 @@ export function OpenReadingPage({
           <>
             {opening.showHint ? <Text style={[styles.hint, { color: paper.muted }]} pointerEvents="none" onLayout={(event) => setHintHeight(event.nativeEvent.layout.height)}>Or drag the corner to turn the page</Text> : null}
             <GestureDetector gesture={opening.gesture}>
-              <TouchableOpacity
+              <PressFade
                 testID="book-page-corner"
                 // The button above says and does the same, so VoiceOver meets it once.
                 accessible={false}
@@ -153,7 +154,7 @@ export function OpenReadingPage({
                 style={styles.cornerButton}
               >
                 <PageTurnCorner page={paper} />
-              </TouchableOpacity>
+              </PressFade>
             </GestureDetector>
           </>
         ) : null}

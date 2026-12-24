@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { View, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   clamp,
@@ -12,7 +13,7 @@ import Animated, {
 import { TrashIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { PressOpacity, IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
@@ -114,9 +115,8 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
         importantForAccessibility="no-hide-descendants"
       >
         <Animated.View style={[styles.actions, { width: actionWidth }, actionStyle]}>
-          <TouchableOpacity
+          <PressFade
             onPress={handleDelete}
-            activeOpacity={PressOpacity.default}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
             accessibilityLabel={`Remove ${accessibilityLabel}`}
@@ -125,7 +125,7 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
               <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
             </View>
             <Text style={[styles.actionLabel, { color: colors.textMuted }]}>Remove</Text>
-          </TouchableOpacity>
+          </PressFade>
         </Animated.View>
       </View>
 

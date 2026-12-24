@@ -1,12 +1,13 @@
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { AppText } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Button } from '@/components/ui/Button';
 import { PlusIcon } from '@/components/icons';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
 import { useTheme } from '@/lib/theme';
-import { IconSize, Spacing, PressOpacity, Size } from '@/constants/spacing';
+import { IconSize, Spacing, Size } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 
 interface StartSeriesActionProps {
@@ -29,8 +30,7 @@ export function StartSeriesAction({ variant = 'link' }: StartSeriesActionProps) 
           style={styles.lead}
         />
       ) : (
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <PressFade
           accessibilityRole="button"
           accessibilityLabel="Start a new devotional series"
           accessibilityHint="Your current series stays available until the new one is ready"
@@ -40,7 +40,7 @@ export function StartSeriesAction({ variant = 'link' }: StartSeriesActionProps) 
         >
           <PlusIcon size={IconSize.md} color={colors.accent} />
           <AppText style={[styles.label, { color: colors.text }]}>New series</AppText>
-        </TouchableOpacity>
+        </PressFade>
       )}
       {showExclusiveOffer && (
         <ExclusiveOfferSheet

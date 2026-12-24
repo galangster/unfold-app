@@ -1,7 +1,9 @@
 import { Arrive } from '@/lib/arrive';
 import React, { useCallback, useRef } from 'react';
-import { View, TouchableOpacity, TextInput, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, TextInput, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
@@ -9,7 +11,7 @@ import { FlashList } from '@shopify/flash-list';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@/components/icons';
-import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
+import { Spacing, Stroke } from '@/constants/spacing';
 import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -119,10 +121,9 @@ export default function BibleSearchScreen() {
   }, [setQuery]);
 
   const renderResult = useCallback(({ item }: { item: BibleSearchResultWithMeta }) => (
-    <TouchableOpacity
+    <PressFade
       onPress={() => handleResultPress(item)}
       style={[styles.resultItem, { borderBottomColor: colors.border }]}
-      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={`${item.reference}. ${item.text}`}
     >
@@ -132,7 +133,7 @@ export default function BibleSearchScreen() {
       <Text style={[styles.resultText, { color: colors.text }]} numberOfLines={2}>
         {item.text}
       </Text>
-    </TouchableOpacity>
+    </PressFade>
   ), [handleResultPress, colors, isDark]);
 
   return (
@@ -159,7 +160,7 @@ export default function BibleSearchScreen() {
       {/* Results */}
       {isSearching && query.length > 0 ? (
         <View style={styles.centerContent}>
-          <ActivityIndicator accessible accessibilityLabel="Searching" color={colors.accent} />
+          <Spinner accessible accessibilityLabel="Searching" />
         </View>
       ) : query.length === 0 ? (
         <SearchEmptyState mode="prompt" onSuggest={handleSuggest} />

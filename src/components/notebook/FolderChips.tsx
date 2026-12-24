@@ -7,8 +7,9 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import { View, ScrollView, TouchableOpacity, StyleSheet, type AccessibilityActionEvent } from 'react-native';
+import { View, ScrollView, StyleSheet, type AccessibilityActionEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { PlusIcon, CaretRightIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
@@ -102,24 +103,23 @@ export function FolderChips({
       {/* Breadcrumb trail when inside a subfolder */}
       {breadcrumbs.length > 0 && (
         <View style={[styles.breadcrumbRow, compact && { paddingHorizontal: 0 }]}>
-          <TouchableOpacity
+          <PressFade
             accessibilityRole="button"
             onPress={() => {
               Touch.tap();
               onDrillInto?.(null);
               onSelectFolder(null);
             }}
-            activeOpacity={PressOpacity.default}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
           >
             <Text style={[styles.breadcrumbText, { color: colors.textMuted }]}>All</Text>
-          </TouchableOpacity>
+          </PressFade>
           {breadcrumbs.map((crumb, i) => {
             const isLast = i === breadcrumbs.length - 1;
             return (
               <View key={crumb.id} style={styles.breadcrumbSegment}>
                 <CaretRightIcon size={IconSize.xs} color={colors.textSubtle} weight={IconWeight.small} />
-                <TouchableOpacity
+                <PressFade
                   accessibilityRole="button"
                   accessibilityState={{ selected: isLast }}
                   onPress={() => {
@@ -141,7 +141,7 @@ export function FolderChips({
                   >
                     {crumb.name}
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               </View>
             );
           })}
@@ -283,11 +283,10 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
         },
       ]}
     >
-      <TouchableOpacity
+      <PressFade
         onPress={handlePress}
         onLongPress={folder ? handleLongPress : undefined}
         delayLongPress={400}
-        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`Filter by ${label}`}
         accessibilityHint={
@@ -338,7 +337,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
         >
           {label}
         </Text>
-      </TouchableOpacity>
+      </PressFade>
       {/* Chevron indicator for folders with subfolders — its own accessible
           element and hit target, sibling to the label touchable above. */}
       {hasChildren && folderId && onDrillIn && (

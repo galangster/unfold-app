@@ -1,13 +1,14 @@
 import { SoundEffectsRow } from './SoundEffectsSection';
 import { useCallback, useState } from 'react';
-import { View, Alert, ActivityIndicator, Linking, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, Alert, Linking, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import type { SettingsSection } from '@/components/settings/settings-section-scroll';
-import { TouchableOpacity } from 'react-native-gesture-handler';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
 import { CreditCardIcon, GiftIcon, TrashIcon } from '@/components/icons';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { performFullLocalReset } from '@/lib/full-reset';
@@ -153,8 +154,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         <SettingsSectionHeader label="Data" />
 
         <View style={getSettingsCardStyle(colors)}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <GesturePressFade
             onPress={handleResetData}
             disabled={isDeletingAccount}
             accessibilityState={{ disabled: isDeletingAccount }}
@@ -170,7 +170,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               }}
             >
               {isDeletingAccount ? (
-                <ActivityIndicator size="small" color={colors.error} />
+                <Spinner color={colors.error} />
               ) : (
                 <TrashIcon size={IconSize.xl} color={colors.error} weight={IconWeight.base} />
               )}
@@ -186,7 +186,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
                 {isDeletingAccount ? 'Resetting...' : 'Erase everything'}
               </Text>
             </View>
-          </TouchableOpacity>
+          </GesturePressFade>
         </View>
 
         <View style={{ marginTop: Spacing['6'], alignItems: 'center', marginBottom: Spacing['6'] }}>
@@ -209,16 +209,15 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
           </Text>
           <View style={styles.legal}>
             {([['Privacy Policy', LEGAL_LINKS.privacy], ['Terms of Use', LEGAL_LINKS.terms]] as const).map(([label, url]) => (
-              <TouchableOpacity
+              <GesturePressFade
                 key={label}
-                activeOpacity={PressOpacity.default}
                 accessibilityRole="link"
                 accessibilityLabel={label}
                 onPress={() => { void Linking.openURL(url); }}
                 style={styles.legalLink}
               >
                 <Text style={[styles.legalText, { color: colors.textMuted }]}>{label}</Text>
-              </TouchableOpacity>
+              </GesturePressFade>
             ))}
           </View>
         </View>

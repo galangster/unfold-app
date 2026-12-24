@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Alert, Modal, PixelRatio, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, PixelRatio, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
+import { PressFade } from '@/components/ui/PressFade';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
@@ -11,12 +13,11 @@ import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
-import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { PRESS_SCALE } from '@/constants/animations';
 import { Type } from '@/constants/typography';
 
 type Book = SeriesBookCoverProps['devotional'];
@@ -118,7 +119,7 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
   return <SafeAreaView onAccessibilityEscape={() => { if (!busy.current) onClose(); }} style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Share your book</Text>
-        <TouchableOpacity activeOpacity={PressOpacity.default} onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? DISABLED_OPACITY : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></TouchableOpacity>
+        <PressFade onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? DISABLED_OPACITY : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></PressFade>
       </View>
       <ScrollView style={styles.viewport} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessible style={styles.artwork} accessibilityRole="image" accessibilityLabel={`Share image: ${book.title}. Book cover on a ${background.name.toLowerCase()} gradient.`}>
@@ -132,16 +133,16 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
             <Text style={[styles.label, { color: colors.text }]}>{background.name}</Text>
           </View>
           <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Background">
-            {BACKGROUNDS.map(option => <Pressable key={option.id} cssInterop={false} disabled={sharing} accessibilityRole="radio" accessibilityLabel={`${option.name} background`} accessibilityState={{ selected: option.id === background.id, disabled: sharing }} onPress={() => {
+            {BACKGROUNDS.map(option => <PressScale key={option.id} cssInterop={false} disabled={sharing} accessibilityRole="radio" accessibilityLabel={`${option.name} background`} accessibilityState={{ selected: option.id === background.id, disabled: sharing }} onPress={() => {
               if (busy.current || option.id === background.id) return;
               captureReady.current = false;
               setReady(false);
               onBackgroundChange(option);
-            }} style={({ pressed }) => [styles.swatchTarget, { transform: [{ scale: pressed ? PRESS_SCALE : 1 }], opacity: sharing ? DISABLED_OPACITY : 1 }]}>
+            }} style={[styles.swatchTarget, sharing && { opacity: DISABLED_OPACITY }]}>
               <View style={[styles.swatchRing, { borderColor: option.id === background.id ? colors.text : 'transparent' }]}>
                 <View style={styles.swatch}><BackgroundGradient background={option} /></View>
               </View>
-            </Pressable>)}
+            </PressScale>)}
           </View>
         </View>
       </ScrollView>

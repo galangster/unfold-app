@@ -2,7 +2,6 @@ import { Arrive } from '@/lib/arrive';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   View,
-  TouchableOpacity,
   Modal,
   StyleSheet,
   useWindowDimensions,
@@ -16,6 +15,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -190,7 +190,7 @@ function MoodStep({
         {MOOD_OPTIONS.map(({ value, label, Icon }) => {
           const isSelected = hoveredMood === value || (hoveredMood === null && selected === value);
           return (
-            <TouchableOpacity activeOpacity={PressOpacity.default}
+            <PressFade
               key={value}
               onPressIn={() => setHoveredMood(value)}
               onPressOut={() => setHoveredMood(null)}
@@ -226,7 +226,7 @@ function MoodStep({
               >
                 {label}
               </CheckInText>
-            </TouchableOpacity>
+            </PressFade>
           );
         })}
       </View>
@@ -352,7 +352,7 @@ function QuestionStep({
           />
         </Animated.View>
       ) : (
-        <TouchableOpacity activeOpacity={PressOpacity.default}
+        <PressFade
           onPress={handleTypeOwn}
           style={styles.typeOwnButton}
           accessibilityRole="button"
@@ -367,7 +367,7 @@ function QuestionStep({
           >
             Write my own
           </CheckInText>
-        </TouchableOpacity>
+        </PressFade>
       )}
       {!isTyping && answer !== null && selectedChip === answer.text && (
         <Button size="md" shape="pill" label="Continue" onPress={() => onAnswer(answer.text, answer.typed)} style={styles.continueButton} />
@@ -513,7 +513,7 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
   }, [message]);
 
   return (
-    <TouchableOpacity
+    <PressFade
       activeOpacity={PressOpacity.none}
       onPress={onDismiss}
       // Each letter of the message is its own element, so one label reads it whole.
@@ -539,7 +539,7 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
           ))
         )}
       </View>
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -564,7 +564,7 @@ function NotSavedButton({
   const overlaid = widthLabel !== label;
 
   return (
-    <TouchableOpacity activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={onPress}
       style={primary ? [styles.doneButton, { backgroundColor: colors.accent }] : styles.skipButton}
       hitSlop={{ top: 8, bottom: 8 }}
@@ -579,7 +579,7 @@ function NotSavedButton({
           <CheckInText style={textStyle}>{label}</CheckInText>
         </View>
       )}
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -899,7 +899,7 @@ export function CheckInSheet({
       >
         <View style={[styles.modalContainer, { width: '100%', marginTop: insets.top }]} onLayout={handleContainerLayout}>
         {/* Backdrop. A stray tap must not drop words that exist only in this sheet. */}
-        <TouchableOpacity
+        <PressFade
           testID="check-in-backdrop"
           // The sheet has its own Close button.
           accessible={false}

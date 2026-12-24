@@ -1,7 +1,8 @@
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import type { ColorTheme } from '@/constants/colors';
 import {
@@ -70,7 +71,7 @@ export function ChapterJourney({
               index > 0 ? { borderTopColor: colors.border, borderTopWidth: Stroke.line } : null,
             ]}
           >
-            <TouchableOpacity
+            <PressFade
               testID={`book-chapter-${chapter.fromDay}`}
               accessibilityRole="button"
               accessibilityState={{ disabled: !openable }}
@@ -79,7 +80,6 @@ export function ChapterJourney({
               onPress={() => {
                 if (openable) onOpenChapter(chapter);
               }}
-              activeOpacity={PressOpacity.default}
               style={styles.row}
             >
               {week ? null : <View style={styles.numberSlot}>
@@ -123,7 +123,7 @@ export function ChapterJourney({
                   weight={IconWeight.firm}
                 />
               ) : null}
-            </TouchableOpacity>
+            </PressFade>
           </View>
         );
       })}

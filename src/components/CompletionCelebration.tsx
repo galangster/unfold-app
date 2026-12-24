@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { AccessibilityInfo, AppState, View, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { AccessibilityInfo, AppState, View, Modal, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -195,7 +196,7 @@ export function CompletionCelebration({
           paddingRight: insets.right,
           paddingBottom: Math.max(insets.bottom, Spacing['8']),
         }}>
-      <TouchableOpacity
+      <PressFade
         disabled={!!nextStep}
         accessible={!nextStep && !hasWeek}
         activeOpacity={PressOpacity.none}
@@ -325,7 +326,7 @@ export function CompletionCelebration({
               Continue
             </Text> : null}
           </Animated.View>}
-      </TouchableOpacity>
+      </PressFade>
           {nextStep && (
             <Animated.View style={[{ padding: Spacing['8'], gap: Spacing['4'] }, hintStyle]}>
               {nextStep.title ? <Text accessibilityRole="header" style={{ ...Type.block.title['2xl'], color: colors.text }}>

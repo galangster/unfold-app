@@ -1,13 +1,14 @@
 import React from 'react';
-import { Platform, StyleSheet, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BlurView } from 'expo-blur';
 import Animated, {
   FadeIn,
   FadeOut,
 } from 'react-native-reanimated';
 import { ArrowRightIcon, BookOpenTextIcon, FeatherIcon } from '@/components/icons';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Duration, Ease } from '@/constants/animations';
@@ -109,8 +110,7 @@ function ResumeCard({
             style={[StyleSheet.absoluteFill, styles.resumeBlur]}
           />
         )}
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <PressFade
           onPress={resumeProps.onPress}
           accessibilityRole="button"
           accessibilityLabel={`${resumeProps.label}. ${resumeProps.title}. ${resumeProps.timeAgo}.`}
@@ -140,7 +140,7 @@ function ResumeCard({
               </View>
             </View>
           </View>
-        </TouchableOpacity>
+        </PressFade>
         {onDismiss ? (
           <DismissCircleButton
             colors={colors}

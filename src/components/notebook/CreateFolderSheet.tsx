@@ -19,13 +19,13 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import {
   View,
-  TouchableOpacity,
   TextInput,
   StyleSheet,
   ScrollView,
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -240,10 +240,9 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
               {FOLDER_COLORS.map(({ value: color, name }) => {
                 const isSelected = selectedColor === color;
                 return (
-                  <TouchableOpacity
+                  <PressFade
                     key={color}
                     onPress={() => handleColorSelect(color)}
-                    activeOpacity={PressOpacity.default}
                     style={styles.colorTarget}
                     accessibilityRole="button"
                     accessibilityLabel={`${name} folder color`}
@@ -264,7 +263,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                         <CheckIcon size={IconSize.sm} color={DarkColors.background} weight={IconWeight.small} />
                       )}
                     </View>
-                  </TouchableOpacity>
+                  </PressFade>
                 );
               })}
             </View>

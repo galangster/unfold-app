@@ -1,7 +1,8 @@
 /** @jsxImportSource react */
 import React, { useState, useCallback, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
-import { View, TouchableOpacity, StyleSheet, TextInput, Platform, Keyboard, UIManager, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollView } from 'react-native';
+import { View, StyleSheet, TextInput, Platform, Keyboard, UIManager, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, chapterSwipeMetrics } from '@/lib/adaptive-layout';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -1454,10 +1455,9 @@ export default function BibleReaderScreen() {
 
   // In the header, or at the top of the page beside the side rail.
   const chapterTitle = (
-    <TouchableOpacity
+    <PressFade
       onPress={() => setShowNavigator(true)}
       style={sideRail ? styles.railChapterTitle : styles.headerCenter}
-      activeOpacity={PressOpacity.default}
       testID="reader-chapter-title"
       accessibilityLabel={`${book?.name ?? ''} chapter ${chapter}. Tap to navigate.`}
       accessibilityRole="button"
@@ -1467,7 +1467,7 @@ export default function BibleReaderScreen() {
         {book?.name ?? ''}{' '}
         <Text maxFontSizeMultiplier={1.4} style={[styles.headerChapter, { color: colors.textMuted }]}>{chapter}</Text>
       </Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 
   return (
@@ -1499,8 +1499,7 @@ export default function BibleReaderScreen() {
 
         <View style={styles.headerActions} testID="reader-header-trailing">
           {chapterNotebookNotes.length > 0 && (
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <PressFade
               onPress={handleOpenChapterNotes}
               style={styles.headerButton}
               testID="reader-chapter-notes-badge"
@@ -1514,7 +1513,7 @@ export default function BibleReaderScreen() {
                   {chapterNotebookNotes.length}
                 </Text>
               </View>
-            </TouchableOpacity>
+            </PressFade>
           )}
           <PressScale
             onPress={() => setShowSettings(true)}
@@ -1747,16 +1746,15 @@ export default function BibleReaderScreen() {
                 containerStyle={styles.noteInput}
               />
               <View style={styles.noteButtons}>
-                <TouchableOpacity
+                <PressFade
                   onPress={() => { setShowNoteInput(false); setNoteText(''); }}
                   style={styles.noteCancelButton}
-                  activeOpacity={PressOpacity.default}
                   testID="bible-verse-note-cancel"
                   accessibilityRole="button"
                   accessibilityLabel="Cancel note"
                 >
                   <Text style={[styles.noteButtonText, { color: colors.textMuted }]}>Cancel</Text>
-                </TouchableOpacity>
+                </PressFade>
                 <Button
                   size="sm"
                   label="Save"
@@ -1771,22 +1769,22 @@ export default function BibleReaderScreen() {
           ) : (
             /* Main options — 4 icon buttons */
             <View style={styles.contextIconRow}>
-              <TouchableOpacity onPress={handleExplain} style={styles.contextIconButton} activeOpacity={PressOpacity.default} hitSlop={6} accessibilityRole="button" accessibilityLabel="Explain" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Explain">
+              <PressFade onPress={handleExplain} style={styles.contextIconButton} hitSlop={6} accessibilityRole="button" accessibilityLabel="Explain" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Explain">
                 <BookOpenIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
                 <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Explain</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setShowColorPicker(true)} style={styles.contextIconButton} activeOpacity={PressOpacity.default} testID="bible-verse-action-highlight" hitSlop={6} accessibilityRole="button" accessibilityLabel="Highlight" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Highlight">
+              </PressFade>
+              <PressFade onPress={() => setShowColorPicker(true)} style={styles.contextIconButton} testID="bible-verse-action-highlight" hitSlop={6} accessibilityRole="button" accessibilityLabel="Highlight" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Highlight">
                 <HighlighterCircleIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
                 <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Highlight</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleNote} style={styles.contextIconButton} activeOpacity={PressOpacity.default} testID="bible-verse-action-note" hitSlop={6} accessibilityRole="button" accessibilityLabel="Note" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Note">
+              </PressFade>
+              <PressFade onPress={handleNote} style={styles.contextIconButton} testID="bible-verse-action-note" hitSlop={6} accessibilityRole="button" accessibilityLabel="Note" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Note">
                 <NotePencilIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
                 <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Note</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleShare} style={styles.contextIconButton} activeOpacity={PressOpacity.default} hitSlop={6} accessibilityRole="button" accessibilityLabel="Share" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Share">
+              </PressFade>
+              <PressFade onPress={handleShare} style={styles.contextIconButton} hitSlop={6} accessibilityRole="button" accessibilityLabel="Share" accessibilityShowsLargeContentViewer accessibilityLargeContentTitle="Share">
                 <UploadSimpleIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
                 <Text numberOfLines={1} maxFontSizeMultiplier={CONTEXT_LABEL_MAX_SCALE} style={[styles.contextIconLabel, { color: colors.textMuted }]}>Share</Text>
-              </TouchableOpacity>
+              </PressFade>
             </View>
           )}
         </Animated.View>
@@ -1874,10 +1872,9 @@ export default function BibleReaderScreen() {
           const rowTitle = n.title.trim() || plain.split('\n')[0]?.slice(0, 60) || 'Untitled';
           const preview = n.title.trim() ? plain.trim() : plain.split('\n').slice(1).join('\n').trim();
           return (
-            <TouchableOpacity
+            <PressFade
               key={n.id}
               onPress={() => handleOpenNotebookNote(n.id)}
-              activeOpacity={PressOpacity.default}
               accessibilityRole="button"
               accessibilityLabel={`Open note: ${rowTitle}`}
               style={styles.chapterNotesRow}
@@ -1894,7 +1891,7 @@ export default function BibleReaderScreen() {
                 ) : null}
               </View>
               <CaretRightIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
-            </TouchableOpacity>
+            </PressFade>
           );
         })}
       </Sheet>

@@ -8,12 +8,14 @@ import { acknowledgeDailyGenerationResume, acknowledgeVerifiedDailyGenerationRes
 import { getDailyGenerationNotice, getPausedSeriesDayNotice } from '@/lib/daily-generation-messages';
 import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useAutoHide } from '@/hooks/useAutoHide';
-import { View, ActivityIndicator, AccessibilityInfo, Alert, StyleSheet, TouchableOpacity, Keyboard, ScrollView, UIManager, Modal, type LayoutChangeEvent } from 'react-native';
+import { View, AccessibilityInfo, Alert, StyleSheet, Keyboard, ScrollView, UIManager, Modal, type LayoutChangeEvent } from 'react-native';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { ADAPTIVE_READABLE_MEASURE, adaptiveFrameStyle, adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import { useRouter, useLocalSearchParams, useIsFocused } from 'expo-router';
 import { useModalNavigation } from '@/hooks/useModalNavigation';
 import { qaMethodReadingsHref } from '@/lib/qa-method-readings-route';
@@ -2763,8 +2765,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             )}
 
             {(isRetrying || isDailyChecking || isDailyRunning) && (
-              <ActivityIndicator
-                color={colors.accent}
+              <Spinner
                 size="large"
                 style={{ marginTop: Spacing['6'] }}
               />
@@ -2848,7 +2849,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   offered once the primary check above has actually been
                   tried (or failed) so it doesn't compete for attention. */}
               {!usesDailyRecovery && (hasAttemptedSyncCheck || !!retryError) && (
-                <TouchableOpacity activeOpacity={PressOpacity.default}
+                <PressFade
                   onPress={handleRetryGeneration}
                   disabled={isCheckingForSyncedDay || readBudgetBlocked}
                   accessibilityRole="button"
@@ -2872,7 +2873,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   >
                     Write the rest
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               )}
 
               {/* Go back to last renderable day before this one - same solid button style */}
@@ -2925,8 +2926,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   // Tappable, opens the day-menu sheet. It sits in the header, or at the top of the page beside the side rail.
   const dayIndicator = (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={openDayMenu}
       accessibilityRole="button"
       accessibilityLabel={`Day ${viewingDay} of ${totalDays}`}
@@ -2947,7 +2947,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         Day {viewingDay} of {totalDays}
       </Text>
       <CaretDownIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.small} />
-    </TouchableOpacity>
+    </PressFade>
   );
 
   return (
@@ -3198,7 +3198,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       )}
                       {isGeneratingMore ? (
                           <View style={{ alignItems: 'center', gap: Spacing['3'] }}>
-                            <ActivityIndicator color={colors.accent} size="large" />
+                            <Spinner size="large" />
                             <Text
                               style={{
                                 ...Type.line.text.sm,

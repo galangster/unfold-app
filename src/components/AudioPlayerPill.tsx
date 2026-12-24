@@ -16,7 +16,8 @@
 
 import { Arrive, Leave } from '@/lib/arrive';
 import React, { useCallback } from 'react';
-import { Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -41,6 +42,7 @@ import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
 import { Duration, Ease, Loop, Move } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
+import { PressFade } from '@/components/ui/PressFade';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 import { PressScale } from '@/components/ui/PressScale';
@@ -212,8 +214,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
           onAccessibilityAction={onAccessibilityAction}
         >
           {/* Body — tap to expand to sheet */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={handleExpand}
             style={styles.bodyTouchable}
             accessible={false}
@@ -242,7 +243,7 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
             >
               {displayTitle}
             </Text>
-          </TouchableOpacity>
+          </PressFade>
 
           {/* Play / Pause — separate tap target */}
           {!isCompleted && (

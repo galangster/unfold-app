@@ -5,7 +5,6 @@ import {
   Keyboard,
   View,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   Platform,
   AccessibilityInfo,
@@ -13,6 +12,8 @@ import {
   Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { WritingField } from '@/components/ui/WritingField';
 import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
 import { MissingContent } from '@/components/MissingContent';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1336,7 +1337,7 @@ export default function NoteDetailScreen() {
           right={<View style={styles.headerRight}>
             {isKeyboardUp && (
               <>
-                <TouchableOpacity
+                <PressFade
                   onPress={handleUndo}
                   disabled={!IS_NATIVE_EDITOR && !editorState.canUndo}
                   style={styles.headerButton}
@@ -1351,9 +1352,9 @@ export default function NoteDetailScreen() {
                     color={!IS_NATIVE_EDITOR && !editorState.canUndo ? colors.textHint : colors.textMuted}
                     weight={IconWeight.base}
                   />
-                </TouchableOpacity>
+                </PressFade>
 
-                <TouchableOpacity
+                <PressFade
                   onPress={handleRedo}
                   disabled={!IS_NATIVE_EDITOR && !editorState.canRedo}
                   style={styles.headerButton}
@@ -1368,31 +1369,29 @@ export default function NoteDetailScreen() {
                     color={!IS_NATIVE_EDITOR && !editorState.canRedo ? colors.textHint : colors.textMuted}
                     weight={IconWeight.base}
                   />
-                </TouchableOpacity>
+                </PressFade>
 
-                <TouchableOpacity
+                <PressFade
                   onPress={handleMinimize}
                   style={styles.headerButton}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Minimize note"
                 >
                   <ArrowsInSimpleIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-                </TouchableOpacity>
+                </PressFade>
 
                 {/* Done — dismisses the keyboard and flushes the pending save */}
-                <TouchableOpacity
+                <PressFade
                   onPress={handleDismissKeyboard}
                   style={styles.actionButton}
-                  activeOpacity={PressOpacity.default}
                   accessibilityRole="button"
                   accessibilityLabel="Done editing"
                 >
                   <Text style={[styles.actionText, { color: colors.accent }]}>
                     Done
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               </>
             )}
 
@@ -1486,17 +1485,14 @@ export default function NoteDetailScreen() {
         )}
 
         {/* ── Title — always a TextInput (read-only for non-premium) ── */}
-        <TextInput
+        <WritingField
           ref={titleInputRef}
           testID="note-title-input"
           value={title}
           onChangeText={handleTitleChange}
           placeholder="Title"
-          placeholderTextColor={colors.textMuted}
           editable={isPremium}
           autoFocus={isNewNote && isPremium}
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
           style={[
             styles.titleInput,
             { color: colors.text, fontFamily: titleFontFamily },
@@ -1507,7 +1503,6 @@ export default function NoteDetailScreen() {
           }}
           blurOnSubmit={false}
           maxLength={200}
-          keyboardAppearance={isDark ? 'dark' : 'light'}
           accessibilityLabel="Note title"
           accessibilityHint={isPremium ? 'Edits the note title' : 'Shows the note title'}
           accessibilityValue={{ text: title }}
@@ -1735,7 +1730,7 @@ export default function NoteDetailScreen() {
 
       {showMoreMenu && (
         <View style={styles.menuOverlay} pointerEvents="box-none" testID="note-more-menu-overlay">
-          <TouchableOpacity
+          <PressFade
             style={styles.backdrop}
             activeOpacity={PressOpacity.none}
             onPress={dismissMoreMenu}
@@ -1755,10 +1750,9 @@ export default function NoteDetailScreen() {
               },
             ]}
           >
-            <TouchableOpacity
+            <PressFade
               onPress={handleShare}
               style={styles.menuItem}
-              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-share"
               accessibilityRole="button"
@@ -1769,14 +1763,13 @@ export default function NoteDetailScreen() {
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 Share
               </Text>
-            </TouchableOpacity>
+            </PressFade>
 
             <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
 
-            <TouchableOpacity
+            <PressFade
               onPress={handleToggleFavorite}
               style={styles.menuItem}
-              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-toggle-favorite"
               accessibilityRole="button"
@@ -1792,14 +1785,13 @@ export default function NoteDetailScreen() {
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 {isFavorite ? 'Remove favorite' : 'Favorite'}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
 
             <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
 
-            <TouchableOpacity
+            <PressFade
               onPress={handleMoveToFolder}
               style={styles.menuItem}
-              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-move-to-folder"
               accessibilityRole="button"
@@ -1810,14 +1802,13 @@ export default function NoteDetailScreen() {
               <Text style={[styles.menuItemText, { color: colors.text }]}>
                 {currentFolder ? `Folder: ${currentFolder.name}` : 'Move'}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
 
             <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
 
-            <TouchableOpacity
+            <PressFade
               onPress={handleDelete}
               style={styles.menuItem}
-              activeOpacity={PressOpacity.default}
               accessible
               testID="note-more-delete"
               accessibilityRole="button"
@@ -1828,7 +1819,7 @@ export default function NoteDetailScreen() {
               <Text style={[styles.menuItemText, { color: colors.error }]}>
                 {deleteConfirm ? 'Tap again to delete' : noteId ? 'Delete note' : 'Discard note'}
               </Text>
-            </TouchableOpacity>
+            </PressFade>
           </Animated.View>
         </View>
       )}
@@ -1888,7 +1879,7 @@ function ToolbarButton({
 }) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity
+    <PressFade
       onPress={onPress}
       disabled={!!disabled}
       style={[
@@ -1905,7 +1896,7 @@ function ToolbarButton({
       <Text style={[styles.toolbarButtonLabel, { color: active ? colors.accent : colors.textMuted }]}>
         {label}
       </Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 

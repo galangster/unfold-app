@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   useWindowDimensions,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { createAudioPlayer } from 'expo-audio';
@@ -28,9 +27,10 @@ import { stopAmbientSound } from '@/lib/ambient-audio';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLease } from '@/lib/audio-session-registry';
 import { AmbientText } from './AmbientText';
-import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Button } from '@/components/ui/Button';
+import { PressFade } from '@/components/ui/PressFade';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
@@ -304,15 +304,14 @@ export function FeatureAnnouncement({
       <GestureDetector gesture={dragGesture}>
         <SheetHandle style={styles.handle} />
       </GestureDetector>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <PressFade
         accessibilityRole="button"
         accessibilityLabel="Close announcement"
         onPress={close}
         style={styles.close}
       >
         <XIcon size={IconSize.xl} color={colors.textMuted} />
-      </TouchableOpacity>
+      </PressFade>
       {pages.length > 0 ? (
         <AmbientText
           accessibilityRole="text"
@@ -357,8 +356,7 @@ export function FeatureAnnouncement({
                 </AmbientText>
               </View>
               <View style={styles.tasteControls}>
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                <PressFade
                   accessibilityRole="button"
                   accessibilityLabel={previewLabel}
                   accessibilityState={{ busy: status === 'loading' }}
@@ -370,7 +368,7 @@ export function FeatureAnnouncement({
                   ) : (
                     <PlayIcon size={IconSize['2xl']} color={colors.background} />
                   )}
-                </TouchableOpacity>
+                </PressFade>
                 <View style={styles.waveform} accessibilityElementsHidden>
                   {MUSIC_ANNOUNCEMENT.waveform.map((height, waveIndex) => {
                     const heard = waveIndex / MUSIC_ANNOUNCEMENT.waveform.length < progress;

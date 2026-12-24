@@ -3,10 +3,9 @@ import {
   AccessibilityInfo,
   findNodeHandle,
   Platform,
-  Pressable,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -44,7 +43,7 @@ import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
 import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
-import { PressOpacity, Spacing, IconSize, Size } from '@/constants/spacing';
+import { Spacing, IconSize, Size } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 
@@ -74,15 +73,14 @@ function EndedTimerNotice({
       <AmbientText style={{ fontFamily: FontFamily.body, color: colors.text, flex: 1 }}>
         Your time is up.
       </AmbientText>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <PressFade
         accessibilityRole="button"
         accessibilityLabel="Dismiss timer notice"
         onPress={onDismiss}
         style={{ minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' }}
       >
         <XIcon size={IconSize.lg} color={colors.textMuted} />
-      </TouchableOpacity>
+      </PressFade>
     </View>
   );
 }
@@ -237,7 +235,7 @@ function EnabledAmbientSoundOverlay() {
   return (
     <>
       {showSoundQa ? (
-        <Pressable
+        <PressFade
           accessibilityRole="button"
           accessibilityLabel="Open sound QA"
           onPress={() => router.push('/qa-ambient-sound')}
@@ -253,7 +251,7 @@ function EnabledAmbientSoundOverlay() {
           <AmbientText style={{ fontFamily: FontFamily.ui, color: colors.accent }}>
             Sound QA
           </AmbientText>
-        </Pressable>
+        </PressFade>
       ) : null}
       {audioEnabled && headerVisible ? (
         <View

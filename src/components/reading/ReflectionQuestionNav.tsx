@@ -1,4 +1,5 @@
-import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { PressFade } from '@/components/ui/PressFade';
 import { ReaderText as Text } from './ReaderText';
 import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -101,7 +102,7 @@ function NavTextButton({
   color: string;
 }) {
   return (
-    <TouchableOpacity
+    <PressFade
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -120,6 +121,6 @@ function NavTextButton({
       >
         {label}
       </Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 }

@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureDetector, type PanGesture } from 'react-native-gesture-handler';
 import {
   ArrowCounterClockwiseIcon,
@@ -18,13 +18,14 @@ import {
   XIcon,
 } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { alpha } from '@/components/ui/utils/alpha';
 import type { ColorTheme } from '@/constants/colors';
 import { Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { VOICE_WAVEFORM_BARS, formatRecordingTime } from '@/lib/voice-recording';
 import { Tint } from '@/constants/tint';
@@ -45,8 +46,7 @@ function RoundIconButton({
   children: ReactNode;
 }) {
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
@@ -54,7 +54,7 @@ function RoundIconButton({
       style={[voiceSheetStyles.roundButton, { backgroundColor, borderColor: alpha(color, Tint.line) }]}
     >
       {children}
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -184,8 +184,7 @@ export function VoicePlayback({
     <>
       <Text style={[voiceSheetStyles.kicker, { color: colors.textMuted }]}>Ready to review</Text>
       <Text style={[voiceSheetStyles.timer, { color: colors.text }]}>{formatRecordingTime(isPlaying ? playbackMs : durationMs)}</Text>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <PressFade
         accessibilityRole="button"
         accessibilityLabel={isPlaying ? 'Pause recording playback' : 'Play recording'}
         onPress={onToggle}
@@ -210,7 +209,7 @@ export function VoicePlayback({
           ))}
         </View>
         <Text style={[voiceSheetStyles.playbackTime, { color: colors.textMuted }]}>{formatRecordingTime(durationMs)}</Text>
-      </TouchableOpacity>
+      </PressFade>
     </>
   );
 }

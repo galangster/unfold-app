@@ -18,8 +18,9 @@
  */
 
 import React, { useRef, useCallback, useState, memo } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import Animated, {
   useSharedValue,
@@ -280,7 +281,7 @@ export function AudioPlayerSheet() {
             </Text>
             {isPreparing ? (
               <View style={styles.preparingRow}>
-                <ActivityIndicator size={IconSize.xs} color={colors.accent} />
+                <Spinner size={IconSize.xs} />
                 <Text style={[styles.seriesText, { color: colors.textMuted }]}>
                   About a minute
                 </Text>
@@ -339,7 +340,7 @@ export function AudioPlayerSheet() {
             accessibilityRole="button"
           >
             {isPreparing ? (
-              <ActivityIndicator size={IconSize['3xl']} color={colors.backgroundElevated} />
+              <Spinner size={IconSize['3xl']} color={colors.backgroundElevated} />
             ) : isPlaying ? (
               <PauseIcon
                 size={IconSize['2xl']}

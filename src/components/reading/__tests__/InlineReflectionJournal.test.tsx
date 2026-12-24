@@ -964,7 +964,7 @@ describe('InlineReflectionJournal', () => {
     act(() => { input.props.onLayout(); input.props.onFocus(); });
     const toolbar = () => change.mock.calls[change.mock.calls.length - 1][0]!;
     const acknowledge = (question: string) => {
-      const incoming = tree.root.findByProps({ accessibilityLabel: `Your response to: ${question}` });
+      const incoming = tree.root.findAllByType(TextInput).find((field: any) => field.props.accessibilityLabel === `Your response to: ${question}`);
       incoming.instance.focus = jest.fn();
       act(() => incoming.props.onLayout());
       expect(incoming.instance.focus).toHaveBeenCalled();
@@ -980,7 +980,7 @@ describe('InlineReflectionJournal', () => {
     const outgoingBlur = tree.root.findByType(TextInput).props.onBlur;
     act(() => toolbar().onNext());
     expect(tree.root.findAllByType(TextInput)).toHaveLength(2);
-    const incoming = tree.root.findByProps({ accessibilityLabel: 'Your response to: Second?' });
+    const incoming = tree.root.findAllByType(TextInput).find((field: any) => field.props.accessibilityLabel === 'Your response to: Second?');
     incoming.instance.focus = jest.fn();
     expect(incoming.instance.focus).not.toHaveBeenCalled();
     act(() => incoming.props.onLayout());
@@ -1020,7 +1020,7 @@ describe('InlineReflectionJournal', () => {
     const { tree, toolbar, change } = mountNavigation();
     act(() => tree.root.findByType(TextInput).props.onChangeText('Keep this answer.'));
     act(() => toolbar().onNext());
-    const incoming = tree.root.findByProps({ accessibilityLabel: 'Your response to: Second?' });
+    const incoming = tree.root.findAllByType(TextInput).find((field: any) => field.props.accessibilityLabel === 'Your response to: Second?');
     incoming.instance.focus = jest.fn();
     const done = toolbar().onDone;
     act(() => done());
@@ -1108,9 +1108,7 @@ describe('InlineReflectionJournal', () => {
       }).props.accessibilityState.expanded
     ).toBe(true);
 
-    const incoming = tree!.root.findByProps({
-      accessibilityLabel: 'Your response to: How will you respond?',
-    });
+    const incoming = tree!.root.findAllByType(TextInput).find((field: any) => field.props.accessibilityLabel === 'Your response to: How will you respond?');
     incoming.instance.focus = jest.fn();
     act(() => incoming.props.onLayout());
     expect(incoming.instance.focus).toHaveBeenCalled();

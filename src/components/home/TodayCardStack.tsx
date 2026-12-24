@@ -1,6 +1,7 @@
 import React from 'react';
-import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayoutEventData, TouchableOpacity, View } from 'react-native';
+import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayoutEventData, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -242,8 +243,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
   }
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={card.onPress}
       accessibilityRole="button"
       accessibilityLabel={card.accessibilityLabel}
@@ -251,7 +251,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
       style={styles.pressableBody}
     >
       {body}
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 

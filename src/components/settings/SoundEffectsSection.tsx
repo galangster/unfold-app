@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { View, Switch, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Toggle } from '@/components/ui/Toggle';
 import { useTheme } from '@/lib/theme';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
 import { Spacing } from '@/constants/spacing';
@@ -18,11 +19,10 @@ export function SoundEffectsRow() {
         <View style={styles.copy}>
           <Text style={[styles.title, { color: colors.text }]}>Sound effects</Text>
         </View>
-        <Switch
+        <Toggle
           accessibilityLabel="Sound effects"
           accessibilityHint="Plays gentle sounds when a reading appears or you complete a day"
           value={enabled}
-          trackColor={{ true: colors.accent }}
           onValueChange={(next) => {
             setSoundEffectsEnabled(next);
             setEnabled(next);

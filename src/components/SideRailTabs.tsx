@@ -1,9 +1,10 @@
 import { Arrive } from '@/lib/arrive';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { sideRailGroupStyles } from '@/components/SideRail';
 import { AppText as Text } from '@/components/ui/AppText';
+import { TapAway } from '@/components/ui/TapAway';
 import { PressScale } from '@/components/ui/PressScale';
 import { alpha } from '@/components/ui/utils/alpha';
 import { ListIcon, XIcon } from '@/components/icons';
@@ -83,12 +84,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
       style={[StyleSheet.absoluteFill, hidden && styles.hidden]}
     >
       {showMenu ? (
-        <Pressable
-          testID="side-rail-backdrop"
-          onPress={closeMenu}
-          accessible={false}
-          style={StyleSheet.absoluteFill}
-        />
+        <TapAway testID="side-rail-backdrop" onPress={closeMenu} />
       ) : null}
       {showMenu ? (
         <Animated.View

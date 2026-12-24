@@ -11,8 +11,8 @@ import { join } from 'node:path';
 const source = readFileSync(join(__dirname, '../../components/CompanionOrb.tsx'), 'utf8');
 
 describe('CompanionOrb touchable-only-when-pressable source contract', () => {
-  it('only wraps the orb in a TouchableOpacity when onPress is provided', () => {
-    expect(source).toMatch(/\{onPress \? \(\s*<TouchableOpacity/);
+  it('only makes the orb pressable when onPress is provided', () => {
+    expect(source).toMatch(/\{onPress \? \(\s*<PressFade/);
   });
 
   it('renders a plain View with no accessibility role/label as the non-pressable fallback', () => {

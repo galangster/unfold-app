@@ -1,5 +1,7 @@
 import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
+import { WritingField } from '@/components/ui/WritingField';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { logger } from '@/lib/logger';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -7,7 +9,6 @@ import {
   AppState,
   View,
   TextInput,
-  TouchableOpacity,
   Keyboard,
   AccessibilityInfo,
   StyleSheet,
@@ -924,8 +925,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // What this entry is about, and the way back to it. A quiet line, so the
   // question and the words lead the page.
   const sourceLink = currentDay ? (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={() => {
         Touch.tap();
         router.push({
@@ -944,11 +944,11 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         {[currentDay.title, currentDay.scriptureReference].filter(Boolean).join(' · ')}
       </Text>
       <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />
-    </TouchableOpacity>
+    </PressFade>
   ) : null;
 
   return (
-    <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
+    <PressFade accessible={false} activeOpacity={PressOpacity.none} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
       <SafeAreaView style={jStyles.flex1} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* The draft is always the second pane: an unpaired window stacks it
             alone, so it keeps one tree position in every layout. */}
@@ -1034,17 +1034,12 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 </Animated.View>
 
                 <Animated.View entering={reducedMotion ? undefined : Arrive.soft(Delay.sm)}>
-                  <TextInput
+                  <WritingField
                     ref={inputRef}
                     value={content}
                     onChangeText={handleTextChange}
                     placeholder={buildFreeWritePlaceholder({ reflectionQuestions: currentDay?.reflectionQuestions })}
-                    placeholderTextColor={colors.textMuted}
-                    selectionColor={colors.accent}
-                    cursorColor={colors.accent}
                     multiline
-                    textAlignVertical="top"
-                    keyboardAppearance={isDark ? 'dark' : 'light'}
                     accessibilityLabel="Journal entry"
                     style={[jStyles.freewriteInput, { color: colors.text, paddingBottom: Spacing[4], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                   />
@@ -1100,9 +1095,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           entering={reducedMotion ? undefined : Arrive.rise(stagger(index, Delay.sm))}
                           style={jStyles.questionItem}
                         >
-                          <TouchableOpacity
+                          <PressFade
                             onPress={() => handleToggleQuestion(index)}
-                            activeOpacity={PressOpacity.default}
                             accessibilityRole="button"
                             accessibilityLabel={`Reflection prompt ${index + 1}: ${prompt}`}
                             accessibilityState={{ expanded: isExpanded }}
@@ -1120,7 +1114,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                             <Text style={[jStyles.questionText, { color: colors.text }]}>
                               {prompt}
                             </Text>
-                          </TouchableOpacity>
+                          </PressFade>
 
                           {isExpanded && (
                             <Animated.View
@@ -1128,19 +1122,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                               style={jStyles.questionInputWrapper}
                             >
                               <View style={[jStyles.questionInputCard, { backgroundColor: colors.inputBackground, borderColor: colors.borderFocused }]}>
-                                <TextInput
+                                <WritingField
                                   ref={(ref) => {
                                     questionInputRefs.current.set(index, ref);
                                   }}
                                   value={responseText}
                                   onChangeText={(text) => handleQuestionResponseChange(prompt, text)}
                                   placeholder="Write a line"
-                                  placeholderTextColor={colors.textMuted}
-                                  selectionColor={colors.accent}
-                                  cursorColor={colors.accent}
                                   multiline
-                                  textAlignVertical="top"
-                                  keyboardAppearance={isDark ? 'dark' : 'light'}
                                   accessibilityLabel={`Response to prompt ${index + 1}`}
                                   style={[jStyles.questionTextInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                                 />
@@ -1154,8 +1143,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           )}
 
                           {!isExpanded && isAnswered && (
-                            <TouchableOpacity
-                              activeOpacity={PressOpacity.default}
+                            <PressFade
                               onPress={() => handleToggleQuestion(index)}
                               accessibilityRole="button"
                               accessibilityLabel={`Edit your response to prompt ${index + 1}`}
@@ -1169,7 +1157,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                                   {responseText}
                                 </Text>
                               </Animated.View>
-                            </TouchableOpacity>
+                            </PressFade>
                           )}
                         </Animated.View>
                       );
@@ -1193,9 +1181,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       entering={reducedMotion ? undefined : Arrive.rise(stagger(idx, Delay.sm))}
                       style={{ marginBottom: isExpanded ? Spacing[5] : Spacing[3] }}
                     >
-                      <TouchableOpacity
+                      <PressFade
                         onPress={() => handleSoapSectionTap(section.key)}
-                        activeOpacity={PressOpacity.default}
                         accessibilityRole="button"
                         accessibilityLabel={`${section.label} section`}
                         accessibilityState={{ expanded: isExpanded }}
@@ -1229,7 +1216,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                         {hasContent && !isExpanded && (
                           <CheckCircleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} />
                         )}
-                      </TouchableOpacity>
+                      </PressFade>
 
                       {/* Expanded input */}
                       {isExpanded && (
@@ -1238,17 +1225,12 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                           style={jStyles.soapExpandedWrapper}
                         >
                           <View style={[jStyles.soapInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.line) }]}>
-                            <TextInput
+                            <WritingField
                               ref={(ref) => { soapInputRefs.current.set(section.key, ref); }}
                               value={soapValues[section.key]}
                               onChangeText={(text) => handleSoapChange(section.key, text)}
                               placeholder={section.placeholder}
-                              placeholderTextColor={colors.textMuted}
-                              selectionColor={colors.accent}
-                              cursorColor={colors.accent}
                               multiline
-                              textAlignVertical="top"
-                              keyboardAppearance={isDark ? 'dark' : 'light'}
                               accessibilityLabel={`${section.label} journal entry`}
                               style={[jStyles.soapTextInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                             />
@@ -1288,9 +1270,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   entering={reducedMotion ? undefined : Arrive.page()}
                   style={jStyles.prayerItemWrapper}
                 >
-                  <TouchableOpacity
+                  <PressFade
                     onPress={() => handleTogglePrayer(prayer.id)}
-                    activeOpacity={PressOpacity.default}
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                     accessibilityRole="checkbox"
                     accessibilityLabel={prayer.text}
@@ -1323,7 +1304,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                     >
                       {prayer.text}
                     </Text>
-                  </TouchableOpacity>
+                  </PressFade>
                 </Animated.View>
               ))}
 
@@ -1331,18 +1312,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               {showPrayerInput ? (
                 <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={jStyles.prayerInputMargin}>
                   <View style={[jStyles.prayerInputCard, { backgroundColor: colors.inputBackground, borderColor: alpha(colors.accent, Tint.line) }]}>
-                    <TextInput
+                    <WritingField
                       ref={prayerInputRef}
                       value={newPrayerText}
                       onChangeText={handlePrayerTextChange}
                       placeholder="Pray for"
-                      placeholderTextColor={colors.textMuted}
-                      selectionColor={colors.accent}
-                      cursorColor={colors.accent}
                       multiline
-                      textAlignVertical="top"
                       autoFocus
-                      keyboardAppearance={isDark ? 'dark' : 'light'}
                       accessibilityLabel="New prayer request"
                       style={[jStyles.prayerTextInput, { color: colors.text, paddingBottom: Spacing[10], fontSize: typography.responseFontSize, lineHeight: typography.responseLineHeight }]}
                       onSubmitEditing={handleAddPrayer}
@@ -1363,21 +1339,20 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                   </View>
                 </Animated.View>
               ) : (
-                <TouchableOpacity
+                <PressFade
                   accessibilityRole="button"
                   onPress={() => {
                     if (!gate()) return;
                     Touch.tap();
                     setShowPrayerInput(true);
                   }}
-                  activeOpacity={PressOpacity.default}
                   style={jStyles.addPrayerButton}
                 >
                   <PlusIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
                   <Text style={[jStyles.addPrayerText, { color: colors.textMuted }]}>
                     Add a prayer
                   </Text>
-                </TouchableOpacity>
+                </PressFade>
               )}
             </Animated.View>
           </KeyboardAwareScrollView>
@@ -1398,7 +1373,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         surface="churned_sheet"
         context="churned"
       />
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 

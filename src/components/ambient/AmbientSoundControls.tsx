@@ -2,17 +2,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
-  ActivityIndicator,
   Alert,
   findNodeHandle,
   Modal,
   PanResponder,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
-  TouchableOpacity,
   View,
   type StyleProp,
   type ViewStyle,
@@ -43,6 +40,9 @@ import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
+import { TapAway } from '@/components/ui/TapAway';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import { SHEET_RETURN, SHEET_RUBBER_BAND, SHEET_SLIDE_IN, shouldDismissSheet } from '@/components/ui/sheet-motion';
 import {
   AMBIENT_TRACKS,
@@ -69,7 +69,7 @@ import {
 } from '@/hooks/useGlobalAudioPlayer';
 import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
-import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { Type, Typography } from '@/constants/typography';
@@ -275,17 +275,13 @@ function SheetSoundsList({
         const playing = current && status === 'playing';
         const chosen = current && (hasUsed || loading);
         return (
-          <Pressable
+          <PressFade
             key={track.id}
             onPress={() => choose(track.id)}
             accessibilityRole="button"
             accessibilityLabel={`${playing ? 'Pause ' : loading ? 'Cancel ' : 'Play '}${track.title}`}
             accessibilityState={{ busy: loading }}
-            style={({ pressed }) => [
-              styles.songRow,
-              chosen && { borderColor: colors.accent },
-              pressed && styles.pressed,
-            ]}
+            style={[styles.songRow, chosen && { borderColor: colors.accent }]}
           >
             <AmbientText
               numberOfLines={1}
@@ -307,13 +303,13 @@ function SheetSoundsList({
               {loading ? 'Starting…' : formatTrackDuration(track.duration)}
             </AmbientText>
             {loading ? (
-              <ActivityIndicator color={colors.accent} />
+              <Spinner />
             ) : playing ? (
               <PauseIcon size={IconSize.lg} color={colors.accent} />
             ) : (
               <PlayIcon size={IconSize.lg} color={colors.accent} />
             )}
-          </Pressable>
+          </PressFade>
         );
       })}
       {status === 'error' ? (
@@ -337,8 +333,7 @@ function SheetShuffleRow() {
       <AmbientText style={[styles.note, { color: colors.textMuted }]}>
         {shuffle ? 'The next piece is mixed in.' : 'The next piece follows softly.'}
       </AmbientText>
-      <TouchableOpacity
-        activeOpacity={PressOpacity.default}
+      <PressFade
         onPress={() => {
           setAmbientShuffle(!shuffle);
           void Touch.select();
@@ -355,7 +350,7 @@ function SheetShuffleRow() {
         <AmbientText style={[styles.actionText, { color: colors.textMuted }]}>
           {shuffle ? 'On' : 'Off'}
         </AmbientText>
-      </TouchableOpacity>
+      </PressFade>
     </>
   );
 }
@@ -374,8 +369,7 @@ function SheetTimerStatusRow({ onPress }: { onPress: () => void }) {
         : 'Off';
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Timer. ${detail}`}
@@ -389,7 +383,7 @@ function SheetTimerStatusRow({ onPress }: { onPress: () => void }) {
         {detail}
       </AmbientText>
       <CaretRightIcon size={IconSize.md} color={colors.textMuted} />
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -607,12 +601,7 @@ export function AmbientSoundSheet({
         backdrop
         style={[StyleSheet.absoluteFill, styles.backdrop]}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close sound settings"
-        onPress={close}
-        style={StyleSheet.absoluteFill}
-      />
+      <TapAway label="Close sound settings" onPress={close} />
       <SheetMotionLayer
         translateY={translateY}
         height={height}
@@ -642,15 +631,14 @@ export function AmbientSoundSheet({
           />
           <View style={styles.sheetHeader}>
             {timerPanel ? (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={() => setTimerPanel(false)}
                 accessibilityRole="button"
                 accessibilityLabel="Back to sounds"
                 style={[styles.iconButton, styles.headerBack]}
               >
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.text} />
-              </TouchableOpacity>
+              </PressFade>
             ) : null}
             {/* The title drags the sheet too, so the grab area is as tall as before. */}
             <View {...pan.panHandlers} collapsable={false} style={styles.flex}>
@@ -660,8 +648,7 @@ export function AmbientSoundSheet({
             </View>
             {/* The timer page has one way to finish, its own button. The arrow, the handle and a tap outside all leave it as it was. */}
             {timerPanel ? null : (
-              <TouchableOpacity
-                activeOpacity={PressOpacity.default}
+              <PressFade
                 onPress={close}
                 accessibilityRole="button"
                 style={[styles.iconButton, styles.headerDone]}
@@ -669,7 +656,7 @@ export function AmbientSoundSheet({
                 <AmbientText style={[styles.actionText, { color: colors.accent }]}>
                   Done
                 </AmbientText>
-              </TouchableOpacity>
+              </PressFade>
             )}
           </View>
         </View>
@@ -731,7 +718,6 @@ export function AmbientSoundSheet({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  pressed: { opacity: PressOpacity.default },
   iconButton: {
     minWidth: Size.touch,
     minHeight: Size.touch,

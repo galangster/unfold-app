@@ -1,7 +1,9 @@
 import { Arrive } from '@/lib/arrive';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
+import { Spinner } from '@/components/ui/Spinner';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
@@ -24,7 +26,7 @@ import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
 import { Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -500,8 +502,7 @@ export default function EveningWindDownScreen() {
                   }}
                 />
                 {readiness === 'unread' && (
-                  <TouchableOpacity
-                    activeOpacity={PressOpacity.default}
+                  <PressFade
                     onPress={() => {
                       Touch.tap();
                       setReflectAnyway(true);
@@ -520,7 +521,7 @@ export default function EveningWindDownScreen() {
                     >
                       Just the evening
                     </Text>
-                  </TouchableOpacity>
+                  </PressFade>
                 )}
               </Animated.View>
             ) : loading || entryDecision === 'wait' ? (
@@ -528,7 +529,7 @@ export default function EveningWindDownScreen() {
                 entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{ alignItems: 'center', paddingTop: Spacing[10] }}
               >
-                <ActivityIndicator size="small" color={colors.accent} />
+                <Spinner />
                 <Text
                   style={{
                     ...Type.block.text.sm,
@@ -653,7 +654,7 @@ export default function EveningWindDownScreen() {
 
                 {scriptureLoading ? (
                   <View style={{ alignItems: 'center', paddingTop: Spacing[3], paddingBottom: Spacing[5] }}>
-                    <ActivityIndicator size="small" color={colors.accent} />
+                    <Spinner />
                   </View>
                 ) : scriptureText ? (
                   <Text

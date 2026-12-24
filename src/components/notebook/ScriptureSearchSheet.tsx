@@ -21,12 +21,12 @@ import {
   View,
   TextInput,
   StyleSheet,
-  ActivityIndicator,
   ScrollView,
   Keyboard,
   type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Chip } from '@/components/ui/Chip';
@@ -353,7 +353,7 @@ export function ScriptureSearchSheet({
         {/* Search state feedback */}
         {searchState === 'searching' && (
           <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={sheetStyles.stateContainer}>
-            <ActivityIndicator size="small" color={colors.accent} />
+            <Spinner />
           </Animated.View>
         )}
 

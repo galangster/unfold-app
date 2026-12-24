@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { Spinner } from '@/components/ui/Spinner';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
@@ -330,7 +331,7 @@ export function ScriptureTapSheet({
       >
         {loading ? (
           <View style={s.loadingWrap}>
-            <ActivityIndicator size="small" color={colors.accent} />
+            <Spinner />
           </View>
         ) : verse ? (
           <>

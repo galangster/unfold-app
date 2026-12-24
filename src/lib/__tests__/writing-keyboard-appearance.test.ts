@@ -17,12 +17,24 @@ describe('writing surfaces keyboard appearance source contract', () => {
   it.each([
     ['src/components/ui/Input.tsx', 1],
     ['src/components/companion/CompanionInput.tsx', 1],
-    ['src/components/reading/InlineReflectionJournal.tsx', 1],
-    ['src/app/(tabs)/(today)/journal.tsx', 4],
-    ['src/app/(tabs)/(journal)/note-detail.tsx', 2],
+    ['src/components/ui/WritingField.tsx', 1],
+    // The note's own editor. Its title is a WritingField.
+    ['src/app/(tabs)/(journal)/note-detail.tsx', 1],
   ])('%s sets theme-driven keyboardAppearance on %i input(s)', (file, expectedCount) => {
     const source = readSource(file);
     expect(countOccurrences(source, THEME_KEYBOARD_APPEARANCE)).toBe(expectedCount);
+  });
+
+  it.each([
+    ['src/components/reading/InlineReflectionJournal.tsx', 1],
+    ['src/app/(tabs)/(today)/journal.tsx', 4],
+    ['src/app/(tabs)/(journal)/note-detail.tsx', 1],
+    ['src/components/home/InlineReflectComposer.tsx', 1],
+    ['src/app/onboarding.tsx', 2],
+  ])('%s writes through %i shared field(s) and leaves the keyboard to them', (file, expectedCount) => {
+    const source = readSource(file);
+    expect(countOccurrences(source, '<WritingField')).toBe(expectedCount);
+    expect(source).not.toMatch(/<WritingField(?:(?!\/>)[\s\S])*keyboardAppearance/);
   });
 
   it('the check-in sheet writes through the shared Input only', () => {

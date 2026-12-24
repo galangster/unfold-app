@@ -2,7 +2,6 @@ import { Arrive } from '@/lib/arrive';
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
-  TouchableOpacity,
   FlatList,
   ListRenderItemInfo,
   TextInput,
@@ -12,6 +11,7 @@ import {
   Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
@@ -191,9 +191,8 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
   }, [highlight, onPress]);
 
   return (
-    <TouchableOpacity
+    <PressFade
       onPress={handlePress}
-      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={`Verse note on ${reference}: ${highlight.note ?? ''}`}
       accessibilityHint="Opens this chapter in the Bible reader"
@@ -231,7 +230,7 @@ function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
           </Text>
         ) : null}
       </View>
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -329,7 +328,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         animatedStyle,
       ]}
     >
-      <TouchableOpacity
+      <PressFade
         onPress={handlePress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
@@ -340,7 +339,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
         style={fabStyles.touchable}
       >
         <PlusIcon size={IconSize['2xl']} color={colors.background} weight={IconWeight.small} />
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 }
@@ -498,9 +497,8 @@ interface FolderActionRowProps {
 function FolderActionRow({ icon, label, onPress, destructive }: FolderActionRowProps) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity
+    <PressFade
       onPress={onPress}
-      activeOpacity={PressOpacity.default}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={folderSheetStyles.actionRow}
@@ -514,7 +512,7 @@ function FolderActionRow({ icon, label, onPress, destructive }: FolderActionRowP
       >
         {label}
       </Text>
-    </TouchableOpacity>
+    </PressFade>
   );
 }
 
@@ -1415,8 +1413,7 @@ export default function JournalHubScreen() {
                         {reflectionMonthMarkers[index] ? (
                           <JournalMonthHeader marker={reflectionMonthMarkers[index]} />
                         ) : null}
-                        <TouchableOpacity
-                          activeOpacity={PressOpacity.default}
+                        <PressFade
                           accessibilityRole="button"
                           accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
                           onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
@@ -1447,7 +1444,7 @@ export default function JournalHubScreen() {
                             </View>
                             <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                           </View>
-                        </TouchableOpacity>
+                        </PressFade>
                         </View>
                       );
                     })
@@ -1464,9 +1461,8 @@ export default function JournalHubScreen() {
                   entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
                   style={[todayCardStyles.card, { backgroundColor: alpha(colors.accent, Tint.whisper), borderColor: alpha(colors.accent, Tint.wash) }]}
                 >
-                  <TouchableOpacity
+                  <PressFade
                     onPress={handleWriteToday}
-                    activeOpacity={PressOpacity.default}
                     accessibilityRole="button"
                     accessibilityLabel={
                       hasExistingEntry
@@ -1493,15 +1489,14 @@ export default function JournalHubScreen() {
                         {hasExistingEntry ? 'Continue' : 'Write'}
                       </Text>
                     </View>
-                  </TouchableOpacity>
+                  </PressFade>
 
                   {firstUnansweredQuestion && (
-                    <TouchableOpacity
+                    <PressFade
                       accessibilityRole="button"
                       accessibilityLabel={`Answer: ${firstUnansweredQuestion.question}`}
                       accessibilityHint="Opens the questions for this day"
                       onPress={() => handleQuestionTap(firstUnansweredQuestion.index)}
-                      activeOpacity={PressOpacity.default}
                     >
                       <View style={[todayCardStyles.row, todayCardStyles.question, { borderTopColor: alpha(colors.accent, Tint.wash) }]}>
                         <View style={todayCardStyles.text}>
@@ -1518,7 +1513,7 @@ export default function JournalHubScreen() {
                         </View>
                         <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                       </View>
-                    </TouchableOpacity>
+                    </PressFade>
                   )}
                 </Animated.View>
               )}
@@ -1540,8 +1535,7 @@ export default function JournalHubScreen() {
                     return (
                       <View key={entry.id}>
                         {marker ? <JournalMonthHeader marker={marker} /> : null}
-                        <TouchableOpacity
-                          activeOpacity={PressOpacity.default}
+                        <PressFade
                           accessibilityRole="button"
                           accessibilityLabel={`Reflection, day ${entry.dayNumber}${entryDevotional ? `, ${entryDevotional.title}` : ''}`}
                           onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
@@ -1565,13 +1559,12 @@ export default function JournalHubScreen() {
                             </View>
                             <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                           </View>
-                        </TouchableOpacity>
+                        </PressFade>
                       </View>
                     );
                   })}
                   <View style={archiveStyles.libraryRow}>
-                    <TouchableOpacity
-                      activeOpacity={PressOpacity.default}
+                    <PressFade
                       onPress={() => router.push({ pathname: '/(tabs)/(you)/past-devotionals', params: { from: 'journal' } })}
                       accessibilityRole="link"
                       accessibilityLabel="Past series"
@@ -1579,7 +1572,7 @@ export default function JournalHubScreen() {
                     >
                       <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>Past series</Text>
                       <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
-                    </TouchableOpacity>
+                    </PressFade>
                   </View>
                 </Animated.View>
               )}
@@ -1632,8 +1625,7 @@ export default function JournalHubScreen() {
               {/* WR-15: Recently Deleted entry point — only when there is
                   something to recover. */}
               {deletedNotesCount > 0 && !searchQuery.trim() && (
-                <TouchableOpacity
-                  activeOpacity={PressOpacity.default}
+                <PressFade
                   onPress={() => router.push('/(tabs)/(journal)/recently-deleted')}
                   accessibilityRole="button"
                   accessibilityLabel={`Recently deleted, ${deletedNotesCount} ${deletedNotesCount === 1 ? 'note' : 'notes'}`}
@@ -1650,7 +1642,7 @@ export default function JournalHubScreen() {
                     {`Recently deleted (${deletedNotesCount})`}
                   </Text>
                   <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
-                </TouchableOpacity>
+                </PressFade>
               )}
 
               {/* Empty states only — populated notes render as virtualized

@@ -1,9 +1,10 @@
 import { memo, type ReactNode } from 'react';
-import { View, TouchableOpacity } from 'react-native';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { BookmarkSimpleIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -84,8 +85,7 @@ export const SavedRow = memo(function SavedRow({
   const accent = highlightSwatch(item.color);
 
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={() => onPress(item)}
       style={{
         backgroundColor: colors.inputBackground,
@@ -118,7 +118,7 @@ export const SavedRow = memo(function SavedRow({
           <Origin icon={<HighlighterIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />} label={`Highlight · ${item.contextLabel}`} colors={colors} />
         </>
       )}
-    </TouchableOpacity>
+    </PressFade>
   );
 });
 
@@ -135,8 +135,7 @@ export const BookmarkRow = memo(function BookmarkRow({
 }) {
   const { label, reference, quote } = item;
   return (
-    <TouchableOpacity
-      activeOpacity={PressOpacity.default}
+    <PressFade
       onPress={() => onPress(item)}
       style={{
         backgroundColor: colors.inputBackground,
@@ -155,6 +154,6 @@ export const BookmarkRow = memo(function BookmarkRow({
         label={`Bookmark · ${label} · ${reference}`}
         colors={colors}
       />
-    </TouchableOpacity>
+    </PressFade>
   );
 });

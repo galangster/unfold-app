@@ -1,8 +1,9 @@
 import { Arrive } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, ScrollView, useWindowDimensions, TouchableOpacity, AccessibilityInfo } from 'react-native';
+import { View, StyleSheet, ScrollView, useWindowDimensions, AccessibilityInfo } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useRevealActivity } from '@/hooks/useRevealActivity';
@@ -46,7 +47,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
 import { Ease, Loop, Spring, beat, Delay, Move } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 
 // Gesture thresholds
@@ -566,8 +567,7 @@ export default function RevealScreen() {
           {/* Always-reachable alternative to the swipe gesture — visually
               secondary since swiping is the primary affordance, but never
               hidden from touch or screen-reader navigation. */}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <PressFade
             onPress={activateReveal}
             hitSlop={{ top: 8, bottom: 8, left: 16, right: 16 }}
             style={styles.revealButton}
@@ -577,7 +577,7 @@ export default function RevealScreen() {
             <Text style={[styles.revealButtonText, { color: colors.textMuted }]}>
               Reveal
             </Text>
-          </TouchableOpacity>
+          </PressFade>
         </Animated.View>
         </GestureDetector>
     </Animated.View>

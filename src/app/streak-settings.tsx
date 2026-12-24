@@ -1,7 +1,8 @@
 import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
-import { View, ScrollView, Switch, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Toggle } from '@/components/ui/Toggle';
 import { AppText as Text } from '@/components/ui/AppText';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,7 +31,6 @@ import { useUnfoldStore } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { getReadingWeek, hasReadDevotionalToday, hasReadTodayGlobal, type ReadingWeekDay } from '@/lib/home-devotional-state';
 import { STREAK_STARTS_TOMORROW_COPY } from '@/lib/streak-helpers';
-import { Fixed } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
 
@@ -396,14 +396,9 @@ export default function StreakSettingsScreen() {
                 Missing Saturday or Sunday won't end your streak.
               </Text>
             </View>
-            <Switch
+            <Toggle
               value={weekendAmnesty}
               onValueChange={handleToggleAmnesty}
-              trackColor={{ false: colors.border, true: colors.accent }}
-              thumbColor={Fixed.white}
-              // Web only: the ON thumb otherwise falls back to RN-web's teal.
-              activeThumbColor={Fixed.white}
-              accessibilityRole="switch"
               accessibilityLabel="Weekends off"
               accessibilityHint="Missing Saturday or Sunday won't end your streak"
               accessibilityState={{ checked: weekendAmnesty }}

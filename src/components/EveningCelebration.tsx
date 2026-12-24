@@ -22,12 +22,12 @@
 import { useEffect, useMemo } from 'react';
 import {
   View,
-  TouchableOpacity,
   StyleSheet,
   useWindowDimensions,
   Modal,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import Animated, {
   cancelAnimation,
   useSharedValue,
@@ -272,7 +272,7 @@ export function EveningCelebration({
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <TouchableOpacity accessibilityRole="button" activeOpacity={PressOpacity.none} style={StyleSheet.absoluteFill} onPress={onDismiss}>
+      <PressFade accessibilityRole="button" activeOpacity={PressOpacity.none} style={StyleSheet.absoluteFill} onPress={onDismiss}>
         <Animated.View style={[StyleSheet.absoluteFill, overlayStyle]}>
 
           {/* Expanding dark circle fills the screen */}
@@ -322,7 +322,7 @@ export function EveningCelebration({
           </View>
 
         </Animated.View>
-      </TouchableOpacity>
+      </PressFade>
     </Modal>
   );
 }

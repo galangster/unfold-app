@@ -1,11 +1,12 @@
 import { Arrive, Leave } from '@/lib/arrive';
-import { TouchableOpacity, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import { useAutoHide } from '@/hooks/useAutoHide';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
+import { Spacing, Stroke } from '@/constants/spacing';
 import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
 import { Type } from '@/constants/typography';
@@ -55,15 +56,14 @@ export function UndoToast({
       <Text style={[styles.message, { color: isDark ? Fixed.white : colors.text }]} numberOfLines={1}>
         {message}
       </Text>
-      <TouchableOpacity
+      <PressFade
         onPress={onUndo}
-        activeOpacity={PressOpacity.default}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
         accessibilityLabel="Undo"
       >
         <Text style={[styles.undoText, { color: colors.accent }]}>Undo</Text>
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 }

@@ -1,7 +1,8 @@
 import { Arrive } from '@/lib/arrive';
 import { memo, useCallback } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { PressFade } from '@/components/ui/PressFade';
 import {
   StarIcon,
   MicrophoneStageIcon,
@@ -13,7 +14,7 @@ import {
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { ScriptureRefPill } from './ScriptureRefPill';
 import { stripHtml, isHtmlContent } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
@@ -94,10 +95,9 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
     // Stagger capped so rows mounting late (virtualized list, deep scroll)
     // don't wait out a delay proportional to their index.
     <Animated.View entering={reducedMotion ? undefined : Arrive.soft(stagger(index))}>
-      <TouchableOpacity
+      <PressFade
         onPress={handlePress}
         onLongPress={handleLongPress}
-        activeOpacity={PressOpacity.default}
         accessibilityRole="button"
         accessibilityLabel={`${displayTitle}, ${kind ? `${kind}, ` : ''}${relativeDate}${note.tags.length > 0 ? `, tags: ${note.tags.join(', ')}` : ''}`}
       >
@@ -151,7 +151,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
             </View>
           </View>
         </View>
-      </TouchableOpacity>
+      </PressFade>
     </Animated.View>
   );
 });

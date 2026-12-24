@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { TouchableOpacity } from 'react-native-gesture-handler';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { CaretDownIcon, PencilSimpleIcon } from '@/components/icons';
-import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { syncUserProfileToBackend } from '@/lib/user-profile-sync';
@@ -108,8 +108,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
       </Text>
 
       <View style={getSettingsCardStyle(colors)}>
-        <TouchableOpacity
-          activeOpacity={PressOpacity.default}
+        <GesturePressFade
           onPress={() => {
             if (isSaving) return;
             if (expanded) {
@@ -173,7 +172,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
             weight={IconWeight.base}
             style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
           />
-        </TouchableOpacity>
+        </GesturePressFade>
 
         {expanded ? (
           <View style={{ padding: Spacing['4'], gap: Spacing['4'], borderBottomWidth: children ? Stroke.line : 0, borderBottomColor: colors.border }}>
