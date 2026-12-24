@@ -49,7 +49,7 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   /** Text shown beside the spinner while `loading`. */
   loadingLabel?: string;
   destructiveStyle?: 'filled' | 'outline' | 'ghost';
-  /** With `ghost`: gray, for a way out such as Skip or Not now. Plain ghost is gold, for a way forward. */
+  /** With `ghost`: gray, for a way out or back such as Skip or Not now. Plain ghost is gold, for a way forward. */
   quiet?: boolean;
   /**
    * With `primary`: light breathes around it. For the one thing to do now, at
