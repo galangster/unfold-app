@@ -1,6 +1,6 @@
 /** One day of sample data. Nothing here is a reader's. Scripture: the Berean Standard Bible, as on the design page. */
 export const PSALM: readonly string[] = [
-  "The LORD is my light and my salvation—whom shall I fear? The LORD is the stronghold of my life—whom shall I dread?",
+  "The LORD is my light and my salvation\u2060—whom shall I fear? The LORD is the stronghold of my life\u2060—whom shall I dread?",
   "When the wicked came upon me to devour my flesh, my enemies and foes stumbled and fell.",
   "Though an army encamps around me, my heart will not fear; though a war breaks out against me, I will keep my trust.",
   "One thing I have asked of the LORD; this is what I desire: to dwell in the house of the LORD all the days of my life, to gaze on the beauty of the LORD and seek Him in His temple.",
@@ -41,7 +41,7 @@ export const BODY: readonly Block[] = [
     "text": "Picture a watchman on the city wall in the last hour before morning. He is cold, and he has counted the same rooftops all night. He can’t make the sun come up. He can only stay awake and face the right way."
   },
   {
-    "verse": "“My soul waits for the Lord more than watchmen wait for the morning—more than watchmen wait for the morning.”",
+    "verse": "“My soul waits for the Lord more than watchmen wait for the morning\u2060—more than watchmen wait for the morning.”",
     "from": "Psalm 130:6"
   },
   {

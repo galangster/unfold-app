@@ -262,7 +262,8 @@ export function Daybreak() {
   useAnimatedReaction(() => y.value, (now, was) => {
     if (was === null || now === was) return;
     const reading = now > marks.value.psalm * 0.8 && now < marks.value.ask - f.H * 0.72;
-    const on = reading && (duo || now < was || glide.value >= 0);
+    // They stay through the dawn, which has enough changing in it.
+    const on = reading && (duo || now < was || glide.value >= 0 || (morning.value > 0 && morning.value < 1));
     if (on) { tools.value = withTiming(1, { duration: TOOLS.back }); return; }
     tools.value = reading ? withSequence(withTiming(0, { duration: TOOLS.away }), withDelay(TOOLS.pause, withTiming(1, { duration: TOOLS.back }))) : withTiming(0, { duration: TOOLS.away });
   }, [duo, f.H]);
@@ -708,7 +709,7 @@ export function Daybreak() {
             {ownLeft ? <View accessible accessibilityRole="text" accessibilityLabel={own} style={styles.unseen} /> : null}
             {own && !ownLeft ? <Animated.View style={[styles.own, ownS]}><Text numberOfLines={OWN.lines} style={{ ...face('read', SIZE.read.passage, LEADING.passage), color: theme.ink, textAlign: 'center' }}>{own}</Text></Animated.View> : null}
             <Animated.View style={clearS}><Words ref={prayer} text={DAY.prayer} size={askSize} color={theme.ink} within={W - 48} style={{ marginBottom: room.prayerGap }} {...share} /></Animated.View>
-            <View style={styles.stay}>
+            <View style={[styles.stay, duo ? null : { marginBottom: SPACE[8] }]}>
               <Animated.View style={stayS} pointerEvents={staying === 'no' ? 'auto' : 'none'} accessibilityElementsHidden={staying !== 'no'} importantForAccessibility={staying === 'no' ? 'auto' : 'no-hide-descendants'}><Button pill label={QUIET_WORDS.stay(minutes)} onPress={stayNow} theme={theme} still={still} /></Animated.View>
               {/* How long is left sits up by the prayer, out of the sun's way. */}
               {staying === 'on' && !bare && !sheet ? <Animated.Text entering={still ? undefined : FadeIn.duration(QUIET.show)} exiting={still ? undefined : FadeOut.duration(QUIET.show)} maxFontSizeMultiplier={1.5} style={[styles.left, { color: theme.ink, top: duo ? SPACE[2] : -TOUCH.tool }]}>{QUIET_WORDS.left(left)}</Animated.Text> : null}
