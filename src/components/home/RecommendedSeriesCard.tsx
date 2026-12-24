@@ -267,7 +267,7 @@ export function RecommendedSeriesCard({
   }
 
   const isCompletion = variant === 'completion';
-  // After a finished series, this link is the only other next step on Today,
+  // After a finished series, this link is the only other way to a series on Today,
   // so the completion card shows it while the recommendation loads too. An
   // empty Today already has its own button for that above the card.
   const otherAction = isCompletion ? (
