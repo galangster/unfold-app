@@ -13,7 +13,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
-  TouchableOpacity,
   FlatList,
   useWindowDimensions,
   Platform,
@@ -25,6 +24,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { companionDrawerWidth } from '@/lib/adaptive-layout';
 import { UndoToast } from '@/components/UndoToast';
+import { PressFade } from '@/components/ui/PressFade';
 import { PressScale } from '@/components/ui/PressScale';
 import { Sheet } from '@/components/ui/Sheet';
 import { CompanionHelpSheet } from '@/components/companion/CompanionHelpSheet';
@@ -45,8 +45,9 @@ import { DotsThreeIcon, MagnifyingGlassIcon, PlusCircle } from '@/components/ico
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { FontFamily, Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
+import { Spacing, PressOpacity, IconSize, IconWeight, Layer, Size, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { alpha } from '@/components/ui';
 import {
@@ -829,7 +830,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         style={[styles.scrim, scrimStyle]}
         pointerEvents={isOpen ? 'auto' : 'none'}
       >
-        <TouchableOpacity
+        <PressFade
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           activeOpacity={PressOpacity.none}
@@ -869,14 +870,14 @@ const styles = StyleSheet.create({
   scrim: {
     ...StyleSheet.absoluteFill,
     backgroundColor: Fixed.black,
-    zIndex: 10,
+    zIndex: Layer.bar,
   },
   drawer: {
     position: 'absolute',
     top: 0,
     left: 0,
     bottom: 0,
-    zIndex: 11,
+    zIndex: Layer.onBar,
   },
   docked: {
     flex: 1,
@@ -893,9 +894,7 @@ const styles = StyleSheet.create({
   },
   chatsHeading: {
     flex: 1,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   headerClose: {
     minWidth: Size.touch,
@@ -905,8 +904,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerCloseLabel: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.sm,
+    ...Type.line.strong.sm,
   },
   newChatButton: {
     flexDirection: 'row',
@@ -917,8 +915,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: Stroke.hair,
   },
   newChatLabel: {
-    fontFamily: FontFamily.bodyMedium,
-    fontSize: FontSize.base,
+    ...Type.line.medium.base,
   },
   listContent: {
     paddingBottom: Spacing['4'],
@@ -941,12 +938,10 @@ const styles = StyleSheet.create({
   },
   talkLabel: { flexShrink: 1 },
   helpLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
   sectionHeader: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xs,
+    ...Type.line.strong.xs,
     letterSpacing: Tracking.wide,
     paddingHorizontal: Spacing['4'],
     paddingTop: Spacing['4'],
@@ -979,25 +974,21 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['1'],
   },
   convTitle: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     marginBottom: Spacing['0.5'],
   },
   convTitleCurrent: {
     fontFamily: FontFamily.bodyMedium,
   },
   convExcerpt: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginBottom: Spacing['0.5'],
   },
   convExcerptMatch: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xs,
+    ...Type.line.strong.xs,
   },
   convDate: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
   },
   actionHeaderRow: {
     flexDirection: 'row',
@@ -1009,17 +1000,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   actionHeading: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    ...Type.block.title.lg,
   },
   actionScrollContent: {
     paddingBottom: Spacing['1'],
   },
   actionConversationTitle: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
     marginTop: Spacing['1'],
   },
   actionButtonGroup: {
@@ -1035,14 +1022,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionButtonLabel: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.strong.sm,
   },
   actionButtonMeta: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     marginTop: Spacing['0.5'],
   },
   actionFooterRow: {
@@ -1053,9 +1036,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   deleteCopy: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
   },
   emptyState: {
     flex: 1,
@@ -1065,8 +1046,7 @@ const styles = StyleSheet.create({
   },
   emptyAction: { marginTop: Spacing['3'] },
   emptyText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm, lineHeight: Leading[20],
+    ...Type.block.text.sm,
     textAlign: 'center',
   },
 });

@@ -33,6 +33,7 @@ import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
 import { cancelAllScheduledNotifications } from '@/lib/notifications';
 import { useUnfoldStore } from '@/lib/store';
 import { useCompanionChatStore } from '@/lib/companion-chat-store';
+import { COMPANION_LOOK_STORAGE_KEY, useCompanionLook } from '@/lib/companion-look';
 import { COMPANION_CHAT_SHARD_PREFIX } from '@/lib/companion-chat-persist-storage';
 import {
   mmkvStorage,
@@ -120,6 +121,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   FEATURE_ANNOUNCEMENTS_KEY,
   'unfold-storage',
   'unfold-companion-chat',
+  COMPANION_LOOK_STORAGE_KEY,
   '@unfold_companion_daily',
   '@unfold_exclusive_offer_seen',
   '@unfold_onboarding_offer_seen',
@@ -319,6 +321,7 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   // 2. Zustand store reset
   store.reset();
   useCompanionChatStore.getState().clearAllConversations();
+  useCompanionLook.getState().reset();
   clearCompanionDrafts();
 
   // Voice audio is stored outside Zustand. Clear ownership before the MMKV sweep

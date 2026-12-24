@@ -18,6 +18,7 @@ const mockChat: { messages: Message[] } = { messages: [] };
 const mockInput: { onSend?: (text: string) => boolean } = {};
 const mockRetry = new Map<string, () => void>();
 
+jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => false }));
 jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
   useIsFocused: () => true,
@@ -80,6 +81,14 @@ jest.mock('@/lib/use-companion-chat', () => ({
   }),
 }));
 jest.mock('@/components/icons', () => ({ CrownIcon: () => null, List: () => null, NotePencil: () => null, SidebarSimpleIcon: () => null }));
+jest.mock('@/components/companion/CompanionActionsSheet', () => ({ CompanionActionsSheet: () => null }));
+jest.mock('@/components/companion/CompanionActionCard', () => ({ CompanionActionCard: () => null }));
+jest.mock('@/components/companion/RichMessageText', () => ({ plainReply: (text: string) => text }));
+jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
+jest.mock('@/lib/companion-look', () => ({ useCompanionLook: () => 'pearl' }));
+jest.mock('@/lib/companion-actions/use-companion-actions', () => ({
+  useCompanionActions: () => ({ take: () => false, follow: () => undefined, start: () => undefined, keepReply: () => undefined, workingId: null, offer: {} }),
+}));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
 jest.mock('@/components/companion/CompanionTalkSheet', () => ({ CompanionTalkSheet: () => null, useCompanionLabel: () => 'Companion', useCompanionTalkTitle: () => 'How your companion talks' }));
@@ -91,6 +100,7 @@ jest.mock('@/components/PremiumFeatureSheet', () => {
   };
 });
 jest.mock('@/components/companion/StepAside', () => ({ StepAside: ({ children }: { children: unknown }) => children }));
+jest.mock('@/components/companion/CompanionPresence', () => ({ CompanionPresence: ({ children }: { children: unknown }) => children }));
 jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));
 jest.mock('@/components/companion/ScrollToLatestButton', () => ({ ScrollToLatestButton: () => null }));
 jest.mock('@/components/companion/MessageListTopFade', () => ({ MessageListTopFade: () => null }));

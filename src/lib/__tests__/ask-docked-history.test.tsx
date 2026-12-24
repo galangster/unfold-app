@@ -8,6 +8,7 @@
 import { useCompanionChatStore } from '@/lib/companion-chat-store';
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
+import { View } from 'react-native';
 
 const mockWindow = { width: 390, height: 844, insetTop: 47, insetBottom: 34, insetLeft: 0, insetRight: 0 };
 const mockComposerMounts = jest.fn();
@@ -17,6 +18,7 @@ const mockState: { devotionals: unknown[]; currentDevotionalId: string | null; u
   user: null,
 };
 
+jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => false }));
 jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
   useIsFocused: () => true,
@@ -86,13 +88,35 @@ jest.mock('@/lib/use-companion-chat', () => ({
   }),
 }));
 jest.mock('@/components/icons', () => ({ CrownIcon: () => null, List: () => null, NotePencil: () => null, SidebarSimpleIcon: () => null }));
+jest.mock('@/components/companion/CompanionActionsSheet', () => ({ CompanionActionsSheet: () => null }));
+jest.mock('@/components/companion/CompanionActionCard', () => ({ CompanionActionCard: () => null }));
+jest.mock('@/components/companion/RichMessageText', () => ({ plainReply: (text: string) => text }));
+jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
+jest.mock('@/lib/companion-look', () => ({ useCompanionLook: () => 'pearl' }));
+jest.mock('@/lib/companion-actions/use-companion-actions', () => ({
+  useCompanionActions: () => ({ take: () => false, follow: () => undefined, start: () => undefined, keepReply: () => undefined, workingId: null, offer: {} }),
+}));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
 jest.mock('@/components/companion/CompanionTalkSheet', () => ({ CompanionTalkSheet: ({ visible }: { visible: boolean }) => { const { View } = require('react-native'); return visible ? <View testID="talk-sheet" /> : null; }, useCompanionLabel: () => 'Companion', useCompanionTalkTitle: () => 'How your companion talks' }));
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/companion/StepAside', () => ({ StepAside: ({ children }: { children: unknown }) => children }));
-jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));
+let mockDrop: number | null = null;
+jest.mock('@/components/companion/CompanionPresence', () => ({
+  CompanionPresence: ({ children, drop }: { children: unknown; drop: number | null }) => {
+    mockDrop = drop;
+    const { View: MockView } = jest.requireActual('react-native');
+    return <MockView testID="companion-presence">{children as React.ReactNode}</MockView>;
+  },
+}));
+let mockPlaceFace: ((middle: number | null) => void) | undefined;
+jest.mock('@/components/companion/CompanionEmptyState', () => ({
+  CompanionEmptyState: ({ onFacePlace }: { onFacePlace?: (middle: number | null) => void }) => {
+    mockPlaceFace = onFacePlace;
+    return null;
+  },
+}));
 jest.mock('@/components/companion/ScrollToLatestButton', () => ({ ScrollToLatestButton: () => null }));
 jest.mock('@/components/companion/MessageListTopFade', () => ({ MessageListTopFade: () => null }));
 jest.mock('@/components/companion/UserMessageBubble', () => ({ UserMessageBubble: () => null }));
@@ -103,11 +127,11 @@ jest.mock('@/components/companion/CompanionInput', () => {
   const { useEffect } = require('react');
   const { View } = require('react-native');
   return {
-    CompanionInput: () => {
+    CompanionInput: ({ onWritingChange }: { onWritingChange?: (writing: boolean) => void }) => {
       useEffect(() => {
         mockComposerMounts();
       }, []);
-      return <View testID="ask-composer" />;
+      return <View testID="ask-composer" onFocus={() => onWritingChange?.(true)} onBlur={() => onWritingChange?.(false)} />;
     },
   };
 });
@@ -235,6 +259,26 @@ function press(tree: renderer.ReactTestRenderer) {
     historyToggle(tree).props.onPress();
   });
 }
+
+it('brings the companion down to its greeting, and back up when the reader writes', () => {
+  const tree = render(COMPACT);
+  expect(mockDrop).toBeNull();
+  const toolbar = tree.root.findAll((node) => node.type === View && node.props.onLayout && node.props.style?.zIndex === 1)[0];
+  act(() => toolbar.props.onLayout({ nativeEvent: { layout: { height: 76 } } }));
+  act(() => mockPlaceFace?.(200));
+  expect(mockDrop).toBeGreaterThan(200);
+  // Its button travels with it.
+  const [presence] = host(tree, 'companion-presence');
+  expect(presence.findAll((node) => node.props.testID === 'companion-talk-button').length).toBeGreaterThan(0);
+
+  const [composer] = host(tree, 'ask-composer');
+  act(() => composer.props.onFocus());
+  expect(mockDrop).toBeNull();
+  act(() => composer.props.onBlur());
+  expect(mockDrop).toBeGreaterThan(200);
+  act(() => mockPlaceFace?.(null));
+  expect(mockDrop).toBeNull();
+});
 
 describe('Ask docked conversation history', () => {
   beforeEach(() => {

@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { CompanionEmptyState } from '../CompanionEmptyState';
 import { companionGreeting } from '@/constants/daily-copy';
 import { dayIndexFor } from '@/lib/variation-bag';
@@ -37,10 +37,14 @@ jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { name: 'Sam' }, devotionals: [] }),
 }));
 jest.mock('@/lib/mmkv-storage', () => ({ getDeviceId: () => 'install-a' }));
+let mockWayBack: object | null = null;
+jest.mock('@/hooks/useWayBack', () => ({ useWayBack: () => mockWayBack }));
+jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => { const { View } = jest.requireActual('react-native'); return <View testID="way-back-row" />; } }));
 
 type Tree = ReactTestRenderer;
 
 const greetingOn = (date: Date) => companionGreeting('Sam', { seed: 'install-a', dayIndex: dayIndexFor(date) });
+const spaced = (words: string) => words.replace(/\u00A0/g, ' ');
 
 it('greets with the next day’s line after local midnight on a mounted Ask tab', () => {
   jest.useFakeTimers({ now: new Date(2026, 9, 16, 23, 59, 50) });
@@ -49,7 +53,7 @@ it('greets with the next day’s line after local midnight on a mounted Ask tab'
     act(() => {
       tree = renderer.create(<CompanionEmptyState onSelectStarter={jest.fn()} />);
     });
-    const texts = () => tree!.root.findAllByType(Text).map((node) => node.props.children);
+    const texts = () => tree!.root.findAllByType(Text).map((node) => spaced(node.props.children));
     expect(texts()).toContain(greetingOn(new Date(2026, 9, 16)));
 
     act(() => {
@@ -62,4 +66,48 @@ it('greets with the next day’s line after local midnight on a mounted Ask tab'
     act(() => tree?.unmount());
     jest.useRealTimers();
   }
+});
+
+describe('a place for the companion’s face', () => {
+  const place = (page: number, onFacePlace: jest.Mock) => {
+    let tree!: Tree;
+    act(() => {
+      tree = renderer.create(<CompanionEmptyState onSelectStarter={jest.fn()} faceSize={128} onFacePlace={onFacePlace} />);
+    });
+    const lay = (node: { props: Record<string, any> }, height: number) =>
+      act(() => node.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 345, height } } }));
+    const [scroll, cards] = [ScrollView, View].map((type) => tree.root.findAll((n) => n.type === type && n.props.onLayout)[0]);
+    lay(scroll, page);
+    lay(tree.root.findAll((n) => n.type === Text && n.props.onLayout)[0], 72);
+    lay(cards, 234);
+    act(() => tree.unmount());
+    return onFacePlace.mock.calls.at(-1)?.[0];
+  };
+
+  it('stands above the greeting where both fit over the cards', () => {
+    const middle = place(620, jest.fn());
+    // Clear of the toolbar above it.
+    expect(middle).toBeGreaterThan(128 / 2);
+    expect(middle).toBeLessThan(620 / 2);
+  });
+
+  it('stays in the toolbar on a small page or with the keyboard up', () => {
+    expect(place(400, jest.fn())).toBeNull();
+  });
+});
+
+it('puts a reading that waits above the starters, in the place of one of them', () => {
+  const show = () => {
+    let tree!: Tree;
+    act(() => { tree = renderer.create(<CompanionEmptyState onSelectStarter={jest.fn()} />); });
+    const rows = tree.root.findAll((node) => node.type === View && node.props.testID === 'way-back-row').length;
+    const starters = tree.root.findAllByType(Text).length - 1;
+    act(() => tree.unmount());
+    return { rows, starters };
+  };
+  const usual = show();
+  mockWayBack = {};
+  expect(show()).toEqual({ rows: 1, starters: usual.starters - 1 });
+  mockWayBack = null;
+  expect(usual.rows).toBe(0);
 });

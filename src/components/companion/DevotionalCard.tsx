@@ -10,12 +10,11 @@ import { useTheme } from "@/lib/theme";
 import { alpha } from "@/components/ui";
 import { PressScale } from "@/components/ui/PressScale";
 import { Corner } from '@/constants/radius';
-import { PressOpacity, Spacing } from "@/constants/spacing";
-import { FontFamily, FontSize } from "@/constants/fonts";
+import { PressOpacity, Spacing, Size, Stroke } from "@/constants/spacing";
 import type { DeepLinkData } from "@/lib/parse-deep-links";
 import { smartQuotes } from '@/lib/smart-quotes';
 import { Tint } from '@/constants/tint';
-import { Size, Stroke } from '@/constants/spacing';
+import { Type } from '@/constants/typography';
 
 interface Props {
   data: DeepLinkData;
@@ -66,8 +65,7 @@ export function DevotionalCard({ data }: Props) {
       <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing['1.5'] }}>
         <Text
           style={{
-            fontFamily: FontFamily.bodyMedium,
-            fontSize: FontSize.xs,
+            ...Type.line.medium.xs,
             color: colors.textMuted,
           }}
         >
@@ -78,8 +76,7 @@ export function DevotionalCard({ data }: Props) {
 
       <Text
         style={{
-          fontFamily: FontFamily.uiSemiBold,
-          fontSize: FontSize.sm,
+          ...Type.line.strong.sm,
           color: colors.text,
           marginTop: Spacing['0.5'],
         }}
@@ -91,8 +88,7 @@ export function DevotionalCard({ data }: Props) {
       {data.preview.scripture && (
         <Text
           style={{
-            fontFamily: FontFamily.body,
-            fontSize: FontSize.xs,
+            ...Type.line.text.xs,
             color: colors.textMuted,
             marginTop: Spacing.px,
           }}
