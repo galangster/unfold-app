@@ -10,7 +10,8 @@ export function TextSheet({ lift, open, wide, inset, theme, size, onSize, onDark
   return (
     <Under lift={lift} open={open} wide={wide} theme={theme} height={TEXT.height} label="Text">
       <View style={{ paddingRight: inset }}>
-      <Size value={size} min={TEXT.min} max={TEXT.max} onChange={onSize} theme={theme} />
+      <Size value={size} min={TEXT.min} max={TEXT.max} onChange={onSize} theme={theme} label="Text size"
+        ends={[<Text key="a" accessible={false} style={{ ...face('read', 17), color: theme.ink }}>A</Text>, <Text key="b" accessible={false} style={{ ...face('read', 32), color: theme.ink }}>A</Text>]} />
       <View style={styles.row}>
         {[LIGHT, DARK].map((t) => {
           const on = t.dark === theme.dark;

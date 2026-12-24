@@ -74,5 +74,8 @@ export const REDUCED = 120;
 
 /** A sheet: the page's lower edge rises. Seconds to come and go, the share of a throw that counts, how much it gives past its rest. */
 export const LIFT = { come: 0.5, go: 0.3, throw: 0.18, stretch: 0.2, corner: 38, shift: 0.22, sun: 0.3, knob: { mass: 1, stiffness: 420, damping: 30 } };
+/** Quiet with the prayer: the sun comes up for as long as it lasts, and rests where Amen is. Milliseconds, and seconds for the sky. */
+export const QUIET = { min: 1, max: 10, start: 3, tick: 250, down: 2.4, follow: 1.4, bloom: 0.16, hush: 900, show: 350, shown: 4500, amen: 1400, leave: 90 };
+export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000, beat: 620, sure: 500 };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
 export const TOOLS = { away: 240, back: 320, pause: 700, room: 44 };

@@ -1,16 +1,20 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { cancelAnimation, scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
-import { BESIDE, BODY, DAY, PSALM, SHORT } from './content';
+import { BESIDE, BODY, DAY, PSALM, QUIET_WORDS, SHORT } from './content';
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
-import { rest, sunAt, useFrame, type Frame, type Marks } from './layout';
-import { AMEN, GLIDE, HOME, IN_OUT, LEAVE, LIFT, OPEN, OUT, OWN, PRESS, PULL, READ, REDUCED, SKY as TIME, TOOLS } from './motion';
+import { quietSun, rest, sunAt, useFrame, type Frame, type Marks } from './layout';
+import { AMEN, GLIDE, HOME, IN_OUT, LEAVE, LIFT, OPEN, OUT, OWN, PRESS, PULL, QUIET, READ, REDUCED, SKY as TIME, TOOLS } from './motion';
+import { useMusic } from './music';
+import { Bars } from './parts/Bars';
 import { Glass } from './parts/Glass';
 import { Page, useLift } from './parts/Lift';
+import { QUIET_SHEET, QuietSheet } from './parts/QuietSheet';
 import { TEXT, TextSheet } from './parts/TextSheet';
 import { Meter } from './parts/Meter';
 import { Beads, LAMP_GLOW, type BeadsHandle } from './parts/Beads';
@@ -22,24 +26,30 @@ import { Sky, useSky, type SkyHandle } from './sky/Sky';
 import { useTheme, type Theme } from './theme';
 import { face } from './type';
 
-function useStill(): boolean {
-  const [still, set] = useState(false);
+function useSetting(ask: () => Promise<boolean>, event: 'reduceMotionChanged' | 'screenReaderChanged'): boolean {
+  const [value, set] = useState(false);
   useEffect(() => {
     let on = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (on) set(v); });
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', set);
+    void ask().then((v) => { if (on) set(v); });
+    const sub = AccessibilityInfo.addEventListener(event, set);
     return () => { on = false; sub.remove(); };
-  }, []);
-  return still;
+  }, []); // eslint-disable-line
+  return value;
 }
+const useStill = () => useSetting(() => AccessibilityInfo.isReduceMotionEnabled(), 'reduceMotionChanged');
+/** Browsers can't tell, and always answer yes. */
+const useSpoken = () => useSetting(() => (process.env.EXPO_OS === 'web' ? Promise.resolve(false) : AccessibilityInfo.isScreenReaderEnabled()), 'screenReaderChanged');
 
 type Place = 'day' | 'fin';
+type Staying = 'no' | 'on' | 'up';
 const ramp = (a: number, b: number, x: number) => { 'worklet'; const p = Math.max(0, Math.min(1, (x - a) / (b - a))); return p * p * (3 - 2 * p); };
 
 export function Daybreak() {
   const [picked, setPicked] = useState<boolean | null>(null);
   const theme = useTheme(picked);
   const still = useStill();
+  const spoken = useSpoken();
+  const music = useMusic();
   const f = useFrame();
   const duo = f.kind !== 'phone';
   const at = rest(f, 'day');
@@ -48,6 +58,7 @@ export function Daybreak() {
   // ---- the sheet: one number, the page's lower edge
   const [size, setSize] = useState(TEXT.start);
   const [sheet, setSheet] = useState(false);
+  const [which, setWhich] = useState<'text' | 'quiet'>('text');
   const lift = useLift(TEXT.height, still, setSheet);
   const { edge, full } = lift;
 
@@ -96,6 +107,9 @@ export function Daybreak() {
   const backOn = useSharedValue(0);
   const amen = useSharedValue(0);
   const ownOn = useSharedValue(0);
+  /** Staying with the prayer: whether the sun is keeping the time, and how far everything but the prayer has stepped away. */
+  const away = useSharedValue(0);
+  const hush = useSharedValue(0);
   const fromOn = useSharedValue(0);
   /** Open Duo: the kept verse stays on the page of sky until the reader goes back to Today. */
   const stay = useSharedValue(1);
@@ -113,7 +127,7 @@ export function Daybreak() {
     if (lift >= 0.98 && low.value) { low.value = false; scheduleOnRN(feel.soft); } else if (lift < 0.5) low.value = true;
   }, [f.kind, sky]);
   useAnimatedReaction(() => [y.value, marks.value.prayer, placeUI.value] as const, ([now, , where], was) => {
-    if (where !== 'day' || !was || edge.value > 0) return;
+    if (where !== 'day' || !was || edge.value > 0 || away.value > 0) return;
     if (now === was[0] && where === was[2] && now === 0) return;
     if (now < 0 || was[0] < 0) {
       // Pulled down, the sun comes with the hand and the day dims a little. Let go, it rises again.
@@ -126,7 +140,7 @@ export function Daybreak() {
   }, [f, sky]);
   // The sun stays put while the page is lifted, and catches up if a new text size moved the words.
   useAnimatedReaction(() => edge.value, (e, was) => {
-    if (duo || was === null || e === was) return;
+    if (duo || was === null || e === was || away.value > 0) return;
     if (e <= 0.5) sky.toUI(sunAt(f, marks.value, y.value, after1.value), LIFT.sun);
   }, [duo, f, sky]);
   // A new text size moves every line, so the page is held at the verse, or the paragraph, being read.
@@ -137,13 +151,14 @@ export function Daybreak() {
     // From where the page was when the sheet opened, so many small changes never add up to a drift.
     scrollTo(scroller, 0, now + pinned.value.off, false);
   }, [scroller]);
-  const openText = () => {
+  const openSheet = (to: 'text' | 'quiet') => {
+    setWhich(to);
     scheduleOnUI((i: number, H: number) => {
       'worklet';
       const body = y.value > marks.value.body - H * 0.5;
       pinned.value = { body, i, off: y.value - pinAt(body, i) };
     }, verse, f.H);
-    lift.open();
+    lift.open(to === 'text' ? TEXT.height : QUIET_SHEET.height);
   };
 
   // ---- tools step away while the reader reads on
@@ -156,12 +171,19 @@ export function Daybreak() {
     tools.value = reading ? withSequence(withTiming(0, { duration: TOOLS.away }), withDelay(TOOLS.pause, withTiming(1, { duration: TOOLS.back }))) : withTiming(0, { duration: TOOLS.away });
   }, [duo, f.H]);
   const toolS = useAnimatedStyle(() => { const o = tools.value * dayOn.value * Math.max(0, 1 - edge.value / 80); return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: still ? 0 : (1 - tools.value) * 12 }] }; });
+  // Music is at hand while reading, and again at the prayer, level with Amen.
+  const musicS = useAnimatedStyle(() => {
+    const there = ramp(marks.value.prayer - f.H * 0.3, marks.value.prayer - 30, y.value) * (1 - hush.value);
+    const near = Math.max(tools.value, there);
+    const o = near * (1 - amen.value) * dayOn.value * Math.max(0, 1 - edge.value / 80);
+    return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: (still ? 0 : (1 - near) * 12) - (duo ? 0 : 23 * there) }] };
+  });
 
   // On the finish the sun stays clear of the verse: a long one, or larger text, sends it higher.
   const [verseTop, setVerseTop] = useState(0);
   const finSun = () => { const at = rest(f, 'fin'); return f.kind === 'open' || !verseTop ? at : { x: at.x, y: Math.min(at.y, verseTop - AMEN.clear) }; };
   useEffect(() => { sky.to(place === 'day' ? { night: theme.dark ? 1 : 0 } : { ...finSun(), night: theme.dark ? 1 : 0 }, 0.8); }, [theme.dark, f.kind, f.W, f.H, place, sky, verseTop]); // eslint-disable-line
-  useEffect(() => { if (place === 'day' && !firstRun.current) scheduleOnUI(() => { 'worklet'; sky.toUI(sunAt(f, marks.value, Math.max(0, y.value), after1.value), 0.8); }); }, [f.kind, f.W, f.H]); // eslint-disable-line
+  useEffect(() => { if (place === 'day' && !firstRun.current && stayRef.current === 'no') scheduleOnUI(() => { 'worklet'; sky.toUI(sunAt(f, marks.value, Math.max(0, y.value), after1.value), 0.8); }); }, [f.kind, f.W, f.H]); // eslint-disable-line
 
   const from = useSharedValue(1e6);
   const onScroll = useAnimatedScrollHandler({
@@ -226,11 +248,77 @@ export function Daybreak() {
   const skip = () => go(() => { 'worklet'; return marks.value.gap - 40; }, READ.skip);
   const pray = () => { Keyboard.dismiss(); go(() => { 'worklet'; return marks.value.prayer; }, READ.pray); };
 
+  // ---- staying with the prayer: the sun keeps the time
+  const [minutes, setMinutes] = useState(QUIET.start);
+  const [staying, setStaying] = useState<Staying>('no');
+  const [shown, setShown] = useState(false);
+  const [left, setLeft] = useState(0);
+  const stayRef = useRef<Staying>('no');
+  const ends = () => { 'worklet'; return Math.max(0, marks.value.end - f.H); };
+  const becomes = (s: Staying) => { stayRef.current = s; setStaying(s); };
+  const stayNow = () => {
+    becomes('on');
+    setLeft(minutes);
+    setShown(spoken);
+    feel.land();
+    away.value = withTiming(1, { duration: still ? REDUCED : QUIET.hush });
+    sky.to({ ...quietSun(f, 0), bloom: 0 }, QUIET.down);
+    go(ends, 500);
+    AccessibilityInfo.announceForAccessibility(QUIET_WORDS.began(minutes));
+  };
+  /** Back to an ordinary prayer. `sun` puts the light back where the reading has it. */
+  const leaveQuiet = useCallback((sun: boolean) => {
+    if (stayRef.current === 'no') return;
+    stayRef.current = 'no';
+    setStaying('no');
+    setShown(false);
+    away.value = withTiming(0, { duration: still ? REDUCED : QUIET.show });
+    if (sun) { sky.to({ bloom: 0 }, 0.8); scheduleOnUI(() => { 'worklet'; sky.toUI(sunAt(f, marks.value, y.value, after1.value), 0.9); }); }
+  }, [after1, away, f, marks, sky, still, y]);
+  useEffect(() => { hush.value = withTiming(staying === 'on' && !shown ? 1 : 0, { duration: still ? REDUCED : staying === 'on' && !shown ? QUIET.hush : staying === 'up' ? QUIET.amen : QUIET.show, easing: IN_OUT }); }, [hush, shown, staying, still]);
+  useEffect(() => { if (!shown || spoken || staying !== 'on') return; const t = setTimeout(() => setShown(false), QUIET.shown); return () => clearTimeout(t); }, [shown, spoken, staying]);
+  // Read from the clock, so a phone put to sleep comes back to the right time.
+  const began = useRef(0);
+  const length = useRef(0);
+  const place0 = useRef(f);
+  place0.current = f;
+  useEffect(() => {
+    if (staying !== 'on') return;
+    began.current = Date.now();
+    length.current = minutes * 60000;
+    void activateKeepAwakeAsync('quiet').catch(() => undefined);
+    const tick = setInterval(() => {
+      const gone = Date.now() - began.current;
+      const p = Math.min(1, gone / length.current);
+      // It goes down before it comes up.
+      if (gone > QUIET.down * 700) sky.to({ ...quietSun(place0.current, p), bloom: QUIET.bloom * p }, QUIET.follow);
+      const rest = length.current - gone;
+      setLeft(rest < 59000 ? 0 : Math.ceil(rest / 60000));
+      if (p < 1) return;
+      clearInterval(tick);
+      stayRef.current = 'up';
+      setStaying('up');
+      feel.sunrise(1.1);
+      music.bell();
+      AccessibilityInfo.announceForAccessibility(QUIET_WORDS.passed(length.current / 60000));
+    }, QUIET.tick);
+    return () => { clearInterval(tick); void deactivateKeepAwake('quiet').catch(() => undefined); };
+  }, [staying]); // eslint-disable-line
+  // A fold keeps the prayer in place, and the sun goes to its spot on the new screen.
+  useEffect(() => {
+    if (stayRef.current === 'no') return;
+    const t = setTimeout(() => { go(ends, 200); if (stayRef.current === 'up') sky.to(quietSun(place0.current, 1), 0.8); }, 120);
+    return () => clearTimeout(t);
+  }, [f.kind, f.W, f.H]); // eslint-disable-line
+  // Reading on, or back, is a way out too.
+  useAnimatedReaction(() => away.value > 0.9 && glide.value < 0 && y.value < marks.value.end - f.H - QUIET.leave, (out, was) => { if (out && !was) scheduleOnRN(leaveQuiet, true); }, [f.H, leaveQuiet]);
+
   // ---- Amen: the button gives its light to the sky
-  const gather = (down: boolean) => { if (!still && placeUI.value === 'day') sky.to({ bloom: down ? PRESS.hold : 0 }, down ? 0.5 : 0.7); };
+  const gather = (down: boolean) => { if (!still && placeUI.value === 'day') sky.to({ bloom: down ? PRESS.hold + (stayRef.current === 'up' ? QUIET.bloom : 0) : stayRef.current === 'up' ? QUIET.bloom : 0 }, down ? 0.5 : 0.7); };
   const button = useRef<View>(null);
   const sayAmen = () => {
     stop();
+    leaveQuiet(false);
     glide.value = -1;
     setPlace('fin');
     setTodays(mine ?? 0);
@@ -274,6 +362,7 @@ export function Daybreak() {
     // A tap where the way back will be, before it can be seen, only brings the rest of the finish.
     if (backOn.value < 0.5) { finishNow(); return; }
     stop();
+    music.fade();
     finOn.value = withTiming(0, { duration: still ? REDUCED : HOME.leave, easing: IN_OUT });
     stay.value = withTiming(0, { duration: still ? REDUCED : HOME.leave, easing: IN_OUT });
     after(still ? REDUCED : HOME.leave, () => {
@@ -297,14 +386,14 @@ export function Daybreak() {
   const liftedLeft = useDerivedValue(() => (f.kind === 'open' ? ramp(0.4, 0.7, sky.drawn.value.lift) * ramp(0.55, 0.95, sky.drawn.value.rise) : 0), [f.kind]);
   const dayS = useAnimatedStyle(() => ({ opacity: dayOn.value * lifted.value }));
   const finS = useAnimatedStyle(() => ({ opacity: finOn.value * lifted.value }));
-  const ends = FOOT[duo ? 'duo' : 'phone'];
+  const fade = FOOT[duo ? 'duo' : 'phone'];
   const foot = useAnimatedStyle(() => {
     // The fade rides the page's lower edge as it lifts, so no line of words is cut through.
     const up = edge.value - LIFT.shift * Math.min(edge.value, full.value);
     const low = y.value + f.H - 10 - up;
     const m = marks.value;
     const inside = (low > m.psalm + 110 && low < m.gap - 150) || (low > m.body + 110 && low < m.ask - 150);
-    return { opacity: withTiming(inside ? 1 : 0, { duration: 250 }), transform: [{ translateY: (duo || still ? 0 : (1 - tools.value) * TOOLS.room) - up + (ends.solid - 30) * Math.min(1, edge.value / 60) }] };
+    return { opacity: withTiming(inside ? 1 : 0, { duration: 250 }), transform: [{ translateY: (duo || still ? 0 : (1 - tools.value) * TOOLS.room) - up + (fade.solid - 30) * Math.min(1, edge.value / 60) }] };
   });
   // Words are gone before the page thins into the sky above it.
   const head = useAnimatedStyle(() => {
@@ -318,7 +407,11 @@ export function Daybreak() {
   const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
   const [meter, setMeter] = useState(false);
   const topBand = useMemo(() => (duo ? { from: 6, to: 44, amount: cover } : { from: 106, to: 158, amount: cover }), [cover, duo]);
-  const amenS = useAnimatedStyle(() => ({ opacity: 1 - amen.value, transform: [{ scale: still ? 1 : 1 + (AMEN.buttonScale - 1) * amen.value }] }));
+  const amenS = useAnimatedStyle(() => ({ opacity: (1 - amen.value) * (1 - hush.value) * Math.max(0, 1 - edge.value / 80), transform: [{ scale: still ? 1 : 1 + (AMEN.buttonScale - 1) * amen.value }] }));
+  // On a short screen the prayer rises a little more than its page, clear of the edge below it.
+  const clearS = useAnimatedStyle(() => ({ transform: [{ translateY: duo ? -0.17 * edge.value : 0 }] }));
+  // The way to stay, then how long is left. Neither is there once the time is up.
+  const stayS = useAnimatedStyle(() => ({ opacity: ramp(marks.value.prayer - f.H * 0.3, marks.value.prayer - 30, y.value) * (1 - amen.value) * (1 - hush.value) * Math.max(0, 1 - edge.value / 80) }));
   const ownS = useAnimatedStyle(() => ({ opacity: ownOn.value, transform: [{ translateY: still ? 0 : (1 - ownOn.value) * OWN.rise }] }));
   const fromS = useAnimatedStyle(() => ({ opacity: fromOn.value }));
   const backS = useAnimatedStyle(() => ({ opacity: backOn.value }));
@@ -338,12 +431,14 @@ export function Daybreak() {
 
   return (
     <View style={[styles.fill, { backgroundColor: dark ? '#1D1D39' : '#F8D5C4' }]}>
-      <StatusBar style={dark ? 'light' : 'dark'} animated />
+      <StatusBar style={dark ? 'light' : 'dark'} hidden={staying === 'on' && !shown} animated />
       <Sky sky={sky} width={f.W} height={f.H} />
-      {f.kind === 'open' ? <Beside f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} finished={finished} carried={carried} stay={stay} theme={theme} sky={sky} still={still} /> : null}
+      {f.kind === 'open' ? <Beside f={f} on={liftedLeft} y={y} marks={marks} verse={verse} place={place} finished={finished} carried={carried} stay={stay} away={away} theme={theme} sky={sky} still={still} /> : null}
 
       <Animated.View style={[styles.page, { left: f.page.x, width: W + bleed }, dayS]} pointerEvents={place === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'day'} importantForAccessibility={place === 'day' ? 'auto' : 'no-hide-descendants'}>
-        <TextSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={theme} size={size} onSize={setSize} onDark={setPicked} />
+        {which === 'text'
+          ? <TextSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={theme} size={size} onSize={setSize} onDark={setPicked} />
+          : <QuietSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={theme} still={still} music={music} minutes={minutes} onMinutes={setMinutes} />}
         <Page lift={lift} H={f.H} open={sheet} theme={theme}>
         <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} scrollEnabled={!sheet} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
           <View style={[styles.hero, off, { height: f.H, paddingTop: (duo ? 20 : f.top) + 12, paddingBottom: duo ? 62 : 122 }]}>
@@ -396,13 +491,17 @@ export function Daybreak() {
             <Button gold={!!own} label={own ? DAY.pray : DAY.on} onPress={pray} onHold={own ? gather : undefined} still={still} theme={theme} style={styles.on} />
           </View>
 
-          <View onLayout={(e) => mark('prayer', e.nativeEvent.layout.y)} style={[styles.gap, off, { minHeight: f.H, justifyContent: 'flex-end', paddingBottom: duo ? 48 : 64 }]}>
+          <View onLayout={(e) => { mark('prayer', e.nativeEvent.layout.y); mark('end', e.nativeEvent.layout.y + e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H, justifyContent: 'flex-end', paddingBottom: duo ? 48 : 64 }]}>
             {own ? <Animated.View style={[styles.own, ownS]}><Text numberOfLines={OWN.lines} style={{ ...face('read', 21, 1.45), color: theme.ink, textAlign: 'center' }}>{own}</Text></Animated.View> : null}
-            <Words ref={prayer} text={DAY.prayer} size={duo ? 40 : 44} color={theme.ink} within={W - 48} style={{ marginBottom: duo ? 96 : 150 }} {...share} />
-            <Animated.View ref={button} collapsable={false} style={amenS}><Button gold label={DAY.amen} name="Amen. Finishes Day 3" onPress={sayAmen} onHold={gather} still={still} theme={theme} /></Animated.View>
+            <Animated.View style={clearS}><Words ref={prayer} text={DAY.prayer} size={duo ? 40 : 44} color={theme.ink} within={W - 48} style={{ marginBottom: duo ? 26 : 80 }} {...share} /></Animated.View>
+            <Animated.View pointerEvents={staying === 'on' && !shown ? 'none' : 'auto'} style={[styles.stay, stayS]}>
+              {staying === 'no' ? <Button label={QUIET_WORDS.stay(minutes)} onPress={stayNow} theme={theme} still={still} />
+                : staying === 'on' ? <Text maxFontSizeMultiplier={1.5} style={{ ...face('uiMedium', 17), color: theme.ink }}>{QUIET_WORDS.left(left)}</Text> : null}
+            </Animated.View>
+            <Animated.View ref={button} collapsable={false} pointerEvents={staying === 'on' && !shown ? 'none' : 'auto'} style={amenS}><Button gold label={DAY.amen} name="Amen. Finishes Day 3" onPress={sayAmen} onHold={gather} still={still} theme={theme} /></Animated.View>
           </View>
         </Animated.ScrollView>
-        <Animated.View pointerEvents="none" style={[styles.foot, { height: ends.height }, foot]}><LinearGradient colors={paper} locations={[0, 1 - ends.solid / ends.height]} style={styles.fill} /></Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.foot, { height: fade.height }, foot]}><LinearGradient colors={paper} locations={[0, 1 - fade.solid / fade.height]} style={styles.fill} /></Animated.View>
         <Animated.View pointerEvents="none" style={[styles.head, { height: duo ? 62 : 174 }, head]}><LinearGradient colors={[theme.paper, theme.paper0]} locations={[duo ? 0.55 : 0.82, 1]} style={styles.fill} /></Animated.View>
         <View pointerEvents="none" style={{ position: 'absolute', left: -f.page.x, top: 0 }}>
           <Clip x={f.page.x} w={W + bleed} h={topBand.to - 2}><Sky sky={sky} width={f.W} height={f.H} band={topBand} /></Clip>
@@ -411,7 +510,10 @@ export function Daybreak() {
       </Animated.View>
 
       {meter ? <Meter color={theme.ink} top={f.top + 4} /> : null}
-      <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 40 } : { right: 24, bottom: 40 }, toolS]}><Glass label="Text" onPress={openText} theme={theme}><Text style={{ ...face('read', 24), color: theme.ink }}>Aa</Text></Glass></Animated.View>
+      <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 40 } : { right: 90, bottom: 40 }, duo && { bottom: 106 }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={theme}><Text style={{ ...face('read', 24), color: theme.ink }}>Aa</Text></Glass></Animated.View>
+      <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 40 } : { right: 24, bottom: 40 }, musicS]}><Glass label={DAY.music} onPress={() => openSheet('quiet')} theme={theme}><Bars on={music.on} still={still} color={theme.ink} /></Glass></Animated.View>
+      {/* While the reader is quiet, a touch anywhere brings back the time and Amen. */}
+      {staying === 'on' && !shown ? <Pressable accessibilityRole="button" accessibilityLabel={QUIET_WORDS.left(left)} accessibilityHint="Shows Amen" onPress={() => setShown(true)} style={StyleSheet.absoluteFill} /> : null}
 
       <Animated.View style={[styles.page, { left: f.page.x, width: W }, finS]} pointerEvents={place === 'fin' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'fin'} importantForAccessibility={place === 'fin' ? 'auto' : 'no-hide-descendants'}>
         <Pressable accessible={false} style={[styles.fin, { paddingTop: f.top + 12, paddingBottom: f.kind === 'open' ? 40 : duo ? 28 : 52 }]} onPress={finishNow}>
@@ -444,7 +546,7 @@ function Clip({ x, w, h, children }: { x: number; w: number; h: number; children
 }
 
 /** Open Duo: the page of sky beside the words. It holds the week, then the verse you are on. */
-function Beside({ f, on, y, marks, verse, place, finished, carried, stay, theme, sky, still }: { sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; finished: boolean; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
+function Beside({ f, on, y, marks, verse, place, finished, carried, stay, away, theme, sky, still }: { away: SharedValue<number>; sky: SkyHandle; f: Frame; on: SharedValue<number>; y: SharedValue<number>; marks: SharedValue<Marks>; verse: number; place: Place; finished: boolean; carried: number; stay: SharedValue<number>; theme: Theme; still: boolean }) {
   // While the reader answers, prays and finishes, the verse they kept waits beside them.
   const [late, setLate] = useState(false);
   useAnimatedReaction(() => y.value > marks.value.gap, (v, was) => { if (v !== was) scheduleOnRN(setLate, v); });
@@ -460,7 +562,7 @@ function Beside({ f, on, y, marks, verse, place, finished, carried, stay, theme,
   const here = useSharedValue(1);
   useEffect(() => { here.value = withTiming(place === 'day' ? 1 : 0, { duration: 300 }); }, [here, place]);
   const week = useAnimatedStyle(() => ({ opacity: on.value * here.value * (1 - ramp(0.1, 0.5, y.value / Math.max(1, marks.value.psalm))) }));
-  const text = useAnimatedStyle(() => ({ opacity: on.value * stay.value * turn.value * ramp(0.6, 1, y.value / Math.max(1, marks.value.psalm)) * (1 - ramp(marks.value.gap - 200, marks.value.gap, y.value) + ramp(marks.value.ask - f.H * 0.6, marks.value.ask - f.H * 0.2, y.value)) }));
+  const text = useAnimatedStyle(() => ({ opacity: on.value * stay.value * (1 - away.value) * turn.value * ramp(0.6, 1, y.value / Math.max(1, marks.value.psalm)) * (1 - ramp(marks.value.gap - 200, marks.value.gap, y.value) + ramp(marks.value.ask - f.H * 0.6, marks.value.ask - f.H * 0.2, y.value)) }));
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: f.W / 2 }}>
       <Animated.View style={[styles.low, { bottom: 48 }, week]}>
@@ -497,6 +599,7 @@ const styles = StyleSheet.create({
   answer: { alignSelf: 'stretch', marginTop: 26 },
   measure: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   on: { marginTop: 20, minHeight: 54, justifyContent: 'center' },
+  stay: { minHeight: 44, marginBottom: 18, justifyContent: 'center' },
   own: { alignSelf: 'stretch', marginBottom: 22 },
   carried: { ...face('uiMedium', 15), marginTop: 12, marginBottom: 40 },
   fill: { flex: 1 },

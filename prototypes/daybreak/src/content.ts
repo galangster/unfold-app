@@ -59,7 +59,16 @@ export const DAY = {
   weekday: 'Wednesday', title: 'A Quiet Yes', passage: 'Psalm 27', again: 'Read again', begin: 'Read Day 3', skip: 'Skip',
   line: 'Waiting is rarely empty.', question: 'Where are you waiting right now?', placeholder: 'Write a line', on: 'Go on to the prayer', pray: 'Pray with this',
   prayer: 'Lord, teach me to wait with You.', amen: 'Amen', done: 'Day 3 is finished.', keep: 14, back: 'Back to Today',
+  music: 'Music and quiet time', next: 'Next piece', play: 'Play', pause: 'Pause',
   number: 3, of: 7, book: 'Strength for the Waiting', week: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+};
+const minutes = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
+export const QUIET_WORDS = {
+  stay: (n: number) => `Stay ${minutes(n)}`,
+  at: (n: number) => `Stay ${minutes(n)} at the prayer`,
+  left: (n: number) => (n > 0 ? `${minutes(n)} left` : 'Less than a minute left'),
+  began: (n: number) => `${minutes(n)} of quiet.`,
+  passed: (n: number) => (n === 1 ? '1 minute has passed.' : `${n} minutes have passed.`),
 };
 /** What the open Duo's sky page shows while the reader is at a verse. */
 export const BESIDE: readonly { at: number; text: string; from: string }[] = [

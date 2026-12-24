@@ -34,6 +34,17 @@ export function rest(f: Frame, place: 'day' | 'fin' | 'after'): { x: number; y: 
   return { x: f.W * 0.25, y: f.H * (place === 'fin' ? 232 / 669 : place === 'after' ? 200 / 669 : 292 / 669) };
 }
 
+/** From the foot of the screen to the middle of Amen on a phone. */
+export const AMEN_UP = 64 + 27;
+
+/** Where the sun rises from while the reader stays with the prayer, and where it comes to rest: on a phone, exactly where Amen will be. */
+export function quietSun(f: Frame, p: number): { x: number; y: number } {
+  'worklet';
+  const from = f.H + 30;
+  if (f.kind === 'phone') return { x: f.W / 2, y: from + (f.H - AMEN_UP - from) * p };
+  if (f.kind === 'closed') return { x: f.W - f.strip / 2, y: from + (f.H * (248 / 678) - from) * p };
+  return { x: f.W * 0.25, y: from + (f.H * (232 / 669) - from) * p };
+}
 /** The sun is where you are in the reading. */
 export function sunAt(f: Frame, m: Marks, y: number, after = false): { x: number; y: number } {
   'worklet';

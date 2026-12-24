@@ -18,7 +18,8 @@
     "web": { "bundler": "metro", "output": "single" },
     "plugins": [
       ["expo-splash-screen", { "backgroundColor": "#1D1D39", "image": "./assets/icon.png", "imageWidth": 1 }],
-      ["expo-font", { "fonts": ["./assets/fonts/PPEditorialNew-Light.otf", "./assets/fonts/SourceSerifPro_400Regular.ttf", "./assets/fonts/Inter_400Regular.ttf", "./assets/fonts/Inter_500Medium.ttf", "./assets/fonts/Inter_600SemiBold.ttf"] }]
+      ["expo-font", { "fonts": ["./assets/fonts/PPEditorialNew-Light.otf", "./assets/fonts/SourceSerifPro_400Regular.ttf", "./assets/fonts/Inter_400Regular.ttf", "./assets/fonts/Inter_500Medium.ttf", "./assets/fonts/Inter_600SemiBold.ttf"] }],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
     ],
     "extra": { "eas": { "projectId": "7f3bd89f-5b75-421d-81d3-3097787c984b" } }
   }

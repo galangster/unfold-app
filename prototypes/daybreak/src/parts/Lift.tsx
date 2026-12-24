@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, type ReactNode } from 'react';
-import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -7,14 +7,13 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { feel } from '../feel';
 import { LIFT, REDUCED } from '../motion';
 import type { Theme } from '../theme';
-import { face } from '../type';
 
 const DOTS = PixelRatio.get();
 /** The page only ever rests on whole pixels, so its layers never show a seam. */
 const whole = (v: number) => { 'worklet'; return Math.round(v * DOTS) / DOTS; };
 
 /** How far the page's lower edge has risen, in points. Everything a sheet does is read from this one number. */
-export type LiftHandle = { edge: SharedValue<number>; full: SharedValue<number>; held: SharedValue<boolean>; open: () => void; close: () => void; settle: (to: number, v: number) => void };
+export type LiftHandle = { edge: SharedValue<number>; full: SharedValue<number>; held: SharedValue<boolean>; open: (height: number) => void; close: () => void; settle: (to: number, v: number) => void };
 
 const spring = (seconds: number, velocity: number) => { 'worklet'; const w = 6.6 / seconds; return { mass: 1, stiffness: w * w, damping: 2 * w, velocity, overshootClamping: false }; };
 
@@ -33,9 +32,9 @@ export function useLift(height: number, still: boolean, onChange: (open: boolean
       edge.value = still ? withTiming(to, { duration: REDUCED }) : withSpring(to, spring(to > 0 ? LIFT.come : LIFT.go, v));
       scheduleOnRN(tell, to > 0);
     };
-    const up = () => { 'worklet'; settle(full.value, 0); };
+    const up = (h: number) => { 'worklet'; full.value = h; settle(h, 0); };
     const down = () => { 'worklet'; settle(0, 0); };
-    return { edge, full, held, settle, open: () => { feel.land(); scheduleOnUI(up); }, close: () => scheduleOnUI(down) };
+    return { edge, full, held, settle, open: (h) => { feel.land(); scheduleOnUI(up, h); }, close: () => scheduleOnUI(down) };
   }, [edge, full, held, still, tell]);
 }
 
@@ -92,8 +91,8 @@ export function Under({ lift, open, theme, height, children, label, wide }: { wi
   );
 }
 
-/** Text size on a line of light. The knob is the sun; each size is felt as it passes. */
-export function Size({ value, min, max, onChange, theme }: { value: number; min: number; max: number; onChange: (v: number) => void; theme: Theme }) {
+/** A size or a length on a line of light. The knob is the sun; each step is felt as it passes. */
+export function Size({ value, min, max, onChange, theme, label, says, ends }: { label: string; says?: string; ends: readonly [ReactNode, ReactNode]; value: number; min: number; max: number; onChange: (v: number) => void; theme: Theme }) {
   const width = useSharedValue(1);
   const at = useSharedValue((value - min) / (max - min));
   const last = useSharedValue(value);
@@ -115,16 +114,16 @@ export function Size({ value, min, max, onChange, theme }: { value: number; min:
   const lit = useAnimatedStyle(() => ({ width: 14 + at.value * (width.value - 28) }));
   return (
     <View style={styles.size}>
-      <Text accessible={false} style={{ ...face('read', 17), color: theme.ink }}>A</Text>
+      {ends[0]}
       <GestureDetector gesture={pan}>
-        <View accessible accessibilityRole="adjustable" accessibilityLabel="Text size" accessibilityValue={{ min, max, now: value }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        <View accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min, max, now: value, text: says }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === 'increment' ? 1 : -1)} onLayout={(e) => { width.value = e.nativeEvent.layout.width; }} style={styles.track}>
           <View style={[styles.line, { backgroundColor: theme.ring }]} />
           <Animated.View style={[styles.line, { right: undefined, backgroundColor: theme.lamp[1] }, lit]} />
           <Animated.View style={[styles.knob, { backgroundColor: theme.lamp[0] }, knob]} />
         </View>
       </GestureDetector>
-      <Text accessible={false} style={{ ...face('read', 32), color: theme.ink }}>A</Text>
+      {ends[1]}
     </View>
   );
 }
