@@ -83,7 +83,6 @@ export const PEARL = {
   lit: '#FFF9F0',
   mid: '#E6D7C2',
   dark: '#9C866D',
-  eye: '#493D32',
   eyeDeep: '#211B17',
   halo: '#D0AA5F',
 } as const;
@@ -113,6 +112,8 @@ export const COMPANION_FORM_COLORS = {
   bell: { lit: '#FFF6D9', mid: '#E3BB66', dark: '#97692C', glow: '#E0B255' },
 } as const;
 export const COMPANION_LEAF = { lit: '#C6D6A2', dark: '#6C8B57' } as const;
+/** Its eyes are lit by its own glow: how much red, green and blue of it each depth lets through. */
+export const COMPANION_IRIS = { deep: [0.3, 0.22, 0.17], warm: [0.5, 0.4, 0.31] } as const;
 export const COMPANION_BLUSH = '#E58C78';
 
 /** The wash behind verses a reader has selected. */

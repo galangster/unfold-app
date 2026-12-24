@@ -19,7 +19,7 @@ import {
   type SkShader,
 } from '@shopify/react-native-skia';
 import { Fixed } from '@/constants/colors';
-import { COMPANION_BLUSH, COMPANION_FORM_COLORS, COMPANION_LEAF, COMPANION_TONES, PEARL } from '@/constants/palettes';
+import { COMPANION_BLUSH, COMPANION_FORM_COLORS, COMPANION_IRIS, COMPANION_LEAF, COMPANION_TONES, PEARL } from '@/constants/palettes';
 import { COMPANION_SPHERE_SCALE, COMPANION_SPLIT_X, COMPANION_THINKING_Y, HEAD } from '@/lib/companion-avatar-model';
 import { COMPANION_FORMS, OUTLINE_POINTS } from '@/lib/companion-forms';
 import { DIAL, FORM, type CompanionLife } from '@/lib/companion-life';
@@ -37,7 +37,6 @@ const FORM_MATERIALS = COMPANION_FORMS.map((form) =>
   form in COMPANION_FORM_COLORS ? material(COMPANION_FORM_COLORS[form as keyof typeof COMPANION_FORM_COLORS]) : null);
 
 const WHITE = Skia.Color(Fixed.white);
-const EYE = Skia.Color(PEARL.eye);
 const EYE_DEEP = Skia.Color(PEARL.eyeDeep);
 const GLINT = Skia.Color(PEARL.glint);
 const HALO_GOLD = Skia.Color(PEARL.halo);
@@ -87,6 +86,12 @@ function materialOf(form: number, tone: number): Material {
 function withAlpha(color: Float32Array, alpha: number): Float32Array {
   'worklet';
   return Float32Array.of(color[0], color[1], color[2], color[3] * alpha);
+}
+
+/** Names the light a form gives off, so its shaders are made once. */
+function lightKeyOf(form: number, tone: number): string {
+  'worklet';
+  return FORM_MATERIALS[form] ? `gf${form}` : `gt${tone}`;
 }
 
 function bodyShader(kit: CompanionPaintKit, form: number, tone: number): SkShader {
@@ -205,76 +210,135 @@ function pearl(canvas: SkCanvas, kit: CompanionPaintKit, tone: number, x: number
   canvas.restore();
 }
 
-function eye(canvas: SkCanvas, kit: CompanionPaintKit, life: CompanionLife, side: -1 | 1, alpha: number): void {
+/**
+ * The slit between two curves that share their corners. `up` and `down` are
+ * where the middle of each rests. An open eye is `full` at the sides; a closed
+ * one runs out to a point.
+ */
+function slit(half: number, left: number, right: number, up: number, down: number, full: number): SkPath {
+  'worklet';
+  // A third past the middle is where a curve has to aim to reach it.
+  const reach = (peak: number, corner: number) => corner + (peak - (left + right) / 2) * (4 / 3);
+  const aim = half * (0.46 + 0.56 * full);
+  return Skia.PathBuilder.Make()
+    .moveTo(-half, left)
+    .cubicTo(-aim, reach(up, left), aim, reach(up, right), half, right)
+    .cubicTo(aim * 0.98, reach(down, right), -aim * 0.98, reach(down, left), -half, left)
+    .close()
+    .build();
+}
+
+/** What shows between the lids: the iris, the pupil and the light in them. */
+function eyeball(canvas: SkCanvas, kit: CompanionPaintKit, life: CompanionLife, w: number, h: number, up: number, down: number, seen: number, skin: Material, key: string): void {
+  'worklet';
+  const glint = life.dials[DIAL.glint];
+  // The iris is deeper than the glass over it, so it travels farther than the eye does.
+  const ix = life.gazeX * w * 0.17;
+  const iy = life.gazeY * h * 0.12 + h * 0.015;
+  const size = w * 0.55;
+  if (!kit.shaders[`${key}iris`]) {
+    const shade = ([red, green, blue]: readonly [number, number, number]) => Float32Array.of(skin.glow[0] * red, skin.glow[1] * green, skin.glow[2] * blue, 1);
+    kit.shaders[`${key}iris`] = Skia.Shader.MakeLinearGradient({ x: -0.25, y: -0.7 }, { x: 0.3, y: 1 }, [EYE_DEEP, shade(COMPANION_IRIS.deep), shade(COMPANION_IRIS.warm)], [0, 0.55, 1], TileMode.Clamp);
+  }
+  canvas.save();
+  canvas.translate(ix, iy);
+  canvas.scale(size, size * 1.22);
+  kit.fill.setShader(kit.shaders[`${key}iris`]);
+  kit.fill.setAlphaf(seen);
+  canvas.drawCircle(0, 0, 1, kit.fill);
+  canvas.restore();
+  // Light goes in at the top and gathers low on the far side.
+  spot(canvas, kit, `${key}gather`, skin.glow, ix * 1.2 + w * 0.08, iy + h * 0.33, w * 0.44, h * 0.2, 0.8 * glint * seen);
+  const pupil = w * (0.2 + 0.1 * life.pupil);
+  canvas.save();
+  canvas.translate(ix * 1.25, iy * 1.2);
+  canvas.scale(1, 1.18);
+  spot(canvas, kit, 'pupil', EYE_DEEP, 0, 0, pupil * 2.3, pupil * 2.3, seen);
+  canvas.drawCircle(0, 0, pupil, flat(kit, EYE_DEEP, seen));
+  canvas.restore();
+  // The upper lid's shadow falls across it.
+  spot(canvas, kit, 'pupil', EYE_DEEP, 0, up, w * 0.95, h * 0.3, 0.95 * seen);
+  // The same window in both eyes: it stays with the room, not with the gaze.
+  const room = Math.min(1, (down - up) / (h * 0.62));
+  const shine = glint * room * seen;
+  const hx = -w * 0.17 - life.gazeX * 0.35;
+  const hy = Math.max(-h * 0.2, up + h * 0.21 * room) - life.gazeY * 0.3;
+  spot(canvas, kit, 'spec', WHITE, hx, hy, w * 0.36, w * 0.4, 0.5 * shine);
+  canvas.save();
+  canvas.translate(hx, hy);
+  canvas.rotate(-24, 0, 0);
+  canvas.scale(room, room);
+  canvas.drawOval(Skia.XYWHRect(-w * 0.125, -w * 0.165, w * 0.25, w * 0.33), flat(kit, GLINT, Math.min(1, 0.35 * room * seen + shine)));
+  canvas.restore();
+  canvas.drawCircle(w * 0.17 - life.gazeX * 0.2, h * 0.17, w * 0.055, flat(kit, GLINT, 0.6 * shine));
+}
+
+function eye(canvas: SkCanvas, kit: CompanionPaintKit, life: CompanionLife, side: -1 | 1, alpha: number, skin: Material, key: string): void {
   'worklet';
   const d = life.dials;
-  const shut = side < 0 ? d[DIAL.shutLeft] : d[DIAL.shutRight];
   const w = d[DIAL.w];
   const h = d[DIAL.h] * (1 - side * 0.12 * d[DIAL.asym]);
-  const lon = side * Math.asin(Math.min(0.9, (d[DIAL.gap] / 2 + w / 2) / R)) * life.faceSpread + life.yaw;
-  const lat = -0.02 + d[DIAL.gazeY] * 0.35 + life.pitch;
+  const lon = side * Math.asin(Math.min(0.9, (d[DIAL.gap] / 2 + w / 2) / R)) * life.faceSpread + life.yaw + life.gazeX * 0.1;
+  const lat = -0.02 + d[DIAL.gazeY] * 0.35 + life.pitch + life.gazeY * 0.08;
   const facing = Math.cos(lon) * Math.cos(lat);
   if (facing < 0.02) return;
   const seen = alpha * Math.min(1, facing / 0.3);
 
   canvas.save();
   canvas.translate(R * Math.sin(lon) * Math.cos(lat), R * Math.sin(lat));
+  // Turned with the head, and leaning in as the face curves away.
   canvas.scale(Math.cos(lon), Math.cos(lat));
+  canvas.skew(-0.1 * Math.sin(lon) * Math.sin(lat), 0.16 * Math.sin(lon) * Math.sin(lat));
 
-  const lids = Math.max(life.blink * (1 - shut), shut);
-  const openAlpha = seen * (1 - Math.max(0, Math.min(1, (shut - 0.45) / 0.35)));
-  if (openAlpha > 0.01) {
+  // The lids: each comes down, or up, over the eye. Nothing is squashed.
+  const own = side < 0 ? d[DIAL.shutLeft] : d[DIAL.shutRight];
+  const blink = side < 0 ? life.blink : life.blinkRight;
+  const shut = own + (1 - own) * blink;
+  // A blink meets low and nearly straight. An eye closed on purpose has its own bend.
+  const bend = own * d[DIAL.arc] * 2.5 - (1 - own) * 1.5;
+  const follow = Math.max(0, life.gazeY) * 0.12 - Math.max(0, -life.gazeY) * 0.03;
+  const lid = Math.max(0, Math.min(0.8, d[DIAL.lid] + follow));
+  const squint = d[DIAL.squint];
+  const seam = h * 0.16;
+  const rest = h * (lid * 0.5 - squint * 0.42);
+  const corner = rest + (seam - rest) * shut;
+  const up = (-h / 2 + lid * h) * (1 - shut) + (seam - bend) * shut;
+  const down = (h / 2 - squint * h) * (1 - shut) + (seam - bend) * shut;
+  const half = (w / 2) * (1 + 0.1 * shut);
+  // The inner corners lift for tenderness and drop for mischief.
+  const tilt = -side * d[DIAL.tilt] * 1.1;
+  const left = corner + tilt;
+  const right = corner - tilt;
+
+  // The hollow it sits in, and the light on the cheek below it.
+  spot(canvas, kit, `${key}hollow`, skin.dark, -side * w * 0.04, -h * 0.05, w * 1.02, h * 0.84, 0.5 * seen);
+  spot(canvas, kit, 'spec', WHITE, 0, h * 0.62 - squint * h * 0.7, w * 0.74, h * 0.2, 0.42 * seen);
+
+  if (down - up > 0.25) {
+    // It stays round as it closes, and only comes to a point at the very end.
+    const path = slit(half, left, right, up, down, 1 - shut * shut * shut);
     canvas.save();
-    canvas.scale(1 + lids * 0.06, Math.max(0.1, 1 - lids));
-    const [left, right, top, bottom] = [-w / 2, w / 2, -h / 2, h / 2];
-    const r = Math.min(w, h) * 0.32;
-    const k = r * 0.55;
-    const tip = side * d[DIAL.lean] * w * 0.28;
-    const crown = (0.12 + 0.88 * d[DIAL.round]) * w * 0.5;
-    const cheek = bottom - r - (bottom - r - top) * 0.62;
-    const path = Skia.PathBuilder.Make()
-      .moveTo(left, bottom - r)
-      .cubicTo(left, bottom - r + k, left + r - k, bottom, left + r, bottom)
-      .lineTo(right - r, bottom)
-      .cubicTo(right - r + k, bottom, right, bottom - r + k, right, bottom - r)
-      .cubicTo(right, cheek, tip + crown, top, tip, top)
-      .cubicTo(tip - crown, top, left, cheek, left, bottom - r)
-      .close()
-      .build();
-    const lid = d[DIAL.lid] * h;
-    const squint = d[DIAL.squint] * h;
-    if (lid + squint > 0.05) {
-      // A cheek pushes up as a curve, and a heavy lid comes down as one.
-      canvas.clipRect(Skia.XYWHRect(-w, top + lid, w * 2, h - lid), ClipOp.Intersect, true);
-      if (squint > 0.05) {
-        const push = Skia.PathBuilder.Make().addOval(Skia.XYWHRect(-w, bottom - squint, w * 2, h)).build();
-        canvas.clipPath(push, ClipOp.Difference, true);
-      }
-    }
-    if (!kit.shaders.eye) {
-      kit.shaders.eye = Skia.Shader.MakeLinearGradient({ x: 0, y: -5 }, { x: 0, y: 5 }, [EYE, EYE_DEEP], [0, 1], TileMode.Clamp);
-    }
-    kit.fill.setShader(kit.shaders.eye);
-    kit.fill.setAlphaf(openAlpha);
-    canvas.drawPath(path, kit.fill);
-    const glint = d[DIAL.glint] * openAlpha;
-    if (glint > 0.02 && lids < 0.6) {
-      const size = 0.7 + d[DIAL.glint] * 0.55;
-      canvas.drawCircle(-w * 0.14 - life.gazeX * 0.3, top + h * 0.3 + lid * 0.6, size, flat(kit, GLINT, glint));
-      canvas.drawCircle(w * 0.18 - life.gazeX * 0.3, bottom - h * 0.26 - squint * 0.6, size * 0.45, flat(kit, GLINT, glint * 0.7));
-    }
+    canvas.clipPath(path, ClipOp.Intersect, true);
+    canvas.drawPath(path, flat(kit, EYE_DEEP, seen));
+    eyeball(canvas, kit, life, w, h, up, down, seen, skin, key);
     canvas.restore();
+    // The lower lid is wet along its edge, and catches light.
+    canvas.drawPath(slit(half * 0.86, left + (down - left) * 0.5, right + (down - right) * 0.5, down - 0.05, down + 0.42, 0.9), flat(kit, skin.lit, 0.6 * seen * (1 - shut)));
   }
-  if (shut > 0.4) {
-    const bend = d[DIAL.arc] * 2.7;
-    const half = w * 0.52;
-    const arc = Skia.PathBuilder.Make().moveTo(-half, bend * 0.5).quadTo(0, -bend * 1.5, half, bend * 0.5).build();
-    canvas.drawPath(arc, stroke(kit, EYE_DEEP, seen * Math.min(1, (shut - 0.4) / 0.35), 1.75));
+  // The edge of the upper lid, thickest in the middle, and the fold above it.
+  const thick = 0.42 + 0.5 * shut;
+  canvas.drawPath(slit(half * (1.03 + 0.08 * shut), left, right, up - thick, up + thick * (0.4 + 0.6 * shut), 1 - shut * shut * shut), flat(kit, EYE_DEEP, seen));
+  const lowered = Math.max(own, blink * 0.4, Math.min(1, lid * 1.6));
+  if (lowered > 0.05) {
+    const arch = own > 0.5 && d[DIAL.arc] > 0 ? 0.3 : 1;
+    const fold = -h * 0.3 + (up + h * 0.3) * 0.22;
+    spot(canvas, kit, 'spec', WHITE, -w * 0.06, (up + fold) / 2, w * 0.5, h * 0.2, 0.55 * lowered * arch * seen);
+    spot(canvas, kit, `${key}hollow`, skin.dark, 0, fold - 0.3, w * 0.6, h * 0.1, 0.55 * lowered * arch * seen);
   }
   canvas.restore();
 }
 
-function faceOf(canvas: SkCanvas, kit: CompanionPaintKit, life: CompanionLife, talking: boolean, alpha: number): void {
+function faceOf(canvas: SkCanvas, kit: CompanionPaintKit, life: CompanionLife, talking: boolean, alpha: number, skin: Material, key: string): void {
   'worklet';
   if (alpha <= 0.01) return;
   const d = life.dials;
@@ -289,8 +353,8 @@ function faceOf(canvas: SkCanvas, kit: CompanionPaintKit, life: CompanionLife, t
     spot(canvas, kit, 'blush', BLUSH, R * Math.sin(lon) * Math.cos(lat), R * Math.sin(lat), 5.6 * facing, 3.7, 0.5 * d[DIAL.blush] * alpha * Math.min(1, facing * 2));
   }
 
-  eye(canvas, kit, life, -1, alpha);
-  eye(canvas, kit, life, 1, alpha);
+  eye(canvas, kit, life, -1, alpha, skin, key);
+  eye(canvas, kit, life, 1, alpha, skin, key);
 
   const facing = Math.cos(life.yaw);
   const open = d[DIAL.open] + (talking ? 0.3 + 0.26 * Math.sin(life.time * 11.3) * Math.sin(life.time * 4.1) : 0);
@@ -300,12 +364,23 @@ function faceOf(canvas: SkCanvas, kit: CompanionPaintKit, life: CompanionLife, t
     const low = 0.33 + d[DIAL.gazeY] * 0.35 + life.pitch;
     canvas.translate(R * Math.sin(life.yaw), R * Math.sin(low));
     canvas.scale(facing, 1);
+    const inked = alpha * facing;
+    const half = 1.5 + smile * 2.4;
     if (open > 0.03) {
-      canvas.drawOval(Skia.XYWHRect(-1.7 * open - 0.5, -1.5 * open, 3.4 * open + 1, 3.3 * open), flat(kit, EYE_DEEP, alpha * facing * Math.min(1, open * 4) * 0.86));
+      const [wide, tall] = [1.7 * open + 0.5, 1.65 * open];
+      spot(canvas, kit, 'spec', WHITE, 0, tall * 1.3 + 0.9, wide * 2.1, 1.3, 0.3 * inked);
+      const lips = slit(wide, -tall * 0.2, -tall * 0.2, -tall, tall * 1.1, 1);
+      canvas.save();
+      canvas.clipPath(lips, ClipOp.Intersect, true);
+      canvas.drawPath(lips, flat(kit, EYE_DEEP, inked * Math.min(1, open * 4) * 0.92));
+      spot(canvas, kit, 'blush', BLUSH, 0, tall * 1.1, wide * 1.3, tall, 0.8 * inked);
+      canvas.restore();
     } else {
-      const half = 1.4 + smile * 2.3;
-      const mouth = Skia.PathBuilder.Make().moveTo(-half, -smile * 0.5).quadTo(0, smile * 3, half, -smile * 0.5).build();
-      canvas.drawPath(mouth, stroke(kit, EYE_DEEP, alpha * facing * Math.min(1, smile * 4) * 0.8, 1.15));
+      // Pressed into the face like the eyes: a soft crease, lit from below.
+      const [corner, dip] = [-smile * 0.9, smile * 1.3 + 0.42];
+      spot(canvas, kit, 'spec', WHITE, 0, dip + 1.4, half * 1.5, 1.2, 0.24 * inked);
+      for (const side of [-1, 1]) spot(canvas, kit, `${key}hollow`, skin.dark, side * (half + 0.2), corner, 1.5, 1.5, 0.7 * Math.min(1, smile * 1.6) * inked);
+      canvas.drawPath(slit(half, corner, corner, dip - 0.4, dip + 0.4, 0.3), flat(kit, EYE_DEEP, inked * Math.min(1, 0.35 + smile * 1.6) * 0.9));
     }
     canvas.restore();
   }
@@ -397,7 +472,7 @@ export function paintCompanion(canvas: SkCanvas, life: CompanionLife, look: Comp
   const changing = life.change < 1;
   const whole = 1 - life.split;
   const own = FORM_MATERIALS[life.form] ? 1 : 0;
-  const lightKey = own ? `gf${life.form}` : `gt${tone}`;
+  const lightKey = lightKeyOf(life.form, tone);
   const flare = changing ? Math.sin(Math.PI * life.change) : 0;
   const flicker = life.form === FORM.flame ? 0.05 * Math.sin(life.time * 9.1) + 0.04 * Math.sin(life.time * 5.3) : 0;
   spot(canvas, kit, lightKey, now.glow, life.x, life.y, 52, 52, (look.glow * 0.2 + own * 0.2 + flare * 0.3 + life.voice * 0.12 + flicker) * (0.3 + 0.7 * whole));
@@ -534,7 +609,13 @@ export function paintCompanion(canvas: SkCanvas, life: CompanionLife, look: Comp
   }
   canvas.restore();
 
-  faceOf(canvas, kit, life, look.talking && whole > 0.9, Math.max(0, 1 - life.split * 2.6));
+  // The face is part of the surface, so it goes around the edge with it.
+  canvas.save();
+  canvas.clipPath(path, ClipOp.Intersect, true);
+  // It keeps its old colors until the halo is over its eyes, which are shut by then.
+  const worn = changing && life.hoopY < 0 ? life.before : life.form;
+  faceOf(canvas, kit, life, look.talking && whole > 0.9, Math.max(0, 1 - life.split * 2.6), materialOf(worn, tone), lightKeyOf(worn, tone));
+  canvas.restore();
 
   const moon = present(life, FORM.moon);
   if (moon > 0.01) {
