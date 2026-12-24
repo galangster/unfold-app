@@ -35,7 +35,7 @@ interface FolderChipsProps {
   /** VoiceOver / TalkBack actions dispatch the named operation, not the menu */
   onFolderAction?: (folder: NoteFolder, action: FolderChipAction) => void;
   /** Shows a chip for the favorite notes, next to All. */
-  starred?: { active: boolean; onPress: () => void };
+  favorites?: { active: boolean; onPress: () => void };
   /** Remove left padding when used inline alongside other elements */
   compact?: boolean;
   /** Current parent folder for subfolder navigation (null = top-level) */
@@ -51,7 +51,7 @@ export function FolderChips({
   onCreateFolder,
   onFolderLongPress,
   onFolderAction,
-  starred,
+  favorites,
   compact = false,
   currentParentId = null,
   onDrillInto,
@@ -166,20 +166,20 @@ export function FolderChips({
             folderId={null}
             label="All"
             color={null}
-            isActive={activeFolderId === null && !starred?.active}
+            isActive={activeFolderId === null && !favorites?.active}
             onPress={handleFolderPress}
             colors={colors}
           />
         )}
 
-        {!currentParentId && starred && (
+        {!currentParentId && favorites && (
           <FolderChip
             folderId={null}
             label="Favorites"
             Icon={StarIcon}
             color={null}
-            isActive={starred.active}
-            onPress={starred.onPress}
+            isActive={favorites.active}
+            onPress={favorites.onPress}
             colors={colors}
           />
         )}

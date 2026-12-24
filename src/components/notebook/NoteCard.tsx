@@ -73,7 +73,7 @@ interface NoteCardProps {
   note: Note;
   onPress: (note: Note) => void;
   onLongPress?: (note: Note) => void;
-  /** Index for staggered entry animation  */
+  /** Index for staggered entry animation */
   index?: number;
   /** The folder to name on the card, when the list holds more than one. */
   folder?: NoteFolder;

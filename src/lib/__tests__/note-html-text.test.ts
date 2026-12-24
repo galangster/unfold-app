@@ -1,6 +1,6 @@
 import { noteChecklist, noteHeading, noteMatch, noteShare, noteText, stripHtml } from '../note-html';
 
-const IOS_LIST = '<ul data-type="checklist"><li data-level="1" data-checked="true">Rice</li><li data-level="2" data-checked="false">Two bags</li></ul>';
+const IOS_LIST = '<ul data-type="checklist"><li data-level="2" data-checked="true">Rice</li><li data-level="3" data-checked="false">Two bags</li></ul>';
 const WEB_LIST = '<ul data-type="taskList"><li data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>Rice</p></div></li></ul>';
 
 describe('noteText', () => {
@@ -19,8 +19,11 @@ describe('noteText', () => {
 
   it('numbers a list as the page does', () => {
     const item = (level: number, words: string) => `<li data-level="${level}">${words}</li>`;
-    expect(noteText(`<ol>${item(1, 'a')}${item(2, 'sub')}${item(2, 'sub')}${item(3, 'deep')}${item(1, 'b')}${item(2, 'sub')}</ol>`))
+    // The iOS editor stores an item that is not indented as level 2.
+    expect(noteText(`<ol>${item(2, 'a')}${item(3, 'sub')}${item(3, 'sub')}${item(4, 'deep')}${item(2, 'b')}${item(3, 'sub')}</ol>`))
       .toBe('1. a\n  a. sub\n  b. sub\n    i. deep\n2. b\n  a. sub');
+    expect(noteText(`<ol>${item(1, 'a')}${item(1, 'b')}</ol>`)).toBe('1. a\n2. b');
+    expect(noteText(`<ol>${item(4, 'x').repeat(14)}</ol>`).split('\n').at(-1)).toBe('    xiv. x');
     expect(noteText('<ol start="3"><li><p>c</p></li><li><p>d</p></li></ol>')).toBe('3. c\n4. d');
   });
 
@@ -66,6 +69,14 @@ describe('noteHeading', () => {
   it('keeps a number or a dot the reader typed', () => {
     expect(noteHeading({ title: '', content: '<p>1. Corinthians notes</p>' }).title).toBe('1. Corinthians notes');
     expect(noteHeading({ title: '', content: '• Milk' }).title).toBe('• Milk');
+  });
+
+  it('keeps an emoji whole, and does not take an invisible character for words', () => {
+    const { title, preview } = noteHeading({ title: '', content: `<p>a${'🙏'.repeat(40)}</p>` });
+    expect(title.slice(0, -1) + preview).toBe(`a${'🙏'.repeat(40)}`);
+    expect(title.slice(0, -1).isWellFormed()).toBe(true);
+    expect(noteHeading({ title: '', content: '<p>\u200b</p>' }).title).toBe('Untitled');
+    expect(noteShare({ title: '', content: '<p>\u200b</p>' }).message).toBe('');
   });
 
   it('keeps a given title and says when there is nothing', () => {

@@ -105,7 +105,7 @@ it('leads back from a subfolder to the folder it is in', () => {
 it('offers the favorite notes once there are some, and lights one chip at a time', () => {
   const onPress = jest.fn();
   expect(byLabel(show({}), 'Filter by Favorites')).toBeUndefined();
-  const tree = show({ starred: { active: true, onPress } });
+  const tree = show({ favorites: { active: true, onPress } });
   expect(byLabel(tree, 'Filter by Favorites').props.accessibilityState).toEqual({ selected: true });
   expect(byLabel(tree, 'Filter by All').props.accessibilityState).toEqual({ selected: false });
   act(() => byLabel(tree, 'Filter by Favorites').props.onPress());

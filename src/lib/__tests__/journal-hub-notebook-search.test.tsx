@@ -286,12 +286,12 @@ describe('folders', () => {
     expect(listedNoteIds(tree)).toEqual(['study']);
   });
 
-  it('shows the starred notes, and everything again when the last star goes', () => {
+  it('shows the favorites, and everything again when the last star goes', () => {
     openNotebook();
-    act(() => mockShown.FolderChips.starred.onPress());
+    act(() => mockShown.FolderChips.favorites.onPress());
     expect(listedNoteIds(tree)).toEqual(['study']);
     act(() => useUnfoldStore.getState().updateNote('study', { isFavorite: false }));
-    expect(mockShown.FolderChips.starred).toBeUndefined();
+    expect(mockShown.FolderChips.favorites).toBeUndefined();
     expect(listedNoteIds(tree).sort()).toEqual(['sermon', 'study']);
     // A star given later does not bring the filter back.
     act(() => useUnfoldStore.getState().updateNote('sermon', { isFavorite: true }));

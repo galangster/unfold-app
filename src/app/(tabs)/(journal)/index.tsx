@@ -553,7 +553,7 @@ export default function JournalHubScreen() {
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [currentParentId, setCurrentParentId] = useState<string | null>(null);
   // Kept apart from the folders, which a note is made in.
-  const [starredChosen, setStarredChosen] = useState(false);
+  const [favoritesChosen, setFavoritesChosen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [fabVisible, setFabVisible] = useState(true);
@@ -677,10 +677,10 @@ export default function JournalHubScreen() {
 
   // Search looks through the whole notebook, whichever folder it was opened from.
   const openFolderId = showSearch ? null : activeFolderId;
-  const hasStarred = notes.some((note) => note.isFavorite);
-  const starredOnly = starredChosen && !showSearch;
+  const hasFavorites = notes.some((note) => note.isFavorite);
+  const favoritesOnly = favoritesChosen && !showSearch;
   // Without a star left, the list is whole again and stays so.
-  if (starredChosen && !hasStarred) setStarredChosen(false);
+  if (favoritesChosen && !hasFavorites) setFavoritesChosen(false);
   const foldersById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
 
   const shownQuery = showSearch ? searchQuery.trim() : '';
@@ -691,7 +691,7 @@ export default function JournalHubScreen() {
     // Folder filter — direct children only (not descendant subfolders)
     if (openFolderId !== null) {
       filtered = filtered.filter((n) => n.folderId === openFolderId);
-    } else if (starredOnly) {
+    } else if (favoritesOnly) {
       filtered = filtered.filter((n) => n.isFavorite);
     }
 
@@ -703,7 +703,7 @@ export default function JournalHubScreen() {
 
     // Sort by updatedAt descending
     return sortJournalItemsByDateDescending(filtered, (note) => note.updatedAt);
-  }, [notes, openFolderId, starredOnly, searchQuery, noteSearchText]);
+  }, [notes, openFolderId, favoritesOnly, searchQuery, noteSearchText]);
 
   // ---- Verse notes matching Notebook search (read-only bridge rows) ----
   // Bible verse notes live in `bibleHighlights[].note` — a separate system
@@ -850,7 +850,7 @@ export default function JournalHubScreen() {
     // While the subscription check has no answer, the page opens. Only a known "no" stops it.
     if (policy !== 'unknown' && !gate()) return;
     // The new note has no star, and the reader comes back to see it.
-    setStarredChosen(false);
+    setFavoritesChosen(false);
     router.push({
       pathname: '/(tabs)/(journal)/note-detail',
       params: {
@@ -1498,14 +1498,14 @@ export default function JournalHubScreen() {
                   folders={folders}
                   activeFolderId={activeFolderId}
                   onSelectFolder={(folderId) => {
-                    setStarredChosen(false);
+                    setFavoritesChosen(false);
                     setActiveFolderId(folderId);
                   }}
-                  starred={hasStarred ? {
-                    active: starredOnly,
+                  favorites={hasFavorites ? {
+                    active: favoritesOnly,
                     onPress: () => {
                       setActiveFolderId(null);
-                      setStarredChosen(true);
+                      setFavoritesChosen(true);
                     },
                   } : undefined}
                   onCreateFolder={() => {
@@ -1520,7 +1520,7 @@ export default function JournalHubScreen() {
                   onFolderAction={handleFolderAction}
                   currentParentId={currentParentId}
                   onDrillInto={(folderId) => {
-                    setStarredChosen(false);
+                    setFavoritesChosen(false);
                     setCurrentParentId(folderId);
                     if (folderId) setActiveFolderId(folderId);
                     else setActiveFolderId(null);
