@@ -49,7 +49,7 @@ export function Daybreak() {
   const [size, setSize] = useState(TEXT.start);
   const [sheet, setSheet] = useState(false);
   const lift = useLift(TEXT.height, still, setSheet);
-  const { edge, full, held } = lift;
+  const { edge, full } = lift;
 
   const [place, setPlace] = useState<Place>('day');
   const placeUI = useSharedValue<Place>('day');
@@ -66,7 +66,7 @@ export function Daybreak() {
   const carried = mine ?? DAY.keep;
   const own = answer.trim();
   // Today changes its line only at Amen, while it is out of sight.
-  const [todays, setTodays] = useState<string>(DAY.passage);
+  const [todays, setTodays] = useState(0);
   const [tall, setTall] = useState(FIELD.least);
   const [writing, setWriting] = useState(false);
   const run = useRef(0);
@@ -124,12 +124,10 @@ export function Daybreak() {
     }
     sky.toUI(sunAt(f, marks.value, now, after1.value), TIME.follow);
   }, [f, sky]);
-  // Under a lifted page the sun waits at its edge. On the Duo it already has a place of its own.
+  // The sun stays put while the page is lifted, and catches up if a new text size moved the words.
   useAnimatedReaction(() => edge.value, (e, was) => {
     if (duo || was === null || e === was) return;
-    if (e <= 0.5) { sky.toUI({ ...sunAt(f, marks.value, y.value, after1.value), bloom: 0 }, LIFT.sun); return; }
-    const q = Math.min(1, e / full.value);
-    sky.toUI({ x: f.W * (300 + 28 * q) / 393, y: f.H + 30 + (2 - e - 30) * Math.min(1, q * 1.4), bloom: 0.1 * q }, held.value ? LIFT.sunHeld : LIFT.sun);
+    if (e <= 0.5) sky.toUI(sunAt(f, marks.value, y.value, after1.value), LIFT.sun);
   }, [duo, f, sky]);
   // A new text size moves every line, so the page is held at the verse, or the paragraph, being read.
   const pinned = useSharedValue({ body: false, i: 0, off: 0 });
@@ -232,7 +230,7 @@ export function Daybreak() {
     stop();
     glide.value = -1;
     setPlace('fin');
-    setTodays(mine ? SHORT[mine - 1]! : DAY.passage);
+    setTodays(mine ?? 0);
     placeUI.value = 'fin';
     feel.amen(still ? 0.05 : AMEN.dayAt / 1000);
     prayer.current?.leave();
@@ -248,8 +246,9 @@ export function Daybreak() {
       dayOn.value = withTiming(0, { duration: REDUCED });
       finOn.value = 1;
       sky.to({ bloom: still ? 0 : AMEN.rest, hr: AMEN.hour }, AMEN.settle);
-      done.current?.light({ ...AMEN.title, sun: dawn });
-      carry.current?.light({ ...AMEN.line, sun: dawn });
+      // Open, the verse is already on the page of sky, so the day itself comes first.
+      done.current?.light({ ...(f.kind === 'open' ? AMEN.verse : AMEN.day), sun: dawn });
+      carry.current?.light({ ...AMEN.verse, sun: dawn });
       beads.current?.arrive();
       fromOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(OWN.fromAt, withTiming(1, { duration: OWN.fromMs, easing: OUT }));
       backOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(AMEN.backAt, withTiming(1, { duration: 500, easing: OUT }));
@@ -304,7 +303,7 @@ export function Daybreak() {
   });
   const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
   const [meter, setMeter] = useState(false);
-  const topBand = useMemo(() => (duo ? { from: 6, to: 44, amount: cover } : { from: 116, to: 152, amount: cover }), [cover, duo]);
+  const topBand = useMemo(() => (duo ? { from: 6, to: 44, amount: cover } : { from: 106, to: 158, amount: cover }), [cover, duo]);
   const amenS = useAnimatedStyle(() => ({ opacity: 1 - amen.value, transform: [{ scale: still ? 1 : 1 + (AMEN.buttonScale - 1) * amen.value }] }));
   const ownS = useAnimatedStyle(() => ({ opacity: ownOn.value, transform: [{ translateY: still ? 0 : (1 - ownOn.value) * OWN.rise }] }));
   const fromS = useAnimatedStyle(() => ({ opacity: fromOn.value }));
@@ -337,7 +336,8 @@ export function Daybreak() {
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={() => setMeter((m) => !m)} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', 26), color: dim && !still ? '#F5F0EB' : theme.ink }, weekday]}>{DAY.weekday}</Animated.Text></Leaves>
             <View style={styles.fill} />
             <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={big} color={theme.ink} heading {...share} /></Leaves>
-            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays} size={20} role="read" color={theme.ink} leading={1.4} style={{ marginTop: 10, marginBottom: 28 }} {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={20} role="read" color={theme.ink} leading={1.4} style={{ marginTop: 10, marginBottom: todays ? 6 : 28 }} {...share} />
+              {todays ? <Animated.Text style={[styles.carried, { color: theme.ink, marginTop: 0, marginBottom: 20, textAlign: 'center' }, beginS]}>{`${DAY.passage}:${todays}`}</Animated.Text> : null}</Leaves>
             <Leaves y={y} by={LEAVE.button}><Animated.View style={beginS}><Button gold={!finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} style={finished ? { minHeight: 54, justifyContent: 'center' } : undefined} /></Animated.View></Leaves>
           </View>
 
@@ -357,8 +357,8 @@ export function Daybreak() {
             <LinearGradient colors={[theme.paper, theme.paper0]} style={{ height: 190 }} />
           </View>
 
-          <View onLayout={(e) => { mark('gap', e.nativeEvent.layout.y); mark('gapH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * 0.94 }]}>
-            <Words ref={line} text={DAY.line} size={duo ? 44 : 50} color={theme.ink} {...share} />
+          <View onLayout={(e) => { mark('gap', e.nativeEvent.layout.y); mark('gapH', e.nativeEvent.layout.height); }} style={[styles.gap, off, { minHeight: f.H * 0.72, paddingTop: 90 }]}>
+            <Words ref={line} text={DAY.line} size={duo ? 44 : 50} color={theme.ink} style={{ maxWidth: (duo ? 44 : 50) * 5.6 }} {...share} />
           </View>
 
           <View onLayout={(e) => mark('body', e.nativeEvent.layout.y)}>
@@ -397,16 +397,15 @@ export function Daybreak() {
 
       {meter ? <Meter color={theme.ink} top={f.top + 4} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 40 } : { right: 24, bottom: 40 }, toolS]}><Glass label="Text" onPress={openText} theme={theme}><Text style={{ ...face('read', 24), color: theme.ink }}>Aa</Text></Glass></Animated.View>
-      {f.kind === 'closed' ? <Strip f={f} y={y} marks={marks} on={dayOn} theme={theme} /> : null}
 
       <Animated.View style={[styles.page, { left: f.page.x, width: W }, finS]} pointerEvents={place === 'fin' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'fin'} importantForAccessibility={place === 'fin' ? 'auto' : 'no-hide-descendants'}>
-        <Pressable accessible={false} style={[styles.fin, { paddingTop: f.H * (f.kind === 'phone' ? 466 / 852 : f.kind === 'closed' ? 0.525 : 0.37) }]} onPress={finishNow}>
-          <Words ref={done} text={DAY.done} size={Math.min(56, Math.floor((W - 48) * 0.157))} color={theme.ink} heading {...share} />
-          {f.kind === 'open' ? <View style={{ height: 30 }} /> : <>
-          <Words ref={carry} key={carried} shown={place === 'fin'} text={SHORT[carried - 1]!} size={20} role="read" color={theme.ink} leading={1.4} style={{ marginTop: 12 }} {...share} />
+        <Pressable accessible={false} style={[styles.fin, { paddingTop: f.H * (f.kind === 'phone' ? 466 / 852 : f.kind === 'closed' ? 0.47 : 0.37) }]} onPress={finishNow}>
+          {f.kind === 'open' ? <Words ref={done} text={DAY.done} size={Math.min(56, Math.floor((W - 48) * 0.157))} color={theme.ink} heading shown={place === 'fin'} style={{ marginBottom: 30 }} {...share} /> : <>
+          <Words ref={carry} key={carried} shown={place === 'fin'} text={SHORT[carried - 1]!} size={heroSize(SHORT[carried - 1]!)} leading={1.16} color={theme.ink} heading {...share} />
           <Animated.Text style={[styles.carried, { color: theme.ink }, fromS]}>{`${DAY.passage}:${carried}`}</Animated.Text>
           </>}
           <Beads ref={beads} count={DAY.of} today={DAY.number} {...share} />
+          {f.kind === 'open' ? null : <Words ref={done} text={DAY.done} size={17} role="ui" shown={place === 'fin'} color={theme.ink} style={{ marginTop: 16 }} {...share} />}
           <Animated.View style={[styles.back, { bottom: duo ? 28 : 52 }, backS]}><Button label={DAY.back} onPress={home} theme={theme} /></Animated.View>
         </Pressable>
       </Animated.View>
@@ -423,15 +422,6 @@ function Leaves({ y, by, children }: { y: SharedValue<number>; by: readonly [num
 /** Shows a slice of a full-width layer. */
 function Clip({ x, w, h, children }: { x: number; w: number; h: number; children: React.ReactNode }) {
   return <View style={{ position: 'absolute', left: x, top: 0, width: w, height: h, overflow: 'hidden' }}><View style={{ position: 'absolute', left: -x, top: 0 }}>{children}</View></View>;
-}
-
-/** Closed Duo: the sun travels down the strip while the reader reads. */
-function Strip({ f, y, marks, on, theme }: { f: Frame; y: SharedValue<number>; marks: SharedValue<Marks>; on: SharedValue<number>; theme: Theme }) {
-  const s = useAnimatedStyle(() => ({ opacity: on.value * ramp(0.55, 1, y.value / Math.max(1, marks.value.psalm)) }));
-  const top = f.H * (248 / 678);
-  const h = f.H * (186 / 678);
-  const dot = (t: number) => <View style={[styles.dot, { backgroundColor: theme.soft, top: t - 3 }]} />;
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: f.strip / 2 - 3, top, width: 6, height: h }, s]}>{dot(-34)}{dot(h + 34)}</Animated.View>;
 }
 
 /** Open Duo: the page of sky beside the words. It holds the week, then the verse you are on. */
@@ -473,10 +463,12 @@ function Beside({ f, on, y, marks, verse, place, finished, carried, stay, theme,
   );
 }
 
+/** A kept verse is the largest thing on the finish, and steps down so a long one still sits in four lines. */
+const heroSize = (t: string) => (t.length < 45 ? 44 : t.length < 66 ? 38 : 33);
 /** The fade at the foot of the page: its height, and how much of that is plain paper. */
-const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 132 + TOOLS.room, solid: 97 } };
+const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 160 + TOOLS.room, solid: 84 } };
 /** The answer grows with what is written, up to a point, then scrolls. */
-const FIELD = { least: 112, most: 232 };
+const FIELD = { least: 66, most: 232 };
 /** The field's own edge shows it is in use. Browsers draw a second ring that phones never do. */
 const NO_RING = process.env.EXPO_OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
@@ -485,7 +477,7 @@ const styles = StyleSheet.create({
   measure: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   on: { marginTop: 20, minHeight: 54, justifyContent: 'center' },
   own: { alignSelf: 'stretch', marginBottom: 22 },
-  carried: { ...face('uiMedium', 15), marginTop: 6, marginBottom: 32 },
+  carried: { ...face('uiMedium', 15), marginTop: 12, marginBottom: 40 },
   fill: { flex: 1 },
   page: { position: 'absolute', top: 0, bottom: 0 },
   hero: { alignItems: 'center', paddingHorizontal: 24 },
@@ -494,12 +486,11 @@ const styles = StyleSheet.create({
   read: { marginBottom: 20 },
   inside: { marginVertical: 40 },
   from: { ...face('uiMedium', 15), marginTop: 12 },
-  field: { borderWidth: 1, borderRadius: 26, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18, ...face('read', 19, 1.45), textAlignVertical: 'top' },
+  field: { borderWidth: 1, borderRadius: 26, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18, ...face('read', 19, 1.45), textAlign: 'center', textAlignVertical: 'top' },
   tool: { position: 'absolute' },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 74 },
   fin: { flex: 1, alignItems: 'center', paddingHorizontal: 24 },
   back: { position: 'absolute' },
-  dot: { position: 'absolute', left: 0, width: 6, height: 6, borderRadius: 3, opacity: 0.7 },
   low: { position: 'absolute', left: 48, right: 48 },
   day: { width: 20, height: 20, borderRadius: 10 },
 });

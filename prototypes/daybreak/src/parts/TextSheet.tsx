@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { DARK, LIGHT, type Theme } from '../theme';
 import { face } from '../type';
 import { Size, Under, type LiftHandle } from './Lift';
@@ -15,8 +16,11 @@ export function TextSheet({ lift, open, wide, inset, theme, size, onSize, onDark
           const on = t.dark === theme.dark;
           return (
             <Pressable key={String(t.dark)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t.dark ? 'Dark' : 'Light'} onPress={() => onDark(t.dark)}
-              style={[styles.swatch, { backgroundColor: t.paper, borderColor: on ? theme.ink : theme.line, borderWidth: on ? 2 : 1 }]}>
-              <Text maxFontSizeMultiplier={1.2} style={{ ...face('read', 24), color: t.ink }}>Aa</Text>
+              style={[styles.ring, { borderColor: on ? theme.accent : 'transparent' }]}>
+              <View style={[styles.page, { backgroundColor: t.paper }]}>
+                <LinearGradient colors={[...t.sky, t.paper]} locations={[0, 0.24, 0.46]} style={StyleSheet.absoluteFill} />
+                <Text maxFontSizeMultiplier={1.2} style={{ ...face('read', 24), color: t.ink }}>Aa</Text>
+              </View>
             </Pressable>
           );
         })}
@@ -26,4 +30,4 @@ export function TextSheet({ lift, open, wide, inset, theme, size, onSize, onDark
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', gap: 12, marginTop: 20 }, swatch: { flex: 1, height: 64, borderRadius: 20, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' } });
+const styles = StyleSheet.create({ row: { flexDirection: 'row', gap: 8, marginTop: 14, marginHorizontal: -5 }, ring: { flex: 1, height: 76, padding: 3, borderWidth: 2, borderRadius: 23, borderCurve: 'continuous' }, page: { flex: 1, borderRadius: 18, borderCurve: 'continuous', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 3 } });

@@ -47,16 +47,17 @@ export const AMEN = {
   sunAt: 180,
   sun: 1.5,
   dayAt: 480,
-  rest: 0.1,
+  rest: 0.2,
   /** The day has moved on a little. */
   hour: 0.35,
   settle: 1.7,
-  title: { delay: 120, per: 2 },
-  line: { delay: 520, per: 1.2 },
+  verse: { delay: 120, per: 2 },
+  /** "Day 3 is finished" follows the bead it speaks of. */
+  day: { delay: 1950, per: 1 },
   beadsAt: 620,
   beadEach: 40,
   /** The way back waits until the day's bead is lit. */
-  backAt: 2450,
+  backAt: 2700,
   sparkAt: 1580,
   spark: 680,
   kindle: 760,
@@ -69,6 +70,6 @@ export const PULL = { share: 0.6, dim: 0.3, over: 260 };
 export const REDUCED = 120;
 
 /** A sheet: the page's lower edge rises. Seconds to come and go, the share of a throw that counts, how much it gives past its rest. */
-export const LIFT = { come: 0.5, go: 0.3, throw: 0.18, stretch: 0.2, corner: 38, shift: 0.22, sun: 0.3, sunHeld: 0.12, knob: { mass: 1, stiffness: 420, damping: 30 } };
+export const LIFT = { come: 0.5, go: 0.3, throw: 0.18, stretch: 0.2, corner: 38, shift: 0.22, sun: 0.3, knob: { mass: 1, stiffness: 420, damping: 30 } };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
 export const TOOLS = { away: 240, back: 320, pause: 700, room: 44 };

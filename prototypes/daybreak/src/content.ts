@@ -16,22 +16,22 @@ export const PSALM: readonly string[] = [
   "Wait patiently for the LORD; be strong and courageous. Wait patiently for the LORD!"
 ];
 
-/** A few words of each verse to carry out of the reading, in the verse's own order and wording. */
+/** The part of each verse to carry out of the reading: a whole thought, in the verse's own order and wording. */
 export const SHORT: readonly string[] = [
   'The LORD is my light and my salvation.',
   'My enemies and foes stumbled and fell.',
-  'My heart will not fear.',
-  'One thing I have asked of the LORD.',
+  'Though an army encamps around me, my heart will not fear.',
+  'To dwell in the house of the LORD all the days of my life.',
   'He will set me high upon a rock.',
   'I will sing and make music to the LORD.',
-  'Hear, O LORD, my voice when I call.',
+  'Hear, O LORD, my voice when I call; be merciful and answer me.',
   'Your face, O LORD, I will seek.',
-  'You have been my helper.',
-  'The LORD will receive me.',
-  'Teach me Your way, O LORD.',
+  'You have been my helper; do not leave me or forsake me, O God of my salvation.',
+  'Though my father and mother forsake me, the LORD will receive me.',
+  'Teach me Your way, O LORD, and lead me on a level path.',
   'Do not hand me over to the will of my foes.',
-  'I am certain to see the goodness of the LORD.',
-  'Wait patiently for the LORD.',
+  'Still I am certain to see the goodness of the LORD in the land of the living.',
+  'Wait patiently for the LORD; be strong and courageous.',
 ];
 
 export type Block = { text: string } | { verse: string; from: string };
@@ -63,8 +63,8 @@ export const DAY = {
 };
 /** What the open Duo's sky page shows while the reader is at a verse. */
 export const BESIDE: readonly { at: number; text: string; from: string }[] = [
-  { at: 0, text: 'The LORD is my light and my salvation.', from: 'Psalm 27:1' },
-  { at: 3, text: 'One thing I have asked of the LORD.', from: 'Psalm 27:4' },
-  { at: 7, text: 'Your face, O LORD, I will seek.', from: 'Psalm 27:8' },
-  { at: 13, text: 'Wait patiently for the LORD; be strong and courageous.', from: 'Psalm 27:14' },
+  { at: 0, text: SHORT[0]!, from: 'Psalm 27:1' },
+  { at: 3, text: SHORT[3]!, from: 'Psalm 27:4' },
+  { at: 7, text: SHORT[7]!, from: 'Psalm 27:8' },
+  { at: 13, text: SHORT[13]!, from: 'Psalm 27:14' },
 ];

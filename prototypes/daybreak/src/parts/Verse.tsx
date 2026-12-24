@@ -51,7 +51,7 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size: SI
       })}
       <Text maxFontSizeMultiplier={1.6} style={[styles.n, { color: here ? theme.accent : theme.soft, fontFamily: FACE[here ? 'uiBold' : 'uiMedium'].family }]}>{n}</Text>
       <Text style={{ ...face('read', SIZE), lineHeight: LINE, color: theme.ink }}
-        onLayout={(e) => { size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; if (process.env.EXPO_OS === 'web') { const c = Math.round(size.current.h / LINE); setLines(Array.from({ length: c }, (_, i) => ({ x: 0, y: i * LINE, w: size.current.w * (i === c - 1 ? 0.7 : 0.97), h: LINE }))); } }}
+        onLayout={(e) => { size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; if (process.env.EXPO_OS === 'web') { const c = Math.round(size.current.h / LINE); setLines(Array.from({ length: c }, (_, i) => ({ x: 0, y: i * LINE, w: size.current.w * (i === c - 1 ? 0.7 : 1), h: LINE }))); } }}
         onTextLayout={(e) => setLines(e.nativeEvent.lines.map((l) => ({ x: l.x, y: l.y, w: l.width, h: l.height })))}>
         {scripture(text, SIZE)}
       </Text>
@@ -61,15 +61,15 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size: SI
 });
 
 function Light({ line, start, span, run, shown, color, first, last }: { line: Line; start: number; span: number; run: SharedValue<number>; shown: SharedValue<number>; color: string; first: boolean; last: boolean }) {
-  const s = useAnimatedStyle(() => ({ opacity: shown.value, width: (line.w + 6) * Math.max(0, Math.min(1, (run.value - start) / span)) }));
+  const s = useAnimatedStyle(() => ({ opacity: shown.value, width: (line.w + 16) * Math.max(0, Math.min(1, (run.value - start) / span)) }));
   const r = { borderTopLeftRadius: first ? 7 : 0, borderTopRightRadius: first ? 7 : 0, borderBottomLeftRadius: last ? 7 : 0, borderBottomRightRadius: last ? 7 : 0 };
-  return <Animated.View style={[styles.light, { left: line.x - 3, top: line.y, height: line.h, backgroundColor: color }, r, s]} />;
+  return <Animated.View style={[styles.light, { left: line.x - 8, top: line.y, height: line.h, backgroundColor: color }, r, s]} />;
 }
 
 const styles = StyleSheet.create({
   verse: { marginBottom: 15 },
   n: { position: 'absolute', left: -28, top: 9, width: 20, textAlign: 'right', fontSize: 13 },
   light: { position: 'absolute' },
-  mark: { position: 'absolute', left: -20, top: 34 },
-  ribbon: { width: 9, height: 14, borderTopLeftRadius: 2, borderTopRightRadius: 2, borderBottomLeftRadius: 1, borderBottomRightRadius: 1 },
+  mark: { position: 'absolute', left: -14, top: 32 },
+  ribbon: { width: 4, height: 24, borderRadius: 2 },
 });
