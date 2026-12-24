@@ -34,7 +34,8 @@ export const SHORT: readonly string[] = [
   'Wait patiently for the LORD; be strong and courageous.',
 ];
 
-export type Block = { text: string } | { verse: string; from: string };
+/** `dawn` marks the words the sun comes up on. The reading is night until them, and morning after. */
+export type Block = { text: string } | { verse: string; from: string; dawn?: true };
 export const BODY: readonly Block[] = [
   {
     "text": "Picture a watchman on the city wall in the last hour before morning. He is cold, and he has counted the same rooftops all night. He can’t make the sun come up. He can only stay awake and face the right way."
@@ -48,7 +49,8 @@ export const BODY: readonly Block[] = [
   },
   {
     "verse": "“The LORD is good to those who wait for Him, to the soul who seeks Him.”",
-    "from": "Lamentations 3:25"
+    "from": "Lamentations 3:25",
+    "dawn": true
   },
   {
     "text": "Today, notice one place where you have been asked to wait."

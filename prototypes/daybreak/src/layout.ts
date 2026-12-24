@@ -1,6 +1,7 @@
 import { useWindowDimensions } from 'react-native';
 import { useMemo } from 'react';
 import { useInsets } from './insets';
+import { NIGHT, ramp } from './motion';
 
 /** Where the page of words sits. It stays one page through a fold, so the reader's place and words are never rebuilt. */
 export type Frame = {
@@ -24,7 +25,8 @@ export function useFrame(): Frame {
   return useMemo(() => resolveFrame(width, height, { top, bottom, left, right }), [width, height, top, bottom, left, right]);
 }
 
-export type Marks = { psalm: number; gap: number; body: number; ask: number; prayer: number; end: number; gapH: number; askH: number };
+/** Where each part of the reading starts, down the scroll. `dawn` is measured from `body`. */
+export type Marks = { psalm: number; gap: number; body: number; dawn: number; ask: number; prayer: number; end: number; gapH: number; askH: number };
 
 /** Where the sun rests in a place, in points. On a phone these are one-set.md's shares of the screen. */
 export function rest(f: Frame, place: 'day' | 'fin' | 'after'): { x: number; y: number } {
@@ -45,34 +47,44 @@ export function quietSun(f: Frame, p: number): { x: number; y: number } {
   if (f.kind === 'closed') return { x: f.W - f.strip / 2, y: from + (f.H * (248 / 678) - from) * p };
   return { x: f.W * 0.25, y: from + (f.H * (232 / 669) - from) * p };
 }
-/** The sun is where you are in the reading. */
-export function sunAt(f: Frame, m: Marks, y: number, after = false): { x: number; y: number } {
+/** The sun is where you are in the reading. It sets as the psalm ends and stays down until `up`, when the reading reaches its morning. */
+export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean): { x: number; y: number; rise: number } {
   'worklet';
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-  const ease = (p: number) => p * p * (3 - 2 * p);
+  const over = (a: number, b: number) => ramp(a, Math.max(a + 1, b), y);
   const day = rest(f, after ? 'after' : 'day');
+  const morning = m.body + m.dawn - f.H * NIGHT.at;
+  const dawned = up && y > m.gap;
+  const fell = dawned ? 0 : over(m.gap - f.H * NIGHT.from, m.gap - f.H * NIGHT.to);
+  // The sky pales a little before the sun is seen.
+  const paling = over(m.gap, morning);
+  const rise = 1 - fell + fell * NIGHT.dim * paling;
   if (f.kind !== 'phone') {
-    const into = ease(Math.max(0, Math.min(1, y / Math.max(1, m.psalm - 60))));
+    const into = over(0, m.psalm - 60);
     const p = Math.max(0, Math.min(1, (y - m.psalm) / Math.max(1, m.prayer - m.psalm)));
     // Closed, it goes down its strip with the reading, and waits below for Amen as it does on a phone.
-    const set = ease(Math.max(0, Math.min(1, (y - m.ask) / Math.max(1, m.prayer - 20 - m.ask))));
+    const set = over(m.ask, m.prayer - 20);
     const to = f.kind === 'closed' ? { x: f.W - f.strip / 2, y: mix(f.H * mix(248 / 678, 434 / 678, p), f.H + 14, set) } : { x: f.W * mix(250 / 952, 214 / 952, p), y: f.H * mix(300 / 669, 150 / 669, p) };
-    return { x: mix(day.x, to.x, into), y: mix(day.y, to.y, into) };
+    return { x: mix(day.x, to.x, into), y: mix(mix(day.y, to.y, into), f.H * mix(1.08, 0.99, paling), fell), rise };
   }
   const sx = f.W / 393;
   const sy = f.H / 852;
-  // It waits high until the last of a page has passed, so the paper never covers it.
-  const stops: [number, number, number][] = [
-    [0, day.x, day.y], [m.psalm - 20, 66 * sx, 84], [m.gap - 640 * sy, 300 * sx, 84], [m.gap - 230 * sy, 262 * sx, 84], [m.gap - 30, day.x, 196 * sy], [m.gap + 130 * sy, 72 * sx, 84],
-    [m.body - 60, 72 * sx, 84], [m.ask - 620 * sy, 322 * sx, 84], [m.ask - 230 * sy, 276 * sx, 84], [m.ask - 60, day.x, 176 * sy], 
+  const under = f.H * 1.06;
+  // It waits high until the last of a page has passed, so the paper never covers it. It comes up from behind the page.
+  const stops: [number, number, number][] = dawned ? [
+    [morning, 104 * sx, 84], [m.ask - 230 * sy, 276 * sx, 84], [m.ask - 60, day.x, 176 * sy],
     // It never crosses the words: it leaves to the side, sets there, and waits under the Amen.
     [m.ask + 110 * sy, f.W + 80, 110], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, day.x, f.H + 14],
+  ] : [
+    [0, day.x, day.y], [m.psalm - 20, 66 * sx, 84], [m.gap - f.H * NIGHT.from, 300 * sx, 84],
+    // Down past the side of the page, never through what is left of it, and along under the edge of the world to where it will rise.
+    [m.gap - f.H * 0.34, f.W + 70, 150], [m.gap - f.H * NIGHT.to, f.W + 30, under], [m.gap + f.H * 0.3, 140 * sx, under], [morning, 104 * sx, 230],
   ];
   stops.sort((a, b) => a[0] - b[0]);
   let i = 1;
   while (i < stops.length - 1 && y > stops[i]![0]) i++;
   const a = stops[i - 1]!;
   const b = stops[i]!;
-  const e = ease(Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0] || 1))));
-  return { x: mix(a[1], b[1], e), y: mix(a[2], b[2], e) };
+  const e = over(a[0], b[0]);
+  return { x: mix(a[1], b[1], e), y: mix(a[2], b[2], e), rise };
 }

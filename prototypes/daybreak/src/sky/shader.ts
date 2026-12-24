@@ -1,4 +1,5 @@
 // Made by scripts/sync-sky.mjs from the design page. Change the sky there, then run the script.
+// The stars before dawn (`st`) were added here first, so carry them over to the page before the next run.
 export const SKY = `
 uniform vec2 R;
 uniform float px;
@@ -51,7 +52,7 @@ float veilc=exp(-k*2.1),core=exp(-pow(r/(.044*(1.+bloom*1.4)),2.));
 c+=sc*pw*.022/(r*r*12.+.016)*mix(.40,1.,veilc)*(1.+bloom*.8);
 c+=mix(vec3(1.,.97,.90),vec3(1.,.80,.50),nt)*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
 c+=sc*bloom*exp(-r*r*mix(9.,1.3,bloom))*mix(1.5,.8,nt);
-if(nt>.5){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=vec3(.80,.86,1.)*step(.93,q)*smoothstep(.075,0.,length(o))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,.62,y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}
+float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=st*mix(1.9,1.,nt)*vec3(.80,.86,1.)*step(mix(.90,.93,nt),q)*smoothstep(.075,0.,length(o))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,mix(.95,.62,up),y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}
 c=1.-exp(-c*.92);c=pow(c,vec3(1./2.2));
 if(veil<.999){vec2 e=vec2(d.x/(.004+veil*veil*1.7),(p.y-s.y)/(.30+veil*2.4));float m=1.-smoothstep(.72,1.04,length(e));vec3 wall=mix(vec3(.075,.060,.058),vec3(.020,.018,.024),nt);wall+=vec3(.46,.33,.20)*exp(-abs(d.x)*mix(9.,2.4,veil))*exp(-abs(p.y-s.y)*1.5)*.55*smoothstep(0.,.25,veil+.12);c=mix(wall,c,m);}
 c+=(h(fc*3.+fract(T))-.5)*.014;float al=1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px);

@@ -5,6 +5,9 @@ export const OUT = Easing.bezier(0.23, 1, 0.32, 1);
 export const IN_OUT = Easing.bezier(0.65, 0, 0.35, 1);
 export const GLIDE = Easing.inOut(Easing.cubic);
 
+/** 0 before `a`, 1 after `b`, and eased between. */
+export const ramp = (a: number, b: number, x: number) => { 'worklet'; const p = Math.max(0, Math.min(1, (x - a) / (b - a))); return p * p * (3 - 2 * p); };
+
 export const SKY = {
   /** The spring's rate is this divided by the seconds asked for. */
   rate: 6.6,
@@ -77,5 +80,10 @@ export const LIFT = { come: 0.5, go: 0.3, throw: 0.18, stretch: 0.2, corner: 38,
 /** Quiet with the prayer: the sun comes up for as long as it lasts, and rests in the clear above Amen. Milliseconds, and seconds for the sky. */
 export const QUIET = { min: 1, max: 10, start: 3, tick: 250, down: 2.4, follow: 1.4, bloom: 0.16, hush: 900, show: 350, shown: 4500, amen: 1400, leave: 90 };
 export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000, beat: 620, sure: 500 };
+/**
+ * Night falls as the psalm ends, over this much of the scroll. The sun comes up at the words marked `dawn`, once they are this far up the screen,
+ * and goes back down only when they are well out of view. Milliseconds for the page, seconds for the sky.
+ */
+export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 1500, down: 600, sun: 1.9, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 420, dim: 0.34 };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
 export const TOOLS = { away: 240, back: 320, pause: 700, room: 44 };
