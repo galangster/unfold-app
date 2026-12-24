@@ -38,7 +38,7 @@ import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useUIState } from '@/lib/ui-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconWeight, Stroke, Layer, Measure, Reach } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconWeight, Stroke, Layer, Measure, Reach, IconSize } from '@/constants/spacing';
 import { Duration, Ease, Loop, Move } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
@@ -56,7 +56,7 @@ import { Type } from '@/constants/typography';
 
 const SWIPE_DISMISS_THRESHOLD = 80;
 const DOT_SIZE = 8;
-const ICON_SIZE = 16;
+const ICON_SIZE = IconSize.md;
 const ICON_HIT_SIZE = 36;
 
 // ---------------------------------------------------------------------------

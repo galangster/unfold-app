@@ -1,1001 +1,193 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`exceptions to the design system are these settings and no others 1`] = `
-[
-  {
-    "files": undefined,
-    "ignores": [
-      "android/app/build",
-    ],
-    "rules": {},
-  },
-  {
-    "files": [
-      "src/**/*.{ts,tsx}",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/design-tokens": "error",
-      "unfold/shared-parts": "error",
-      "unfold/type-presets": "error",
+{
+  "lists": [
+    "android/app/build",
+    "src/constants/**
+src/lib/haptics.ts
+src/components/ui/utils/alpha.ts
+src/**/__tests__/**
+src/app/dev/**
+src/app/qa-*.tsx
+src/components/qa/**
+src/components/settings/QaToolsSection.tsx
+src/widgets/**
+src/lib/ease-layout.ts
+src/hooks/useKeyboardFoldedPanes.ts
+src/lib/ambient-audio-catalog.ts
+src/components/EmberSystem.tsx
+src/components/SparkleBurst.tsx
+src/components/book/useBookPageOpening.ts
+src/components/companion/CompanionAvatar.tsx
+src/components/home/TodayCompletionRive.tsx",
+  ],
+  "settings": [
+    {
+      "files": "every file",
+      "rules": "{}",
+      "skips": "list 0",
     },
-  },
-  {
-    "files": [
-      "src/components/ui/**",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Text",
-            "Animated.Text",
-            "TextInput",
-            "TouchableOpacity",
-            "Pressable",
-            "ActivityIndicator",
-            "Switch",
-            "Modal",
-            "BlurView",
-          ],
-        },
-      ],
+    {
+      "files": "src/**/*.{ts,tsx}",
+      "rules": "{"unfold/design-tokens":"error","unfold/type-presets":"error","unfold/shared-parts":"error"}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/app/(tabs)/(today)/reading.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/ui/**",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Text","Animated.Text","TextInput","TouchableOpacity","Pressable","ActivityIndicator","Switch","Modal","BlurView"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/CompletionCelebration.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/app/(tabs)/(today)/reading.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/EveningCelebration.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/CompletionCelebration.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/HomeOnboardingTooltips.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/EveningCelebration.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/SkyFinish.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/ExclusiveOfferSheet.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/ambient/AmbientQuietEnding.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/HomeOnboardingTooltips.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/bookshelf/SeriesBookShareSheet.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/SkyFinish.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/app/(tabs)/(bible)/index.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/ambient/AmbientQuietEnding.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/CheckInSheet.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-            "Animated.Text",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/bookshelf/SeriesBookShareSheet.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/ambient/AmbientSoundControls.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/app/(tabs)/(bible)/index.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/onboarding/OnboardingVoiceAnswerSheet.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/CheckInSheet.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal","Animated.Text"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/reading/StudyMethodSheet.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/ambient/AmbientSoundControls.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/voice-check-in/VoiceCheckInSheet.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Modal",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/onboarding/OnboardingVoiceAnswerSheet.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/app/(tabs)/(ask)/index.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Pressable",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/reading/StudyMethodSheet.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/companion/CompanionInput.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "TextInput",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/voice-check-in/VoiceCheckInSheet.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/RecoveryButton.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Pressable",
-          ],
-        },
-      ],
+    {
+      "files": "src/app/(tabs)/(ask)/index.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/app/feelings.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Pressable",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/companion/CompanionInput.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["TextInput"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/motion/BreathPrayerGuide.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Pressable",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/RecoveryButton.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/app/how-it-works.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Animated.Text",
-          ],
-        },
-      ],
+    {
+      "files": "src/app/feelings.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/ScatterTitle.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Animated.Text",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/motion/BreathPrayerGuide.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/TypewriterText.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Animated.Text",
-          ],
-        },
-      ],
+    {
+      "files": "src/app/how-it-works.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/home/DevotionalCard.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Animated.Text",
-            "BlurView",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/ScatterTitle.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/onboarding/ShockStat.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "Animated.Text",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/TypewriterText.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/home/ContextSlot.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "BlurView",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/home/DevotionalCard.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text","BlurView"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/components/home/TodayCardStack.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/shared-parts": [
-        "error",
-        {
-          "allow": [
-            "BlurView",
-          ],
-        },
-      ],
+    {
+      "files": "src/components/onboarding/ShockStat.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/app/share-card.tsx",
-      "src/lib/share-card-*",
-      "src/components/settings/AppearanceSection.tsx",
-      "src/components/reader/ReaderAppearanceControls.tsx",
-      "src/components/bible/ReadingSettingsSheet.tsx",
-      "src/app/(tabs)/(you)/gifts.tsx",
-      "src/app/paywall.tsx",
-      "src/components/onboarding/ThreeStepPaywall.tsx",
-      "src/components/PremiumFeatureSheet.tsx",
-      "src/components/ExclusiveOfferSheet.tsx",
-      "src/components/PremiumNudgeCard.tsx",
-      "src/app/index.tsx",
-      "src/components/onboarding/ReturningReader*",
-      "src/components/ui/{Button,Chip,OptionCard,OptionRow,SegmentTabs,Input,EmptyState,SheetFrame,SheetHandle}.tsx",
-      "src/app/(tabs)/_layout.tsx",
-    ],
-    "ignores": [
-      "src/constants/**",
-      "src/lib/haptics.ts",
-      "src/components/ui/utils/alpha.ts",
-      "src/**/__tests__/**",
-      "src/app/dev/**",
-      "src/app/qa-*.tsx",
-      "src/components/qa/**",
-      "src/components/settings/QaToolsSection.tsx",
-      "src/widgets/**",
-      "src/lib/ease-layout.ts",
-      "src/hooks/useKeyboardFoldedPanes.ts",
-      "src/lib/ambient-audio-catalog.ts",
-      "src/components/EmberSystem.tsx",
-      "src/components/SparkleBurst.tsx",
-      "src/components/book/useBookPageOpening.ts",
-      "src/components/companion/CompanionAvatar.tsx",
-      "src/components/home/TodayCompletionRive.tsx",
-    ],
-    "rules": {
-      "unfold/design-tokens": [
-        "error",
-        {
-          "skip": [
-            "hair",
-            "layer",
-            "measure",
-            "reach",
-            "strength",
-            "cap",
-          ],
-        },
-      ],
-      "unfold/shared-parts": "off",
-      "unfold/type-presets": "off",
+    {
+      "files": "src/app/(tabs)/_layout.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
+      "skips": "list 1",
     },
-  },
-  {
-    "files": [
-      "src/lib/store.ts",
-      "src/lib/store-migrations.ts",
-    ],
-    "ignores": undefined,
-    "rules": {
-      "unfold/type-presets": "off",
+    {
+      "files": "src/components/PremiumNudgeCard.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
+      "skips": "list 1",
     },
-  },
-]
+    {
+      "files": "src/components/home/ContextSlot.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
+      "skips": "list 1",
+    },
+    {
+      "files": "src/components/home/TodayCardStack.tsx",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
+      "skips": "list 1",
+    },
+    {
+      "files": "src/components/bible/ReadingSettingsSheet.tsx",
+      "rules": "{"unfold/type-presets":"off","unfold/shared-parts":"off","unfold/design-tokens":["error",{"skip":["hair","layer","measure","reach","strength","cap"]}]}",
+      "skips": "list 1",
+    },
+    {
+      "files": "src/lib/store.ts, src/lib/store-migrations.ts",
+      "rules": "{"unfold/type-presets":"off"}",
+      "skips": "none",
+    },
+  ],
+}
 `;

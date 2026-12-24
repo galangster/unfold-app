@@ -12,7 +12,6 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { SettingsSectionHeader } from '@/components/settings/SettingsSectionHeader';
 import { GiftCard } from '@/components/gift/GiftCard';
 import { Kindled } from '@/components/light/Kindled';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { Gap, Spacing, Page, Size } from '@/constants/spacing';
 import {
@@ -37,6 +36,7 @@ import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Type } from '@/constants/typography';
 
 const GIFT_PRODUCT_ID = 'unfold_premium_gift_year';
 
@@ -320,7 +320,7 @@ export default function GiftsScreen() {
     />
   );
 
-  const smallText = { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] };
+  const smallText = { ...Type.read.text.sm };
 
   // A reader who has just signed in, or out, no longer sees the section that asked.
   const shownSection = feedbackSection === 'signin' && signedIn ? (tab === 'claim' ? 'claim' : 'gifts') : feedbackSection === 'gifts' && !signedIn ? 'signin' : feedbackSection;
@@ -455,7 +455,7 @@ export default function GiftsScreen() {
       <View style={styles.step}>
         <View>
           {signedIn || !giftPackage ? null : (
-            <Text style={{ color: colors.text, fontFamily: FontFamily.uiMedium, fontSize: FontSize.body, lineHeight: Leading[28] }}>
+            <Text style={{ color: colors.text, ...Type.read.medium.body }}>
               One year · {giftPackage.product.priceString}
             </Text>
           )}

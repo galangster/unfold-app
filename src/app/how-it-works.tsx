@@ -99,7 +99,7 @@ function PencilWriting({ accent }: { accent: string }) {
   const LINE_W1 = 130;
   const LINE_W2 = 110;
   const LINE_W3 = 80;
-  const ICON_SIZE = 32;
+  const ICON_SIZE = IconSize['4xl'];
   // Pencil tip offset: position so the tip leads the line
   const TIP_OFFSET_X = ICON_SIZE * 0.15;
   const TIP_OFFSET_Y = ICON_SIZE - 8;

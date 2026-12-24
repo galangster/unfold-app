@@ -24,7 +24,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ArrowClockwiseIcon, BookBookmarkIcon, CheckIcon, CopyIcon, PencilSimpleIcon } from '@/components/icons';
 import { Delay, SpringConfig, Move } from '@/constants/animations';
-import { PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
+import { PressOpacity, Spacing, IconWeight, Size, IconSize } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
 import { plainReply } from '@/components/companion/RichMessageText';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
@@ -34,7 +34,7 @@ import { USER_BUBBLE_INSET } from './UserMessageBubble';
 import { Touch } from '@/lib/haptics';
 
 const HIT = Size.touch;
-const ICON = 18;
+const ICON = IconSize.lg;
 /** better-ui/icon-transitions: spring duration 0.3, bounce 0. */
 const ICON_SWAP_SPRING = SpringConfig.standard;
 

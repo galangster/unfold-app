@@ -85,16 +85,11 @@ const DESIGN_TOKEN_EXEMPT = [
   // Song lengths in seconds, not motion.
   "src/lib/ambient-audio-catalog.ts",
   // Drawn or choreographed art. Its values describe the picture, not the UI.
-
   "src/components/EmberSystem.tsx",
   "src/components/SparkleBurst.tsx",
-
   "src/components/book/useBookPageOpening.ts",
-
   "src/components/companion/CompanionAvatar.tsx",
-
   "src/components/home/TodayCompletionRive.tsx",
-
 ];
 
 /**
@@ -110,6 +105,7 @@ const OWN_PARTS = [
       "src/app/(tabs)/(today)/reading.tsx",
       "src/components/CompletionCelebration.tsx",
       "src/components/EveningCelebration.tsx",
+      "src/components/ExclusiveOfferSheet.tsx",
       "src/components/HomeOnboardingTooltips.tsx",
       "src/components/SkyFinish.tsx",
       "src/components/ambient/AmbientQuietEnding.tsx",
@@ -152,33 +148,19 @@ const OWN_PARTS = [
     ],
     allow: ["Animated.Text"],
   },
-  // Frosted pills and cards whose outer view is moved by a gesture, so they cannot be a GlassSurface.
+  // Frosted panels that cannot be a GlassSurface: a gesture or an arrival moves the outer view, or, for the tab bar, there is no card at all.
   {
-    files: ["src/components/home/ContextSlot.tsx", "src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
+    files: ["src/app/(tabs)/_layout.tsx", "src/components/PremiumNudgeCard.tsx", "src/components/home/ContextSlot.tsx", "src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
     allow: ["BlurView"],
   },
 ];
 
 /**
- * Screens another branch is changing tonight. They move over after it
- * merges, and this list goes away.
+ * Being redesigned, so they move over as part of that work. This list only gets
+ * shorter: src/lib/__tests__/design-exceptions.test.ts holds it.
  */
 const DESIGN_SYSTEM_PENDING = [
-  "src/app/share-card.tsx",
-  "src/lib/share-card-*",
-  "src/components/settings/AppearanceSection.tsx",
-  "src/components/reader/ReaderAppearanceControls.tsx",
   "src/components/bible/ReadingSettingsSheet.tsx",
-  "src/app/(tabs)/(you)/gifts.tsx",
-  "src/app/paywall.tsx",
-  "src/components/onboarding/ThreeStepPaywall.tsx",
-  "src/components/PremiumFeatureSheet.tsx",
-  "src/components/ExclusiveOfferSheet.tsx",
-  "src/components/PremiumNudgeCard.tsx",
-  "src/app/index.tsx",
-  "src/components/onboarding/ReturningReader*",
-  "src/components/ui/{Button,Chip,OptionCard,OptionRow,SegmentTabs,Input,EmptyState,SheetFrame,SheetHandle}.tsx",
-  "src/app/(tabs)/_layout.tsx",
 ];
 
 module.exports = defineConfig([

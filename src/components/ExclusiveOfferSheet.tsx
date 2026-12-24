@@ -16,10 +16,9 @@
 
 import { Arrive } from '@/lib/arrive';
 import { useRef, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Modal, Linking, ScrollView } from 'react-native';
+import { View, StyleSheet, Modal, Linking, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
-import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -38,8 +37,9 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { Gift } from '@/components/icons';
 import { logger } from '@/lib/logger';
@@ -47,6 +47,8 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
+import { Spinner } from '@/components/ui/Spinner';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -335,7 +337,7 @@ export function ExclusiveOfferSheet({
                     {priceString}
                   </Text>
                 ) : (
-                  <ActivityIndicator size="small" color={colors.textSubtle} />
+                  <Spinner color={colors.textSubtle} />
                 )}
               </View>
             </View>
@@ -401,8 +403,7 @@ export function ExclusiveOfferSheet({
 
           {/* Legal links */}
           <View style={styles.legalRow}>
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <GesturePressFade
               accessibilityRole="link"
               accessibilityLabel="Terms of use"
               style={styles.legalLink}
@@ -413,17 +414,16 @@ export function ExclusiveOfferSheet({
               }
             >
               <Text style={[styles.legalText, { color: colors.textMuted }]}>Terms</Text>
-            </TouchableOpacity>
+            </GesturePressFade>
             <Text style={[styles.legalSeparator, { color: colors.textHint }]}>{'\u00B7'}</Text>
-            <TouchableOpacity
-              activeOpacity={PressOpacity.default}
+            <GesturePressFade
               accessibilityRole="link"
               accessibilityLabel="Privacy policy"
               style={styles.legalLink}
               onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
             >
               <Text style={[styles.legalText, { color: colors.textMuted }]}>Privacy</Text>
-            </TouchableOpacity>
+            </GesturePressFade>
           </View>
         </View>
       </Animated.View>
@@ -454,23 +454,19 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   headline: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.hero, lineHeight: Leading[38],
+    ...Type.block.title.hero,
     textAlign: 'center',
     letterSpacing: Tracking.snug,
     marginBottom: Spacing['3'],
   },
   body: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
+    ...Typography.bodyMd,
     textAlign: 'center',
-    lineHeight: Leading[24],
     paddingHorizontal: Spacing['4'],
     marginBottom: Spacing['6'],
   },
   urgencyText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     textAlign: 'center',
     marginTop: -Spacing['3'],
     marginBottom: Spacing['6'],
@@ -497,12 +493,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   planLabel: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
+    ...Type.line.strong.base,
   },
   planPrice: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
+    ...Type.line.medium.base,
     fontVariant: ['tabular-nums'],
   },
   discountBadge: {
@@ -514,8 +508,7 @@ const styles = StyleSheet.create({
     borderRadius: Corner.chipSmall,
   },
   discountBadgeText: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xs,
+    ...Type.line.strong.xs,
     letterSpacing: Tracking.wider,
   },
   reassuranceRow: {
@@ -524,12 +517,10 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['3'],
   },
   reassuranceText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
   errorText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm, lineHeight: Leading[20],
+    ...Type.block.text.sm,
     textAlign: 'center',
     marginBottom: Spacing['3'],
   },
@@ -548,15 +539,13 @@ const styles = StyleSheet.create({
     gap: Spacing['2'],
   },
   legalText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
   },
   legalLink: {
     minHeight: Size.touch,
     justifyContent: 'center',
   },
   legalSeparator: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
   },
 });

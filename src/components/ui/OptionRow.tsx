@@ -8,9 +8,9 @@ import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ChosenCheck } from '@/components/light/ChosenCheck';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { IconSize, PressOpacity, Spacing, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 interface OptionRowProps {
   label: string;
@@ -54,8 +54,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing[3], minHeight: Size.field, paddingVertical: Spacing[3] },
   inset: { paddingHorizontal: Spacing[4] },
   copy: { flex: 1 },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.base, lineHeight: Leading[22] },
-  description: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], marginTop: Spacing['0.5'] },
-  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
+  label: { ...Type.block.text.base },
+  description: { ...Type.block.text.xs, marginTop: Spacing['0.5'] },
+  detail: { ...Type.block.text.footnote },
   mark: { width: IconSize.lg, alignItems: 'center' },
 });

@@ -7,7 +7,6 @@
 import React, { useCallback } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { Flood } from '@/components/light/Flood';
@@ -19,6 +18,7 @@ import { alpha } from './utils';
 import { LockIcon } from '@/components/icons';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 interface OptionCardProps {
   label: string;
@@ -109,8 +109,8 @@ const styles = StyleSheet.create({
   copy: { flex: 1, marginRight: Spacing[3] },
   compactCopy: { marginRight: 0 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: Spacing[3] },
-  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16] },
-  label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
-  description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], marginTop: Spacing['0.5'] },
-  example: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18], marginTop: Spacing['1.5'] },
+  detail: { ...Type.block.text.xs },
+  label: { ...Type.block.medium.base },
+  description: { ...Type.block.text.footnote, marginTop: Spacing['0.5'] },
+  example: { ...Type.read.text.xs, marginTop: Spacing['1.5'] },
 });
