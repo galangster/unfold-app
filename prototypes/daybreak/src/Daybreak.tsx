@@ -241,14 +241,14 @@ export function Daybreak() {
   // On the finish the sun stays clear of the verse: a long one, or larger text, sends it higher.
   const [verseTop, setVerseTop] = useState(0);
   const finShift = f.kind === 'open' || !verseTop ? 0 : Math.min(0, verseTop - AMEN.clear - rest(f, 'fin').y);
-  /** At today's place on its way, then a little past it, once the day's lamp has been left there. */
   // The versions are read over a clear sky, with the sun just out of it.
   useEffect(() => { if (studio) sky.to({ x: f.W / 2, y: -SPACE[10], rise: 1, bloom: 0, hr: 0 }, HOME.sky); }, [f.W, sky, studio]);
+  /** At today's place on its way, then a little past it, once the day's lamp has been left there. */
   const finNow = useRef({ f, shift: finShift });
   finNow.current = { f, shift: finShift };
   const finSun = () => { const now = finNow.current; const to = rest(now.f, passed.current ? 'done' : 'fin'); return { x: to.x, y: to.y + now.shift }; };
   useEffect(() => { sky.to(place !== 'fin' ? { night: theme.dark ? 1 : 0 } : { ...finSun(), night: theme.dark ? 1 : 0 }, SHIFT.turn); }, [theme.dark, f.kind, f.W, f.H, place, sky, verseTop]); // eslint-disable-line
-  useEffect(() => { if (place === 'day' && !firstRun.current && stayRef.current === 'no') scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(Math.max(0, y.value)), SHIFT.turn); }); }, [f.kind, f.W, f.H, f.up, hour.sky]); // eslint-disable-line
+  useEffect(() => { if (place === 'day' && !studio && !firstRun.current && stayRef.current === 'no') scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(Math.max(0, y.value)), SHIFT.turn); }); }, [f.kind, f.W, f.H, f.up, hour.sky]); // eslint-disable-line
 
   const from = useSharedValue(1e6);
   const onScroll = useAnimatedScrollHandler({
@@ -296,7 +296,19 @@ export function Daybreak() {
     after(still ? 0 : OPEN.dayAt, () => { setDim(false); sky.to({ bloom: 0 }, OPEN.bloomOut); });
     if (still) feel.soft(); else after(OPEN.wait, () => feel.sunrise((OPEN.settles - OPEN.wait) / 1000));
     show(still ? 0 : OPEN.wait + OPEN.wordsAt, OPEN.per);
-  }, [after, at.x, at.y, f.H, show, sky, still, stop]); // eslint-disable-line
+  }, [after, at.x, at.y, f.H, hour.sky, show, sky, still, stop]); // eslint-disable-line
+  // Back from the versions, everything is mounted anew, so the day starts again from the top.
+  const wasStudio = useRef(studio);
+  useEffect(() => {
+    if (wasStudio.current === studio) return;
+    wasStudio.current = studio;
+    if (studio) { stop(); return; }
+    y.value = 0;
+    seen.current.clear();
+    setPraying(false);
+    setKept([]);
+    open(true);
+  }, [open, stop, studio, y]);
   useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (studio) return; if (placeUI.value === 'first') sky.set({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low, hr: hour.sky, rise: 0, bloom: 0 }); else open(true); }, OPEN.first); return () => clearTimeout(t); }, [open]); // eslint-disable-line
   const wake = () => {
     setPlace('day');
@@ -557,7 +569,7 @@ export function Daybreak() {
     <View style={[styles.fill, { backgroundColor: theme.behind }]}>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
       <Sky sky={sky} width={f.W} height={f.H} />
-      <Studio f={f} theme={theme} sky={sky} still={still} onClose={() => { setStudio(false); open(true); }} />
+      <Studio f={f} theme={theme} sky={sky} still={still} onClose={() => setStudio(false)} />
     </View>
   );
 
@@ -644,7 +656,7 @@ export function Daybreak() {
       </Animated.View>
 
       {morn ? <Morning f={f} sky={sky} at={at} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
-      {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={() => { setMeter(false); setStudio(true); }} theme={theme} /> : null}
+      {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={place === 'day' && staying === 'no' ? () => { setMeter(false); setStudio(true); } : undefined} theme={theme} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: beside(f), bottom: PAGE.tools.foot + PAGE.tools.apart } : { right: SPACE[6] + PAGE.tools.apart, bottom: PAGE.tools.foot }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={near}><Text style={{ ...face('read', SIZE.read.tool), color: near.ink }}>Aa</Text></Glass></Animated.View>
       <Animated.View style={[styles.tool, { right: duo ? beside(f) : SPACE[6], bottom: PAGE.tools.foot }, musicS]}><Glass label={DAY.music} onPress={() => openSheet('quiet')} theme={near}><Bars on={music.on} still={still} color={near.ink} /></Glass></Animated.View>
       {/* While the reader is quiet, a touch anywhere brings back the time and Amen. */}

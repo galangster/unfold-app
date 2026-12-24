@@ -8,7 +8,7 @@ import { face, SIZE } from '../type';
 import { Button } from './Button';
 
 /** For trying the prototype on a phone: hold the sky on Today to see how smooth it runs. */
-export function Meter({ color, top, theme, onStudio }: { color: string; top: number; theme: Theme; onStudio: () => void }) {
+export function Meter({ color, top, theme, onStudio }: { color: string; top: number; theme: Theme; onStudio?: () => void }) {
   const [text, setText] = useState('');
   const seen = useSharedValue({ n: 0, ms: 0, worst: 0 });
   useFrameCallback((f) => {
@@ -23,7 +23,7 @@ export function Meter({ color, top, theme, onStudio }: { color: string; top: num
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top, left: SPACE[6], right: SPACE[2], flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
       <Text style={{ ...face('uiMedium', SIZE.ui.small), color }}>{text}</Text>
-      <Button label="Try versions" onPress={onStudio} theme={theme} />
+      {onStudio ? <Button label="Try versions" onPress={onStudio} theme={theme} /> : null}
     </View>
   );
 }
