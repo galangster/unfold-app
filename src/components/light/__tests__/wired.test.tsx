@@ -1,5 +1,5 @@
 import renderer, { act } from 'react-test-renderer';
-import { AppState, StyleSheet, Text } from 'react-native';
+import { AppState, Dimensions, StyleSheet, Text } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { SKY_FIGURES } from '@/lib/sky-figures';
 import { Daybreak, LightMove } from '@/constants/light';
@@ -17,7 +17,7 @@ jest.mock('@/lib/arrive', () => ({ Arrive: { soft: () => undefined } }));
 jest.mock('expo-router/react-navigation', () => ({ NavigationContext: require('react').createContext(undefined) }));
 jest.mock('react-native-svg', () => ({
   __esModule: true, default: 'Svg', Circle: 'Circle', ClipPath: 'ClipPath', Defs: 'Defs', Ellipse: 'Ellipse',
-  G: 'G', Line: 'Line', LinearGradient: 'LinearGradient', Path: 'Path', RadialGradient: 'RadialGradient', Stop: 'Stop',
+  G: 'G', Line: 'Line', LinearGradient: 'LinearGradient', Rect: 'Rect', Path: 'Path', RadialGradient: 'RadialGradient', Stop: 'Stop',
 }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -194,6 +194,13 @@ describe('DaySky', () => {
 
   it('draws the star that is landing once', () => {
     expect(glows(sky({ landing: { day: 2, at: { value: 0 } } }))).toBe(1);
+  });
+
+  it('fades out at both sides only in a column narrower than the window', () => {
+    const { width } = Dimensions.get('window');
+    const sides = (root: renderer.ReactTestInstance) => root.findAll((node) => node.props.testID === 'sky-sides').length;
+    expect(sides(sky({ width }))).toBe(0);
+    expect(sides(sky({ width: width - 1 }))).toBeGreaterThan(0);
   });
 
   it('is hidden from VoiceOver', () => {

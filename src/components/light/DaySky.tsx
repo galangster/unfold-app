@@ -1,6 +1,6 @@
 import { memo, useId, useMemo, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Defs, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { FALLOFF, Glowing } from '@/constants/light';
 import { Radius } from '@/constants/radius';
@@ -118,6 +118,8 @@ interface DaySkyProps {
 export function DaySky({ width, height, above = 0, figure, kept, next = null, dawn, landing, whole, answer, still = false, children }: DaySkyProps) {
   const { colors, isDark } = useTheme();
   const { light, mode } = useLight();
+  // In a column narrower than the window the light has to end before the column does.
+  const inColumn = width < useWindowDimensions().width;
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const total = kept.length;
   const plan = useMemo(() => planSky(figure, total), [figure, total]);
@@ -131,6 +133,7 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
   const drop = horizonDrop(width);
   const edge = `M0 ${horizon + drop} Q${width / 2} ${horizon - drop} ${width} ${horizon + drop}`;
   const wholeStyle = useAnimatedStyle(() => ({ opacity: whole ? whole.value : 0 }));
+  const pathStyle = useAnimatedStyle(() => ({ opacity: whole ? 1 - whole.value : 1 }));
   const answerStyle = useAnimatedStyle(() => ({ opacity: answer ? answer.value : 0 }));
   // On paper a dark speck is dust, and a gold one is still a star.
   const dust = isDark ? colors.text : colors.accent;
@@ -142,9 +145,6 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
           {FALLOFF.map(([offset, share]) => <Stop key={offset} offset={offset} stopColor={light} stopOpacity={share * glow} />)}
         </RadialGradient>
       </Defs>
-      {plan.lines.map(({ from, to }) => (lit(from) && lit(to) ? (
-        <Line key={`${from}-${to}`} x1={stars[from].x} y1={stars[from].y} x2={stars[to].x} y2={stars[to].y} stroke={light} strokeOpacity={LINE} strokeWidth={Stroke.line} />
-      ) : null))}
       {stars.map((star, day) => (lit(day) ? <Circle key={`glow-${day}`} cx={star.x} cy={star.y} r={(day === latest ? 20 : 14) * size} fill={`url(#star-${id})`} /> : null))}
       {stars.map((star, day) => (lit(day) ? <Circle key={`star-${day}`} cx={star.x} cy={star.y} r={(day === latest ? 3 : 2.2) * size} fill={light} /> : null))}
     </Svg>
@@ -172,15 +172,25 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
           </Svg>
         </Animated.View>
       ) : null}
+      {/* The way from star to star gives way to the picture it was leading to. */}
+      <Animated.View style={[StyleSheet.absoluteFill, pathStyle]}>
+        <Svg width={width} height={tall} style={StyleSheet.absoluteFill}>
+          {plan.lines.map(({ from, to }) => (lit(from) && lit(to) ? (
+            <Line key={`${from}-${to}`} x1={stars[from].x} y1={stars[from].y} x2={stars[to].x} y2={stars[to].y} stroke={light} strokeOpacity={LINE} strokeWidth={Stroke.line} />
+          ) : null))}
+        </Svg>
+      </Animated.View>
       {drawnStars(Glowing.mark[mode])}
       {answer ? <Animated.View style={[StyleSheet.absoluteFill, answerStyle]}>{drawnStars(1)}</Animated.View> : null}
       {next !== null && stars[next] && next !== landing?.day ? <NextPlace star={stars[next]} color={light} /> : null}
       {landing && stars[landing.day] ? (
         <>
-          {plan.lines.map(({ from, to }) => {
-            const other = from === landing.day ? to : to === landing.day ? from : -1;
-            return other >= 0 && lit(other) ? <Reach key={other} from={stars[other]} to={stars[landing.day]} color={light} at={landing.at} /> : null;
-          })}
+          <Animated.View style={[StyleSheet.absoluteFill, pathStyle]}>
+            {plan.lines.map(({ from, to }) => {
+              const other = from === landing.day ? to : to === landing.day ? from : -1;
+              return other >= 0 && lit(other) ? <Reach key={other} from={stars[other]} to={stars[landing.day]} color={light} at={landing.at} /> : null;
+            })}
+          </Animated.View>
           <Landing star={stars[landing.day]} color={light} at={landing.at} />
         </>
       ) : null}
@@ -208,7 +218,11 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
             <Stop offset={0.5} stopColor={light} stopOpacity={0.9} />
             <Stop offset={1} stopColor={light} stopOpacity={0} />
           </LinearGradient>
+          <LinearGradient id={`side-${id}`} x1="0" y1="0" x2="1" y2="0">
+            {SIDES.map(([offset, share]) => <Stop key={offset} offset={offset} stopColor={colors.background} stopOpacity={share} />)}
+          </LinearGradient>
         </Defs>
+        {inColumn ? <Rect testID="sky-sides" width={width} height={tall} fill={`url(#side-${id})`} /> : null}
         <Path d={`${edge} V${tall + 1} H0 Z`} fill={colors.background} />
         <Path d={edge} fill="none" stroke={`url(#edge-${id})`} strokeWidth={Stroke.line} />
       </Svg>
@@ -217,6 +231,8 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
 }
 
 const LINE = 0.42;
+/** How the light goes out toward both sides of a column. */
+const SIDES = [[0, 1], [0.05, 0.78], [0.12, 0.35], [0.22, 0], [0.78, 0], [0.88, 0.35], [0.95, 0.78], [1, 1]] as const;
 const RING = 120;
 const NEW_STAR = 54;
 

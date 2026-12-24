@@ -210,12 +210,12 @@ describe('The sky and VoiceOver (rows 14 and 15)', () => {
 });
 
 describe('paused series (row 12)', () => {
-  it('keeps the paused line and its day count unchanged', () => {
+  it('says which series is paused and keeps its days', () => {
     const screen = render(<DevotionalCard state={{
-      type: 'premium-paused', seriesTitle: SERIES, daysCompleted: 9, totalDays: 28, onOpenBible: noop, onRenewPremium: noop,
+      type: 'premium-paused', seriesTitle: SERIES, daysCompleted: 9, nextDay: 10, totalDays: 28, onOpenBible: noop, onRenewPremium: noop,
     }} />);
-    expect(screen.getByText(`${SERIES} · Paused`)).toBeTruthy();
-    expect(screen.getByText('9 of 28 days complete')).toBeTruthy();
+    expect(screen.getByText(`${SERIES} is paused while Premium is inactive.`)).toBeTruthy();
+    expect(screen.getByLabelText('9 of 28 days complete.')).toBeTruthy();
   });
 });
 

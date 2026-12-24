@@ -33,6 +33,8 @@ export type DevotionalCardState =
       type: 'premium-paused';
       seriesTitle: string;
       daysCompleted: number;
+      /** The day the series stopped at. An earlier day can still be unread. */
+      nextDay: number;
       totalDays: number;
       onOpenBible: () => void;
       onRenewPremium: () => void;
@@ -258,7 +260,7 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
 
   // One source for the series name in every state, so the first reading
   // reads the same whichever writer set its stored title.
-  const { seriesName: seriesTitle, devotionalTitle, isFirstReading } = seriesDisplayNames(currentDevotional);
+  const { seriesName: seriesTitle, devotionalTitle } = seriesDisplayNames(currentDevotional);
   const weeks = readSeriesWeeks(currentDevotional.seriesArc, { totalDays });
   const weekFraming = weeks ? { weeks } : {};
 
@@ -267,17 +269,12 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
     isJourneyComplete
     && (autoTrialActive || hasReadToday || currentDayData != null || premiumPolicy !== 'denied')
   ) {
-    // The first reading does not count toward the streak, so its sentence
-    // makes no streak claim. The rhythm card below says when the streak starts.
-    const streakLine = isFirstReading ? '' : ' Your streak continues across series.';
-    // A free reader has no next study or tomorrow's reading until they unlock one.
-    const nextStepLine = premiumPolicy === 'denied'
-      ? 'Unlock your next study whenever you’re ready.'
-      : 'Prepare your next study now or tomorrow, then return for tomorrow’s reading.';
+    // One quiet line. A free reader has no next study until they unlock one.
+    const nextLine = premiumPolicy === 'denied' ? ' Unlock your next study whenever you’re ready.' : '';
     return {
       type: 'journey-complete',
       seriesTitle,
-      subtitle: `${devotionalTitle} is complete.${streakLine} ${nextStepLine}`,
+      subtitle: `${devotionalTitle} is complete.${nextLine}`,
       onCreateNew,
     };
   }
@@ -289,6 +286,7 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
       type: 'premium-paused',
       seriesTitle,
       daysCompleted,
+      nextDay: currentDevotional.currentDay,
       totalDays,
       onOpenBible,
       onRenewPremium,

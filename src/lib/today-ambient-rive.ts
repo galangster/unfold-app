@@ -1,9 +1,9 @@
 // The art behind Today once a series is finished.
 //
 // While a series is open, its own sky is what the reader sees, and a finished
-// day adds a star to it. The art waits for the whole series: one stable option
-// for that completion, the native EmberSystem look or an approved bundled Rive
-// loop. No other state borrows it.
+// day adds a star to it. The art waits until the day after the whole series is
+// finished: one stable option for each day, an approved bundled Rive loop. On
+// a day that falls to the embers the picture stays. No other state borrows it.
 
 export type TodayAmbientStateType =
   | 'empty'
@@ -69,8 +69,18 @@ export function shouldShowCompletedEmberAmbience({
   stateType,
   hasReadToday,
 }: CompletedEmberAmbienceInput): boolean {
-  // While a series is open its own sky is the ambience. The art comes when it is finished.
-  return hasReadToday && stateType === 'journey-complete';
+  // An open series has its own sky, and the day it is finished Today keeps the picture it drew.
+  // The art comes after that, and stays until another series begins.
+  return !hasReadToday && stateType === 'journey-complete';
+}
+
+/** Whether a moving scene stands behind Today. Where it would be still, or only embers, the picture stays. */
+export function hasTodayScene({ reducedMotion, lowPower, ...input }: TodayCompletionAmbienceInput & {
+  reducedMotion: boolean;
+  lowPower: boolean;
+}): boolean {
+  const scene = selectTodayCompletionAmbience(input);
+  return scene !== null && scene !== 'ember' && !reducedMotion && !lowPower;
 }
 
 export function selectTodayCompletionAmbience({

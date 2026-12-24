@@ -134,6 +134,7 @@ jest.mock('@/hooks/useAdaptiveLayout', () => ({
   },
 }));
 
+jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => false }));
 jest.mock('@/components/home/AmbientArtCanvas', () => ({ AmbientArtCanvas: () => null }));
 let mockDevotionalCardProps: Record<string, unknown> | null = null;
 jest.mock('@/components/home/DevotionalCard', () => ({
