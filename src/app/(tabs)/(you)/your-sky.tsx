@@ -1,0 +1,127 @@
+import { useCallback, useMemo } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StarIcon } from '@/components/icons';
+import { WayBackRow } from '@/components/WayBackRow';
+import { DaySky } from '@/components/light/DaySky';
+import { SkyPicture } from '@/components/light/SkyPicture';
+import { AppText as Text } from '@/components/ui/AppText';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PressScale } from '@/components/ui/PressScale';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Measure, Page, Spacing } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
+import { useCrossTabBack } from '@/hooks/useCrossTabBack';
+import { Touch } from '@/lib/haptics';
+import { smartQuotes } from '@/lib/smart-quotes';
+import { useUnfoldStore } from '@/lib/store';
+import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
+import { useTheme } from '@/lib/theme';
+import { drawingLine, picturesLine, yourSky, type DrawnPicture } from '@/lib/your-sky';
+
+const SKY_HEIGHT = 280;
+/** Wide enough for a third picture in each row. */
+const THREE_FROM = 600;
+
+const named = (figure: DrawnPicture['figure']) => figure.name[0].toUpperCase() + figure.name.slice(1);
+
+/** Every picture the reader's days have drawn, under the one they are drawing now. */
+export default function YourSkyScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
+  const router = useRouter();
+  const { handleBack } = useCrossTabBack();
+  const { colors } = useTheme();
+  const width = Math.min(useWindowDimensions().width, Measure.page);
+  const devotionals = useUnfoldStore((s) => s.devotionals);
+  const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
+  const { drawn, different, drawing } = useMemo(() => yourSky(devotionals, currentDevotionalId), [devotionals, currentDevotionalId]);
+  const columns = width >= THREE_FROM ? 3 : 2;
+  const picture = Math.floor((width - Page.gutter * 2) / columns) - Spacing['4'];
+
+  const renderPicture = useCallback<ListRenderItem<DrawnPicture>>(({ item: { series, figure }, index }) => (
+    <PressScale
+      onPress={() => {
+        Touch.tap();
+        router.push({ pathname: resolveStackRoute(hostTab, 'series-detail'), params: { id: series.id, inSky: '1' } });
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${named(figure)}, drawn by ${series.title}`}
+      accessibilityHint="Opens the series"
+      // Not in rows, as stars never are.
+      style={[styles.drawn, index % columns === 1 && styles.lower]}
+    >
+      <SkyPicture figure={figure} width={picture} still />
+      <Text style={[styles.name, { color: colors.text }]}>{named(figure)}</Text>
+      <Text numberOfLines={2} style={[styles.series, { color: colors.textMuted }]}>{smartQuotes(series.title)}</Text>
+    </PressScale>
+  ), [colors.text, colors.textMuted, columns, hostTab, picture, router]);
+
+  const top = (
+    <View>
+      {drawing ? (
+        <>
+          <DaySky
+            width={width}
+            height={SKY_HEIGHT}
+            figure={drawing.figure}
+            kept={drawing.kept}
+            next={drawing.kept.indexOf(false)}
+            dawn="rests"
+          />
+          <View style={styles.words} accessible>
+            <Text style={[styles.title, { color: colors.text }]}>{smartQuotes(drawing.series.title)}</Text>
+            <Text style={[styles.line, { color: colors.textMuted }]}>{drawingLine(drawing.read, drawing.kept.length)}</Text>
+          </View>
+        </>
+      ) : null}
+      <WayBackRow style={styles.back} />
+      {drawn.length > 0 ? <Text style={[styles.count, { color: colors.textMuted }]}>{picturesLine(different)}</Text> : null}
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
+      <ScreenHeader title="Your sky" onBack={handleBack} />
+      {drawing || drawn.length > 0 ? (
+        <View style={[styles.screen, { width, alignSelf: 'center' }]}>
+          <FlashList
+            key={columns}
+            data={drawn}
+            numColumns={columns}
+            keyExtractor={({ series }) => series.id}
+            renderItem={renderPicture}
+            ListHeaderComponent={top}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+          />
+        </View>
+      ) : (
+        <View style={styles.empty}>
+          <EmptyState
+            icon={StarIcon}
+            title="No pictures yet"
+            message="Each day you read lights a star. When a series is finished, its stars draw a picture that stays here."
+            actionLabel="Go to Today"
+            onAction={() => router.navigate('/(tabs)/(today)')}
+          />
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { paddingBottom: Spacing['24'] },
+  empty: { flex: 1, justifyContent: 'center' },
+  words: { alignItems: 'center', gap: Spacing['2'], paddingHorizontal: Page.gutter },
+  title: { ...Type.block.title['2xl'], textAlign: 'center' },
+  line: { ...Typography.bodyMd, textAlign: 'center' },
+  back: { marginHorizontal: Page.gutter, marginTop: Spacing['6'] },
+  count: { ...Type.block.text.footnote, textAlign: 'center', marginTop: Spacing['10'], marginBottom: Spacing['4'], paddingHorizontal: Page.gutter },
+  drawn: { alignItems: 'center', paddingHorizontal: Spacing['2'], paddingBottom: Spacing['8'] },
+  lower: { paddingTop: Spacing['10'] },
+  name: { ...Type.block.title.lg, textAlign: 'center' },
+  series: { ...Type.block.text.footnote, textAlign: 'center', marginTop: Spacing['1'] },
+});

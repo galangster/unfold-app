@@ -162,6 +162,7 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
   '/evening-wind-down': { params: { devotionalId: id(), dayNumber: int(1, MAX_DAY_NUMBER) } },
   '/my-content': MY_CONTENT_ROUTE,
   '/past-devotionals': { params: { from: oneOf(CROSS_TAB_FROM) } },
+  '/your-sky': { params: { from: oneOf(CROSS_TAB_FROM) } },
   '/series-detail': { params: { id: id(), from: oneOf(CROSS_TAB_FROM) }, required: ['id'] },
   // Bible tab
   '/reader': {

@@ -22,7 +22,7 @@ const PICTURE = 240;
  * The top of a finished series' page: when it ended, the picture its days drew,
  * what the reader kept from it, and what comes next. An unfinished series shows its reading here instead.
  */
-export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotional; onOpenDay: (dayNumber: number) => void }) {
+export function FinishedSeries({ devotional, onOpenDay, onOpenSky }: { devotional: Devotional; onOpenDay: (dayNumber: number) => void; onOpenSky: () => void }) {
   const router = useRouter();
   const { colors } = useTheme();
   const highlights = useUnfoldStore((s) => s.highlights);
@@ -52,7 +52,9 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
         <Text style={[styles.finished, { color: colors.text }]}>{finished}</Text>
       </View>
       <View style={styles.picture}>
-        <SkyPicture figure={figure} width={PICTURE} />
+        <PressScale onPress={onOpenSky} accessibilityRole="button" accessibilityLabel="Your sky" accessibilityHint="Shows every picture your days have drawn">
+          <SkyPicture figure={figure} width={PICTURE} />
+        </PressScale>
         <PressScale
           onPress={openPassage}
           accessibilityRole="link"

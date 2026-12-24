@@ -20,6 +20,7 @@ const { act } = renderer;
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockNavigate = jest.fn();
+const mockBack = jest.fn();
 const mockSetCurrentDevotional = jest.fn();
 let mockParams: { id?: string } = {};
 let mockDevotionals: Devotional[] = [];
@@ -101,7 +102,7 @@ jest.mock('@/lib/store', () => ({
 }));
 
 jest.mock('@/hooks/useCrossTabBack', () => ({
-  useCrossTabBack: () => ({ handleBack: jest.fn() }),
+  useCrossTabBack: () => ({ handleBack: () => mockBack() }),
 }));
 
 jest.mock('@/hooks/useAdaptiveLayout', () => ({
@@ -495,6 +496,24 @@ describe('Book of Seasons tab root', () => {
         pathname: '/(tabs)/(bible)/reader',
         params: { bookId: String(place.bookId), chapter: String(place.chapter), verse: String(place.verse) },
       });
+    });
+
+    it.each([['(today)', '../../app/(tabs)/(today)/series-detail'], ['(study)', '../../app/(tabs)/(study)/series-detail'], ['(you)', '../../app/(tabs)/(you)/series-detail']])('opens the reader’s whole sky in %s, and goes back to one that is already open', (tab, file) => {
+      const Screen = jest.requireActual(file).default;
+      mockDevotionals = [finished];
+      const press = (params: { id: string; inSky?: string }) => {
+        mockParams = params;
+        let tree!: ReactTestRenderer;
+        act(() => { tree = renderer.create(React.createElement(Screen)); });
+        act(() => { tree.root.findAll((n) => n.props.accessibilityLabel === 'Your sky')[0].props.onPress(); });
+      };
+      mockPush.mockClear();
+      mockBack.mockClear();
+      press({ id: 'devo-1' });
+      expect(mockPush).toHaveBeenLastCalledWith({ pathname: `/(tabs)/${tab}/your-sky` });
+      press({ id: 'devo-1', inSky: '1' });
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockBack).toHaveBeenCalledTimes(1);
     });
 
     it('speaks of one day after a series of one', () => {
