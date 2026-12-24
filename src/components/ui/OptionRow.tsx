@@ -7,9 +7,9 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View, type StyleProp, type TextStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { CheckIcon } from '@/components/icons';
+import { ChosenCheck } from '@/components/light/ChosenCheck';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { IconSize, PressOpacity, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 
 interface OptionRowProps {
@@ -46,7 +46,7 @@ export function OptionRow({ label, description, detail, selected, last = false, 
       </View>
       {detail ? <Text style={[styles.detail, { color: colors.textMuted }]}>{detail}</Text> : null}
       {/* Always takes its room, so nothing moves when the choice does. */}
-      <View style={styles.mark}>{selected ? <CheckIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.small} /> : null}</View>
+      <View style={styles.mark}><ChosenCheck chosen={selected} color={colors.accent} /></View>
     </TouchableOpacity>
   );
 }

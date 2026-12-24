@@ -28,6 +28,7 @@ import { elevated } from '@/constants/shadows';
 import { PressOpacity } from '@/constants/spacing';
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
 import { useTheme } from '@/lib/theme';
+import { SheetLight } from '@/components/light/SheetLight';
 import { SheetScrim } from './SheetScrim';
 import type { useSheetMotion } from './useSheetMotion';
 
@@ -114,6 +115,7 @@ export function SheetFrame({
                 motion.sheetMotionStyle,
               ]}
             >
+              {dimsPage ? <SheetLight /> : null}
               {children}
             </Animated.View>
           </View>

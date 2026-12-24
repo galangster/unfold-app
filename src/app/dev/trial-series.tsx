@@ -101,6 +101,7 @@ export function applyTrialSeriesSeed(i: {
   if (trialDays == null) throw new Error('Trial fixture length is not an allowed trial.');
   const nowIso = new Date().toISOString();
   useUnfoldStore.setState({
+    hasSeenHomeTooltips: true,
     user: fixtureUser({
       completed: i.state !== 'confirmation',
       trialDays,

@@ -1,5 +1,5 @@
 /**
- * Pure math for EveningCelebration's night-sky star field.
+ * Pure math for the night sky's star field (components/light/NightSky).
  *
  * The field used to run one infinite reanimated loop per star (55 loops).
  * Now two shared clocks drive every star, and each star derives its own

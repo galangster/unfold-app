@@ -2,7 +2,7 @@ import { Arrive, Leave } from '@/lib/arrive';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { StyleSheet, Platform, View, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { StyleSheet, Platform, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { ADAPTIVE_CLUSTER_MEASURE, adaptiveFrameStyle, adaptivePaneLane, adaptiveSafeGutterStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -16,6 +16,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, useReducedMotio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { TravelingLine } from '@/components/light/TravelingLine';
 import { PressScale } from '@/components/ui/PressScale';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { elevated } from '@/constants/shadows';
@@ -43,6 +44,10 @@ type TabBarProps = {
 // surfaces need more coverage against a bright accent.
 const TAB_BAR_SCRIM_OPACITY_DARK = 0.82;
 const TAB_BAR_SCRIM_OPACITY_LIGHT = 0.86;
+
+/** The lit line above the open tab, and how far its light falls. */
+const LIT_LINE = 44;
+const LIT_REACH = 46;
 
 function NoteDraftDock() {
   const router = useRouter();
@@ -156,6 +161,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   // The first-run Today tour points at the real tabs, so publish where they sit.
   // A hidden bar is translated off its row, so it is not measured then.
   const tabRowRef = useRef<View>(null);
+  // Where each tab sits in the row, so the light can go to the lit one.
+  const [tabPlaces, setTabPlaces] = useState<Record<string, { x: number; width: number }>>({});
   const publishTabRowRect = useCallback(() => {
     if (useUIState.getState().tabBarHidden) return;
     tabRowRef.current?.measureInWindow((x, y, width, height) => {
@@ -401,14 +408,30 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
               : alpha(colors.backgroundPure, Veil.nearly),
         }}
       >
+        {tabPlaces[litTab] ? (
+          <TravelingLine
+            x={tabPlaces[litTab].x + (tabPlaces[litTab].width - LIT_LINE) / 2}
+            width={LIT_LINE}
+            reach={LIT_REACH}
+            casts="down"
+            color={colors.accent}
+          />
+        ) : null}
         {state.routes.map((route, index) => {
           // Hide You tab — accessed via profile avatar on home screen
           if (route.name === '(you)') return null;
           const { options, label, isLit, currentColor, onPress, onLongPress, renderIcon } = describeTab(route, index);
 
           return (
-            <TouchableOpacity activeOpacity={PressOpacity.none}
+            <PressScale
+              activeOpacity={PressOpacity.none}
               key={route.key}
+              onLayout={(event) => {
+                const { x, width } = event.nativeEvent.layout;
+                setTabPlaces((places) => (places[route.name]?.x === x && places[route.name]?.width === width
+                  ? places
+                  : { ...places, [route.name]: { x, width } }));
+              }}
               onPress={onPress}
               onLongPress={onLongPress}
               accessible
@@ -444,7 +467,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
               >
                 {label}
               </Text>
-            </TouchableOpacity>
+            </PressScale>
           );
         })}
       </View>

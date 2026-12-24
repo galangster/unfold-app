@@ -239,6 +239,18 @@ The border is 1 px of warm white at alpha 0.09. The tiers `lg` and `sheet` use a
 The function `elevated` applies the correct treatment for the theme.
 Accent glows are separate from depth: `Glow.action`, `Glow.card`, `Glow.strong` and `Glow.halo`.
 
+### Light
+
+Source: `src/constants/light.ts`. Pieces: `src/components/light`. Most of them together: `/dev/light-kit`.
+
+One light runs through the app. It sits behind a page (`PageLight`), gathers where a finger lands (`TouchLight`) and rises when something is finished (`Kindled`, `RisingSun`).
+
+- `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
+- `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
+- Light is never the only sign of a state, and it is hidden from VoiceOver.
+- Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`).
+- `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
+
 ## Motion
 
 Source: `src/constants/animations.ts`.
@@ -293,7 +305,7 @@ Source: `src/components/ui`.
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
-| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. Full-width rows, tabs and the number grids only fade (`TouchableOpacity` with `PressOpacity.default`), because a wide row that shrinks pulls away from its edges |
+| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label. Full-width rows and the number grids only fade (`TouchableOpacity` with `PressOpacity.default`), because a wide row that shrinks pulls away from its edges |
 | `OptionRow` | One choice in a list inside a card or sheet, such as a font, a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 

@@ -1,12 +1,9 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Move } from '@/constants/animations';
+import { TravelingLine } from '@/components/light/TravelingLine';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
-import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
-import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
 
@@ -29,6 +26,8 @@ const MAX_MEASURED_SCALE = 1.8;
 /** Room for the longest label, in average letters. */
 const LABEL_LETTERS = 11;
 const LETTER_WIDTH = 0.58;
+/** How far the light rises from the line. */
+const CAST = 30;
 
 /**
  * Tabs on a hairline rule. The accent line under the selected one slides to the
@@ -36,7 +35,6 @@ const LETTER_WIDTH = 0.58;
  */
 function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset = true, haptic = true, style }: SegmentTabsProps<T>) {
   const { colors } = useTheme();
-  const { reducedMotion } = useAccessibleAnimation();
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState(0);
   const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.id === value));
@@ -44,18 +42,6 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
   const labelWidth = Math.ceil(FontSize.sm * Math.min(fontScale, MAX_MEASURED_SCALE) * LETTER_WIDTH * LABEL_LETTERS) + Spacing['4'];
   const stacked = width > 0 && tabWidth < labelWidth;
 
-  const lineX = useSharedValue(0);
-  const placed = useRef({ index: activeIndex, tabWidth: 0 });
-  useEffect(() => {
-    if (tabWidth <= 0) return;
-    // A new width puts the line in place; only a new tab moves it.
-    const moves = placed.current.index !== activeIndex && placed.current.tabWidth === tabWidth && !reducedMotion;
-    placed.current = { index: activeIndex, tabWidth };
-    lineX.value = moves
-      ? withTiming(activeIndex * tabWidth, Move.arrive)
-      : activeIndex * tabWidth;
-  }, [activeIndex, lineX, reducedMotion, tabWidth]);
-  const lineStyle = useAnimatedStyle(() => ({ width: tabWidth, transform: [{ translateX: lineX.value }] }));
 
   return (
     <View
@@ -64,7 +50,7 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[styles.row, inset && styles.inset, stacked && styles.rowStacked, { borderBottomColor: colors.border }, style]}
     >
-      {tabWidth > 0 && !stacked && <Animated.View style={[styles.line, { backgroundColor: colors.accent }, lineStyle]} />}
+      {tabWidth > 0 && !stacked && <TravelingLine x={activeIndex * tabWidth} width={tabWidth} reach={CAST} casts="up" color={colors.accent} />}
       {tabs.map((tab, index) => {
         const selected = tab.id === value;
         return (
@@ -103,7 +89,6 @@ const styles = StyleSheet.create({
   },
   inset: { marginHorizontal: Spacing['4'] },
   rowStacked: { flexDirection: 'column' },
-  line: { position: 'absolute', bottom: 0, left: 0, height: 2, borderRadius: Radius.full },
   tab: {
     flex: 1,
     minHeight: Size.touch,

@@ -4,11 +4,10 @@
  * Uses design tokens internally. Theme-aware (dark/light/accent).
  */
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   TouchableOpacityProps,
   View,
-  ActivityIndicator,
   StyleSheet,
 } from 'react-native';
 import { ReaderText } from '@/components/reading/ReaderText';
@@ -18,6 +17,11 @@ import { logger } from '@/lib/logger';
 import { IconSize, PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
+import { EmberDots } from '@/components/light/EmberDots';
+import { Halo } from '@/components/light/Halo';
+import { LightPass } from '@/components/light/LightPass';
+import { Sheen } from '@/components/light/Sheen';
+import { TouchLight, useTouchLight } from '@/components/light/TouchLight';
 import { Typography } from '@/constants/typography';
 import { alpha, renderIcon } from './utils';
 import { Touch } from '@/lib/haptics';
@@ -47,6 +51,11 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   destructiveStyle?: 'filled' | 'outline' | 'ghost';
   /** With `ghost`: gray, for a way out such as Skip or Not now. Plain ghost is gold, for a way forward. */
   quiet?: boolean;
+  /**
+   * With `primary`: light breathes around it. For the one thing to do now, at
+   * most once on a screen.
+   */
+  lit?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -105,12 +114,16 @@ export function Button({
   loadingLabel,
   destructiveStyle = 'filled',
   quiet = false,
+  lit = false,
   disabled = false,
   onPress,
+  onPressIn,
+  onPressOut,
   style,
   ...rest
 }: ButtonProps) {
   const { colors } = useTheme();
+  const { state: touchState, touch, answers } = useTouchLight();
   const sizeConfig = SIZE_CONFIG[size];
 
   // Dev warning for icon variant without accessibility
@@ -205,6 +218,25 @@ export function Button({
     : getVariantStyles();
   const textColor = unavailable ? colors.textMuted : getTextColor();
 
+  // --- Light ---------------------------------------------------------------
+
+  const corner = variant === 'icon' || shape === 'pill' ? Radius.full : sizeConfig.radius;
+  const glossy = filled && variant !== 'soft' && !unavailable;
+  const surfaced = variant !== 'ghost' && !(variant === 'destructive' && destructiveStyle === 'ghost') && !unavailable;
+
+  // A band of light passes once over a main action that has just become usable.
+  const [readied, setReadied] = useState<number | null>(null);
+  const wasUnavailable = useRef(unavailable);
+  // Once touched, the finger's own light is the only one on the label.
+  const [pressed, setPressed] = useState(false);
+  useEffect(() => {
+    if (wasUnavailable.current && !unavailable && variant === 'primary') {
+      setPressed(false);
+      setReadied((times) => (times ?? 0) + 1);
+    }
+    wasUnavailable.current = unavailable;
+  }, [unavailable, variant]);
+
   // --- Haptic feedback ---------------------------------------------------
 
   const handlePress = useCallback(
@@ -232,9 +264,19 @@ export function Button({
 
   return (
     <PressScale
-      activeOpacity={PressOpacity.default}
+      // The light under the finger answers instead of a fade.
+      activeOpacity={surfaced && answers ? PressOpacity.none : PressOpacity.default}
       disabled={disabled || loading}
       onPress={handlePress}
+      onPressIn={(event) => {
+        setPressed(true);
+        if (surfaced) touch.onPressIn(event);
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        touch.onPressOut();
+        onPressOut?.(event);
+      }}
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       accessibilityLabel={label || rest.accessibilityLabel}
@@ -243,7 +285,7 @@ export function Button({
         {
           height: isIconOnly ? sizeConfig.height : undefined,
           minHeight: isIconOnly ? undefined : sizeConfig.height,
-          borderRadius: isIconOnly ? Radius.full : shape === 'pill' ? Radius.full : sizeConfig.radius,
+          borderRadius: corner,
           paddingHorizontal: isIconOnly ? 0 : sizeConfig.paddingHorizontal,
           paddingVertical: isIconOnly ? 0 : sizeConfig.paddingVertical,
           width: isIconOnly ? sizeConfig.height : undefined,
@@ -254,7 +296,12 @@ export function Button({
       ]}
       {...rest}
     >
-      <View style={styles.content}>
+      {lit && glossy ? <Halo fill={colors.accent} radius={corner} /> : null}
+      {glossy ? <Sheen radius={corner} /> : null}
+      {readied === null || pressed || !glossy ? null : <LightPass playKey={readied} radius={corner} />}
+      {surfaced ? <TouchLight state={touchState} on={glossy ? 'fill' : 'surface'} radius={corner} /> : null}
+      {/* Touches belong to the button, so the light knows where they are in it. */}
+      <View pointerEvents="none" style={styles.content}>
         {/* Left icon */}
         {iconElement && iconPosition === 'left' && !isIconOnly && !loading && (
           <View style={styles.iconLeft}>{iconElement}</View>
@@ -265,11 +312,9 @@ export function Button({
 
         {/* Loading indicator */}
         {loading && (
-          <ActivityIndicator
-            size="small"
-            color={textColor}
-            style={visibleLabel ? styles.iconLeft : undefined}
-          />
+          <View style={visibleLabel ? styles.iconLeft : undefined}>
+            <EmberDots color={textColor} />
+          </View>
         )}
 
         {/* Label */}

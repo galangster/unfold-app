@@ -13,7 +13,7 @@ describe('onboarding selection styling', () => {
 
     const card = readSource('src/components/ui/OptionCard.tsx');
     expect(source).toContain('<OptionCard');
-    expect(card).toContain('backgroundColor: selected ? alpha(colors.accent, Tint.fill) : colors.inputBackground');
+    expect(card).toContain('<Flood on={selected} color={alpha(colors.accent, Tint.fill)}');
     expect(card).toContain('borderColor: selected ? colors.accent : colors.border');
     expect(source).not.toContain('colors.buttonBackgroundPressed');
     expect(source).not.toContain('colors.borderFocused');
@@ -42,7 +42,8 @@ describe('onboarding selection styling', () => {
 
     expect(multiSelectSource).toContain('variant="answer"');
     const chipSource = readSource('src/components/ui/Chip.tsx');
-    expect(chipSource).toContain('backgroundColor: selected ? selectedAccentSurface(colors.accent) : colors.inputBackground');
+    expect(chipSource).toContain('<Flood');
+    expect(chipSource).toContain("color={variant === 'filter' ? colors.accent : selectedAccentSurface(colors.accent)}");
     expect(chipSource).toContain('borderColor: selected ? colors.accent : colors.border');
   });
 

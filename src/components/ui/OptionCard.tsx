@@ -8,8 +8,11 @@ import React, { useCallback } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Corner, Radius } from '@/constants/radius';
+import { Corner } from '@/constants/radius';
 import { PressScale } from './PressScale';
+import { Flood } from '@/components/light/Flood';
+import { RadioMark } from '@/components/light/RadioMark';
+import { TouchLight, useTouchLight } from '@/components/light/TouchLight';
 import { IconSize, PressOpacity, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { alpha } from './utils';
@@ -38,11 +41,9 @@ interface OptionCardProps {
   onPress: () => void;
 }
 
-const MARK_SIZE = 20;
-const DOT_SIZE = 7;
-
 export function OptionCard({ label, description, example, selected, icon, detail, compact = false, locked = false, accessibilityLabel, disabled = false, haptic = true, onPress }: OptionCardProps) {
   const { colors } = useTheme();
+  const { state: touchState, touch } = useTouchLight();
   // A live text-size change has to measure the words again, not the card.
   const { fontScale } = useWindowDimensions();
 
@@ -55,6 +56,7 @@ export function OptionCard({ label, description, example, selected, icon, detail
     <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handlePress}
+      {...touch}
       disabled={disabled}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, disabled }}
@@ -64,13 +66,17 @@ export function OptionCard({ label, description, example, selected, icon, detail
         styles.card,
         compact && styles.compact,
         {
-          backgroundColor: selected ? alpha(colors.accent, Tint.fill) : colors.inputBackground,
+          // The fill replaces the ground, so the gold label stays readable on it.
+          backgroundColor: selected ? 'transparent' : colors.inputBackground,
           borderColor: selected ? colors.accent : colors.border,
         },
       ]}
     >
-      {icon ? <View style={[styles.icon, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>{icon}</View> : null}
-      <View style={[styles.copy, compact && styles.compactCopy]}>
+      <Flood on={selected} color={alpha(colors.accent, Tint.fill)} from={touchState} radius={INNER_CORNER} />
+      {/* Once chosen, the fill is the light: more behind a gold label would dull it. */}
+      {selected ? null : <TouchLight state={touchState} radius={INNER_CORNER} />}
+      {icon ? <View pointerEvents="none" style={[styles.icon, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>{icon}</View> : null}
+      <View pointerEvents="none" style={[styles.copy, compact && styles.compactCopy]}>
         <View style={styles.titleRow}>
           <Text key={`label-${fontScale}`} style={[styles.label, { color: selected ? colors.accent : locked ? colors.textMuted : colors.text }]}>{label}</Text>
           {detail ? <Text key={`detail-${fontScale}`} style={[styles.detail, { color: selected ? colors.accent : colors.textMuted }]}>{detail}</Text> : null}
@@ -80,20 +86,13 @@ export function OptionCard({ label, description, example, selected, icon, detail
         ) : null}
         {example ? <Text key={`example-${fontScale}`} style={[styles.example, { color: colors.textMuted }]}>{example}</Text> : null}
       </View>
-      {locked ? <LockIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} /> : compact ? null : <View
-        style={[
-          styles.mark,
-          {
-            borderColor: selected ? colors.accent : colors.border,
-            backgroundColor: selected ? colors.accent : 'transparent',
-          },
-        ]}
-      >
-        {selected && <View style={[styles.dot, { backgroundColor: colors.background }]} />}
-      </View>}
+      {locked ? <View pointerEvents="none"><LockIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} /></View> : compact ? null : <RadioMark selected={selected} />}
     </PressScale>
   );
 }
+
+/** Inside the border, so the fill meets it. */
+const INNER_CORNER = Corner.card - Stroke.strong;
 
 const styles = StyleSheet.create({
   card: {
@@ -114,13 +113,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, lineHeight: Leading[22] },
   description: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], marginTop: Spacing['0.5'] },
   example: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18], marginTop: Spacing['1.5'] },
-  mark: {
-    width: MARK_SIZE,
-    height: MARK_SIZE,
-    borderRadius: Radius.full,
-    borderWidth: Stroke.ring,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dot: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: Radius.full },
 });

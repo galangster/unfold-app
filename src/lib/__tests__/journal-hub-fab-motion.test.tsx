@@ -198,7 +198,8 @@ describe('notebook FAB visibility animation', () => {
 
   it('uses the live accessibility hook for segment and FAB motion', () => {
     expect(HUB_SOURCE).toContain("import { useAccessibleAnimation } from '@/hooks/useAccessibility'");
-    const segment = fs.readFileSync(path.join(__dirname, '../../components/ui/SegmentTabs.tsx'), 'utf-8');
+    // The line under the chosen segment is the one thing that moves there.
+    const segment = fs.readFileSync(path.join(__dirname, '../../components/light/TravelingLine.tsx'), 'utf-8');
     expect(segment).toContain('useAccessibleAnimation()');
     expect(segment).not.toContain('useReducedMotion()');
     const fab = HUB_SOURCE.slice(HUB_SOURCE.indexOf('function FloatingActionButton'), HUB_SOURCE.indexOf('function FloatingActionButton') + 500);
