@@ -43,7 +43,7 @@ describe('quotationBeside', () => {
   });
 
   it('leaves the reference to a writer who names the Bible', () => {
-    for (const after of [', KJV).', ' (NIV)', ' kjv)', ' (NASB95)', ', King James Version']) {
+    for (const after of [', KJV).', ' (NIV)', ' kjv)', ' (NASB95)', ' (NASB1995)', ' (NIV84)', ', King James Version']) {
       expect(quotationBeside('“The LORD is my shepherd” (', after)).toBeNull();
     }
     expect(quotationBeside('In the KJV, “The LORD is my shepherd” (', ')')).toBeNull();

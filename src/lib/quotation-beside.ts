@@ -2,7 +2,7 @@
 const QUOTE_BEFORE = /[“"]([^“”"]+)[”"][\s—–(.,;:-]*$/;
 const QUOTE_AFTER = /^[^“”".!?]{0,24}[“"]([^“”"]+)[”"]/;
 
-const BIBLE_ABBREVIATION = /\b(?:BSB|N?KJV|NIV|ESV|NLT|NASB(?:95|20)?|NRSV(?:ue)?|RSV|ASV|H?CSB|NABRE|GNT|CEV|LSB|YLT)\b/i;
+const BIBLE_ABBREVIATION = /\b(?:BSB|N?KJV|(?:NIV|ESV|NLT|NASB|CSB|NET)\d{2,4}|NIV|ESV|NLT|NASB|NRSV(?:ue)?|RSV|ASV|H?CSB|NABRE|GNT|CEV|LSB|YLT)\b/i;
 /** These are ordinary words without their capitals. */
 const BIBLE_ABBREVIATION_IN_CAPITALS = /\b(?:WEB|AMP|NET|MSG)\b/;
 const BIBLE_NAME = /\b(?:King James|Berean|World English Bible|New International|English Standard|New Living|New American|Christian Standard|Revised Standard|(?:Version|Translation) of the Bible)\b/i;

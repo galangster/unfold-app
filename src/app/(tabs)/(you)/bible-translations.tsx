@@ -34,6 +34,8 @@ export default function BibleTranslationsScreen() {
                     onPress={() => { void Linking.openURL(link.url); }}
                     accessibilityRole="link"
                     accessibilityLabel={link.label}
+                    // Around the touchable itself, or the whole width of the card opens the link.
+                    containerStyle={styles.linkArea}
                     style={styles.link}
                   >
                     <Text style={[styles.linkLabel, { color: colors.accent }]}>{link.label}</Text>
@@ -55,6 +57,7 @@ const styles = StyleSheet.create({
   card: { padding: Spacing['5'], paddingBottom: Spacing['4'] },
   name: { ...Type.block.title.xl },
   notice: { ...Type.read.text.subhead, marginTop: Spacing['2'] },
-  link: { minHeight: Size.touch, justifyContent: 'center', alignSelf: 'flex-start' },
+  link: { minHeight: Size.touch, justifyContent: 'center' },
+  linkArea: { alignSelf: 'flex-start' },
   linkLabel: { ...Type.line.medium.subhead },
 });
