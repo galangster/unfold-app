@@ -163,6 +163,7 @@ describe('hearing an action', () => {
     'I want to see Ruth', 'show me James', 'prayer request for wisdom, because I do not know what to say to my son any more', 'I need light', 'help me go dark',
     'That was a mistake', 'let’s go deeper', 'I want to go deeper', 'make it simpler', 'Can we change the subject?', 'pick another topic', 'change the subject to my dad',
     'I want to end this trial', 'end this trial', 'help me stop this trial', 'help me end my trial', 'Your name is wonderful', 'your name is above every name', 'my name is ruined',
+    'Can we resume our Bible study?', 'I need to resume my treatment plan', 'help me resume my workout plan', 'resume a series', 'resume this series', 'my name is slandered',
     'resume therapy', 'resume work',
     'I want to resume my marriage', 'resume our conversation',
     'remind me tomorrow', 'remind me tomorrow at 7', 'journal about my day with my mother and how it went',

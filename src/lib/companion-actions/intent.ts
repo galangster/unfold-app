@@ -82,7 +82,7 @@ const asName = (said: string, never?: RegExp): ActionArgs | null => {
   return /^\p{Lu}[\p{L}'’.-]*(?: \p{Lu}[\p{L}'’.-]*){0,2}$/u.test(name) && !never?.test(name) ? { name } : null;
 };
 /** Where only a name is likely, one typed without its capital still counts. */
-const NOT_A_NAME = /^(?:not|a|an|the|in|on|out|up|back|later|soon|again|now|today|tonight|tomorrow|when|if|every|once|always|never|often|important|unknown|that|this|it|my|your|ruined|cursed|broken|cleared|tarnished|stained|forgotten|meaningless|hated|blessed|written|known|gone|mud|nothing|everything|everywhere|nobody|love|power|great|wonderful|beautiful|above)$/i;
+const NOT_A_NAME = /^(?:not|a|an|the|in|on|out|up|back|later|soon|again|now|today|tonight|tomorrow|when|if|every|once|always|never|often|important|unknown|that|this|it|my|your|ruined|slandered|disgraced|cursed|broken|cleared|tarnished|stained|forgotten|meaningless|hated|blessed|written|known|gone|mud|nothing|everything|everywhere|nobody|love|power|great|wonderful|beautiful|above)$/i;
 const asPlainName = (said: string, never?: RegExp): ActionArgs | null => {
   const name = said.trim();
   if (/^\p{L}[\p{L}'’-]{1,20}$/u.test(name) && !NOT_A_NAME.test(name) && !never?.test(name)) return { name: name[0].toUpperCase() + name.slice(1) };
@@ -161,7 +161,7 @@ const RULES: Rule[] = [
   [re(`(?:delete|erase|remove|trash) (?:my |the |this )(?:current )?${SERIES}`), 'series.delete', () => ({ series: 'current' })],
   [re(`(?:delete|erase|remove|trash) (?:a|one of my|an old) (?:old |past )?${SERIES}`), 'series.delete'],
   [re(`(?:resume|restart|continue|pick (?:back )?up|go back to|return to|bring back|unpause|reopen) (?:my |the |a |an )?(?:last|previous|paused|old|other|earlier) ${SERIES}`), 'series.resume'],
-  [re(`(?:resume|unpause) (?:(?:my |the )?${SERIES}|(?:my |the )?(.+) ${SERIES}|(.+))`), 'series.resume', (match): ActionArgs | null => {
+  [re(`(?:resume|unpause) (?:(?:my |the )?${SERIES}|(?:my |the )?(?!(?:an?|this|that|our|his|her|their|it|reading|watching)\\b)(.+) (?:series|devotionals?|devotion|reading plan)|(.+))`), 'series.resume', (match): ActionArgs | null => {
     if (match[1]) return { series: match[1].trim() };
     // "Resume Rest for the weary" names one, by its title. "Resume therapy" and "resume our talk" don't.
     if (match[2]) return /^\p{Lu}/u.test(match[2]) ? { series: match[2].trim() } : null;
