@@ -1,12 +1,10 @@
 import { Arrive } from '@/lib/arrive';
 import { useCallback } from 'react';
-import { View, ScrollView, type TextProps } from 'react-native';
+import { ScrollView, StyleSheet, View, type TextProps } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import {
-  CheckCircleIcon,
-} from '@/components/icons';
+import { CaretRightIcon, CheckCircleIcon } from '@/components/icons';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -24,6 +22,12 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { MissingContent } from '@/components/MissingContent';
 import { Touch } from '@/lib/haptics';
+import { PageLight } from '@/components/light/PageLight';
+import { PressFade } from '@/components/ui/PressFade';
+import { Tracking } from '@/constants/fonts';
+import { splitLead } from '@/lib/journal-lead';
+import { sortJournalItemsByDateDescending } from '@/lib/journal-month-groups';
+import { entryWords } from '@/lib/journal-words';
 
 // Invalidate only the native text measurements on a live type-size change.
 // Journal entries keep unlimited scaling, not the devotional reader's 1.8× cap.
@@ -42,28 +46,9 @@ function SoapSectionDisplay({
 }) {
   if (!value.trim()) return null;
   return (
-    <View
-      accessible
-      accessibilityLabel={`${label}. ${value}`}
-      style={{ marginBottom: Spacing['6'] }}
-    >
-      <JournalText
-        style={{
-          ...Typography.cardMeta,
-          color: colors.textMuted,
-          marginBottom: Spacing['2'],
-        }}
-      >
-        {label}
-      </JournalText>
-      <JournalText
-        style={{
-          ...Type.read.text.body,
-          color: colors.text,
-        }}
-      >
-        {value}
-      </JournalText>
+    <View accessible accessibilityLabel={`${label}. ${value}`} style={styles.passage}>
+      <JournalText style={[styles.asked, Typography.cardMeta, { color: colors.textMuted }]}>{label}</JournalText>
+      <JournalText style={[styles.words, { color: colors.text }]}>{value}</JournalText>
     </View>
   );
 }
@@ -113,7 +98,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
     );
   }
 
-  const entryDate = format(new Date(entry.createdAt), 'MMMM d, yyyy');
+  const entryDate = format(new Date(entry.createdAt), 'EEEE, MMMM d, yyyy');
   const dayTitle = devotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.title ?? '';
   const scripture = devotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.scriptureReference ?? '';
   const soapResponses = normalizeSoapResponses(entry.soapResponses);
@@ -128,6 +113,13 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
       params: { devotionalId: entry.devotionalId, dayNumber: String(entry.dayNumber) },
     });
   };
+  const answers = (entry.questionResponses ?? []).filter((qr) => qr.response.trim());
+  const { lead, rest } = splitLead(entry.content);
+  // The journal turns page by page, in the order it was written.
+  const written = sortJournalItemsByDateDescending(journalEntries.filter((page) => page.id === entry.id || entryWords(page)), (page) => page.createdAt);
+  const place = written.indexOf(entry);
+  const newer = written[place - 1];
+  const older = written[place + 1];
   const hasSoapContent = soapResponses && (
     soapResponses.scripture.trim() ||
     soapResponses.observation.trim() ||
@@ -137,6 +129,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageLight rises />
       <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
         <View style={clusterFrameStyle}>
         <ScreenHeader
@@ -157,54 +150,19 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
         </View>
 
         <ScrollView
+          // Another page starts at its top, and arrives.
+          key={entry.id}
           contentContainerStyle={{ paddingHorizontal: Page.gutter, paddingTop: Spacing['6'], paddingBottom: Spacing[10] }}
           showsVerticalScrollIndicator={false}
         >
           <View style={readableFrameStyle}>
           <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
-            <View style={{ marginBottom: Spacing['8'] }}>
-              <JournalText
-                style={{
-                  ...Typography.cardMeta,
-                  color: colors.textMuted,
-                  marginBottom: Spacing['2'],
-                }}
-              >
-                {entryDate}
-              </JournalText>
-              <JournalText
-                accessibilityRole="header"
-                style={{
-                  ...Type.block.title['2xl'],
-                  color: colors.text,
-                  marginBottom: Spacing['2'],
-                }}
-              >
-                {dayTitle || devotional?.title || 'Journal entry'}
-              </JournalText>
-              <JournalText
-                style={{
-                  ...Typography.cardMeta,
-                  color: colors.textMuted,
-                }}
-              >
-                {[`Day ${entry.dayNumber}`, dayTitle ? devotional?.title : '', scripture].filter(Boolean).join(' · ')}
-              </JournalText>
-            </View>
-
-            {entry.content.trim().length > 0 && (
-              <JournalText
-                style={{
-                  ...Type.read.text.body,
-                  color: colors.text,
-                }}
-              >
-                {entry.content}
-              </JournalText>
-            )}
+            <JournalText accessibilityRole="header" style={[styles.quiet, styles.date, { color: colors.textMuted }]}>{entryDate}</JournalText>
+            {lead ? <JournalText style={[styles.lead, { color: colors.text }]}>{lead}</JournalText> : null}
+            {rest ? <JournalText style={[styles.words, { color: colors.text }]}>{rest}</JournalText> : null}
 
             {hasSoapContent && soapResponses && (
-              <View style={{ marginTop: entry.content.trim().length > 0 ? Spacing['8'] : 0 }}>
+              <View style={entry.content.trim() ? styles.part : null}>
                 <SoapSectionDisplay label="Scripture" value={soapResponses.scripture} colors={colors} />
                 <SoapSectionDisplay label="Observation" value={soapResponses.observation} colors={colors} />
                 <SoapSectionDisplay label="Application" value={soapResponses.application} colors={colors} />
@@ -212,36 +170,14 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
               </View>
             )}
 
-            {entry.questionResponses && entry.questionResponses.length > 0 && (
-              <View style={{ marginTop: entry.content.trim().length > 0 || hasSoapContent ? Spacing['8'] : 0 }}>
-                {entry.questionResponses
-                  .filter((qr) => qr.response.trim().length > 0)
-                  .map((qr) => (
-                    <View
-                      key={qr.question}
-                      style={{
-                        marginBottom: Spacing['6'],
-                      }}
-                    >
-                      <JournalText
-                        style={{
-                          ...Type.read.text.sm,
-                          color: colors.textMuted,
-                          marginBottom: Spacing['2'],
-                        }}
-                      >
-                        {qr.question}
-                      </JournalText>
-                      <JournalText
-                        style={{
-                          ...Type.read.text.body,
-                          color: colors.text,
-                        }}
-                      >
-                        {qr.response}
-                      </JournalText>
-                    </View>
-                  ))}
+            {answers.length > 0 && (
+              <View style={entry.content.trim() || hasSoapContent ? styles.part : null}>
+                {answers.map((qr) => (
+                  <View key={qr.question} style={styles.passage}>
+                    <JournalText style={[styles.asked, { color: colors.textMuted }]}>{qr.question}</JournalText>
+                    <JournalText style={[styles.words, { color: colors.text }]}>{qr.response}</JournalText>
+                  </View>
+                ))}
               </View>
             )}
 
@@ -284,8 +220,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                       <JournalText
                         style={{
                           ...Type.read.text.subhead,
-                          color: prayer.isAnswered ? colors.textMuted : colors.text,
-                          textDecorationLine: prayer.isAnswered ? 'line-through' : 'none',
+                          color: colors.text,
                         }}
                       >
                         {prayer.text}
@@ -294,7 +229,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                         <JournalText
                           style={{
                             ...Typography.cardMeta,
-                            color: colors.textMuted,
+                            color: colors.accent,
                             marginTop: Spacing['1'],
                           }}
                         >
@@ -306,6 +241,53 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                 ))}
               </View>
             )}
+
+            {dayTitle || scripture ? (
+              <PressFade
+                onPress={() => {
+                  Touch.tap();
+                  router.push({
+                    pathname: resolveStackRoute(hostTab, 'reading'),
+                    params: { devotionalId: entry.devotionalId, dayNumber: String(entry.dayNumber) },
+                  });
+                }}
+                accessibilityRole="link"
+                accessibilityLabel={`Return to reading: ${dayTitle || scripture}`}
+                style={[styles.reading, { borderTopColor: colors.border }]}
+              >
+                <View style={styles.readingWords}>
+                  <JournalText style={[styles.readingTitle, { color: colors.text }]}>{dayTitle || scripture}</JournalText>
+                  <JournalText style={[styles.quiet, { color: colors.textMuted }]}>
+                    {[`Day ${entry.dayNumber}`, devotional?.title, dayTitle ? scripture : ''].filter(Boolean).join(' · ')}
+                  </JournalText>
+                </View>
+                <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
+              </PressFade>
+            ) : (
+              <JournalText style={[styles.quiet, styles.part, { color: colors.textMuted }]}>
+                {[`Day ${entry.dayNumber}`, devotional?.title].filter(Boolean).join(' · ')}
+              </JournalText>
+            )}
+
+            {older || newer ? (
+              <View style={styles.pages}>
+                {[{ page: older, label: 'Earlier' }, { page: newer, label: 'Later' }].map(({ page, label }) => (page ? (
+                  <PressFade
+                    key={label}
+                    onPress={() => {
+                      Touch.tap();
+                      router.setParams({ entryId: page.id });
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${label}: ${entryWords(page)}`}
+                    style={[styles.page, label === 'Later' && styles.pageLater]}
+                  >
+                    <Text style={[styles.quiet, { color: colors.accent }]}>{label}</Text>
+                    <Text numberOfLines={2} style={[styles.pageWords, label === 'Later' && styles.wordsLater, { color: colors.textMuted }]}>{entryWords(page)}</Text>
+                  </PressFade>
+                ) : <View key={label} style={styles.page} />))}
+              </View>
+            ) : null}
           </Animated.View>
           </View>
         </ScrollView>
@@ -313,3 +295,21 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  quiet: { ...Typography.cardMeta },
+  date: { marginBottom: Spacing['4'] },
+  lead: { ...Type.block.title.headline, letterSpacing: Tracking.snug, marginBottom: Spacing['4'] },
+  words: { ...Type.read.text.body },
+  part: { marginTop: Spacing['8'] },
+  passage: { marginBottom: Spacing['6'] },
+  asked: { ...Type.block.title.lg, marginBottom: Spacing['2'] },
+  reading: { marginTop: Spacing['10'], paddingVertical: Spacing['5'], borderTopWidth: Stroke.hair, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'] },
+  readingWords: { flex: 1, gap: Spacing['1'] },
+  readingTitle: { ...Type.block.title.lg },
+  pages: { flexDirection: 'row', gap: Spacing['6'], paddingTop: Spacing['2'] },
+  page: { flex: 1, minHeight: Size.touch, gap: Spacing['1'] },
+  pageLater: { alignItems: 'flex-end' },
+  pageWords: { ...Type.block.text.sm },
+  wordsLater: { textAlign: 'right' },
+});

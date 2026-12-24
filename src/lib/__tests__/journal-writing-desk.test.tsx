@@ -21,6 +21,7 @@ let mockReducedMotion = true;
 const mockParams: { devotionalId?: string; dayNumber?: string } = { devotionalId: 'dev-1', dayNumber: '1' };
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: () => undefined,
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
   useLocalSearchParams: () => mockParams,
   useSegments: () => ['(tabs)', '(today)', 'journal'],
