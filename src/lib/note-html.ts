@@ -7,6 +7,11 @@
  * NoteEditor component so list surfaces don't import a full editor.
  */
 
+/** `&`, `<`, `>` are the three that can change the parsed structure. */
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 const NAMED_ENTITIES = new Map([['nbsp', ' '], ['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
 
 /** Reads each entity once, so words about "&lt;" are not read twice. */

@@ -80,7 +80,13 @@ export function settleWritingDrafts(recovered: WritingDrafts): void {
   writeWritingDrafts(drafts);
 }
 
-/** A series the reader deleted takes its unsaved words with it. */
+/** Whether words typed on this day still wait for a save. */
+export function hasJournalDrafts(devotionalId: string, dayNumber: number): boolean {
+  return Object.values(readWritingDrafts().journal)
+    .some((draft) => draft.devotionalId === devotionalId && draft.dayNumber === dayNumber);
+}
+
+/** The deletion of a series put its unsaved words in Recently Deleted. */
 export function dropSeriesDrafts(devotionalId: string): void {
   const drafts = readWritingDrafts();
   drafts.journal = Object.fromEntries(

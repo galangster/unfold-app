@@ -18,7 +18,7 @@ import { landReplacementFoundByPull } from './initial-arc-result';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
 import { rememberPulledProfile } from './reader-profile-restore';
-import { flushUnfoldStorePersistAsync, recoverHeldDrafts, useUnfoldStore } from './store';
+import { flushUnfoldStorePersist, flushUnfoldStorePersistAsync, recoverHeldDrafts, useUnfoldStore } from './store';
 import { drainSyncOutbox, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
 import {
@@ -41,7 +41,9 @@ import {
   mergeJournalEntryThreeWay,
   onlyFillsEmptyFields,
 } from './journal-entry-merge';
+import { entryTexts } from './journal-words';
 import { hasMeaningfulNoteContent } from './note-html';
+import { parkJournalPages } from './kept-journal-pages';
 import { mergeNoteThreeWay, parkNote } from './note-merge';
 import { forgetWritingSyncBases, readWritingSyncBase, setWritingSyncBase, type LookAtOtherDevices } from './writing-sync-base';
 import type {
@@ -746,6 +748,9 @@ function applyMainStoreChanges(
     pendingDeletes.has(pendingKey(table, id)) ? undefined : pendingByRecord.get(pendingKey(table, id))
   );
   let collapsedJournalEntries: JournalEntry[] = [];
+  let deletedJournalPages: JournalEntry[] = [];
+  /** Pages still live here after another device deleted their series. */
+  let leftPages: JournalEntry[] = [];
   let mergedEntries: MergedWriting<JournalEntry>[] = [];
   let mergedNotes: MergedWriting<Note>[] = [];
   let keptNoteCopies: Note[] = [];
@@ -763,7 +768,11 @@ function applyMainStoreChanges(
         });
       });
     // Series this pull deleted. A journal repair must not rebuild their days.
-    const acceptedSeriesDeletes = new Set<string>();
+    const acceptedSeriesDeletes = new Map<string, string>();
+    // Only a series this device still held. A full pull brings old deletes again,
+    // and a page typed since must not go with them.
+    const isOfRemovedSeries = ({ devotionalId }: JournalEntry) => acceptedSeriesDeletes.has(devotionalId)
+      && previousDevotionals.some((item) => item.id === devotionalId);
     for (const record of incomingDevotionals) {
       const current = devotionals.find((item) => item.id === record.id);
       const contentShouldApply = shouldApply(record, current, 'devotionals', pendingByRecord);
@@ -777,7 +786,7 @@ function applyMainStoreChanges(
       // pending read must not block a newer remote lifecycle decision.
       if (record.deleted) {
         if (!contentShouldApply) continue;
-        acceptedSeriesDeletes.add(record.id);
+        acceptedSeriesDeletes.set(record.id, recordUpdatedAt(record));
         rememberDeletedSeries(record.id, record.updatedAt);
         devotionals = devotionals.filter((item) => item.id !== record.id);
         continue;
@@ -894,18 +903,20 @@ function applyMainStoreChanges(
         // has removed it), and only for an entry whose row is older or gone. A
         // legacy-id copy whose day already has an entry was folded into it and
         // stays gone; the day's canonical copy always stands in, since a crash
-        // can leave the store on the legacy rows it was folded from.
+        // can leave the store on the legacy rows it was folded from. In a series
+        // this pull deletes every newer queued copy stands in, on any day and under
+        // any id, so the latest words are the ones parked.
         const dayKey = (entry: { devotionalId: string; dayNumber: number }) => `${entry.devotionalId}:${entry.dayNumber}`;
         const pulledDays = new Set((changes.journal_entries ?? [])
           .map((record) => mapJournalEntry(record))
           .filter((entry): entry is JournalEntry => entry != null)
           .map(dayKey));
         const local = queuedEntries.reduce((items, queued) => {
-          if (!pulledDays.has(dayKey(queued))
-            || !devotionals.some((item) => item.id === queued.devotionalId)) return items;
+          if (!isOfRemovedSeries(queued) && (!pulledDays.has(dayKey(queued))
+            || !devotionals.some((item) => item.id === queued.devotionalId))) return items;
           const current = items.find((item) => item.id === queued.id);
           if (current && (localUpdatedAt(current) ?? '') >= (queued.updatedAt ?? '')) return items;
-          if (!current
+          if (!current && !isOfRemovedSeries(queued)
             && queued.id !== canonicalJournalEntryId(queued.devotionalId, queued.dayNumber)
             && items.some((item) => dayKey(item) === dayKey(queued))) return items;
           // The copy keeps when the entry began: the row's own date, else the
@@ -917,29 +928,51 @@ function applyMainStoreChanges(
         }, state.journalEntries);
         const acceptedEntryDeletes = new Set<string>();
         const merges: MergedWriting<JournalEntry>[] = [];
-        const pulled = (changes.journal_entries ?? []).reduce((items, record) => {
+        // Typed after the series was deleted, on a page of its own. It stays, and
+        // the words here that it replaces are parked.
+        const typedAfterDelete = new Set<string>();
+        const replacedPages: JournalEntry[] = [];
+        const applied = (changes.journal_entries ?? []).reduce((items, record) => {
           if (record.deleted
             && shouldApply(record, items.find((item) => item.id === record.id), 'journal_entries', pendingByRecord)) {
             acceptedEntryDeletes.add(record.id);
           }
           const mine = items.find((item) => item.id === record.id);
           const remote = record.deleted ? null : mapJournalEntry(record);
+          const typedSinceDelete = remote !== null && isOfRemovedSeries(remote)
+            && recordUpdatedAt(record) > (acceptedSeriesDeletes.get(remote.devotionalId) ?? '');
+          if (remote && typedSinceDelete
+            && shouldApply(record, mine, 'journal_entries', pendingByRecord)) {
+            typedAfterDelete.add(remote.id);
+            if (mine && entryTexts(mine).some((text) => !entryTexts(remote).includes(text))) replacedPages.push(mine);
+            return [remote, ...items.filter((item) => item !== mine)];
+          }
           const queuedAt = pendingLive('journal_entries', record.id);
-          const unsent = mine && remote && !acceptedSeriesDeletes.has(remote.devotionalId)
-            && !pendingDeletes.has(pendingKey('devotionals', remote.devotionalId))
+          // Also while this device's own delete of the series is still queued: that
+          // took its pages, so one here now was typed since.
+          const unsent = mine && remote
             ? unsentWriting('journal_entries', record, queuedAt, rejectedPushes)
             : null;
           if (mine && remote && unsent) {
-            const base = unsent.base === 'remote' ? remote : journalEntryBase(record.id);
+            // A page begun after the delete never held the words here: without a
+            // shared base the merge keeps both.
+            const base = typedSinceDelete ? null : unsent.base === 'remote' ? remote : journalEntryBase(record.id);
             const both = mergeJournalEntryThreeWay(base, mine, remote);
             const merged = { ...both, updatedAt: repairClock(collapsedAt, both.updatedAt, queuedAt) };
-            merges.push({ merged, remote, record });
+            if (!isOfRemovedSeries(mine)) merges.push({ merged, remote, record });
             return items.map((item) => (item === mine ? merged : item));
           }
           return upsertRecord(items, record, 'journal_entries', pendingByRecord, mapJournalEntry);
         }, local);
         mergedEntries = merges;
+        leftPages = applied.filter((entry) => isOfRemovedSeries(entry) && !typedAfterDelete.has(entry.id));
+        const pulled = leftPages.length > 0 ? applied.filter((entry) => !leftPages.includes(entry)) : applied;
         const collapsed = collapseJournalEntryDays(pulled);
+        // Another device deleted the series, and with it every page here. Outside
+        // such a delete, a day that still has a page only lost a copy of it. Words
+        // not saved yet belong to the open page, or to the next launch.
+        deletedJournalPages = [...replacedPages, ...collapseJournalEntryDays([...leftPages, ...local.filter((entry) => acceptedEntryDeletes.has(entry.id)
+          && (acceptedSeriesDeletes.has(entry.devotionalId) || !collapsed.some((item) => dayKey(item) === dayKey(entry))))])];
         const changed = journalEntriesChangedByCollapse(pulled, collapsed);
         // A delete stays a delete: one the reader queued here, or one this pull
         // applied for the entry or its series. A repair would push the legacy
@@ -999,7 +1032,7 @@ function applyMainStoreChanges(
       ...(() => {
         const merges: MergedWriting<Note>[] = [];
         const copies: Note[] = [];
-        let deletedNotes = state.deletedNotes;
+        let deletedNotes = parkJournalPages(state.deletedNotes, deletedJournalPages, previousDevotionals, collapsedAt);
         const notes = (changes.notes ?? []).reduce((items, record) => {
           const mine = items.find((item) => item.id === record.id);
           const queuedAt = pendingLive('notes', record.id);
@@ -1051,6 +1084,17 @@ function applyMainStoreChanges(
       ),
     };
   });
+  // An unsent change can hold the only copy on disk, so the parked words go there
+  // first. A write that fails throws: the change stays queued, and the page is
+  // live on the server until a device that holds the series syncs.
+  if (deletedJournalPages.length > 0) flushUnfoldStorePersist();
+  // Parked here, so no device keeps them as pages without a series.
+  if (leftPages.length > 0) {
+    enqueueSyncChanges(leftPages.map(({ id, updatedAt }) => buildPersonalDataSyncChange(
+      'journal_entries', id, {}, repairClock(collapsedAt, updatedAt, pendingByRecord.get(pendingKey('journal_entries', id))), true,
+    )));
+    forgetWritingSyncBases(leftPages.map(({ id }) => ({ table: 'journal_entries', id })));
+  }
   // The merged writing goes to the server under the canonical id. Until the
   // push lands, its queued change keeps an older copy of the row from
   // replacing it here. The legacy rows stay on the server: removing one

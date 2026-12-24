@@ -148,6 +148,7 @@ jest.mock('@/lib/mmkv-storage', () => {
 
 import JournalScreen from '../../app/(tabs)/(today)/journal';
 import { useUnfoldStore } from '@/lib/store';
+import { beginLocalResetSession, endLocalResetSession } from '@/lib/sync-session-fence';
 
 
 const pressable = (tree: any, label: string) =>
@@ -207,5 +208,27 @@ describe('a prayer that is spoken', () => {
     await press(tree, 'Add prayer');
     await act(async () => tree.unmount());
     expect(prayers()).toEqual(['For Sam and Ruth']);
+  });
+
+  it('waits with the rest of the page in Recently Deleted when its series is deleted before it is added', async () => {
+    useUnfoldStore.setState({ devotionals: [{ id: 'dev-1', title: 'Series', totalDays: 1, currentDay: 1, days: [], createdAt: '2026-09-01T00:00:00.000Z' }] as never });
+    const tree = await speakPrayer();
+    await press(tree, 'Cancel voice input');
+    act(() => useUnfoldStore.getState().removeDevotional('dev-1'));
+    await act(async () => tree.unmount());
+    expect(useUnfoldStore.getState().journalEntries).toEqual([]);
+    expect(useUnfoldStore.getState().deletedNotes.map(({ note }) => note.content.includes('For Sam'))).toEqual([true]);
+  });
+
+  it('is not added after everything is erased', async () => {
+    const tree = await speakPrayer();
+    await press(tree, 'Cancel voice input');
+    act(() => {
+      const reset = beginLocalResetSession();
+      useUnfoldStore.getState().reset();
+      endLocalResetSession(reset);
+    });
+    await act(async () => tree.unmount());
+    expect(useUnfoldStore.getState().journalEntries).toEqual([]);
   });
 });

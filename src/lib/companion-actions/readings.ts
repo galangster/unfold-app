@@ -6,6 +6,7 @@ import { isProgressiveSeriesCandidate } from '@/lib/devotional-active-selection'
 import { createPausedSeriesResume } from '@/lib/paused-series-resume';
 import { canSaveLifeContext } from '@/lib/life-context';
 import { selectRenderableDevotionalDay } from '@/lib/devotional-canonical-days';
+import { keptPagesLine } from '@/lib/kept-journal-pages';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import type { ActionContext, ActionOption, ActionOutcome, CompanionActionDefinition } from './types';
 import { tidy } from './values';
@@ -286,7 +287,7 @@ export const READING_ACTIONS: CompanionActionDefinition[] = [
     title: 'Delete a series',
     example: 'Delete a series',
     run: ({ series: wanted, confirmed }) => {
-      const { devotionals, currentDevotionalId, removeDevotional } = state();
+      const { devotionals, currentDevotionalId, journalEntries, removeDevotional } = state();
       const chosen = devotionals.find((series) => series.id === wanted) ?? findSeries(devotionals, wanted)
         ?? (wanted === 'current' ? currentSeries() : undefined);
       if (!chosen) {
@@ -305,7 +306,10 @@ export const READING_ACTIONS: CompanionActionDefinition[] = [
       if (!confirmed) {
         return {
           state: 'offered',
-          text: `Delete ${quoted(chosen.title)}? Its readings, journal entries, check-ins, highlights and bookmarks go with it. This can’t be undone.`,
+          text: [
+            `Delete ${quoted(chosen.title)}? Its readings, check-ins, highlights and bookmarks go with it. This can’t be undone.`,
+            keptPagesLine(journalEntries, chosen.id),
+          ].filter(Boolean).join(' '),
           title: chosen.title,
           detail: chosen.id === currentDevotionalId ? 'Your current series' : undefined,
           options: [

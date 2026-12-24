@@ -123,6 +123,7 @@ function boot() {
     pull: typeof import('../full-sync-pull');
     deleted: typeof import('../deleted-series');
     undo: typeof import('../journal-undo');
+    drafts: typeof import('../writing-drafts');
   };
   mockBooting = true;
   jest.isolateModules(() => {
@@ -132,6 +133,7 @@ function boot() {
       pull: jest.requireActual('../full-sync-pull'),
       deleted: jest.requireActual('../deleted-series'),
       undo: jest.requireActual('../journal-undo'),
+      drafts: jest.requireActual('../writing-drafts'),
     };
   });
   mockBooting = false;
@@ -658,5 +660,249 @@ describe('writing through a bad week', () => {
     const kept = phones.flatMap(({ actions }) => [...actions.notes, ...actions.deletedNotes.map(({ note }) => note)])
       .map((note) => note.content).join();
     expect(written.filter((line) => !kept.includes(line))).toEqual([]);
+  });
+});
+
+describe('the pages of a series that is deleted', () => {
+  const kept = (phone: Phone) => phone.actions.deletedNotes.map(({ note }) => note.content).join('\n');
+
+  it('waits in Recently Deleted on both phones, with everything written in it, and comes back as a note on both', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Line one.\n\nLine <3 & four.');
+    const { id } = a.entry!;
+    a.actions.updateQuestionResponse(id, 'What stayed with you?', 'The quiet.');
+    a.actions.updateSoapResponse(id, 'prayer', 'Stay near.');
+    a.actions.addPrayerRequest(id, 'For my sister');
+    await settle(a, b);
+    a.actions.removeDevotional(SERIES);
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      expect(phone.actions.journalEntries).toEqual([]);
+      expect(phone.actions.deletedNotes).toHaveLength(1);
+      expect(kept(phone)).toBe([
+        '<p><em>Day 3 · Synthetic series</em></p>',
+        '<p>Line one.</p><p><br></p><p>Line &lt;3 &amp; four.</p>',
+        '<p><strong>What stayed with you?</strong></p><p>The quiet.</p>',
+        '<p><strong>Prayer</strong></p><p>Stay near.</p>',
+        '<p><strong>Prayers</strong></p><p>For my sister</p>',
+      ].join(''));
+    }
+    a.actions.restoreNote(a.actions.deletedNotes[0].note.id);
+    await settle(a, b);
+    for (const phone of [a, b]) expect(phone.actions.notes.map((note) => note.title)).toEqual(['Day 3']);
+    expect(a.actions.deletedNotes).toEqual([]);
+    expect(a.actions.devotionals).toEqual([]);
+  });
+
+  it('keeps words the deleting phone never saw', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Shared.');
+    await settle(a, b);
+    mockNetwork = () => 'down';
+    b.write((text) => `${text}\nFrom B.`);
+    await b.sync();
+    mockNetwork = () => 'ok';
+    pass(5_000);
+    a.actions.removeDevotional(SERIES);
+    await settle(a, b);
+    expect(kept(a)).toContain('Shared.');
+    expect(kept(b)).toContain('From B.');
+  });
+
+  it('keeps a sentence that was being typed when the other phone\'s delete arrived', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Shared.');
+    await settle(a, b);
+    b.use(({ drafts }) => {
+      drafts.keepJournalDraft({ devotionalId: SERIES, dayNumber: DAY, field: 'content', base: 'Shared.', text: 'Shared. Typing on B' });
+      drafts.keepJournalDraft({ devotionalId: SERIES, dayNumber: 5, field: 'content', base: '', text: 'A new day' });
+    });
+    a.actions.removeDevotional(SERIES);
+    await settle(a, b);
+    // The open page still has its words. When the app stops instead, the next launch keeps them.
+    expect(b.actions.deletedNotes).toHaveLength(1);
+    b.use(({ store }) => store.flushUnfoldStorePersist());
+    b.crash();
+    expect(kept(b)).toContain('Shared. Typing on B');
+    expect(kept(b)).toContain('A new day');
+    const parked = b.actions.deletedNotes.length;
+    b.crash();
+    await settle(a, b);
+    expect(b.actions.deletedNotes).toHaveLength(parked);
+    expect(b.actions.journalEntries).toEqual([]);
+  });
+
+  it('parks a page although an old copy of its day is still on the server', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Newer words.');
+    await settle(a, b);
+    mockServer.rows.set('journal_entries:legacy', {
+      table: 'journal_entries', id: 'legacy', deleted: false, clientUpdatedAt: '2026-01-02T00:00:00.000Z',
+      data: { devotionalId: SERIES, dayNumber: DAY, content: 'Old words.' }, updatedAt: serverNow(),
+    });
+    a.actions.removeDevotional(SERIES);
+    await settle(a, b);
+    expect(kept(b)).toContain('Newer words.');
+  });
+
+  it.each(['before', 'after'])('keeps a day the deleting phone never saw where it was written, synced %s the delete, and leaves no page without a series', async (when) => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Day three.');
+    await settle(a, b);
+    b.actions.addJournalEntry({ devotionalId: SERIES, dayNumber: 5, content: 'Offline day five.' });
+    if (when === 'before') await b.sync();
+    a.actions.removeDevotional(SERIES);
+    await settle(a, b);
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      expect(phone.actions.journalEntries).toEqual([]);
+      expect(kept(phone)).toContain('Day three.');
+    }
+    expect(b.actions.deletedNotes).toHaveLength(2);
+    expect(kept(b)).toContain('Offline day five.');
+    // A phone that never held the page has nothing to park.
+    expect(kept(a).includes('Offline day five.')).toBe(when === 'before');
+  });
+
+  it('leaves a page typed after the delete alone, and keeps the words it replaces', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'From before.');
+    await settle(a, b);
+    a.actions.removeDevotional(SERIES);
+    pass(60_000);
+    a.write(() => 'Typed after.');
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      expect(phone.actions.journalEntries.map((entry) => entry.content)).toEqual(['Typed after.']);
+      expect(phone.actions.deletedNotes).toHaveLength(1);
+      expect(kept(phone)).toContain('From before.');
+    }
+  });
+
+  it('leaves such a page alone on a third phone that hears of both at once', async () => {
+    const [a, b, c] = [new Phone('a'), new Phone('b'), new Phone('c')];
+    a.write(() => 'From before.');
+    await settle(a, b, c);
+    a.actions.removeDevotional(SERIES);
+    await settle(a, b);
+    pass(60_000);
+    b.write(() => 'Typed on.');
+    await settle(b, a, c);
+    for (const phone of [a, b, c]) expect(phone.actions.journalEntries.map((entry) => entry.content)).toEqual(['Typed on.']);
+    expect(kept(c)).toContain('From before.');
+  });
+
+  it('keeps a page that was only queued when the answer to a push brings the delete and the app stops', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    await settle(a, b);
+    b.use(({ store }) => store.flushUnfoldStorePersist());
+    b.write(() => 'Only queued.');
+    pass(5_000);
+    a.actions.removeDevotional(SERIES);
+    await a.sync();
+    const row = mockServer.rows.get(`devotionals:${SERIES}`)!;
+    b.use(({ pull }) => pull.applyServerConflictRecords([{
+      table: 'devotionals', id: SERIES, requestedId: SERIES, status: 'conflict', serverUpdatedAt: row.updatedAt,
+      serverData: { ...row.data, id: SERIES, clientUpdatedAt: row.clientUpdatedAt, updatedAt: row.updatedAt, deletedAt: row.updatedAt },
+    }] as never));
+    b.crash();
+    await settle(b, a);
+    expect(b.actions.journalEntries).toEqual([]);
+    expect(kept(b)).toContain('Only queued.');
+  });
+
+  it('keeps every word when one phone types after its delete and the other adds to the old page', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    b.write(() => 'Long page.');
+    await b.sync();
+    a.actions.removeDevotional(SERIES);
+    pass(60_000);
+    a.write(() => 'Typed after.');
+    await a.sync();
+    pass(5_000);
+    b.write((text) => `${text}\nOne more line.`);
+    await settle(b, a, b);
+    // The last words were B's, on the old page, so the day waits in Recently Deleted.
+    for (const phone of [a, b]) expect(phone.actions.journalEntries).toEqual([]);
+    const all = kept(b);
+    for (const line of ['Long page.', 'Typed after.', 'One more line.']) expect(all).toContain(line);
+  });
+
+  it.each(['pushed first', 'still queued when the pull answers'])('keeps words typed after its own delete, %s, when the other phone wrote on the old page meanwhile', async (order) => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Shared.');
+    await settle(a, b);
+    b.actions.removeDevotional(SERIES);
+    pass(60_000);
+    b.write(() => 'Typed after on B.');
+    pass(5_000);
+    a.write((text) => `${text}\nFrom A.`);
+    await a.sync();
+    // Coming back online starts a pull and a push together.
+    if (order !== 'pushed first') await b.use(({ pull }) => pull.triggerUserDataPull('reconnect'));
+    await settle(b, a, b);
+    expect(a.actions.journalEntries.map((entry) => entry.content)).toEqual(b.actions.journalEntries.map((entry) => entry.content));
+    for (const phone of [a, b]) {
+      const all = [...phone.actions.journalEntries.map((entry) => entry.content), kept(phone)].join('\n');
+      for (const line of ['Shared.', 'From A.', 'Typed after on B.']) expect(all).toContain(line);
+    }
+  });
+
+  it('leaves no queued copy of a day behind', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'The day.');
+    await settle(a, b);
+    b.use(({ outbox }) => outbox.enqueueSyncChanges([{
+      table: 'journal_entries', id: 'legacy', deleted: false, clientUpdatedAt: '2026-01-02T00:00:00.000Z',
+      data: { devotionalId: SERIES, dayNumber: DAY, content: 'An old copy.', createdAt: '2026-01-02T00:00:00.000Z' },
+    }] as never));
+    a.actions.removeDevotional(SERIES);
+    await a.sync();
+    await b.use(({ pull }) => pull.triggerUserDataPull('test'));
+    await settle(b, a);
+    for (const phone of [a, b]) expect(phone.actions.journalEntries).toEqual([]);
+    expect(kept(b)).toContain('An old copy.');
+    expect(kept(b)).toContain('The day.');
+    expect(b.actions.deletedNotes).toHaveLength(1);
+  });
+
+  it('is on disk before the app can stop, also when the last words were not', () => {
+    const a = new Phone('a');
+    a.write(() => 'Written just now.');
+    a.use(({ store }) => store.flushUnfoldStorePersist());
+    a.write((text) => `${text}\nAnd a line more.`);
+    a.actions.removeDevotional(SERIES);
+    a.crash();
+    expect(a.actions.devotionals).toEqual([]);
+    expect(kept(a)).toContain('<p>And a line more.</p>');
+  });
+
+  it('keeps words that were only a draft or only queued', () => {
+    const a = new Phone('a');
+    a.write(() => 'Queued only.');
+    a.use(({ store }) => store.useUnfoldStore.setState({ journalEntries: [] }));
+    a.use(({ drafts }) => drafts.keepJournalDraft({ devotionalId: SERIES, dayNumber: 5, field: 'content', base: '', text: 'Half a sent' }));
+    a.actions.removeDevotional(SERIES);
+    expect(kept(a)).toContain('Queued only.');
+    expect(kept(a)).toContain('Half a sent');
+  });
+
+  it('adds nothing for blank pages or another series', () => {
+    const a = new Phone('a');
+    a.actions.addJournalEntry({ devotionalId: SERIES, dayNumber: DAY, content: ' \n' });
+    a.actions.addJournalEntry({ devotionalId: 'other-series', dayNumber: 1, content: 'Stays.' });
+    a.actions.removeDevotional(SERIES);
+    expect(a.actions.deletedNotes).toEqual([]);
+    expect(a.actions.journalEntries.map((entry) => entry.content)).toEqual(['Stays.']);
   });
 });

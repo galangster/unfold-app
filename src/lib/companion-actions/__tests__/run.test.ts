@@ -69,6 +69,9 @@ describe('what an action does', () => {
   it('asks before it deletes a series', async () => {
     const asked = await run('series.delete', { series: 'a' });
     expect(asked.state).toBe('offered');
+    expect(asked.text).not.toMatch(/journal/i);
+    now().addJournalEntry({ devotionalId: 'a', dayNumber: 1, content: 'Words from day one.' });
+    expect((await run('series.delete', { series: 'a' })).text).toContain('What you wrote in its journal stays in your Notebook, under Recently deleted, for 30 days.');
     expect(now().devotionals).toHaveLength(1);
   });
 

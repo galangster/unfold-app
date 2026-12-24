@@ -86,6 +86,9 @@ export function asOwnNote(note: Note): Note {
 
 const asOwnDeletedNote = ({ note, deletedAt }: DeletedNote): DeletedNote => ({ note: asOwnNote(note), deletedAt });
 
+/** How long Recently Deleted keeps what was deleted. */
+export const DAYS_KEPT = 30;
+
 /** Puts a note in Recently Deleted. An older copy of it with other words stays there too. */
 export function parkNote(deletedNotes: readonly DeletedNote[], parked: DeletedNote): DeletedNote[] {
   return [

@@ -1,7 +1,7 @@
 /**
- * Recently Deleted (WR-15) — soft-kept notes, restorable for 30 days.
+ * Recently Deleted (WR-15) — soft-kept notes, restorable for DAYS_KEPT days.
  * Restore reuses the WR-04 un-tombstone path so the note also returns
- * server-side; entries purge automatically on launch after 30 days.
+ * server-side; entries purge automatically on launch after that.
  */
 import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
@@ -21,10 +21,9 @@ import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
 import { noteHeading } from '@/lib/note-html';
+import { DAYS_KEPT } from '@/lib/note-merge';
 import { buildJournalMonthMarkers, formatJournalDay, sortJournalItemsByDateDescending } from '@/lib/journal-month-groups';
 import { Touch } from '@/lib/haptics';
-
-const RETENTION_DAYS = 30;
 
 export default function RecentlyDeletedScreen() {
   const guardedBack = useGuardedBack();
@@ -51,7 +50,7 @@ export default function RecentlyDeletedScreen() {
 
   const daysLeft = (deletedAt: string): number => {
     const elapsed = Date.now() - new Date(deletedAt).getTime();
-    return Math.max(0, RETENTION_DAYS - Math.floor(elapsed / (24 * 60 * 60 * 1000)));
+    return Math.max(0, DAYS_KEPT - Math.floor(elapsed / (24 * 60 * 60 * 1000)));
   };
 
   return (
@@ -72,7 +71,7 @@ export default function RecentlyDeletedScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Text style={[styles.retention, { color: colors.textMuted }]}>
-            {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
+            {`Notes, and pages from a deleted series, stay here for ${DAYS_KEPT} days, then are removed from this device.`}
           </Text>
 
           {orderedDeletedNotes.length === 0 ? (

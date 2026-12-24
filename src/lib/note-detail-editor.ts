@@ -1,6 +1,6 @@
 import type { NoteCategory, ScriptureRef } from './store';
 import { Page } from '@/constants/spacing';
-import { hasMeaningfulNoteContent, hasVisibleHtmlContent } from './note-html';
+import { escapeHtml, hasMeaningfulNoteContent, hasVisibleHtmlContent } from './note-html';
 
 export { hasMeaningfulNoteContent };
 
@@ -111,11 +111,6 @@ export function normalizeNativeInitialHtml(html: string): string {
   }
 
   return html;
-}
-
-/** `&`, `<`, `>` are the three that can change the parsed structure. */
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function inlineMarkdownToHtml(text: string): string {
