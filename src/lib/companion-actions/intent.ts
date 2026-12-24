@@ -232,6 +232,7 @@ const RULES: Rule[] = [
   [re(`(?:${ON}|let) (?:my |the )?(?:streak )?(?:weekend rest|weekends off|rest on weekends|streak rest on weekends|weekends rest)|(?:take|give me) weekends off`), 'streak.weekends', flag(true)],
   [re(`(?:${OFF}) (?:my |the )?(?:streak )?weekend(?:s)? (?:rest|off)|count (?:my )?weekends`), 'streak.weekends', flag(false)],
   [re(`${OPEN} (?:my |the )?(?:story|story so far|year|journey|progress|unfolded)`), 'story.open'],
+  [re(`${OPEN} my (?:sky|stars|star pictures)`), 'sky.open'],
   [re(`${OPEN} ${MY}(?:profile|account|you tab|you page)`), 'you.open'],
   [re(`(?:delete|erase|reset|wipe|clear) (?:all )?(?:of )?my (?:data|account|everything|information|profile)|(?:delete|erase|reset|wipe) (?:everything|the app|unfold|all data)`), 'account.reset'],
   [re(`(?:check in(?: (?:on|with|about) (?:how )?(?:i feel|i['’]?m feeling|my (?:feelings|mood|heart)))?|log (?:my|a) (?:mood|feeling)|(?:do|start) (?:a |my )?(?:mood |feelings? )?check[- ]?in|tell you how i(?:['’]?m)? feel(?:ing)?)`), 'feeling.open'],

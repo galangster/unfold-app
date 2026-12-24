@@ -1,5 +1,4 @@
 import { Arrive } from '@/lib/arrive';
-import { Veil } from '@/constants/tint';
 import { useState, useCallback } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -14,26 +13,26 @@ import {
   BookOpenIcon,
   BookmarkSimpleIcon,
   CaretLeftIcon,
-  CaretRightIcon,
-  CrownIcon,
-  SparkleIcon,
   ClockCounterClockwiseIcon,
+  HeartIcon,
+  StarIcon,
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { Corner } from '@/constants/radius';
-import { elevated, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
-import { logger } from '@/lib/logger';
+import { yourSky, yourSkyLabel } from '@/lib/your-sky';
+import { PageLight } from '@/components/light/PageLight';
+import { WayBackRow } from '@/components/WayBackRow';
+import { PremiumDoor } from '@/components/settings/PremiumDoor';
+import { SettingsRow } from '@/components/settings/SettingsRow';
+import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { SettingsDoors } from '@/components/settings/SettingsDoors';
 import { recapOffer } from '@/lib/recap-stats';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
-import { alpha } from '@/components/ui';
 import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
 import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
-import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
 import { libraryCountLabel } from '@/lib/saved-items';
 import {
@@ -48,6 +47,9 @@ interface MenuItem {
   subtitle?: string;
   route: string;
 }
+
+/** The light stands behind the picture and the name. */
+const LIGHT_AT = { x: 0.5, y: 0.12 };
 
 export default function YouScreen() {
   const { fontScale } = useWindowDimensions();
@@ -76,7 +78,7 @@ export default function YouScreen() {
     transform: [{ translateY: canKeepProfileVisible ? Math.max(0, profileScrollY.value) : 0 }],
   }));
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const { section, from } = useLocalSearchParams<{ section?: string; from?: string }>();
   /** You has no tab of its own to press, so it leads back to the tab it was opened from. */
@@ -101,10 +103,10 @@ export default function YouScreen() {
     setIsEditingName(false);
   }, [nameDraft, user?.name, updateUser]);
   const devotionals = useUnfoldStore((s) => s.devotionals);
+  const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const daysRead = devotionals.reduce((sum, devotional) => sum + devotional.days.filter((day) => day.isRead).length, 0);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
   const saved = useSavedHighlights();
-  const isPremium = usePremiumAccessPolicy() === 'granted';
 
   const menuItems: MenuItem[] = [
     {
@@ -121,7 +123,17 @@ export default function YouScreen() {
       subtitle: libraryCountLabel(saved.count.all + bookmarks.length),
       route: '/(tabs)/(you)/my-content',
     },
+    {
+      icon: HeartIcon,
+      label: 'How are you?',
+      subtitle: 'Pick a word and read a passage for it',
+      route: '/feelings',
+    },
   ];
+
+  // Nothing to look up at before the first star.
+  const sky = yourSkyLabel(yourSky(devotionals, currentDevotionalId));
+  if (sky) menuItems.splice(1, 0, { icon: StarIcon, label: 'Your sky', subtitle: sky, route: '/(tabs)/(you)/your-sky' });
 
   const storySoFar = recapOffer(devotionals);
   if (storySoFar) {
@@ -130,6 +142,7 @@ export default function YouScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="you-screen">
+      <PageLight at={LIGHT_AT} rises />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <Animated.ScrollView
           key={fontScale}
@@ -231,121 +244,23 @@ export default function YouScreen() {
             </View>
           </Animated.View>
 
-          {!isPremium && (
-            <View style={{ paddingHorizontal: Page.gutter, marginBottom: Spacing['5'] }}>
-              <GesturePressFade
-                accessibilityRole="button"
-                onPress={() => {
-                  logger.log('[YOU] Premium banner tapped!');
-                  Touch.press();
-                  router.push('/paywall');
-                }}
-              >
-                <View
-                  style={{
-                    borderRadius: Corner.cardLead,
-                    overflow: 'hidden',
-                    shadowColor: colors.accent,
-                    ...Glow.action,
-                  }}
-                >
-                  <View
-                    style={{
-                      backgroundColor: colors.accent,
-                      padding: Spacing[6],
-                      borderRadius: Corner.cardLead,
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing[2], flexShrink: 1 }}>
-                        <CrownIcon size={IconSize.xl} color={colors.background} weight={IconWeight.on} />
-                        <Text
-                          style={{
-                            ...Type.line.strong.body,
-                            color: colors.background,
-                            letterSpacing: Tracking.snug,
-                            flexShrink: 1,
-                          }}
-                        >
-                          Premium
-                        </Text>
-                      </View>
-                      <SparkleIcon size={IconSize.md} color={alpha(colors.background, Veil.muted)} weight={IconWeight.on} />
-                    </View>
-                  </View>
-                </View>
-              </GesturePressFade>
-            </View>
-          )}
+          <WayBackRow style={{ marginHorizontal: Page.gutter, marginBottom: Spacing['6'] }} />
+          <PremiumDoor />
 
-          <View style={{ paddingHorizontal: Page.gutter, marginBottom: Spacing['6'] }}>
-            <View
-              style={{
-                backgroundColor: colors.backgroundElevated,
-                borderRadius: Corner.cardPanel,
-                borderWidth: Stroke.line,
-                borderColor: colors.border,
-                ...elevated('sm', isDark),
-                overflow: 'hidden',
-              }}
-            >
+          <View style={{ paddingHorizontal: Page.gutter }}>
+            <View style={getSettingsCardStyle(colors)}>
               {menuItems.map((item, index) => (
-                <GesturePressFade
+                <SettingsRow
                   key={item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  detail={item.subtitle}
+                  last={index === menuItems.length - 1}
                   onPress={() => {
                     Touch.tap();
                     router.push(item.route as never);
                   }}
-                  accessibilityRole="button"
-                  accessibilityLabel={item.subtitle ? `${item.label}, ${item.subtitle}` : item.label}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      paddingVertical: Spacing['3.5'],
-                      paddingHorizontal: Spacing['4'],
-                      borderBottomWidth: index < menuItems.length - 1 ? Stroke.line : 0,
-                      borderBottomColor: colors.border,
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: Size.compact,
-                        height: Size.compact,
-                        borderRadius: Corner.wellSmall,
-                        backgroundColor: colors.buttonBackground,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginRight: Spacing['3.5'],
-                      }}
-                    >
-                      <item.icon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text
-                        style={{
-                          ...Type.line.text.subhead,
-                          color: colors.text,
-                        }}
-                      >
-                        {item.label}
-                      </Text>
-                      {item.subtitle && (
-                        <Text
-                          style={{
-                            ...Type.block.text.footnote,
-                            color: colors.textMuted,
-                            marginTop: Spacing['0.5'],
-                          }}
-                        >
-                          {item.subtitle}
-                        </Text>
-                      )}
-                    </View>
-                    <CaretRightIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.base} />
-                  </View>
-                </GesturePressFade>
+                />
               ))}
             </View>
           </View>

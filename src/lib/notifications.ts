@@ -20,10 +20,11 @@ import {
 } from '@/lib/home-devotional-state';
 import {
   buildDevotionalReadyNotificationData,
+  DAILY_REMINDER_PASSAGE_TYPE,
   DAILY_REMINDER_TODAY_TYPE,
   pushNamesAutoTrialIntent,
 } from '@/lib/push-notification-helpers';
-import { getDailyReminderContent, hasNothingLeftToAnnounce, type DailyReminderOwner } from '@/lib/daily-reminder-content';
+import { getDailyReminderContent, hasNothingLeftToAnnounce, type DailyReminderContent, type DailyReminderOwner } from '@/lib/daily-reminder-content';
 import { deferPastQuietHours } from '@/lib/quiet-hours';
 import { logEvent } from '@/lib/analytics';
 import { getMiddayActClaim, type ActReminderPlan } from '@/lib/act-reminder';
@@ -408,7 +409,7 @@ function parseTimeString(timeString: string): { hours: number; minutes: number }
 }
 
 // Reading-state-aware notification content, for the moment it fires.
-export function getNotificationContent(now?: Date): { title: string; body: string } {
+export function getNotificationContent(now?: Date): DailyReminderContent {
   const state = useUnfoldStore.getState();
   const currentDevotional = state.devotionals.find((d) => d.id === state.currentDevotionalId);
   return getDailyReminderContent({
@@ -432,7 +433,8 @@ function getCurrentDevotionalNotificationData(): ReturnType<typeof buildDevotion
  * day it does not hold yet (the server delivers it later) opens Today, which
  * shows the day once it arrives: a reminder without tap data went nowhere.
  */
-function dailyReminderTapContent(): { data: Record<string, unknown>; categoryIdentifier?: string } {
+function dailyReminderTapContent({ passage }: DailyReminderContent): { data: Record<string, unknown>; categoryIdentifier?: string } {
+  if (passage) return { data: { type: DAILY_REMINDER_PASSAGE_TYPE, ...passage } };
   const data = getCurrentDevotionalNotificationData();
   return data
     ? { data, categoryIdentifier: NOTIFICATION_CATEGORIES.DEVOTIONAL_READY }
@@ -493,8 +495,9 @@ export async function scheduleDailyReminder(
   }
 
   const { hours, minutes } = parseTimeString(timeString);
-  const { title, body } = getNotificationContent();
-  const tap = dailyReminderTapContent();
+  const content = getNotificationContent();
+  const { title, body } = content;
+  const tap = dailyReminderTapContent(content);
   const identifier = dailyReminderIdentifierForOperation(originatingSession, operation);
 
   try {
@@ -577,11 +580,11 @@ export async function scheduleDailyReminderMornings(
     return NO_MORNINGS_WRITTEN;
   }
 
-  const tap = dailyReminderTapContent();
   const operationIdentifier = dailyReminderIdentifierForOperation(originatingSession, operation);
   const written = await Promise.all(
     dates.map(async (date, index) => {
-      const { title, body } = getNotificationContent(date);
+      const content = getNotificationContent(date);
+      const { title, body } = content;
       try {
         return await Notifications.scheduleNotificationAsync({
           identifier: `${operationIdentifier}${DAILY_REMINDER_ID_SEPARATOR}${index}`,
@@ -589,7 +592,7 @@ export async function scheduleDailyReminderMornings(
             title,
             body,
             sound: true,
-            ...tap,
+            ...dailyReminderTapContent(content),
           },
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -626,7 +629,7 @@ export async function scheduleDailyReminderMornings(
   logEvent('notification_scheduled', {
     type: 'daily_reminder',
     owner,
-    specific: Boolean(tap.categoryIdentifier),
+    specific: Boolean(getCurrentDevotionalNotificationData()),
     trigger: 'dates',
     count: scheduled.length,
   });

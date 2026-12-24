@@ -44,7 +44,7 @@ export function ReturningSeriesSummary({ series, bookWidth }: { series: Returnin
           <LightPool width={pool} color={light} strength={Glowing.mark[mode]} />
         </Animated.View>
         <Animated.View entering={reducedMotion ? undefined : Arrive.tell()}>
-          <SeriesBookCover devotional={series} width={bookWidth} height={bookHeight} compact={bookWidth < FULL_COVER_FROM} />
+          <SeriesBookCover devotional={series} width={bookWidth} height={bookHeight} compact={bookWidth < FULL_COVER_FROM} read={progress} />
         </Animated.View>
       </View>
       <View style={styles.place}>

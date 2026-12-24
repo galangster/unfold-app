@@ -15,14 +15,14 @@ const FIELD = 'remember-this';
  */
 const LOOKBACK_DAYS = 60;
 
-interface PoolEntry {
-  pick: RememberThisPick;
+export interface PoolEntry<T> {
+  pick: T;
   key: string;
-  /** The local day the highlight was saved. An unreadable date counts as long ago. */
+  /** The local day the entry was saved. An unreadable date counts as long ago. */
   savedDay: number;
 }
 
-function savedDayOf(createdAt: string): number {
+export function savedDayOf(createdAt: string): number {
   const saved = new Date(createdAt);
   return Number.isNaN(saved.getTime()) ? -Infinity : dayIndexFor(saved);
 }
@@ -32,7 +32,7 @@ function savedDayOf(createdAt: string): number {
  * that day, so a save during the day does not move the card. With none that
  * old, every highlight saved by then, so a first highlight still shows.
  */
-function poolOn(sorted: readonly PoolEntry[], dayIndex: number, today: number): readonly PoolEntry[] {
+function poolOn<T>(sorted: readonly PoolEntry<T>[], dayIndex: number, today: number): readonly PoolEntry<T>[] {
   const older = sorted.filter((entry) => entry.savedDay < dayIndex);
   if (older.length > 0) return older;
   // Today's fallback also keeps a highlight whose date runs ahead of the clock.
@@ -44,7 +44,7 @@ function poolOn(sorted: readonly PoolEntry[], dayIndex: number, today: number): 
  * holds both, so neither shows twice in a row. The bag cannot promise that
  * for a pool this small.
  */
-function alternate(pool: readonly PoolEntry[], dayIndex: number): PoolEntry | undefined {
+function alternate<T>(pool: readonly PoolEntry<T>[], dayIndex: number): PoolEntry<T> | undefined {
   if (pool.length < 2) return pool[0];
   const [first, second] = pool;
   const newer = second.savedDay > first.savedDay ? second : first;
@@ -61,25 +61,37 @@ function alternate(pool: readonly PoolEntry[], dayIndex: number): PoolEntry | un
  * before. A new highlight changes the pool's length the next day and so
  * starts a new bag, and without the step it could bring back yesterday's.
  */
-function pickOn(
-  sorted: readonly PoolEntry[],
+function pickOn<T>(
+  sorted: readonly PoolEntry<T>[],
   variation: CopyVariation,
   today: number,
+  field: string,
   lookback: number,
-): PoolEntry | undefined {
+): PoolEntry<T> | undefined {
   const pool = poolOn(sorted, variation.dayIndex, today);
   if (pool.length <= 2) return alternate(pool, variation.dayIndex);
-  const [drawn, next] = drawRotation(pool, variation, FIELD);
+  const [drawn, next] = drawRotation(pool, variation, field);
   if (lookback === 0) return drawn;
   const before = { ...variation, dayIndex: variation.dayIndex - 1 };
   const poolBefore = poolOn(sorted, before.dayIndex, today);
   // Yesterday showed its own draw or the entry after it. A draw that is
   // neither cannot repeat it, so most days look back no further.
   if (poolBefore.length > 2) {
-    const [shown, stepped] = drawRotation(poolBefore, before, FIELD);
+    const [shown, stepped] = drawRotation(poolBefore, before, field);
     if (drawn !== shown && drawn !== stepped) return drawn;
   }
-  return pickOn(sorted, before, today, lookback - 1) === drawn ? next : drawn;
+  return pickOn(sorted, before, today, field, lookback - 1) === drawn ? next : drawn;
+}
+
+/**
+ * One entry for the day, held through it: what is saved today joins tomorrow,
+ * and a pool that grew never brings back yesterday's pick. `field` names the
+ * place that draws, so two places move independently.
+ */
+export function pickHeldForDay<T>(entries: readonly PoolEntry<T>[], variation: CopyVariation, field: string): T | null {
+  // Store order changes with edits and sync; key order does not.
+  const sorted = [...entries].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  return pickOn(sorted, variation, variation.dayIndex, field, LOOKBACK_DAYS)?.pick ?? null;
 }
 
 /**
@@ -110,16 +122,11 @@ export function pickRememberThis(
       .filter((h) => h.color !== null && h.text.trim().length > 0)
       .map((highlight) => ({ kind: 'bible' as const, highlight })),
   ];
-  if (picks.length === 0) return null;
-  // Store order changes with edits and sync; id order does not. Each key is
-  // built once, not on every comparison.
-  const sorted: PoolEntry[] = picks.map((pick) => ({
+  return pickHeldForDay(picks.map((pick) => ({
     pick,
     key: `${pick.highlight.id}|${pick.kind}`,
     savedDay: savedDayOf(pick.highlight.createdAt),
-  }));
-  sorted.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-  return pickOn(sorted, variation, variation.dayIndex, LOOKBACK_DAYS)?.pick ?? null;
+  })), variation, FIELD);
 }
 
 export function rememberThisQuote(pick: RememberThisPick): string {

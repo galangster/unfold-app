@@ -38,8 +38,14 @@ it('is a page of its own: nothing under it shows, is pressed or is read out', ()
   expect(StyleSheet.flatten(page.props.style)).toMatchObject({ position: 'absolute', backgroundColor: '#101010' });
   expect(page.props.pointerEvents).not.toBe('none');
   expect(page.props.accessibilityViewIsModal).toBe(true);
-  expect(said).toHaveBeenCalledWith('7-day streak');
+  expect(said).toHaveBeenCalledWith('7-day streak. You’ve reached Glow');
   said.mockRestore();
+});
+
+it.each([[14, '14 days', 'in a row'], [90, '90 days', 'You’ve reached Radiance'], [365, 'A year', '365 days in a row']])('says what day %i is', (streak, count, under) => {
+  const screen = render(<StreakCelebration streak={streak} />);
+  expect(screen.getByText(count)).toBeTruthy();
+  expect(screen.getByText(under)).toBeTruthy();
 });
 
 it.each(['touchEnd', 'accessibilityEscape'])('closes at a %s', (event) => {

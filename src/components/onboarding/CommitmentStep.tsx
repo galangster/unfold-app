@@ -34,13 +34,13 @@ const COMMITMENT_OPTIONS = [
 function getAffirmation(commitmentLevel?: string): string {
   switch (commitmentLevel) {
     case 'all_in':
-      return "That's how it starts. One day at a time, and you've already begun.";
+      return "That’s how it starts. One day at a time, and you’ve already begun.";
     case 'try':
       return 'Showing up when you can is enough. God meets you where you are.';
     case 'curious':
-      return "Curiosity is how every good thing starts. You're already here.";
+      return "Curiosity is how every good thing starts. You’re already here.";
     default:
-      return "You're already here. That's what matters.";
+      return "You’re already here. That’s what matters.";
   }
 }
 

@@ -16,7 +16,7 @@ import { Type } from '@/constants/typography';
 type RowIcon = typeof CaretRightIcon;
 
 /** The icon square at the start of every settings row. */
-export function SettingsIcon({ icon: Icon, busy = false }: { icon: RowIcon; busy?: boolean }) {
+export function SettingsIcon({ icon: Icon, busy = false, color }: { icon: RowIcon; busy?: boolean; color?: string }) {
   const { colors } = useTheme();
   return (
     <View
@@ -26,19 +26,21 @@ export function SettingsIcon({ icon: Icon, busy = false }: { icon: RowIcon; busy
         justifyContent: 'center', alignItems: 'center',
       }}
     >
-      {busy ? <Spinner /> : <Icon size={IconSize.lg} color={colors.text} weight={IconWeight.base} />}
+      {busy ? <Spinner color={color} /> : <Icon size={IconSize.lg} color={color ?? colors.text} weight={IconWeight.base} />}
     </View>
   );
 }
 
 /** One row of a grouped settings card that opens something. */
-export function SettingsRow({ icon, label, detail, onPress, opensLink = false, last = false, expanded, busy = false, testID }: {
+export function SettingsRow({ icon, label, detail, onPress, opensLink = false, destructive = false, last = false, expanded, busy = false, testID }: {
   icon: RowIcon;
   label: string;
   detail?: string;
   onPress: () => void;
   /** Leaves the app, so VoiceOver calls it a link. */
   opensLink?: boolean;
+  /** Takes something away for good. */
+  destructive?: boolean;
   last?: boolean;
   /** Set when the row opens in place: the caret points down, and up once open. */
   expanded?: boolean;
@@ -53,8 +55,8 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
       testID={testID}
       accessibilityRole={opensLink ? 'link' : 'button'}
       accessibilityLabel={label}
-      accessibilityValue={expanded !== undefined && detail ? { text: detail } : undefined}
-      accessibilityState={{ disabled: busy, ...(expanded === undefined ? null : { expanded }) }}
+      accessibilityValue={detail ? { text: detail } : undefined}
+      accessibilityState={{ disabled: busy, busy, ...(expanded === undefined ? null : { expanded }) }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -63,11 +65,11 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
         borderBottomColor: colors.border,
       }}
     >
-      <SettingsIcon icon={icon} busy={busy} />
+      <SettingsIcon icon={icon} busy={busy} color={destructive ? colors.error : undefined} />
       <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-        <Text style={{ ...Type.line.text.subhead, color: colors.text }}>{label}</Text>
+        <Text style={{ ...Type.line.text.subhead, color: destructive ? colors.error : colors.text }}>{label}</Text>
         {detail ? (
-          <Text style={{ ...Type.line.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+          <Text style={{ ...Type.block.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
             {detail}
           </Text>
         ) : null}

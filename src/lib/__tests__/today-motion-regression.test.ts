@@ -38,7 +38,7 @@ describe('Today tab motion guardrails', () => {
     expect(todayLayoutSource).toContain('<Stack.Screen name="series-detail"');
     expect(todayMyContentSource).toContain("export { default } from '../(you)/my-content';");
     expect(todayPastDevotionalsSource).toContain("export { default } from '../(you)/past-devotionals';");
-    expect(todaySeriesDetailSource).toContain("export { default } from '../(you)/series-detail';");
+    expect(todaySeriesDetailSource).toContain('<SeriesArcScreen hostTab="(today)" />');
     expect(bentoGridSource).toContain("pathname: '/(tabs)/(today)/past-devotionals'");
     // The Saved tile opens Journal › Saved (highlight Phase C item 10); Library is no longer a Today destination.
     expect(bentoGridSource).toContain("pathname: '/(tabs)/(journal)'");

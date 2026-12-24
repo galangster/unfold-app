@@ -108,6 +108,8 @@ describe('hearing an action', () => {
     ['how does Unfold work?', 'how.open'],
     ['report a bug', 'support.open'],
     ['give me a verse for anxious', 'feeling.open', { feeling: 'anxious' }],
+    ['open my sky', 'sky.open'],
+    ['see my stars', 'sky.open'],
     ['open settings', 'settings.open'],
   ];
   it.each(requests.map(([text, id, args = {}]) => ({ text, id, args })))('$text', ({ text, id, args }) => {
@@ -141,6 +143,9 @@ describe('hearing an action', () => {
     'I need to change my life',
     'how do I be still',
     'open my heart',
+    'look at the sky',
+    'show me your stars',
+    'the stars are out tonight',
     'show me grace',
     'find peace',
     'call me crazy but I think God spoke to me',

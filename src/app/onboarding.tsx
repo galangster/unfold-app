@@ -8,6 +8,7 @@ import {
   AppState,
   View,
   ScrollView,
+  StyleSheet,
   Platform,
   NativeSyntheticEvent,
   NativeScrollEvent,
@@ -39,11 +40,17 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 import { Chip } from '@/components/ui/Chip';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
-import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
+import { AlwaysDarkTheme } from '@/lib/theme';
+import { addFeeling, getFeeling, isPickedWord, sayFeeling } from '@/constants/feelings';
+import { GROWTH_GOALS, HOPES } from '@/constants/growth-goals';
 import { FontSize, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { beat, Duration, Ease, Loop, Narrative, Move } from '@/constants/animations';
+import { HourSky } from '@/components/light/HourSky';
+import { LitProgress } from '@/components/light/LitProgress';
+import { PageLight } from '@/components/light/PageLight';
+import { parseReminderClock } from '@/lib/push-notification-helpers';
 import { INPUT_LIMITS } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -158,8 +165,10 @@ import { forgetReplacedSeriesUnlessPending } from '@/lib/series-replacement';
 import { resolveCompanionDisplayName, resolveCompanionNameToPersist } from '@/lib/support-clarity';
 import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import { runOnboardingPurchaseSuccess } from '@/lib/onboarding-purchase-success';
-import { runReminderTimeCommit } from '@/lib/reminder-time-commit';
-import { askNotificationPermissionInContext } from '@/lib/notification-ask';
+import { askNotificationPermissionInContext, canAskForNotifications } from '@/lib/notification-ask';
+import { ReminderBeforeLeaving } from '@/components/onboarding/ReminderBeforeLeaving';
+import { REMINDER_TIME_OPTIONS } from '@/lib/reminder-time-options';
+import { ABOUT_ME_OPENERS, NO_PICKS, hopeOf, isPickableStepId, toggleOpener, togglePick, wholeAnswer, type PickedAnswers } from '@/lib/onboarding-answers';
 import { getPurchaseConfirmationCopy } from '@/lib/purchase-confirmation-copy';
 import { refreshRemoteConfig } from '@/lib/remote-config';
 import { seriesLengthOptions } from '@/lib/series-length-options';
@@ -347,8 +356,8 @@ const ALL_STEPS = [
   { id: 'solution', question: '', subtext: '', type: 'solution' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // UNFOLD INTRO: The answer — what Unfold is, particles rise
   { id: 'unfoldIntro', question: '', subtext: '', type: 'unfoldIntro' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
-  { id: 'name', question: "What's your name?", subtext: 'Just your first name is perfect.', type: 'text' as const, placeholder: 'Your name', adaptive: false, skipIfHasValue: true, hasVariations: false },
-  { id: 'aboutMe', question: 'Tell me about\u00A0yourself.', subtext: 'The more you share, the more personal your devotionals become.', type: 'multiline' as const, placeholder: "I'm a dad, an entrepreneur, and lately I've been wrestling with...", adaptive: false, skipIfHasValue: true, hasVariations: false },
+  { id: 'name', question: "What’s your name?", subtext: 'Just your first name is perfect.', type: 'text' as const, placeholder: 'Your name', adaptive: false, skipIfHasValue: true, hasVariations: false },
+  { id: 'aboutMe', question: 'Tell me about\u00A0yourself.', subtext: 'Tap a line to start, then say more. The more you share, the more personal each reading is.', type: 'multiline' as const, placeholder: "I’m a dad, an entrepreneur, and lately I’ve been wrestling with...", adaptive: false, skipIfHasValue: true, hasVariations: false },
   // STYLE PREFERENCES: one question per page. Each starts on a sensible answer, so a
   // reader in a hurry can keep it with one tap.
   { id: 'stylePreferences1', question: "Where is your faith right\u00A0now?", subtext: 'This shapes the voice and depth of everything you read.', type: 'stylePreferences1' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
@@ -363,7 +372,7 @@ const ALL_STEPS = [
     { value: 'starting', label: 'Just starting or rebuilding' },
   ]},
   // CONFRONT: Bible reading frequency — feeds shock stat
-  { id: 'bibleFrequency', question: "How often do you spend time in God's\u00A0Word?", subtext: '', type: 'choice' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
+  { id: 'bibleFrequency', question: "How often do you spend time in God’s\u00A0Word?", subtext: '', type: 'choice' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
     { value: 'daily', label: 'Every day' },
     { value: 'few-times-week', label: 'A few times a week' },
     { value: 'weekly', label: 'Once a week' },
@@ -376,18 +385,7 @@ const ALL_STEPS = [
   // CONFRONT: Growth graph — the turn, hope arrives
   { id: 'growthGraph', question: '', subtext: '', type: 'growthGraph' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATIONS: What do you want to grow in? (multi-select pills, max 3)
-  { id: 'growthGoals', question: "What do you want to\u00A0grow\u00A0in?", subtext: 'Pick up to 3 that resonate most.', type: 'multiSelect' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
-    { value: 'prayer', label: 'Prayer life' },
-    { value: 'scripture', label: 'Scripture knowledge' },
-    { value: 'trust', label: 'Trusting God' },
-    { value: 'peace', label: 'Finding peace' },
-    { value: 'community', label: 'Community' },
-    { value: 'discipline', label: 'Spiritual discipline' },
-    { value: 'purpose', label: 'Sense of purpose' },
-    { value: 'forgiveness', label: 'Forgiveness' },
-    { value: 'gratitude', label: 'Gratitude' },
-    { value: 'patience', label: 'Patience' },
-  ], maxCount: 3 },
+  { id: 'growthGoals', question: "What do you want to\u00A0grow\u00A0in?", subtext: 'Pick up to 3 that resonate most.', type: 'multiSelect' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: GROWTH_GOALS, maxCount: 3 },
   // OBSTACLES: What gets in the way? (multi-select pills, no max)
   { id: 'obstacles', question: "What gets in the\u00A0way?", subtext: 'Select any that feel true right now.', type: 'multiSelect' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
     { value: 'busy', label: 'Too busy' },
@@ -397,11 +395,11 @@ const ALL_STEPS = [
     { value: 'consistency', label: 'Staying consistent' },
     { value: 'boring', label: 'Bible feels dry' },
     { value: 'guilt', label: 'Guilt or shame' },
-    { value: 'understanding', label: "Don't know where to start" },
+    { value: 'understanding', label: "Don’t know where to start" },
     { value: 'motivation', label: 'Lack of motivation' },
   ] },
   // KEY PEOPLE: Who's walking through this with you? (optional, first-run only \u2014 sits before themeType)
-  { id: 'keyPeople', question: "Who's walking through this with\u00A0you?", subtext: 'Tap anyone who fits, then add a first name. Real names help your devotionals get concrete.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'keyPeople', question: "Who’s walking through this with\u00A0you?", subtext: 'Tap anyone who fits, then add a first name. Real names help your devotionals get concrete.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATION: What would breakthrough look like? (text + pill starters)
   { id: 'aspiration', question: "When you imagine your faith 6\u00A0months from now, what\u2019s\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // VULNERABILITY VALIDATION: The exhale — acknowledge their courage before mirror-back
@@ -437,12 +435,12 @@ const ALL_STEPS = [
   // if generation fails or the user left currentSituation empty entirely.
   { id: 'diagnosticRound', question: '', subtext: '', type: 'diagnosticRound' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // DISCOVERY STEP 2: The longing - What would breakthrough look like?
-  { id: 'spiritualSeeking', question: "When you imagine your faith 6 months from now, what's\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
+  { id: 'spiritualSeeking', question: "When you imagine your faith 6 months from now, what’s\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
   // UPCOMING EVENT: optional \u2014 reachable from both first-run and new-series flows
-  { id: 'upcomingEvent', question: "Anything coming up that's weighing on you, or that you're counting down to?", subtext: "A move, a birth, an anniversary, a court date. We'll walk toward it with you.", type: 'upcomingEvent' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
+  { id: 'upcomingEvent', question: "Anything coming up that’s weighing on you, or that you’re counting down to?", subtext: "A move, a birth, an anniversary, a court date. We’ll walk toward it with you.", type: 'upcomingEvent' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   { id: 'readingDuration', question: 'How long should each devotional be?', subtext: 'Each day is crafted to fit your rhythm.', type: 'choice' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false, hasDynamicOptions: true, options: [{ value: 5, label: '5 minutes', description: 'A quick breath' }, { value: 15, label: '15 minutes', description: 'A thoughtful pause' }, { value: 30, label: '30 minutes', description: 'A deep dive' }] },
   { id: 'devotionalLength', question: 'How long should this devotional series\u00A0be?', subtext: 'You can always create another when this\u00A0one\u00A0ends.', type: 'choice' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false, hasDynamicOptions: true },
-  { id: 'reminderTime', question: 'When should the\u00A0reminder\u00A0come?', subtext: 'A gentle nudge to pause and reflect. You can change\u00A0this\u00A0anytime.', type: 'timeChoice' as const, placeholder: '', adaptive: false, skipIfHasValue: true, hasVariations: false, options: [{ value: '6:00 AM', label: 'Early morning', time: '6:00 AM' }, { value: '8:00 AM', label: 'Morning', time: '8:00 AM' }, { value: '12:00 PM', label: 'Midday', time: '12:00 PM' }, { value: '6:00 PM', label: 'Evening', time: '6:00 PM' }, { value: '9:00 PM', label: 'Night', time: '9:00 PM' }] },
+  { id: 'reminderTime', question: 'When should the\u00A0reminder\u00A0come?', subtext: 'A gentle nudge to pause and reflect. You can change\u00A0this\u00A0anytime.', type: 'timeChoice' as const, placeholder: '', adaptive: false, skipIfHasValue: true, hasVariations: false, options: REMINDER_TIME_OPTIONS },
 ];
 
 /** One card of a choice step. Only the length cards carry their own VoiceOver label. */
@@ -491,15 +489,8 @@ const ONBOARDING_WELCOME_BACK_MIN_AGE_MS = 30 * 60 * 1000;
 // Default discovery chips — used as fallback when AI chips aren't available
 const DISCOVERY_CHIPS: Record<string, string[]> = {
   currentSituation: getContextualSituationChips({ selectedMainOption: 'guided' }),
-  spiritualSeeking: [
-    'Consistent rhythm', 'Peace in uncertainty', 'Hearing God clearly',
-    'Deeper relationships', 'Freedom from guilt', 'Bible feels alive',
-  ],
-  aspiration: [
-    'Consistent rhythm', 'Peace in uncertainty', 'Hearing God clearly',
-    'Deeper relationships', 'Freedom from guilt', 'Bible feels alive',
-    'Trusting more', 'Less anxiety', 'Stronger prayer life', 'Knowing my purpose',
-  ],
+  spiritualSeeking: HOPES.slice(0, 6),
+  aspiration: HOPES,
 };
 
 // Key people relationship chips — tapping one reveals a name field for it (max 5 people)
@@ -522,6 +513,8 @@ export interface OnboardingData {
   spiritualSeeking: string;
   upcomingEvent: { label: string; date: string };
   aspiration: string;
+  /** The answers tapped on those two questions. The fields above hold only written words. */
+  picks: PickedAnswers;
   growthGoals: string[];
   obstacles: string[];
   keyPeople: KeyPersonRow[];
@@ -543,32 +536,14 @@ export interface OnboardingData {
 // While the first reading is written, a half-full bar reads as how much of it is done.
 const PROGRESS_HIDDEN_STEP_TYPES = new Set(['devotionalSegue', 'threeStepPaywall', 'purchaseConfirmation', 'celebration']);
 
-// Progress indicator component — a thin, quiet bar so onboarding never feels
+// Progress indicator component — a thin, quiet line so onboarding never feels
 // like a form. Hidden on the paywall and celebration steps (see
-// PROGRESS_HIDDEN_STEP_TYPES); respects reduced motion.
-function ProgressIndicator({
-  currentStepIndex,
-  totalSteps,
-  colors,
-  stepType,
-}: {
+// PROGRESS_HIDDEN_STEP_TYPES).
+function ProgressIndicator({ currentStepIndex, totalSteps, stepType }: {
   currentStepIndex: number;
   totalSteps: number;
-  colors: ReturnType<typeof useTheme>['colors'];
   stepType: string;
 }) {
-  const reducedMotion = useReducedMotion();
-  const progress = totalSteps > 0 ? Math.min(1, Math.max(0, currentStepIndex / totalSteps)) : 0;
-  const width = useSharedValue(progress);
-
-  useEffect(() => {
-    width.value = reducedMotion ? progress : withTiming(progress, Move.arrive);
-  }, [progress, reducedMotion, width]);
-
-  const barStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleX: width.value }],
-  }));
-
   if (PROGRESS_HIDDEN_STEP_TYPES.has(stepType)) return null;
 
   return (
@@ -577,18 +552,17 @@ function ProgressIndicator({
       accessibilityRole="progressbar"
       accessibilityLabel="Onboarding progress"
       accessibilityValue={{ min: 0, max: totalSteps, now: currentStepIndex }}
-      style={{
-        height: 2,
-        marginHorizontal: Spacing[4],
-        borderRadius: Radius.full,
-        backgroundColor: alpha(colors.text, Tint.soft),
-        overflow: 'hidden',
-      }}
+      style={{ marginHorizontal: Spacing[4] }}
     >
-      <Animated.View style={[{ width: '100%', height: 2, borderRadius: Radius.full, backgroundColor: alpha(colors.text, Tint.ring), transformOrigin: 'left center' }, barStyle]} />
+      <LitProgress value={shareOfSteps(currentStepIndex, totalSteps)} />
     </View>
   );
 }
+
+/** Where the page's light starts, as a share of its height: clear of the bar at the foot, which would cut it off. */
+const LIGHT_STARTS = 0.62;
+
+const shareOfSteps = (index: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, index / total)) : 0);
 
 export default function OnboardingScreen() {
   return (
@@ -601,11 +575,13 @@ export default function OnboardingScreen() {
 function OnboardingFlow() {
   const router = useRouter();
   const guardedBack = useGuardedBack();
-  const { startAt, flow } = useLocalSearchParams<{
+  const { startAt, flow, feeling } = useLocalSearchParams<{
     startAt?: string | string[];
     flow?: string | string[];
+    feeling?: string | string[];
   }>();
   const requestedStartStepId = Array.isArray(startAt) ? startAt[0] : startAt;
+  const pickedFeeling = getFeeling(Array.isArray(feeling) ? feeling[0] : feeling);
   const isNewSeriesFlow = (Array.isArray(flow) ? flow[0] : flow) === 'newSeries';
   const colors = useOnboardingDarkColors();
   const isDark = true;
@@ -674,7 +650,8 @@ function OnboardingFlow() {
   // Draft answers win over the defaults: they are what this person actually said.
   // A returning reader here is starting a new series: profile answers this flow
   // never asks again carry over (saving writes them back), while the series'
-  // own answers start blank. The life question keeps only this intake's unsent answer.
+  // own answers start blank. The life question keeps this intake's unsent answer,
+  // or opens on the word the reader picked on the feelings page.
   const [data, setData] = useState<OnboardingData>(() => ({
     name: existingUser?.name || '',
     bibleTranslation: existingUser?.bibleTranslation || 'BSB',
@@ -687,11 +664,14 @@ function OnboardingFlow() {
     selectedThemes: [],
     selectedType: undefined,
     selectedStudySubject: undefined,
-    currentSituation: existingUser?.hasCompletedOnboarding ? useUnfoldStore.getState().newSeriesLifeDraft ?? '' : '',
+    currentSituation: existingUser?.hasCompletedOnboarding
+      ? useUnfoldStore.getState().newSeriesLifeDraft ?? (pickedFeeling ? sayFeeling(pickedFeeling) : '')
+      : '',
     diagnosticAnswers: [],
     spiritualSeeking: '',
     upcomingEvent: { label: '', date: '' },
     aspiration: '',
+    picks: NO_PICKS,
     growthGoals: existingUser?.growthGoals ?? [],
     obstacles: existingUser?.obstacles ?? [],
     relationshipWithGod: existingUser?.relationshipWithGod,
@@ -763,6 +743,7 @@ function OnboardingFlow() {
   // Adaptive-question endpoint is now public (no auth required) — no early auth needed.
 
   // Mirror-back content — structured for the redesigned screen
+  const hope = hopeOf(data);
   const mirrorBackContent = useMemo<MirrorBackContent>(() => {
     const themeId = (data?.selectedThemes?.length ?? 0) > 0 ? data.selectedThemes[0] : null;
 
@@ -773,14 +754,14 @@ function OnboardingFlow() {
 
     const reflection = onboardingMirrorBackReflection({
       currentSituation: data?.currentSituation,
-      spiritualSeeking: data?.spiritualSeeking,
+      spiritualSeeking: hope,
       name: data?.name,
     });
 
     const anticipation = 'Something is being written for you right now\u00A0\u2014 crafted for exactly where you\u00A0are.';
 
     return { reflection, verse: scripture.text, verseRef: scripture.ref, anticipation };
-  }, [data?.selectedThemes, data?.currentSituation, data?.spiritualSeeking, data?.name]);
+  }, [data?.selectedThemes, data?.currentSituation, hope, data?.name]);
 
   // Track which step we're on (from filtered list). A returning person resumes
   // where they stopped — never on a cutscene, a payoff, or a paywall they have
@@ -790,6 +771,7 @@ function OnboardingFlow() {
     // again inside getInitialOnboardingStepId.
     const filteredStepIds = getFilteredOnboardingSteps(ALL_STEPS, existingUser, {
       autoTrialActive: autoTrialMode,
+      hopeAlreadyGiven: wholeAnswer(data, 'aspiration') !== '',
     }).map(
       (step) => step.id,
     );
@@ -960,13 +942,6 @@ function OnboardingFlow() {
   const ripple2 = useSharedValue(0);
   const ripple3 = useSharedValue(0);
 
-  // Discovery chips — multi-select state per step
-  const [selectedChips, setSelectedChips] = useState<Record<string, string[]>>({
-    currentSituation: [],
-    spiritualSeeking: [],
-    aspiration: [],
-  });
-
   const isPremium = existingUser?.isPremium ?? false;
   // Restored from the draft too: dropping it would re-run saveOnboardingData
   // with isPremium false for someone who already paid this walk-through.
@@ -979,6 +954,9 @@ function OnboardingFlow() {
   // The reminder-time step is the in-context ask: the reader just chose when
   // they want a nudge, so the OS permission dialog lands on a "yes".
   const reminderPermissionAskedRef = useRef(false);
+  const [askingForReminder, setAskingForReminder] = useState(false);
+  const wantsDailyReminderRef = useRef(true);
+  const premiumArrivedRef = useRef(false);
 
   // (data state declared earlier — before mirrorBackText useMemo)
 
@@ -1149,7 +1127,7 @@ function OnboardingFlow() {
         emotionalState: '',
         currentSituation: data.currentSituation,
         faithImpact: '',
-        spiritualSeeking: data.spiritualSeeking || data.aspiration,
+        spiritualSeeking: hopeOf(data),
         name: data.name,
         aboutMe: data.aboutMe,
         relationshipWithGod: data.relationshipWithGod,
@@ -1240,6 +1218,8 @@ function OnboardingFlow() {
   const wentOnWithoutFirstReading = !onboardingDevotionalDay
     && ALL_STEP_IDS.indexOf(currentStepId) > ALL_STEP_IDS.indexOf('celebration');
 
+  const hopeAlreadyGiven = wholeAnswer(data, 'aspiration') !== '';
+
   const STEPS = useMemo(() => {
     // Dev: bypass all filtering to show every screen
     if (__DEV__ && devShowAllSteps) return ALL_STEPS;
@@ -1249,8 +1229,9 @@ function OnboardingFlow() {
       selectedType: data.selectedType,
       autoTrialActive: autoTrialMode,
       wentOnWithoutFirstReading,
+      hopeAlreadyGiven,
     });
-  }, [existingUser, data.selectedMainOption, data.selectedType, autoTrialMode, devShowAllSteps, wentOnWithoutFirstReading]);
+  }, [existingUser, data.selectedMainOption, data.selectedType, autoTrialMode, devShowAllSteps, wentOnWithoutFirstReading, hopeAlreadyGiven]);
 
   // Find current step from filtered STEPS array
   const step = useMemo(() => STEPS.find((s) => s.id === currentStepId), [STEPS, currentStepId]);
@@ -1358,8 +1339,7 @@ function OnboardingFlow() {
     if (step.type === 'text' || step.type === 'multiline') {
       const value = data[step.id as keyof OnboardingData];
       // Discovery steps can proceed with chips OR typed text
-      const chips = selectedChips[step.id] ?? [];
-      if (chips.length > 0) return true;
+      if (isPickableStepId(step.id) && data.picks[step.id].length > 0) return true;
       if (typeof value === 'string') {
         return value.trim().length > 0;
       }
@@ -1398,6 +1378,14 @@ function OnboardingFlow() {
     const companionName = resolveCompanionNameToPersist(companionNameInputRef.current) || undefined;
     // A blank or skipped life answer keeps the saved context.
     const wroteSituation = hasLifeContextAnswer(data.currentSituation);
+    // A word from the feelings page that was left as it came is not a new account
+    // of the reader's life, so it joins the saved one instead of replacing it.
+    const saved = existingUser?.currentSituation ?? '';
+    const joined = isPickedWord(data.currentSituation)
+      ? addFeeling(saved, data.currentSituation)
+      : data.currentSituation;
+    // With no room left for the word, their own writing stays.
+    const situation = canSaveLifeContext(joined) ? joined : saved;
     const lifeDraftState = useUnfoldStore.getState();
     if (lifeDraftState.lifeContextDraft === data.currentSituation) lifeDraftState.setLifeContextDraft(null);
     // Submitting the intake ends its unsent answer; the next new series opens blank.
@@ -1409,10 +1397,10 @@ function OnboardingFlow() {
         aboutMe: data.aboutMe,
         companionName,
         companionPersonality: companionPersonalityRef.current,
-        currentSituation: wroteSituation ? data.currentSituation : existingUser.currentSituation ?? '',
+        currentSituation: wroteSituation ? situation : existingUser.currentSituation ?? '',
         emotionalState: '',
         faithImpact: '',
-        spiritualSeeking: data.spiritualSeeking || data.aspiration,
+        spiritualSeeking: hopeOf(data),
         growthGoals: data.growthGoals,
         obstacles: data.obstacles,
         relationshipWithGod: data.relationshipWithGod,
@@ -1448,7 +1436,7 @@ function OnboardingFlow() {
         currentSituation: data.currentSituation,
         emotionalState: '',
         faithImpact: '',
-        spiritualSeeking: data.spiritualSeeking || data.aspiration,
+        spiritualSeeking: hopeOf(data),
         growthGoals: data.growthGoals,
         obstacles: data.obstacles,
         relationshipWithGod: data.relationshipWithGod,
@@ -1456,7 +1444,7 @@ function OnboardingFlow() {
         readingDuration: data.readingDuration,
         devotionalLength: data.devotionalLength,
         reminderTime: data.reminderTime,
-        dailyReminderEnabled: true,
+        dailyReminderEnabled: wantsDailyReminderRef.current,
         hasCompletedOnboarding: true,
         hasCompletedStyleOnboarding: true,
         isPremium: isPrem,
@@ -1539,7 +1527,7 @@ function OnboardingFlow() {
   }, [autoTrialMode, navigateCompletion, persistFirstReading, retireDraftAutosave, saveOnboardingData]);
 
   /**
-   * "I'll decide later" on the three-step paywall.
+   * Finishes setup without Premium, after "I'll decide later" on the paywall.
    *
    * The paywall used to have no exit but a purchase, so anyone who wanted time
    * to think had to force-quit — and lost every answer with it. This lands them
@@ -1548,7 +1536,9 @@ function OnboardingFlow() {
    * useCreationGate, and re-entering onboarding later skips the marketing steps
    * for a completed user and asks only what is still missing.
    */
-  const handleDecideLater = useCallback(() => {
+  const finishWithoutPremium = useCallback(() => {
+    // A purchase can still go through while the reminder question is open.
+    if (premiumArrivedRef.current) return;
     void runOnboardingCompletion(completionStateRef.current, 'deferred', {
       retireDraftAutosave,
       clearSampleJob: () => {
@@ -1575,6 +1565,32 @@ function OnboardingFlow() {
     saveOnboardingData,
   ]);
 
+  /**
+   * The step that sets a reminder comes after the plans, so a reader who goes on
+   * without Premium was never asked, and nothing ever brought them back. They are
+   * asked here. With notifications already refused there is nothing to ask.
+   */
+  const handleDecideLater = useCallback(async () => {
+    const canAsk = await canAskForNotifications().catch(() => false);
+    if (!onboardingMountedRef.current || premiumArrivedRef.current) return;
+    if (canAsk) setAskingForReminder(true);
+    else finishWithoutPremium();
+  }, [finishWithoutPremium]);
+
+  const remindAndFinish = useCallback(async (time: string) => {
+    await askNotificationPermissionInContext({ trigger: 'reminder_time', registration: 'background' })
+      .catch((error) => logger.warn('[onboarding] reminder permission ask failed', error));
+    // Set after the dialog: a render while it is open puts the ref back.
+    dataRef.current = { ...dataRef.current, reminderTime: time };
+    finishWithoutPremium();
+  }, [finishWithoutPremium]);
+
+  const finishWithoutReminder = useCallback(() => {
+    if (premiumArrivedRef.current) return;
+    wantsDailyReminderRef.current = false;
+    finishWithoutPremium();
+  }, [finishWithoutPremium]);
+
   const completeOnboarding = proceedToGeneration;
 
   // Advance to next step
@@ -1599,6 +1615,9 @@ function OnboardingFlow() {
   }, [STEPS, currentStepId, inputOpacity, completeOnboarding]);
 
   const handleOnboardingPurchaseSuccess = useCallback(async (exit: VerifiedEntitlementExit) => {
+    // Before the wait below, so no tap on the reminder question ends setup without Premium.
+    premiumArrivedRef.current = true;
+    setAskingForReminder(false);
     if (onboardingDeviceIdRef.current === null) {
       onboardingDeviceIdRef.current = getDeviceId();
     }
@@ -1708,31 +1727,11 @@ function OnboardingFlow() {
       return;
     }
 
-    // Merge discovery chips into the text value before advancing
-    // Also compute the merged value synchronously for adaptive question generation
-    let mergedCurrentAnswer: string | undefined;
-    const discoveryStepIds = ['spiritualSeeking'];
-    if (discoveryStepIds.includes(currentStepId)) {
-      const chips = selectedChips[currentStepId] ?? [];
-      const currentText = (data[currentStepId as keyof OnboardingData] as string || '').trim();
-      if (chips.length > 0) {
-        const chipPrefix = chips.join(', ');
-        // Merge: "Anxious, Searching — I've been thinking about..."
-        const merged = currentText
-          ? `${chipPrefix} — ${currentText}`
-          : chipPrefix;
-        mergedCurrentAnswer = merged;
-        setData((prev) => ({ ...prev, [currentStepId]: merged }));
-      } else if (currentText) {
-        mergedCurrentAnswer = currentText;
-      }
-    }
-
     // Fire-and-forget: trigger the one-off onboarding sample devotional after aspiration
     // so content generates in the background while the user continues through buffer screens.
     if (currentStepId === 'aspiration') {
       const nextSampleGenerationRequest = buildOnboardingSampleGenerationRequest({
-        answers: data,
+        answers: { ...data, aspiration: wholeAnswer(data, 'aspiration') },
         existingUser,
       });
       if (shouldStartOnboardingSampleGeneration({
@@ -1772,8 +1771,7 @@ function OnboardingFlow() {
     if (nextAdaptiveStepId && baseStep?.adaptive) {
       // Fire-and-forget: generate adaptive question in background while advancing
       // The question will be ready by the time the typewriter finishes on the next step
-      // Pass the merged answer directly since setData is async and data won't be updated yet
-      generateNextAdaptiveQuestion(nextAdaptiveStepId, mergedCurrentAnswer);
+      generateNextAdaptiveQuestion(nextAdaptiveStepId);
     }
 
     // Small delay to let keyboard fully dismiss before animating
@@ -1792,6 +1790,11 @@ function OnboardingFlow() {
   // Handle back button
   const handleBack = () => {
     Touch.tap();
+
+    if (askingForReminder) {
+      setAskingForReminder(false);
+      return;
+    }
 
     if (currentStepId === 'featureSummary' && featureSummaryPage > 0) {
       setFeatureSummaryPage((prev) => Math.max(prev - 1, 0));
@@ -1879,23 +1882,14 @@ function OnboardingFlow() {
   };
 
   // Generate AI adaptive question for the next discovery step
-  // currentAnswerOverride: pass the merged chips+text for the step we're leaving,
-  // since setData is async and data[currentStepId] won't reflect the merge yet
-  const generateNextAdaptiveQuestion = async (nextStepId: string, currentAnswerOverride?: string) => {
+  const generateNextAdaptiveQuestion = async (nextStepId: string) => {
     // Collect previous Q&A from all answered discovery steps
     const discoverySteps = ['currentSituation', 'spiritualSeeking'];
     const previousAnswers: { question: string; answer: string }[] = [];
 
-    // The step immediately before nextStepId is the one we're leaving
-    const leavingStepIdx = discoverySteps.indexOf(nextStepId) - 1;
-    const leavingStepId = leavingStepIdx >= 0 ? discoverySteps[leavingStepIdx] : null;
-
     for (const stepId of discoverySteps) {
       if (stepId === nextStepId) break; // Stop before the next step
-      // Use the override for the step we're leaving (data state hasn't updated yet)
-      const answer = (stepId === leavingStepId && currentAnswerOverride !== undefined)
-        ? currentAnswerOverride
-        : data[stepId as keyof OnboardingData];
+      const answer = data[stepId as keyof OnboardingData];
       if (typeof answer === 'string' && answer.trim()) {
         const adapted = adaptedSteps[stepId];
         const baseStepDef = STEPS.find((s) => s.id === stepId);
@@ -2091,7 +2085,7 @@ function OnboardingFlow() {
           >
             <View style={{ flexGrow: 1, justifyContent: 'center' }}>
               <TypewriterText
-                text="That's why we built Unfold. God's word, written into your story — so every time you open it, you're already home."
+                text="That’s why we built Unfold. God’s word, written into your story — so every time you open it, you’re already home."
                 style={{ ...Typography.onboardingHeadline, color: colors.text }}
                 charDelay={35}
                 delay={beat(2)}
@@ -2392,7 +2386,7 @@ function OnboardingFlow() {
                   <View style={{ flex: 1, paddingRight: Spacing[2] }}>
                     <Text style={{ ...Type.line.medium.xl, color: colors.text, letterSpacing: Tracking.tight }}>Just guide me</Text>
                     <Text style={{ ...Type.block.text.subhead, color: colors.textMuted, marginTop: Spacing[2] }}>
-                      We'll craft something based on what you share
+                      We’ll craft something based on what you share
                     </Text>
                   </View>
                   <View style={{ marginTop: Spacing['3'] }}>
@@ -2707,8 +2701,9 @@ function OnboardingFlow() {
       // Use AI-generated chips when available, fall back to static defaults
       const adapted = adaptedSteps[step.id];
       const chips = adapted?.chips ?? DISCOVERY_CHIPS[step.id];
-      const isDiscoveryStep = !!chips;
-      const currentChips = selectedChips[step.id] ?? [];
+      const pickable = isPickableStepId(step.id) ? step.id : null;
+      const isDiscoveryStep = pickable !== null;
+      const currentChips = pickable ? data.picks[pickable] : [];
       const charsLeftLabel = remainingCharsLabel(
         ((data[step.id as keyof OnboardingData] as string) ?? '').length,
         INPUT_LIMITS.LONG_TEXT.max,
@@ -2739,16 +2734,30 @@ function OnboardingFlow() {
                     selected={isChipSelected}
                     key={chip}
                     onPress={() => {
-                      setSelectedChips((prev) => {
-                        const current = prev[step.id] ?? [];
-                        const updated = current.includes(chip)
-                          ? current.filter((c) => c !== chip)
-                          : [...current, chip];
-                        return { ...prev, [step.id]: updated };
-                      });
+                      if (pickable) setData((prev) => ({ ...prev, picks: togglePick(prev.picks, pickable, chip) }));
                     }}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: isChipSelected }}
+                  />
+                );
+              })}
+            </View>
+          )}
+
+          {step.id === 'aboutMe' && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'], marginBottom: Spacing['4'] }}>
+              {ABOUT_ME_OPENERS.map(({ label, sentence }) => {
+                const isWritten = data.aboutMe.includes(sentence);
+                return (
+                  <Chip
+                    key={label}
+                    variant="answer"
+                    size="touch"
+                    label={label}
+                    selected={isWritten}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: isWritten }}
+                    onPress={() => setData((prev) => ({ ...prev, aboutMe: toggleOpener(prev.aboutMe, sentence, INPUT_LIMITS.LONG_TEXT.max) }))}
                   />
                 );
               })}
@@ -3190,10 +3199,18 @@ function OnboardingFlow() {
       const options: readonly ChoiceOption[] = step.hasDynamicOptions && step.id === 'devotionalLength'
         ? lengthOptions
         : step.options || [];
+      const reminderClock = parseReminderClock(data.reminderTime);
 
       return (
+        <>
+        {/* The rows say and set the hour; the sun goes to it. */}
+        {step.type === 'timeChoice' && (
+          <View style={{ marginTop: -Spacing['8'], marginBottom: -Spacing['8'] }}>
+            <HourSky minutes={reminderClock.hour * 60 + reminderClock.minute} />
+          </View>
+        )}
         <View
-          style={{ gap: Spacing['3'], marginTop: Spacing['2'] }}
+          style={{ gap: step.type === 'timeChoice' ? Spacing['2'] : Spacing['3'], marginTop: Spacing['2'] }}
           accessibilityRole="radiogroup"
           accessibilityLabel={step.question || 'Choose one'}
         >
@@ -3221,39 +3238,10 @@ function OnboardingFlow() {
                     setPremiumGateFeature(step.id === 'readingDuration' ? 'readingDuration' : 'devotionalLength');
                     return;
                   }
-                  if (step.id === 'reminderTime') {
-                    void runReminderTimeCommit({
-                      isTransitioning: () => isTransitioningRef.current,
-                      setTransitioning: (value) => {
-                        isTransitioningRef.current = value;
-                      },
-                      select: () => {
-                        Touch.tap();
-                        setData((prev) => ({ ...prev, reminderTime: String(option.value) }));
-                      },
-                      settleDelayMs: 300,
-                      askPermissionOnce: async () => {
-                        if (reminderPermissionAskedRef.current) return;
-                        reminderPermissionAskedRef.current = true;
-                        await askNotificationPermissionInContext({
-                          trigger: 'reminder_time',
-                          registration: 'background',
-                        });
-                      },
-                      advance: () => {
-                        Keyboard.dismiss();
-                        setShowInput(false);
-                        inputOpacity.value = 0;
-                        advanceToNextStep();
-                      },
-                      wait: (ms) => new Promise((resolve) => {
-                        setTimeout(resolve, ms);
-                      }),
-                    });
-                    return;
-                  }
                   Touch.tap();
                   setData((prev) => ({ ...prev, [step.id]: option.value }));
+                  // The last answer waits for "Create my series": the sun goes to the hour, and another tap can still change it.
+                  if (step.id === 'reminderTime') return;
                   // Auto-advance after a brief delay so user sees their selection
                   setTimeout(() => {
                     Keyboard.dismiss();
@@ -3266,6 +3254,7 @@ function OnboardingFlow() {
             );
           })}
         </View>
+        </>
       );
     }
 
@@ -3359,7 +3348,7 @@ function OnboardingFlow() {
                 ...Type.read.text.lg, fontFamily: SourceSerifFontFamily.regular,
                 color: colors.text,
               }}>
-                "{stripOuterQuotes(displayContent.verse)}"
+                “{stripOuterQuotes(displayContent.verse)}”
               </Text>
               <Text style={{
                 ...Type.line.text.sm,
@@ -3476,7 +3465,7 @@ function OnboardingFlow() {
             const session = captureSyncSession();
             const originatingDeviceId = getDeviceId();
             const fallbackRequest = buildOnboardingSampleGenerationRequest({
-              answers: data,
+              answers: { ...data, aspiration: wholeAnswer(data, 'aspiration') },
               existingUser,
             });
             const { jobId, devotionalId } = await submitGenerationJob({
@@ -3610,7 +3599,7 @@ function OnboardingFlow() {
                   color: colors.text,
                 }}
               >
-                I'm dedicating myself to making Unfold that space. Thank you for trusting me with yours.
+                I’m dedicating myself to making Unfold that space. Thank you for trusting me with yours.
               </AnimatedText>
             </View>
 
@@ -3761,29 +3750,49 @@ function OnboardingFlow() {
       const offeringsReady = !isLoadingOfferings && !!yearlyPackage && !!monthlyPkg;
 
       return (
-        <ThreeStepPaywall
-          colors={colors}
-          isDark={isDark}
-          yearlyPackage={yearlyPackage}
-          monthlyPackage={monthlyPkg}
-          yearlyPrice={yearlyPrice}
-          monthlyPrice={mPrice}
-          yearlyRaw={yRaw}
-          monthlyRaw={mRaw}
-          trialDuration={yearlyTrialDuration}
-          trialDays={tDays}
-          hasFreeTrial={yearlyHasFreeTrial}
-          offeringsReady={offeringsReady}
-          onRetryOfferings={() => { void queryClient.invalidateQueries({ queryKey: ['revenuecat', 'offerings'] }); }}
-          onPurchaseSuccess={handleOnboardingPurchaseSuccess}
-          onDecideLater={handleDecideLater}
-          onSkip={() => {
-            setCurrentStepId('themeType');
-            setScreenReady(false);
-            setShowInput(false);
-            inputOpacity.value = 0;
-          }}
-        />
+        <View style={{ flex: 1 }}>
+          <View
+            style={{ flex: 1 }}
+            accessibilityElementsHidden={askingForReminder}
+            importantForAccessibility={askingForReminder ? 'no-hide-descendants' : 'auto'}
+          >
+            <ThreeStepPaywall
+              colors={colors}
+              isDark={isDark}
+              yearlyPackage={yearlyPackage}
+              monthlyPackage={monthlyPkg}
+              yearlyPrice={yearlyPrice}
+              monthlyPrice={mPrice}
+              yearlyRaw={yRaw}
+              monthlyRaw={mRaw}
+              trialDuration={yearlyTrialDuration}
+              trialDays={tDays}
+              hasFreeTrial={yearlyHasFreeTrial}
+              offeringsReady={offeringsReady}
+              onRetryOfferings={() => { void queryClient.invalidateQueries({ queryKey: ['revenuecat', 'offerings'] }); }}
+              onPurchaseSuccess={handleOnboardingPurchaseSuccess}
+              onDecideLater={handleDecideLater}
+              isCovered={askingForReminder}
+              onSkip={() => {
+                setCurrentStepId('themeType');
+                setScreenReady(false);
+                setShowInput(false);
+                inputOpacity.value = 0;
+              }}
+            />
+          </View>
+          {/* Over the plans, not in their place: a purchase still waiting on the store finishes there. */}
+          {askingForReminder && (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+              <ReminderBeforeLeaving
+                colors={colors}
+                initialTime={data.reminderTime}
+                onRemind={remindAndFinish}
+                onNotNow={finishWithoutReminder}
+              />
+            </View>
+          )}
+        </View>
       );
     }
 
@@ -3891,11 +3900,20 @@ function OnboardingFlow() {
     );
   }
 
+  const answered = shareOfSteps(currentStepIndex, STEPS.length);
+  const hasCurrents = currentStepId === 'hook' || currentStepId === 'solution' || currentStepId === 'unfoldIntro' || currentStepId === 'shockStat' || currentStepId === 'growthGraph';
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
 
+      {/* The light starts low and faint, and rises with every answer. */}
+      <PageLight
+        at={{ x: 0.5, y: LIGHT_STARTS * (1 - answered) }}
+        strength={hasCurrents || PROGRESS_HIDDEN_STEP_TYPES.has(step.type) ? 0 : 0.5 + answered / 2}
+      />
+
       {/* Currents — one continuous particle layer across intro screens */}
-      {(currentStepId === 'hook' || currentStepId === 'solution' || currentStepId === 'unfoldIntro' || currentStepId === 'shockStat' || currentStepId === 'growthGraph') && (
+      {hasCurrents && (
         <Current type="chaos" color={colors.accent} speed={chaosSpeed} drift={chaosDrift} />
       )}
 
@@ -3946,7 +3964,6 @@ function OnboardingFlow() {
           <ProgressIndicator
             currentStepIndex={currentStepIndex}
             totalSteps={STEPS.length}
-            colors={colors}
             stepType={step.type}
           />
 

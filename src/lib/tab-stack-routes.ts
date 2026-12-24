@@ -15,7 +15,8 @@ export type SharedScreen =
   | 'day-menu'
   | 'journal'
   | 'journal-detail'
-  | 'my-content';
+  | 'my-content'
+  | 'your-sky';
 
 /** Tab groups that actually contain a file route for each shared screen. */
 const SHARED_SCREEN_HOSTS: Readonly<Record<SharedScreen, ReadonlySet<TabGroup>>> = {
@@ -26,6 +27,7 @@ const SHARED_SCREEN_HOSTS: Readonly<Record<SharedScreen, ReadonlySet<TabGroup>>>
   journal: new Set<TabGroup>(['(today)', '(study)']),
   'journal-detail': new Set<TabGroup>(['(today)', '(study)']),
   'my-content': new Set<TabGroup>(['(today)', '(study)', '(you)']),
+  'your-sky': new Set<TabGroup>(['(today)', '(study)', '(you)']),
 };
 
 /** Where a screen opens when the requested host does not mount it. */
@@ -37,6 +39,7 @@ const CANONICAL_HOST: Readonly<Record<SharedScreen, TabGroup>> = {
   journal: '(today)',
   'journal-detail': '(today)',
   'my-content': '(you)',
+  'your-sky': '(you)',
 };
 
 export function resolveStackRoute(
