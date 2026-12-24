@@ -1,6 +1,7 @@
 import { Arrive, Leave } from '@/lib/arrive';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { TimeLeft } from '@/components/light/TimeLeft';
 import { PressFade } from '@/components/ui/PressFade';
 import { useAutoHide } from '@/hooks/useAutoHide';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -64,6 +65,9 @@ export function UndoToast({
       >
         <Text style={[styles.undoText, { color: colors.accent }]}>Undo</Text>
       </PressFade>
+      <View pointerEvents="none" style={styles.foot}>
+        <TimeLeft duration={duration} color={colors.accent} />
+      </View>
     </Animated.View>
   );
 }
@@ -76,6 +80,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  // The line follows the toast's own corners; the toast keeps its shadow.
+  foot: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: Corner.toastSmall,
+    overflow: 'hidden',
   },
   floating: {
     position: 'absolute',

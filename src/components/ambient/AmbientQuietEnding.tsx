@@ -10,7 +10,6 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   CaretDownIcon,
-  CheckIcon,
   MoonIcon,
   PauseIcon,
   PlayIcon,
@@ -31,14 +30,20 @@ import {
 } from './AmbientSoundControls';
 import { IconSize, Spacing, IconWeight, Stroke, Size, Measure } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
+import { Kindled } from '@/components/light/Kindled';
+import { MoonGlow } from '@/components/light/MoonGlow';
+import { NightSky } from '@/components/light/NightSky';
 import { Button } from '@/components/ui/Button';
 import { PressFade } from '@/components/ui/PressFade';
 
 export function AmbientQuietEnding({
   visible,
   onClose,
+  kept,
 }: {
   visible: boolean;
+  /** Days read in a row: each is one gold star in tonight's sky. */
+  kept?: number;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
@@ -92,6 +97,7 @@ export function AmbientQuietEnding({
       presentationStyle="fullScreen"
     >
       <SafeAreaView onAccessibilityEscape={back} style={{ flex: 1, backgroundColor: colors.background }}>
+        <NightSky kept={kept} deep={quiet} />
         <ScrollView
           contentContainerStyle={styles.container}
           accessibilityElementsHidden={settings}
@@ -99,9 +105,11 @@ export function AmbientQuietEnding({
         >
           <View style={styles.symbol}>
             {quiet ? (
-              <MoonIcon size={IconSize['3xl']} color={colors.accent} weight={IconWeight.base} />
+              <MoonGlow size={Size.touch}>
+                <MoonIcon size={IconSize['3xl']} color={colors.accent} weight={IconWeight.base} />
+              </MoonGlow>
             ) : (
-              <CheckIcon size={IconSize['3xl']} color={colors.accent} />
+              <Kindled visible size={Size.touch} />
             )}
           </View>
           <AmbientText
