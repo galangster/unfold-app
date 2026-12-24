@@ -9,6 +9,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { MarkGlow } from '@/components/light/MarkGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import { Ease, Loop } from '@/constants/animations';
@@ -72,6 +73,11 @@ export function GenerationPulse({ color, size = 200, active = true }: {
       {RINGS.map((index) => (
         <Ripple key={index} index={index} color={color} size={size * 0.9} moving={moving} />
       ))}
+      {active ? (
+        <View style={[styles.glow, { width: size * 0.4, height: size * 0.4 }]}>
+          <MarkGlow size={size * 0.4} />
+        </View>
+      ) : null}
       <View style={{ width: dotSize, height: dotSize, borderRadius: dotSize / 2, backgroundColor: color, opacity: Veil.strong }} />
     </View>
   );
@@ -79,5 +85,6 @@ export function GenerationPulse({ color, size = 200, active = true }: {
 
 const styles = StyleSheet.create({
   container: { alignItems: 'center', justifyContent: 'center' },
+  glow: { position: 'absolute' },
   ring: { position: 'absolute', borderWidth: Stroke.strong },
 });

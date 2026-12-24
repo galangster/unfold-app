@@ -8,6 +8,7 @@ import { useTheme } from '@/lib/theme';
 import { formatAmbientRemaining, useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
 import { AmbientText } from './AmbientText';
+import { SoundRings } from '@/components/light/SoundRings';
 import { PressScale } from '@/components/ui/PressScale';
 import { IconSize, PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
@@ -59,6 +60,7 @@ export function AmbientMusicEntry({ placement = 'header' }: {
         accessibilityLabel={playing ? 'Music playing. Change music' : showTimer ? 'Open music' : 'Open music and timer'}
         style={styles.iconButton}
       >
+        <SoundRings playing={playing} />
         <MusicNotesIcon
           size={IconSize.xl}
           color={playing ? colors.accent : colors.text}
