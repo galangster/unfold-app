@@ -13,10 +13,11 @@ import { Spacing, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { beat } from '@/constants/animations';
 import { Type, Typography } from '@/constants/typography';
+import { LightFigure, useCameFrom } from '@/components/light/LightFigure';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import {
   FEATURE_PAGES,
-  CardAnimation,
+  WORDS_ROOM,
   AnimatedHeadline,
   AnimatedBody,
 } from '@/app/how-it-works';
@@ -75,6 +76,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
   const { reducedMotion } = useAccessibleAnimation();
   const swipeThreshold = viewportWidth * 0.25;
   const page = ALL_PAGES[currentPage];
+  const cameFrom = useCameFrom(currentPage);
   const isLastPage = currentPage === ALL_PAGES.length - 1;
   const isCompanionPage = 'type' in page && page.type === 'companion';
   // The keyboard lifts the whole step, so the page area shrinks. While the
@@ -155,7 +157,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
               onLayout={keepNameFieldInView}
             >
               <View style={{ alignItems: 'center', gap: isCompanionPage ? Spacing[5] : Spacing[9], alignSelf: 'stretch' }}>
-                {/* Animation or companion orb */}
+                {/* The figure of light, or the companion */}
                 <View>
                   {isCompanionPage ? (
                     <CompanionOrb
@@ -167,16 +169,16 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
                       idleStyle="joyful"
                       active={isCompanionPage && isFocused}
                     />
-                  ) : (
-                    <CardAnimation
-                      type={page.animation}
+                  ) : page.figure ? (
+                    <LightFigure
+                      name={page.figure}
+                      from={cameFrom === undefined ? undefined : ALL_PAGES[cameFrom].figure}
                       accent={colors.accent}
-                      reducedMotion={reducedMotion}
                     />
-                  )}
+                  ) : null}
                 </View>
 
-                <View style={{ gap: Spacing[3], alignSelf: 'stretch' }}>
+                <View style={{ gap: Spacing[3], alignSelf: 'stretch', minHeight: isCompanionPage ? undefined : WORDS_ROOM }}>
                   <AnimatedHeadline
                     key={`feature-headline-${fontScale}`}
                     text={page.headline}

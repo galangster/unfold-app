@@ -30,14 +30,11 @@ describe('reduce-motion loop coverage', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('gates the welcome/how-it-works card animations at the CardAnimation dispatcher', () => {
-    const src = readSource('app/how-it-works.tsx');
-    const fnStart = src.indexOf('export function CardAnimation');
-    expect(fnStart).toBeGreaterThan(-1);
-    const gate = src.indexOf('if (reducedMotion) return null;', fnStart);
-    const firstCase = src.indexOf("case 'pencil'", fnStart);
-    expect(gate).toBeGreaterThan(fnStart);
-    expect(gate).toBeLessThan(firstCase);
+  it('stands the figures of the introduction still, already in place', () => {
+    const src = readSource('components/light/LightFigure.tsx');
+    expect(src).toContain('const moves = seen && !reducedMotion;');
+    expect(src).toContain('move.value = reducedMotion ? 1 :');
+    expect(src.match(/withRepeat\(/g)).toHaveLength(src.match(/if \(!moves/g)!.length);
   });
 
   it('gates the breath of the streak sun and settles it when the streak resets', () => {

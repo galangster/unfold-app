@@ -44,6 +44,11 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+const mockFigure = jest.fn((_props: unknown) => null);
+jest.mock('@/components/light/LightFigure', () => ({
+  LightFigure: (props: unknown) => mockFigure(props),
+  useCameFrom: (page: number) => (page > 0 ? page - 1 : undefined),
+}));
 jest.mock('@/lib/theme', () => ({ AlwaysDarkTheme: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -96,6 +101,7 @@ it('keeps route state mounted while live font changes remount text and expose co
   act(() => { tree = renderer.create(<HowItWorksScreen />); });
   act(() => { tree.root.findByProps({ accessibilityLabel: 'Continue' }).props.onPress(); });
 
+  expect(mockFigure).toHaveBeenLastCalledWith(expect.objectContaining({ name: FEATURE_PAGES[1].figure, from: FEATURE_PAGES[0].figure }));
   const headline = tree.root.findByProps({ accessibilityLabel: FEATURE_PAGES[1].headline });
   const scroll = tree.root.findByType(ScrollView);
   const skip = tree.root.findByProps({ accessibilityLabel: 'Skip introduction' });

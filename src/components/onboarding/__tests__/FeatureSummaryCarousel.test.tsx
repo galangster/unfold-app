@@ -6,7 +6,7 @@ import type { CompanionPersonality } from '@/lib/companion-personality';
 
 let mockReducedMotion = true;
 let mockFontScale = 1;
-const mockCardAnimation = jest.fn((_props: unknown) => null);
+const mockLightFigure = jest.fn((_props: unknown) => null);
 const mockAnimatedHeadline = jest.fn((props: unknown) => React.createElement('AnimatedHeadline', props as object));
 const mockAnimatedBody = jest.fn((props: unknown) => React.createElement('AnimatedBody', props as object));
 
@@ -75,14 +75,17 @@ jest.mock('@/app/how-it-works', () => ({
   // Four pages, as in the app: the companion card goes in after the third,
   // so it is not the last page.
   FEATURE_PAGES: [
-    { headline: 'First', body: 'First body', animation: 'dots' },
-    { headline: 'Second', body: 'Second body', animation: 'lines' },
-    { headline: 'Third', body: 'Third body', animation: 'dots' },
-    { headline: 'Fourth', body: 'Fourth body', animation: 'lines' },
+    { headline: 'First', body: 'First body', figure: 'heart' },
+    { headline: 'Second', body: 'Second body', figure: 'book' },
+    { headline: 'Third', body: 'Third body', figure: 'heart' },
+    { headline: 'Fourth', body: 'Fourth body', figure: 'book' },
   ],
-  CardAnimation: (props: unknown) => mockCardAnimation(props),
   AnimatedHeadline: (props: unknown) => mockAnimatedHeadline(props),
   AnimatedBody: (props: unknown) => mockAnimatedBody(props),
+}));
+jest.mock('@/components/light/LightFigure', () => ({
+  LightFigure: (props: unknown) => mockLightFigure(props),
+  useCameFrom: (page: number) => (page > 0 ? page - 1 : undefined),
 }));
 jest.mock('@/lib/support-clarity', () => ({
   COMPANION_INTRO_BODY: 'Companion body',
@@ -124,7 +127,7 @@ describe('FeatureSummaryCarousel accessibility', () => {
   beforeEach(() => {
     mockReducedMotion = true;
     mockFontScale = 1;
-    mockCardAnimation.mockClear();
+    mockLightFigure.mockClear();
     mockAnimatedHeadline.mockClear();
     mockAnimatedBody.mockClear();
   });
@@ -133,13 +136,22 @@ describe('FeatureSummaryCarousel accessibility', () => {
     let tree!: renderer.ReactTestRenderer;
     act(() => { tree = createCarousel(); });
 
-    expect(mockCardAnimation).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: true }));
     expect(mockAnimatedHeadline).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: true }));
     expect(mockAnimatedBody).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: true }));
     expect(tree.root.findByProps({ accessibilityLabel: 'Step 1 of 5' }).props.accessibilityRole).toBe('text');
     const nextButton = tree.root.findAllByType(TouchableOpacity)
       .find((node) => node.props.accessibilityLabel === 'Next');
     expect(nextButton?.props.accessibilityRole).toBe('button');
+  });
+
+  it('lets the lights come from the page before, and from the middle after the companion', () => {
+    act(() => { createCarousel(1); });
+    expect(mockLightFigure).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'book', from: 'heart' }));
+    act(() => { createCarousel(4); });
+    expect(mockLightFigure).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'book', from: undefined }));
+    mockLightFigure.mockClear();
+    act(() => { createCarousel(3); });
+    expect(mockLightFigure).not.toHaveBeenCalled();
   });
 
   it('remounts shared text leaves when the live font scale changes', () => {
