@@ -41,7 +41,7 @@ export const BOOK_PAGE = {
   light: { muted: '#72634F', surface: '#F6EEDF', light: '#FFFAF0', fold: '#E4D4B9', rim: '#D9CBB4', rule: '#D2BEA0' },
 } as const;
 
-/** Backgrounds for a shared verse. */
+/** Backgrounds for a shared verse. The words sit on this color. */
 export const VERSE_CARD = {
   midnight: DarkColors.background,
   cream: LightColors.background,
@@ -51,6 +51,18 @@ export const VERSE_CARD = {
   dusk: '#1A0F1E',
   clay: '#2C1E14',
   slate: '#1C2833',
+} as const;
+
+/** The light that falls on each of those: its heart, its body, and the air around it. */
+export const VERSE_LIGHT = {
+  midnight: { heart: '#FFF3D6', body: '#C8A55C', air: '#5A421C' },
+  cream: { heart: '#FFFFFF', body: '#FFE3AE', air: '#F6CDA4' },
+  parchment: { heart: '#FFFDF6', body: '#FBD28A', air: '#E3AF72' },
+  ocean: { heart: '#F2F8FF', body: '#7FA8DC', air: '#1F4F86' },
+  forest: { heart: '#F6FFDF', body: '#A9C46C', air: '#2F5A30' },
+  dusk: { heart: '#FFEDE6', body: '#D98AA4', air: '#5B3172' },
+  clay: { heart: '#FFEFD8', body: '#E08D4B', air: '#7A3D1C' },
+  slate: { heart: '#FFF4E4', body: '#E2B48C', air: '#496A86' },
 } as const;
 
 /** Backgrounds for a shared cover, as three gradient stops. */

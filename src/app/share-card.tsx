@@ -1,5 +1,5 @@
 import { Arrive } from '@/lib/arrive';
-import { useState, useCallback, useRef } from 'react';
+import { memo, useState, useCallback, useMemo, useRef, type ReactElement } from 'react';
 import {
   View,
   FlatList,
@@ -9,14 +9,15 @@ import {
   type ListRenderItem,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Image as ExpoImage } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInUp, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 import { cacheDirectory, writeAsStringAsync, EncodingType } from 'expo-file-system/legacy';
 import {
+  Canvas,
+  Group,
   useFonts as useSkiaFonts,
   useImage as useSkiaImage,
   drawAsImage,
@@ -24,9 +25,10 @@ import {
 } from '@shopify/react-native-skia';
 import { CheckIcon, XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
 import { FontFamily, FontSize } from '@/constants/fonts';
-import { Corner, Radius } from '@/constants/radius';
-import { Delay, Duration, Ease } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Delay } from '@/constants/animations';
+import { Glow } from '@/constants/shadows';
+import { Page, Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { dismissOr } from '@/lib/navigation';
 import { logger } from '@/lib/logger';
@@ -34,13 +36,12 @@ import { canUsePremiumFeature } from '@/lib/premium-access-helpers';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { Fixed, DarkColors, LightColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
-import { VERSE_CARD } from '@/constants/palettes';
+import { VERSE_CARD, VERSE_LIGHT } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
-import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
 import { mmkvStorage } from '@/lib/mmkv-storage';
-import { buildShareCard, SHARE_CARD_FONTS } from '@/lib/share-card-image';
-import { SHARE_CARD, fitShareCard, verseType } from '@/lib/share-card-layout';
+import { buildShareCard, SHARE_CARD_FONTS, ShareCardBackground } from '@/lib/share-card-image';
+import { SHARE_CARD, fitShareCard, type CardLight } from '@/lib/share-card-layout';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 
@@ -70,38 +71,62 @@ function shouldUseWhiteText(bgHex: string): boolean {
 // ─── Wallpaper themes ─────────────────────────────────────────────────────────
 
 interface CardTheme {
-  id: string;
+  id: keyof typeof VERSE_CARD;
   name: string;
-  bg: string;
+  light: CardLight;
   premium?: boolean;
 }
 
-const CARD_THEMES: CardTheme[] = [
-  { id: 'midnight', name: 'Midnight', bg: VERSE_CARD.midnight },
-  { id: 'cream', name: 'Cream', bg: VERSE_CARD.cream },
-  { id: 'parchment', name: 'Parchment', bg: VERSE_CARD.parchment, premium: true },
-  { id: 'ocean', name: 'Ocean', bg: VERSE_CARD.ocean, premium: true },
-  { id: 'forest', name: 'Forest', bg: VERSE_CARD.forest, premium: true },
-  { id: 'dusk', name: 'Dusk', bg: VERSE_CARD.dusk, premium: true },
-  { id: 'clay', name: 'Clay', bg: VERSE_CARD.clay, premium: true },
-  { id: 'slate', name: 'Slate', bg: VERSE_CARD.slate, premium: true },
+export const CARD_THEMES: CardTheme[] = [
+  { id: 'midnight', name: 'Midnight', light: { ...VERSE_LIGHT.midnight, x: 0.5, y: 0.42, reach: 1, rise: 1, strength: 0.78 } },
+  { id: 'cream', name: 'Cream', light: { ...VERSE_LIGHT.cream, x: 0.8, y: 0.24, reach: 1.3, rise: 1, strength: 0.95 } },
+  { id: 'parchment', name: 'Parchment', light: { ...VERSE_LIGHT.parchment, x: 0.16, y: 0.36, reach: 1.25, rise: 1, strength: 0.8 }, premium: true },
+  { id: 'ocean', name: 'Ocean', light: { ...VERSE_LIGHT.ocean, x: 0.7, y: 0.4, reach: 1.15, rise: 1, strength: 0.92 }, premium: true },
+  { id: 'forest', name: 'Forest', light: { ...VERSE_LIGHT.forest, x: 0.26, y: 0.08, reach: 1.25, rise: 1.25, strength: 0.88 }, premium: true },
+  { id: 'dusk', name: 'Dusk', light: { ...VERSE_LIGHT.dusk, x: 0.5, y: 0.62, reach: 1.45, rise: 0.4, strength: 0.9 }, premium: true },
+  { id: 'clay', name: 'Clay', light: { ...VERSE_LIGHT.clay, x: 0.82, y: 0.44, reach: 1.15, rise: 1, strength: 0.88 }, premium: true },
+  { id: 'slate', name: 'Slate', light: { ...VERSE_LIGHT.slate, x: 0.28, y: 0.6, reach: 1.45, rise: 0.46, strength: 0.86 }, premium: true },
 ];
 
-/** At least 4.5:1 for the words on every card color. The mark stays quieter. */
-function cardInks(onDark: boolean) {
+/** At least 4.5:1 for the words on every card color. */
+export function cardInks(background: string) {
+  const onDark = shouldUseWhiteText(background);
   const ink = onDark ? DarkColors.text : LightColors.text;
   return {
-    textColor: alpha(ink, Veil.dense),
-    subtleColor: alpha(ink, Veil.muted),
-    markColor: ink,
-    dividerColor: alpha(ink, onDark ? Tint.wash : Tint.firm),
+    text: alpha(ink, Veil.nearly),
+    subtle: alpha(ink, Veil.muted),
+    mark: alpha(ink, Veil.half),
+    rule: alpha(ink, Tint.bold),
   };
 }
 
 const MAX_TEXT_LENGTH = 400;
-const MARK_OPACITY = 0.35;
+
+const SWATCH = { width: Size.compact, height: Size.field } as const;
 
 const themeKeyExtractor = (item: CardTheme) => item.id;
+
+function CardPicture({ picture, scale }: { picture: ReactElement; scale: number }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, s.card]}>
+      <Canvas style={StyleSheet.absoluteFill}>
+        <Group transform={[{ scale }]}>{picture}</Group>
+      </Canvas>
+    </View>
+  );
+}
+
+/** A card's color and light, small enough to choose by. */
+const CardSwatch = memo(function CardSwatch({ theme }: { theme: CardTheme }) {
+  const { width, height } = SWATCH;
+  return (
+    <Canvas style={SWATCH} pointerEvents="none">
+      <Group transform={[{ scaleX: width / SHARE_CARD.width }, { scaleY: height / SHARE_CARD.height }]}>
+        <ShareCardBackground color={VERSE_CARD[theme.id]} light={theme.light} verseY={SHARE_CARD.height * Veil.half} />
+      </Group>
+    </Canvas>
+  );
+});
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -132,6 +157,7 @@ export default function ShareCardScreen() {
   const [chosenTheme, setChosenTheme] = useState(
     () => mmkvStorage.getItem(THEME_KEY) ?? (isDark ? 'midnight' : 'cream'),
   );
+  const [lastTheme, setLastTheme] = useState<CardTheme | null>(null);
   const [area, setArea] = useState({ width: 0, height: 0 });
   const [isSharing, setIsSharing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -156,31 +182,31 @@ export default function ShareCardScreen() {
   // A remembered premium color falls back once the reader no longer has premium.
   const activeTheme = CARD_THEMES.find((t) => t.id === chosenTheme && (isPremium || !t.premium))
     ?? CARD_THEMES[isDark ? 0 : 1];
-  const useWhite = shouldUseWhiteText(activeTheme.bg);
-  const { textColor, subtleColor, markColor, dividerColor } = cardInks(useWhite);
-
   const card = fitShareCard(area.width, area.height);
   const scale = card.width / SHARE_CARD.width;
-  const verse = verseType(displayText.length);
+
+  // The same drawing at both sizes: the preview is the image.
+  const draw = useCallback((theme: CardTheme) => skiaFonts && buildShareCard({
+    text: displayText,
+    reference,
+    translation,
+    ink: { background: VERSE_CARD[theme.id], ...cardInks(VERSE_CARD[theme.id]) },
+    light: theme.light,
+    fonts: skiaFonts,
+    mark,
+  }), [skiaFonts, displayText, reference, translation, mark]);
+  const picture = useMemo(() => draw(activeTheme), [draw, activeTheme]);
+  const picturedBefore = useMemo(() => lastTheme && draw(lastTheme), [draw, lastTheme]);
 
   // ─── Skia offscreen image generation ──────────────────────────────────────
   const generateImage = useCallback(async (): Promise<string | null> => {
-    if (!skiaFonts) {
+    if (!picture) {
       logger.log('[ShareCard] Skia fonts not loaded yet');
       return null;
     }
 
     try {
-      const element = buildShareCard({
-        text: displayText,
-        reference,
-        translation,
-        ink: { background: activeTheme.bg, text: textColor, subtle: subtleColor, mark: alpha(markColor, MARK_OPACITY), divider: dividerColor },
-        fonts: skiaFonts,
-        mark,
-      });
-
-      const image = await drawAsImage(element, { width: SHARE_CARD.width, height: SHARE_CARD.height });
+      const image = await drawAsImage(picture, { width: SHARE_CARD.width, height: SHARE_CARD.height });
       if (!image) {
         logger.error('[ShareCard] drawAsImage returned null');
         return null;
@@ -205,7 +231,7 @@ export default function ShareCardScreen() {
       logger.error('[ShareCard] Generation failed:', err);
       return null;
     }
-  }, [skiaFonts, mark, activeTheme.bg, textColor, subtleColor, markColor, dividerColor, displayText, reference, translation]);
+  }, [picture]);
 
   const handleShare = useCallback(async () => {
     if (isSharing) return;
@@ -291,17 +317,19 @@ export default function ShareCardScreen() {
             return;
           }
           Touch.tap();
+          if (item.id === activeTheme.id) return;
+          setLastTheme(activeTheme);
           setChosenTheme(item.id);
           mmkvStorage.setItem(THEME_KEY, item.id);
         }}
-        style={s.themeItem}
         accessibilityRole={isLocked ? 'button' : 'radio'}
         accessibilityLabel={isLocked ? `${item.name} background, premium` : `${item.name} background`}
         accessibilityHint={isLocked ? 'Opens the premium plans' : undefined}
         accessibilityState={isLocked ? { disabled: isBusy } : { checked: isActive, disabled: isBusy }}
       >
         <View style={[s.themeRing, isActive && s.themeRingActive]}>
-          <View style={[s.themeSwatch, { backgroundColor: item.bg, opacity: isLocked ? DISABLED_OPACITY : 1 }]}>
+          <View style={s.themeSwatch}>
+            <CardSwatch theme={item} />
             {isLocked && (
               <View style={s.lockBadge}>
                 <LockSimpleIcon size={IconSize.xs} color={Fixed.white} weight={IconWeight.on} />
@@ -309,17 +337,9 @@ export default function ShareCardScreen() {
             )}
           </View>
         </View>
-        <Text
-          style={[
-            s.themeLabel,
-            { color: isActive ? Fixed.white : alpha(Fixed.white, Veil.muted) },
-          ]}
-        >
-          {item.name}
-        </Text>
       </PressScale>
     );
-  }, [activeTheme.id, isBusy, isPremium, router]);
+  }, [activeTheme, isBusy, isPremium, router]);
 
   return (
     // The page behind the card is black in both themes, so its buttons are too.
@@ -341,91 +361,28 @@ export default function ShareCardScreen() {
         </PressScale>
       </View>
 
-      {/* Card Preview (RN views — just for display, NOT captured) */}
+      {/* The card, lying in its own light */}
       <View
         style={s.cardWrapper}
         onLayout={({ nativeEvent: { layout } }) => setArea({ width: layout.width, height: layout.height })}
       >
-        {card.width > 0 && (
+        {card.width > 0 && picture && (
           <Animated.View
             entering={reducedMotion ? undefined : Arrive.page()}
             accessible
             accessibilityRole="image"
             accessibilityLabel={[`Image to share, ${activeTheme.name} background`, displayText, reference, translation].filter(Boolean).join('. ')}
-            style={[
-              s.card,
-              card,
-              {
-                backgroundColor: activeTheme.bg,
-                paddingHorizontal: SHARE_CARD.insetX * scale,
-                paddingTop: SHARE_CARD.insetTop * scale,
-                paddingBottom: SHARE_CARD.insetBottom * scale,
-              },
-            ]}
+            style={[card, s.cardLight, { shadowColor: VERSE_LIGHT[activeTheme.id].body }]}
           >
-            <View style={s.textContainer}>
-              <Text
-                allowFontScaling={false}
-                style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: verse.size * scale,
-                  lineHeight: verse.line * scale,
-                  color: textColor,
-                }}
-              >
-                {displayText}
-              </Text>
-            </View>
-
-            <View
-              style={{
-                width: SHARE_CARD.dividerWidth * scale,
-                height: SHARE_CARD.dividerHeight * scale,
-                marginVertical: SHARE_CARD.dividerGap * scale,
-                backgroundColor: reference || translation ? dividerColor : 'transparent',
-              }}
-            />
-
-            {reference ? (
-              <Text
-                allowFontScaling={false}
-                style={{
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: SHARE_CARD.reference.size * scale,
-                  lineHeight: SHARE_CARD.reference.line * scale,
-                  color: subtleColor,
-                }}
-              >
-                {reference}
-              </Text>
-            ) : null}
-            {translation ? (
-              <Text
-                allowFontScaling={false}
-                style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: SHARE_CARD.translation.size * scale,
-                  lineHeight: SHARE_CARD.translation.line * scale,
-                  marginTop: SHARE_CARD.translation.gapAbove * scale,
-                  color: subtleColor,
-                }}
-              >
-                {translation}
-              </Text>
-            ) : null}
-
-            <ExpoImage
-              source={require('@/app/icon-paywall-light.png')}
-              style={{
-                width: SHARE_CARD.mark.width * scale,
-                height: SHARE_CARD.mark.height * scale,
-                marginTop: SHARE_CARD.mark.gapAbove * scale,
-                opacity: MARK_OPACITY,
-              }}
-              contentFit="contain"
-              tintColor={markColor}
-              cachePolicy="memory-disk"
-            />
+            {/* A new background dawns over the last one. */}
+            {picturedBefore ? <CardPicture picture={picturedBefore} scale={scale} /> : null}
+            <Animated.View
+              key={activeTheme.id}
+              entering={reducedMotion || !picturedBefore ? undefined : Arrive.page()}
+              style={StyleSheet.absoluteFill}
+            >
+              <CardPicture picture={picture} scale={scale} />
+            </Animated.View>
           </Animated.View>
         )}
       </View>
@@ -446,15 +403,15 @@ export default function ShareCardScreen() {
 
       {/* Action buttons */}
       <Animated.View
-        entering={reducedMotion ? undefined : FadeInUp.duration(Duration.slow).delay(Delay.sm).easing(Ease.out)}
+        entering={reducedMotion ? undefined : Arrive.page(Delay.md)}
         style={[s.actionsWrapper, { paddingBottom: insets.bottom + Spacing['4'] }]}
       >
         <View style={s.actionsRow}>
           {/* Save */}
           <Button
             variant="secondary"
-            size="lg"
-            shape="pill"
+            size="hero"
+            style={s.action}
             haptic={false}
             icon={saved ? <CheckIcon /> : <DownloadSimpleIcon weight={IconWeight.base} />}
             label={saved ? 'Saved' : 'Save'}
@@ -465,8 +422,8 @@ export default function ShareCardScreen() {
 
           {/* Share */}
           <Button
-            size="lg"
-            shape="pill"
+            size="hero"
+            style={s.action}
             haptic={false}
             icon={<UploadSimpleIcon weight={IconWeight.base} />}
             label="Share"
@@ -511,71 +468,57 @@ const s = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: Spacing[6],
+    marginHorizontal: Page.gutter,
+  },
+  cardLight: {
+    ...Glow.halo,
+    shadowOpacity: Tint.ring,
+    borderRadius: Corner.cardLead,
   },
   card: {
-    borderRadius: Corner.cardPanel,
+    borderRadius: Corner.cardLead,
     overflow: 'hidden',
-    // Drawn outside the layout, so dark cards stand out and the words still
-    // wrap exactly where they do in the image.
-    outlineWidth: 1,
+    // Drawn outside the picture, so dark cards stand clear of the page.
+    outlineWidth: Stroke.line,
     outlineColor: alpha(Fixed.white, Tint.wash),
   },
-  textContainer: {
-    flex: 1,
-    justifyContent: 'center',
-  },
   carouselWrapper: {
-    paddingTop: Spacing['5'],
-    paddingBottom: Spacing['4'],
+    paddingTop: Spacing[5],
+    paddingBottom: Spacing[5],
   },
   carouselContent: {
     // Centers the row where every theme fits, and still scrolls where it does not.
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: Spacing['6'],
-    gap: Spacing['4'],
-  },
-  themeItem: {
-    alignItems: 'center',
-    gap: Spacing['1.5'],
+    paddingHorizontal: Page.gutter,
   },
   themeRing: {
-    padding: Spacing[1],
-    borderRadius: Radius.full,
-    borderWidth: Stroke.strong,
+    padding: Spacing['0.5'],
+    borderRadius: Corner.cardNested,
+    borderWidth: Stroke.ring,
     borderColor: 'transparent',
   },
   themeRingActive: {
     borderColor: Fixed.white,
   },
   themeSwatch: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.full,
-    borderWidth: Stroke.line,
-    borderColor: alpha(Fixed.white, Tint.ring),
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: Corner.rowTight,
+    overflow: 'hidden',
   },
   lockBadge: {
-    width: 20,
-    height: 20,
-    borderRadius: Radius.full,
-    backgroundColor: alpha(Fixed.black, Veil.muted),
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  },
-  themeLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: alpha(Fixed.black, Tint.ring),
   },
   actionsWrapper: {
-    paddingHorizontal: Spacing['6'],
+    paddingHorizontal: Page.gutter,
   },
   actionsRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: Spacing['3'],
+    gap: Spacing[3],
+  },
+  action: {
+    flex: 1,
   },
 });
