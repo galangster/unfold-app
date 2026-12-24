@@ -348,6 +348,8 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
 - `unfold/shared-parts` rejects React Native's own text, fields, touchables, spinner, switch, modal and blur outside `components/ui`. `eslint.config.js` lists the files that need one, with a reason for each.
+- `design-exceptions.test.ts` holds every comment that turns one of these rules off and every setting of them, and every skipped file, in `eslint.config.js`. A new one fails until the list changes in the same pull request, where a reviewer sees it.
+- `bun run check:design` runs all of this. It runs before a push (`.githooks/pre-push`), without one slow import rule that the types already cover. GitHub's `verify` check, which main requires, runs the same rules first and the tests later. `.githooks/pre-commit` lints what each commit holds under `src`. `bun install` turns the hooks on and leaves a computer's own hooks alone.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
 - `design-doc.test.ts` holds the tables in this file to the code.
 - `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`. Words in a widget are `text`, `textMuted` or the accent, as in the app.
