@@ -23,6 +23,7 @@ import { Field } from './parts/Field';
 import { Fade, Ink, LEAST, Paper } from './parts/Paper';
 import { Button } from './parts/Button';
 import { scripture } from './parts/Scripture';
+import { Studio } from './parts/Studio';
 import { Verse } from './parts/Verse';
 import { Week, type WeekHandle } from './parts/Week';
 import { Words, type WordsHandle } from './parts/Words';
@@ -48,7 +49,8 @@ const useSpoken = () => useSetting(() => (process.env.EXPO_OS === 'web' ? Promis
 /** The first morning, Today and its reading, and the finish. */
 type Place = 'first' | 'day' | 'fin';
 /** This build keeps nothing between launches, so the first morning is asked for: hold the greeting on Today, or open the web page with #first. */
-const FROM_FIRST = process.env.EXPO_OS === 'web' && typeof location !== 'undefined' && location.hash.includes('first');
+const asked = (hash: string) => process.env.EXPO_OS === 'web' && typeof location !== 'undefined' && location.hash === hash;
+const FROM_FIRST = asked('#first');
 type Staying = 'no' | 'on' | 'up';
 
 export function Daybreak() {
@@ -66,6 +68,7 @@ export function Daybreak() {
   // ---- the sheet: one number, the page's lower edge
   const [size, setSize] = useState(TEXT.start);
   const [sheet, setSheet] = useState(false);
+  const [studio, setStudio] = useState(asked('#studio'));
   const [which, setWhich] = useState<'text' | 'quiet'>('text');
   const [veil, setVeil] = useState(false);
   const lift = useLift(TEXT.height, still, setSheet);
@@ -239,6 +242,8 @@ export function Daybreak() {
   const [verseTop, setVerseTop] = useState(0);
   const finShift = f.kind === 'open' || !verseTop ? 0 : Math.min(0, verseTop - AMEN.clear - rest(f, 'fin').y);
   /** At today's place on its way, then a little past it, once the day's lamp has been left there. */
+  // The versions are read over a clear sky, with the sun just out of it.
+  useEffect(() => { if (studio) sky.to({ x: f.W / 2, y: -SPACE[10], rise: 1, bloom: 0, hr: 0 }, HOME.sky); }, [f.W, sky, studio]);
   const finNow = useRef({ f, shift: finShift });
   finNow.current = { f, shift: finShift };
   const finSun = () => { const now = finNow.current; const to = rest(now.f, passed.current ? 'done' : 'fin'); return { x: to.x, y: to.y + now.shift }; };
@@ -292,7 +297,7 @@ export function Daybreak() {
     if (still) feel.soft(); else after(OPEN.wait, () => feel.sunrise((OPEN.settles - OPEN.wait) / 1000));
     show(still ? 0 : OPEN.wait + OPEN.wordsAt, OPEN.per);
   }, [after, at.x, at.y, f.H, show, sky, still, stop]); // eslint-disable-line
-  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (placeUI.value === 'first') sky.set({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low, hr: 0, rise: 0, bloom: 0 }); else open(true); }, OPEN.first); return () => clearTimeout(t); }, [open]); // eslint-disable-line
+  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (studio) return; if (placeUI.value === 'first') sky.set({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low, hr: 0, rise: 0, bloom: 0 }); else open(true); }, OPEN.first); return () => clearTimeout(t); }, [open]); // eslint-disable-line
   const wake = () => {
     setPlace('day');
     placeUI.value = 'day';
@@ -523,6 +528,7 @@ export function Daybreak() {
   const endS = useAnimatedStyle(() => ({ opacity: 1 - ramp(marks.value.ask - TAIL - f.H * 0.14, marks.value.ask - TAIL, y.value) }), [f.H]);
   const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
   const [meter, setMeter] = useState(false);
+
   const topBand = useMemo(() => (duo ? { from: 6, to: 44, amount: cover } : { from: 106, to: 158, amount: cover }), [cover, duo]);
   const amenS = useAnimatedStyle(() => ({ opacity: (1 - amen.value) * (1 - hush.value) * Math.max(0, 1 - edge.value / 80), transform: [{ scale: still ? 1 : 1 + (AMEN.buttonScale - 1) * amen.value }] }));
   // On a short screen the prayer rises a little more than its page, clear of the edge below it.
@@ -546,6 +552,14 @@ export function Daybreak() {
   const off = { marginRight: bleed };
   const sheetPad = { paddingRight: pad.paddingRight + bleed };
   const share = { theme, sky, still };
+
+  if (studio) return (
+    <View style={[styles.fill, { backgroundColor: theme.behind }]}>
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
+      <Sky sky={sky} width={f.W} height={f.H} />
+      <Studio f={f} theme={theme} sky={sky} still={still} onClose={() => { setStudio(false); open(true); }} />
+    </View>
+  );
 
   return (
     <View style={[styles.fill, { backgroundColor: dark ? night.behind : theme.behind }]}>
@@ -630,7 +644,7 @@ export function Daybreak() {
       </Animated.View>
 
       {morn ? <Morning f={f} sky={sky} at={at} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
-      {meter ? <Meter color={theme.ink} top={f.top + 4} /> : null}
+      {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={() => { setMeter(false); setStudio(true); }} theme={theme} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 106 } : { right: 90, bottom: 40 }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={near}><Text style={{ ...face('read', SIZE.read.tool), color: near.ink }}>Aa</Text></Glass></Animated.View>
       <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 40 } : { right: 24, bottom: 40 }, musicS]}><Glass label={DAY.music} onPress={() => openSheet('quiet')} theme={near}><Bars on={music.on} still={still} color={near.ink} /></Glass></Animated.View>
       {/* While the reader is quiet, a touch anywhere brings back the time and Amen. */}

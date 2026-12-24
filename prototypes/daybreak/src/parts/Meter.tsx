@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import type { Theme } from '../theme';
 import { face, SIZE } from '../type';
+import { Button } from './Button';
 
 /** For trying the prototype on a phone: hold the sky on Today to see how smooth it runs. */
-export function Meter({ color, top }: { color: string; top: number }) {
+export function Meter({ color, top, theme, onStudio }: { color: string; top: number; theme: Theme; onStudio: () => void }) {
   const [text, setText] = useState('');
   const seen = useSharedValue({ n: 0, ms: 0, worst: 0 });
   useFrameCallback((f) => {
@@ -17,5 +19,10 @@ export function Meter({ color, top }: { color: string; top: number }) {
     scheduleOnRN(setText, `${Math.round((next.n * 1000) / next.ms)} a second, slowest ${Math.round(next.worst)} ms`);
     seen.value = { n: 0, ms: 0, worst: 0 };
   });
-  return <Text style={{ position: 'absolute', top, left: 24, ...face('uiMedium', SIZE.ui.small), color }}>{text}</Text>;
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', top, left: 24, right: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Text style={{ ...face('uiMedium', SIZE.ui.small), color }}>{text}</Text>
+      <Button label="Try versions" onPress={onStudio} theme={theme} />
+    </View>
+  );
 }

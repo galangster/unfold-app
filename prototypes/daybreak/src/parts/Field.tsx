@@ -8,7 +8,7 @@ import { lightOf, type Theme } from '../theme';
 import { face, LEADING, SIZE } from '../type';
 
 /** The line under the words shows the field is in use. Browsers draw a ring of their own that phones never do. */
-const NO_RING = process.env.EXPO_OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
+export const NO_RING = process.env.EXPO_OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
 /** A place to write. There is no box: the words sit on the sky, over a line of light that reaches out as they come. */
 export function Field({ value, onChange, label, placeholder, theme, still }: { value: string; onChange: (v: string) => void; label: string; placeholder: string; theme: Theme; still: boolean }) {

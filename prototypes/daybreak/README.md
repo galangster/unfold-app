@@ -8,6 +8,7 @@ One stretch of the new design as real app code: opening the app, Today, the psal
 - `src/hinge.ts`: the hinge angle moves light only, never layout.
 - Hold the greeting on Today to see the first morning. On the web, add `#first`.
 - Hold the empty sky under the greeting to see frames a second.
+- `#studio` on the web, or hold the empty sky and press "Try versions": three working versions of the button, keeping a verse and writing, each with a grade.
 - `DESIGN.md`: the design system. `npm run check` keeps to it.
 
 In a browser: `npx expo start --web`, with `?right=84` at 466 x 678 or 951 x 669 for the Duo, and `setHinge(90)` in the console.

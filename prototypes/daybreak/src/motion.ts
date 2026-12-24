@@ -75,7 +75,7 @@ export const AMEN = {
   kindle: 760,
 };
 
-export const HOME = { leave: 240, bloom: 0.06 };
+export const HOME = { leave: 240, sky: 0.9, bloom: 0.06 };
 
 /** Pulling Today down brings the sun with the hand: its share of the pull, and how far until the day has dimmed as much as it will. */
 export const PULL = { share: 0.6, dim: 0.3, over: 260 };
@@ -93,5 +93,7 @@ export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000,
 export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 1500, down: 900, sun: 1.9, slow: 2280, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 420, dim: 0.34 };
 /** The answer grows with what is written, up to a point, then scrolls. The line under it starts at `idle` of the width and reaches out by `letter` for each one written. */
 export const FIELD = { least: 55, most: 232, idle: 0.34, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 }, glow: 420 };
+/** Only for the versions being compared: how wide the lens opens, how long a hold takes, and how long a verse takes to light. */
+export const STUDIO = { lens: 260, horizon: 1100, verse: 1300 };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
 export const TOOLS = { away: 240, back: 320, pause: 700, room: 44 };

@@ -10,11 +10,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Where values are allowed to be typed: these files are the system. */
 const TOKENS = new Set(['src/theme.ts', 'src/type.ts', 'src/space.ts', 'src/motion.ts', 'src/layout.ts', 'src/content.ts', 'src/feel.ts', 'src/music.ts', 'src/sky/shader.ts']);
+/** Versions being compared are built here, before one of them becomes a part. */
+const STUDIO = 'src/parts/Studio.tsx';
 /** The one place each bare control may be built. Everywhere else uses the part. */
 const OWNER = {
-  TextInput: ['src/parts/Field.tsx'],
+  TextInput: ['src/parts/Field.tsx', STUDIO],
   GlassView: ['src/parts/Glass.tsx'],
-  Pressable: ['src/parts/Button.tsx', 'src/parts/Glass.tsx', 'src/parts/Lift.tsx', 'src/parts/Verse.tsx', 'src/parts/TextSheet.tsx', 'src/Daybreak.tsx'],
+  Pressable: ['src/parts/Button.tsx', 'src/parts/Glass.tsx', 'src/parts/Lift.tsx', 'src/parts/Verse.tsx', 'src/parts/TextSheet.tsx', 'src/Daybreak.tsx', STUDIO],
 };
 const NEVER = { TouchableOpacity: 'Button', TouchableHighlight: 'Button', TouchableWithoutFeedback: 'Button', Modal: 'Under in parts/Lift', Switch: 'a part of its own', Slider: 'Size in parts/Lift' };
 
