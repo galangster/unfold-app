@@ -19,7 +19,20 @@ it('finds the live series the server is writing, with the days read', () => {
   const older = series({ id: 'd0', createdAt: '2026-10-01T00:00:00.000Z' });
   expect(findReturningSeries([older, series()])).toEqual({
     id: 'd1', title: 'Learning to Wait', readDays: 4, totalDays: 14,
+    createdAt: '2026-12-01T00:00:00.000Z', seriesStartDate: undefined,
+    next: { dayNumber: 5, title: 'Day 5' },
   });
+});
+
+it('names the first unread day, and none when every written day is read', () => {
+  const skipped = series();
+  skipped.days = [...skipped.days].reverse().map((day) => ({ ...day, isRead: day.dayNumber !== 3 && day.dayNumber !== 5 }));
+  expect(findReturningSeries([skipped])?.next).toEqual({ dayNumber: 3, title: 'Day 3' });
+  expect(findReturningSeries([series({}, 5)])?.next).toBeUndefined();
+  // An unread day with no title yet is not passed over for a later one.
+  const untitled = series();
+  untitled.days = untitled.days.map((day, i) => ({ ...day, isRead: i < 2, title: i === 2 ? '' : day.title }));
+  expect(findReturningSeries([untitled])?.next).toBeUndefined();
 });
 
 it.each([
@@ -34,6 +47,6 @@ it.each([
 });
 
 it('says how far the reader got in plain words', () => {
-  expect(returningProgressLabel({ id: 'd', title: 't', readDays: 1, totalDays: 14 })).toBe('1 of 14 days read');
-  expect(returningProgressLabel({ id: 'd', title: 't', readDays: 0, totalDays: 7 })).toBe('7 days');
+  expect(returningProgressLabel({ readDays: 1, totalDays: 14 })).toBe('1 of 14 days read');
+  expect(returningProgressLabel({ readDays: 0, totalDays: 7 })).toBe('7 days');
 });

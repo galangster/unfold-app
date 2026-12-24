@@ -10,6 +10,11 @@ export type ReturningSeries = {
   title: string;
   readDays: number;
   totalDays: number;
+  /** What the book cover prints as its start. */
+  createdAt: string;
+  seriesStartDate?: string;
+  /** The first written day they haven't read, when it has a title. */
+  next?: { dayNumber: number; title: string };
 };
 
 /**
@@ -25,16 +30,20 @@ export function findReturningSeries(devotionals: readonly Devotional[]): Returni
   if (!series || series.days.length === 0 || isSeriesComplete(series)) return null;
   if (isFirstReadingRow(series) || series.title === ONBOARDING_FIRST_READING_SERIES_NAME) return null;
   const totalDays = getServerOwnedSeriesTotalDays(series);
+  const next = [...series.days].sort((a, b) => a.dayNumber - b.dayNumber).find((day) => !day.isRead);
   return {
     id: series.id,
     title: series.title,
     readDays: countReadDays(series.days, 1, totalDays),
     totalDays,
+    createdAt: series.createdAt,
+    seriesStartDate: series.seriesStartDate,
+    next: next?.title ? { dayNumber: next.dayNumber, title: next.title } : undefined,
   };
 }
 
 /** "4 of 14 days read", or the length alone before the first reading. */
-export function returningProgressLabel({ readDays, totalDays }: ReturningSeries): string {
+export function returningProgressLabel({ readDays, totalDays }: Pick<ReturningSeries, 'readDays' | 'totalDays'>): string {
   const days = `${totalDays} ${totalDays === 1 ? 'day' : 'days'}`;
   return readDays > 0 ? `${readDays} of ${days} read` : days;
 }
