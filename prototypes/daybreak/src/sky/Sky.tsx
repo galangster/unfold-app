@@ -101,7 +101,7 @@ export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
 const program = Skia.RuntimeEffect.Make(SKY);
 if (!program) throw new Error('The sky program did not compile.');
 
-type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; disc: number; sun: number[]; fade: number[]; foot: number[]; leaf: number[]; leafn: number[]; leafd: number[]; dawnat: number[]; plum: number[]; rose: number[]; wave: number[] };
+type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; disc: number; sun: number[]; fade: number[]; foot: number[]; leaf: number[]; leafn: number[]; leafd: number[]; dawnat: number[]; ride: number; plum: number[]; rose: number[]; wave: number[] };
 /** Open, the reading's page is the sky itself, lit behind the words. Where it starts and is whole, its papers as red, green and blue from 0 to 1, and how much there is of each. */
 export type Leaf = { from: number; to: number; night: number[]; day: number[]; /** The page of the reading, once it is morning. */ late: number[]; by: SharedValue<{ /** Whether that is the page on the screen. */ late: boolean; /** It thins into the sky above this height. */ top: number; night: number; day: number }>; plum: number[]; rose: number[] };
 const NONE = [0, 0, 0];
@@ -116,7 +116,7 @@ type Props = {
   band?: { from: number; to: number; amount: SharedValue<number>; /** It also covers what leaves by the page's foot, this tall, and rises with the page's lower edge. */ foot?: { tall: number; edge: SharedValue<number> } };
   leaf?: Leaf;
   /** Night turning to morning: how far down the light has come up to, and how tall its edge is. */
-  dawn?: { front: SharedValue<number>; soft: number };
+  dawn?: { front: SharedValue<number>; soft: number; /** How far below the light's edge the sun is, as a share of the height. */ ride: number };
   /** The page hides all of it, so there is nothing to draw. */
   covered?: SharedValue<boolean>;
 };
@@ -127,7 +127,7 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
   const to = band?.to ?? 1;
   const amount = band?.amount;
   const foot = band?.foot;
-  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, disc: 1, sun: [0, height * 2], fade: [band ? 1 : 0, from, to], foot: NO_FOOT, leaf: [0, 1, 0, 0], leafn: NONE, leafd: NONE, dawnat: [0, 1, 0], plum: NONE, rose: NONE, wave: [0, 0, 0, 0] });
+  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, disc: 1, sun: [0, height * 2], fade: [band ? 1 : 0, from, to], foot: NO_FOOT, leaf: [0, 1, 0, 0], leafn: NONE, leafd: NONE, dawnat: [0, 1, 0], ride: 0, plum: NONE, rose: NONE, wave: [0, 0, 0, 0] });
   useAnimatedReaction(() => {
     // A band nobody can see isn't drawn.
     if ((amount && amount.value === 0) || covered?.value) return null;
@@ -140,7 +140,7 @@ export function Sky({ sky, width, height, band, leaf, dawn, covered }: Props) {
       hr: s.hr, veil: s.veil, disc: s.disc, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
       foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NO_FOOT,
       leaf: leaf ? [leaf.from, leaf.to, leaf.by.value.night, leaf.by.value.day] : [0, 1, 0, 0], leafn: leaf?.night ?? NONE, leafd: (leaf?.by.value.late ? leaf.late : leaf?.day) ?? NONE,
-      dawnat: [dawn?.front.value ?? 0, dawn?.soft ?? 1, leaf?.by.value.top ?? 0], plum: leaf?.plum ?? NONE, rose: leaf?.rose ?? NONE,
+      dawnat: [dawn?.front.value ?? 0, dawn?.soft ?? 1, leaf?.by.value.top ?? 0], ride: dawn?.ride ?? 0, plum: leaf?.plum ?? NONE, rose: leaf?.rose ?? NONE,
       wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p * g.p) * Math.min(1, g.p * 8)],
     };
   }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, leaf, dawn, covered]);

@@ -54,7 +54,7 @@ export const PAGE = {
 const PATH = {
   phone: { day: 300 / 852, fin: 214 / 852, fall: 96 / 852, side: 46 },
   closed: { day: 216 / 678, fin: 132 / 678, fall: 74 / 678, side: 44 },
-  open: { day: 196 / 669, fin: 150 / 669, fall: 96 / 669, side: 56 },
+  open: { day: 232 / 669, fin: 188 / 669, fall: 124 / 669, side: 50 },
 };
 
 /** Where a day of the series stands on the sun's way. Halves are between two days. */

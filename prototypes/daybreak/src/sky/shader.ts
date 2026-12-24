@@ -16,6 +16,7 @@ uniform vec4 leaf;
 uniform vec3 leafn;
 uniform vec3 leafd;
 uniform vec3 dawnat;
+uniform float ride;
 uniform vec3 plum;
 uniform vec3 rose;
 uniform float disc;
@@ -36,7 +37,7 @@ half4 main(vec2 fc){
 // a band drawn over the words is only their top and foot, so the rest of it costs nothing
 float al=max(1.-fade.x*smoothstep(fade.y,fade.z,fc.y/px),foot.x*smoothstep(foot.y,foot.z,fc.y/px));if(foot.x>0.&&fc.x/px<leaf.x)al=0.;if(al<.002)return half4(0.);
 // as night turns to morning the sun rides the light up, never far ahead of it. With reduced motion the light is a fade, and carries nothing
-vec2 at=vec2(sun.x,dawnat.y<R.y/px?max(sun.y,dawnat.x-R.y/px*.12):sun.y);
+vec2 at=vec2(sun.x,dawnat.y<R.y/px?max(sun.y,dawnat.x+R.y/px*ride):sun.y);
 vec2 p=fc/(px*393.);float H=R.y/(px*393.);vec2 s=at/393.;float y=p.y/H;vec2 d=p-s;float r=length(d);
 // the light comes up from the horizon, and first where the sun is: above it the sky is still the hour before
 float ax=(fc.x/px-at.x)/(R.x/px*.3),ahead=max(0.,dawnat.x-at.y+R.y/px*.1)*exp(-ax*ax)*smoothstep(.2,.6,rise);

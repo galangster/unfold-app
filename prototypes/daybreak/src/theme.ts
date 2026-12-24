@@ -4,7 +4,7 @@ export const LIGHT = {
   dark: false, paper: '#FAF7F2', paper0: 'rgba(250,247,242,0)', ink: '#1C1710', soft: '#5A5145', line: 'rgba(28,23,16,.14)',
   fill: '#DCB158', accent: '#6B5524', kept: 'rgba(244,196,96,.36)', ring: 'rgba(28,23,16,.26)',
   glow: '255,190,80', onFill: '#1C1710',
-  gold: ['#F7D591', '#E6B258'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(120,70,10,.2), 0 12px 32px -6px rgba(214,140,40,.45)',
+  gold: ['#F7D591', '#E6B258'] as [string, string], goldEdge: 'inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 1px rgba(160,96,24,.2), 0 1px 2px rgba(120,70,10,.2), 0 12px 32px -6px rgba(214,140,40,.45)',
   lamp: ['#FFE7A0', '#EE9A28'] as [string, string], sky: ['#8DB2E2', '#F0C3C0'] as [string, string],
   glass: 'rgba(255,253,248,.82)', path: '#FFFFFF', veil: 'rgba(255,253,248,.46)', behind: '#F8D5C4',
 };
@@ -41,10 +41,10 @@ export const GLOW = {
 export const UNDER = ['rgba(10,10,10,0)', 'rgba(10,8,8,.38)'] as const;
 /** The hour before dawn, in the light theme: a page and its ink under the stars. */
 const DUSK: Theme = { ...DARK, paper: '#231C38', paper0: 'rgba(35,28,56,0)', glass: 'rgba(58,56,92,.82)' };
-/** The edge of the light as it comes up the page: the night's paper, then plum, then rose, then the morning itself. */
-const SUNRISE = { plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#DBA39A' };
+/** The edge of the light as it comes up the page: the night's paper, then plum, then rose, then the morning itself. On a phone the sun comes up the page with it, and `disc` and `glow` are that sun. */
+const SUNRISE = { first: '#2A213F', disc: '#FFFDF6', glow: '0 0 22px 12px rgba(255,251,238,.95), 0 0 70px 40px rgba(255,236,200,.62), 0 0 110px 62px rgba(255,206,160,.32), 0 -64px 90px 56px rgba(178,98,112,.6)', plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#DBA39A' };
 /** In the dark theme it comes as embers, never brighter than the words can stand. */
-const EMBERS: typeof SUNRISE = { plum: '#33202F', rose: 'rgba(120,62,50,.78)', rose0: 'rgba(108,54,44,0)', skyPlum: '#3A2432', skyRose: '#8A4A3C' };
+const EMBERS: typeof SUNRISE = { first: '#1A121E', disc: 'rgba(148,84,56,.5)', glow: '0 0 30px 18px rgba(148,84,56,.5), 0 0 110px 70px rgba(134,72,52,.4), 0 -64px 90px 50px rgba(92,48,58,.6)', plum: '#33202F', rose: 'rgba(120,62,50,.78)', rose0: 'rgba(108,54,44,0)', skyPlum: '#3A2432', skyRose: '#8A4A3C' };
 /** The dark theme's morning: the page is warm, and still dark. */
 const DAWN: Theme = { ...DARK, paper: '#322038', paper0: 'rgba(50,32,56,0)' };
 export type Sunrise = typeof SUNRISE;

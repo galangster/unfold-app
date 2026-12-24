@@ -18,7 +18,7 @@ export const FILES = Object.fromEntries(Object.values(FACE).map((f) => [f.family
 
 /** Every size of text, by what it is for. The reader's own text size runs from `least` to `most`, and the pages follow it. */
 export const SIZE = {
-  title: { small: 26, heading: 34, verseLong: 34, verseMid: 38, verse: 44, line: { phone: 50, duo: 44 }, ask: { phone: 44, duo: 38 }, first: { phone: 46, duo: 42 }, hero: { phone: 70, duo: 62 } },
+  title: { small: 26, heading: 34, verseLong: 34, verseMid: 38, verse: 44, line: { phone: 50, duo: 44 }, ask: { phone: 44, duo: 38 }, first: { phone: 46, duo: 42 }, hero: { phone: 70, duo: 62, open: 76 } },
   read: { passage: 20, answer: 22, tool: 24 },
   ui: { small: 13, label: 15, button: 17 },
   reader: { least: 18, start: 22, most: 30 },
