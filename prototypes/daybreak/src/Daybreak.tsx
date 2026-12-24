@@ -8,7 +8,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { BESIDE, BODY, DAY, PSALM, QUIET_WORDS, SHORT } from './content';
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
-import { quietSun, rest, sunAt, useFrame, type Frame, type Marks } from './layout';
+import { clearOf, quietSun, rest, sunAt, useFrame, type Frame, type Marks } from './layout';
 import { AMEN, GLIDE, FIRST_LIGHT, HOME, IN_OUT, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, SKY as TIME, TOOLS } from './motion';
 import { useMusic } from './music';
 import { Bars } from './parts/Bars';
@@ -56,9 +56,14 @@ export function Daybreak() {
   const still = useStill();
   const spoken = useSpoken();
   const music = useMusic();
-  const f = useFrame();
+  const frame = useFrame();
+  const [hero, setHero] = useState({ top: 0, under: 0 });
+  const f = useMemo(() => clearOf(frame, hero.top, hero.under), [frame, hero]);
   const duo = f.kind !== 'phone';
   const at = rest(f, 'day');
+  // The opening waits a moment, and the title may be measured in it.
+  const atNow = useRef(at);
+  atNow.current = at;
   const sky = useSky({ x: at.x, y: f.H * 1.09, rise: 0, night: theme.dark ? 1 : 0 }, still);
 
   // ---- the sheet: one number, the page's lower edge
@@ -235,7 +240,7 @@ export function Daybreak() {
   /** At today's place on its way, then a little past it, once the day's lamp has been left there. */
   const finSun = (left = passed.current) => { const at = rest(f, left ? 'done' : 'fin'); return { x: at.x, y: at.y + finShift }; };
   useEffect(() => { sky.to(place !== 'fin' ? { night: theme.dark ? 1 : 0 } : { ...finSun(), night: theme.dark ? 1 : 0 }, 0.8); }, [theme.dark, f.kind, f.W, f.H, place, sky, verseTop]); // eslint-disable-line
-  useEffect(() => { if (place === 'day' && !firstRun.current && stayRef.current === 'no') scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(Math.max(0, y.value)), 0.8); }); }, [f.kind, f.W, f.H, hour.sky]); // eslint-disable-line
+  useEffect(() => { if (place === 'day' && !firstRun.current && stayRef.current === 'no') scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(Math.max(0, y.value)), 0.8); }); }, [f.kind, f.W, f.H, f.up, hour.sky]); // eslint-disable-line
 
   const from = useSharedValue(1e6);
   const onScroll = useAnimatedScrollHandler({
@@ -277,7 +282,7 @@ export function Daybreak() {
     stop();
     setDim(true);
     if (below) sky.set({ ...at, hr: hour.sky, y: f.H * 1.09, rise: 0, bloom: 0 });
-    after(still || !below ? 0 : OPEN.wait, () => { sky.to({ ...at, hr: hour.sky, rise: 1 }, OPEN.rise); sky.to({ bloom: still ? 0 : OPEN.bloom }, OPEN.bloomIn); });
+    after(still || !below ? 0 : OPEN.wait, () => { sky.to({ ...atNow.current, hr: hour.sky, rise: 1 }, OPEN.rise); sky.to({ bloom: still ? 0 : OPEN.bloom }, OPEN.bloomIn); });
     after(still ? 0 : OPEN.dayAt, () => { setDim(false); sky.to({ bloom: 0 }, OPEN.bloomOut); });
     if (still) feel.soft(); else after(OPEN.wait, () => feel.sunrise((OPEN.settles - OPEN.wait) / 1000));
     show(still ? 0 : OPEN.wait + OPEN.wordsAt, OPEN.per);
@@ -545,7 +550,7 @@ export function Daybreak() {
         <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} scrollEnabled={!sheet} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
           <View style={[styles.hero, off, { height: f.H, paddingTop: (duo ? 20 : f.top) + 12, paddingBottom: duo ? 62 : 122 }]}>
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={toFirst} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', 26), color: dim && !still ? night.ink : theme.ink }, weekday]}>{hour.greeting}</Animated.Text></Leaves>
-            <Pressable accessible={false} style={styles.meter} delayLongPress={900} onLongPress={() => setMeter((m) => !m)} />
+            <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={900} onLongPress={() => setMeter((m) => !m)} />
             <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={big} color={theme.ink} heading {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={20} role="read" color={theme.ink} leading={1.4} style={{ marginTop: 10, marginBottom: todays ? 6 : 28 }} {...share} />
               {todays ? <Animated.Text style={[styles.carried, { color: theme.ink, marginTop: 0, marginBottom: 20, textAlign: 'center' }, beginS]}>{`${DAY.passage}:${todays}`}</Animated.Text> : null}</Leaves>

@@ -10,10 +10,12 @@ export type Frame = {
   W: number; H: number; top: number; bottom: number;
   page: { x: number; w: number };
   strip: number;
+  /** How far the sun's way on Today has moved up, or 0, so a tall title keeps clear of it. */
+  up: number;
 };
 
 export function resolveFrame(W: number, H: number, inset: { top: number; bottom: number; left: number; right: number }): Frame {
-  const base = { W, H, top: inset.top, bottom: inset.bottom };
+  const base = { W, H, top: inset.top, bottom: inset.bottom, up: 0 };
   // The same tests as Unfold's side-rail.ts and adaptive-layout.ts: shape and safe areas, never a device name.
   if (W < 560 && H > W && inset.right >= 72 && inset.left < 72) return { ...base, kind: 'closed', strip: inset.right, page: { x: 0, w: W - inset.right } };
   if (W > H && W >= 760) return { ...base, kind: 'open', strip: inset.right, page: { x: W / 2, w: W / 2 - Math.max(inset.right, 0) } };
@@ -35,13 +37,23 @@ const PATH = {
   closed: { day: 216 / 678, fin: 132 / 678, fall: 74 / 678, side: 44 },
   open: { day: 196 / 669, fin: 150 / 669, fall: 96 / 669, side: 56 },
 };
+
 /** Where a day of the series stands on the sun's way. Halves are between two days. */
 export function spot(f: Frame, day: number, place: 'day' | 'fin'): { x: number; y: number } {
   'worklet';
   const p = PATH[f.kind];
   const w = f.kind === 'open' ? f.W / 2 : f.page.w;
   const t = (day - 1) / (DAY.of - 1);
-  return { x: p.side + (w - p.side * 2) * t, y: f.H * (p[place] + p.fall * 4 * (t - 0.5) * (t - 0.5)) };
+  return { x: p.side + (w - p.side * 2) * t, y: f.H * (p[place] + p.fall * 4 * (t - 0.5) * (t - 0.5)) + (place === 'day' ? f.up : 0) };
+}
+/** From the lowest lamp to the title, and from the top of the sun's way to the greeting, at least. */
+const ROOM = { title: 22, greeting: 34 };
+/** The frame once Today's title is measured: `top` is where the title starts and `under` where the greeting ends. Open, they are on different pages. */
+export function clearOf(f: Frame, top: number, under: number): Frame {
+  if (f.kind === 'open' || !top) return f;
+  const least = under + ROOM.greeting - spot(f, (DAY.of + 1) / 2, 'day').y;
+  const up = Math.min(0, Math.max(least, Math.round(top - ROOM.title - spot(f, 1, 'day').y)));
+  return up === f.up ? f : { ...f, up };
 }
 
 /** Where the sun rests in a place, in points: at today's spot on its way, and a little past it once today is finished. */
@@ -61,6 +73,7 @@ export function quietSun(f: Frame, p: number): { x: number; y: number } {
   if (f.kind === 'closed') return { x: f.W - f.strip / 2, y: from + (f.H * (248 / 678) - from) * p };
   return { x: f.W * 0.25, y: from + (f.H * (232 / 669) - from) * p };
 }
+
 /** The sun is where you are in the reading. It sets as the psalm ends and stays out of sight until `up`, when the reading reaches its morning. Until then it only comes nearer, and the sky pales. */
 export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean): { x: number; y: number; rise: number } {
   'worklet';
