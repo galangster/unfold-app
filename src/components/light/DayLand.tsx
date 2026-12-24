@@ -3,8 +3,8 @@ import { PixelRatio, StyleSheet, View } from 'react-native';
 import { Canvas, Fill, Group, LinearGradient, Path, Rect, Shader, Skia, vec } from '@shopify/react-native-skia';
 import { cancelAnimation, useDerivedValue, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Ease, Narrative } from '@/constants/animations';
-import { Daybreak, Flow } from '@/constants/light';
-import { withAlpha } from '@/lib/rive-theme';
+import { Daybreak, Flow, Ripple } from '@/constants/light';
+import { alpha } from '@/components/ui/utils/alpha';
 import { skyGeometry } from '@/lib/sky-figures';
 import type { LandName } from '@/lib/day-lands';
 import { drawStone, isStone, type Block, type Face } from '@/lib/land-stone';
@@ -13,6 +13,7 @@ import { landEffect } from './land-shaders';
 import { between, calmly, goneOver, lightHeight, risen, share, sunRest } from './sunrise';
 import { useLight } from './useLight';
 import { inSteps, useFlow } from './useFlow';
+import type { Rippling } from './useRipples';
 
 /** What the land and the lines of the sky keep once the sun is a star. */
 const AFTERGLOW = { land: 0.6, sky: 0.3 };
@@ -25,6 +26,8 @@ const AFTER = Flow.pace / 30;
 /** How long the light takes to come into one piece of stone (ms). */
 const LIGHTS = 2400;
 const LINE = 0.9;
+/** How far a touch goes out in one frame. */
+const WAY = Flow.frame / Ripple.lasts;
 
 /** The scene's clock in whole frames, so nothing is worked out twice for one. */
 const step = (at: number) => {
@@ -44,7 +47,7 @@ interface Lit { now: SharedValue<number>; skip: SharedValue<number>; land: Share
 
 const Wall = memo(function Wall({ face, lit, glow }: { face: Face; lit: Lit; glow: SharedValue<number> }) {
   const colors = useMemo(
-    () => (face.rising ? [0.5, 1] : [1, 0.55, 0]).map((k) => withAlpha(lit.light, k * face.tone)),
+    () => (face.rising ? [0.5, 1] : [1, 0.55, 0]).map((k) => alpha(lit.light, k * face.tone)),
     [face, lit.light],
   );
   return (
@@ -54,7 +57,7 @@ const Wall = memo(function Wall({ face, lit, glow }: { face: Face; lit: Lit; glo
         <Path path={face.d} opacity={glow}>
           <LinearGradient start={vec(0, face.from)} end={vec(0, face.to)} colors={colors} positions={face.rising ? undefined : FALLS} />
         </Path>
-      ) : <Path path={face.d} color={withAlpha(lit.light, face.tone)} opacity={glow} />}
+      ) : <Path path={face.d} color={alpha(lit.light, face.tone)} opacity={glow} />}
     </Group>
   );
 });
@@ -69,7 +72,7 @@ const Stone = memo(function Stone({ block, lit }: { block: Block; lit: Lit }) {
         ? <Wall key={i} face={part.face} lit={lit} glow={glow} />
         : (
           <Group key={i} opacity={glow}>
-            <Path path={part.edge.d} color={withAlpha(lit.line, part.edge.glow)} style="stroke" strokeWidth={LINE} strokeCap="round" strokeJoin="round" />
+            <Path path={part.edge.d} color={alpha(lit.line, part.edge.glow)} style="stroke" strokeWidth={LINE} strokeCap="round" strokeJoin="round" />
           </Group>
         )))}
     </Group>
@@ -79,19 +82,23 @@ const Stone = memo(function Stone({ block, lit }: { block: Block; lit: Lit }) {
 /**
  * What a finished day's sun comes up over: lines that never stop flowing. The
  * sun lights them as it rises, and once it is a star they go on quietly in what
- * is left of its light. `still` holds them where they are, and `quiet` is how
- * Today remembers them: the land alone, faint.
+ * is left of its light. `over` starts there, `still` holds the lines where they
+ * are, and `quiet` is how Today remembers a day: the land alone, faint.
  */
-export const DayLand = memo(function DayLand({ name, width, height, above = 0, still = false, hurried = false, quiet = false }: {
+export const DayLand = memo(function DayLand({ name, width, height, above = 0, over = false, still = false, hurried = false, quiet = false, touches }: {
   name: LandName;
   /** The sky it stands in, as `DaySky` has it. */
   width: number;
   height: number;
   above?: number;
+  /** The sun has long been a star: no scene is played, and only the lines go on. */
+  over?: boolean;
   still?: boolean;
   /** The reader has seen enough: go to the end. */
   hurried?: boolean;
   quiet?: boolean;
+  /** A finger on it, from `useRipples`. */
+  touches?: readonly Rippling[];
 }) {
   const { colors, isDark } = useTheme();
   const { light } = useLight();
@@ -101,14 +108,14 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
   const effect = landEffect(name);
   const stone = useMemo(() => (isStone(name) ? drawStone(name, { width, horizon, deep, clear }) : null), [name, width, horizon, deep, clear]);
   const door = stone?.door ?? NO_DOOR;
-  const time = useSharedValue(still ? Daybreak.over : 0);
+  const time = useSharedValue(still || over ? Daybreak.over : 0);
   const now = useDerivedValue(() => step(time.value));
   /** From where the scene stood at the tap, straight to its end. */
   const skip = useSharedValue(0);
   const flow = useFlow(still);
 
   useEffect(() => {
-    if (still) {
+    if (still || over) {
       time.value = Daybreak.over;
       return;
     }
@@ -119,7 +126,7 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
     }
     time.value = withTiming(Daybreak.over, { duration: Daybreak.over, easing: Ease.steady });
     return () => cancelAnimation(time);
-  }, [hurried, skip, still, time]);
+  }, [hurried, over, skip, still, time]);
 
   const rest = sunRest(horizon, above);
   const kept = quiet ? REMEMBERED : 1;
@@ -140,13 +147,19 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
     u_door: door,
     u_light: lightColor,
     u_page: pageColor,
-  }), [width, tall, horizon, deep, clear, door, lightColor, pageColor]);
+    u_hush: still ? 1 : 0,
+  }), [width, tall, horizon, deep, clear, door, lightColor, pageColor, still]);
+  const hand = useDerivedValue(() => {
+    const at = touches?.map(({ x, y, gone }) => [x.value, y.value, gone.value >= 1 ? 1 : inSteps(gone.value, WAY)]) ?? UNTOUCHED;
+    return { u_touch0: at[0], u_touch1: at[1], u_touch2: at[2], u_touch3: at[3] };
+  });
   /** The picture as it is now. A tap to the end stops it here. */
   const uniforms = useDerivedValue(() => {
     const told = share(now.value, TOLD[0], TOLD[1]);
     const from = lightAt(now.value);
     return {
       ...fixed,
+      ...hand.value,
       // The light stays where the sun came to rest.
       u_sun: [width / 2, lightHeight(risen(now.value), horizon, rest)],
       u_t: seconds.value,
@@ -156,7 +169,7 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
     };
   });
   /** And as it ends: after a tap one fades into the other, so nothing in between is played. */
-  const ended = useDerivedValue(() => ({ ...fixed, u_sun: [width / 2, lightHeight(1, horizon, rest)], u_t: seconds.value, u_lit: AFTERGLOW.land * kept, u_sky: quiet ? 0 : AFTERGLOW.sky, u_told: 1 }));
+  const ended = useDerivedValue(() => ({ ...fixed, ...hand.value, u_sun: [width / 2, lightHeight(1, horizon, rest)], u_t: seconds.value, u_lit: AFTERGLOW.land * kept, u_sky: quiet ? 0 : AFTERGLOW.sky, u_told: 1 }));
   const leaving = useDerivedValue(() => 1 - skip.value);
   const lit = useMemo<Lit>(() => ({ now, skip, land: lands, end: AFTERGLOW.land * kept, light, line: isDark ? light : colors.accent, page: colors.background }), [now, skip, lands, kept, light, isDark, colors.accent, colors.background]);
 
@@ -174,7 +187,7 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
         <Canvas style={StyleSheet.absoluteFill}>
           {stone.blocks.map((block, i) => <Stone key={i} block={block} lit={lit} />)}
           <Rect x={0} y={horizon} width={width} height={page.height - horizon}>
-            <LinearGradient start={vec(0, horizon)} end={vec(0, tall)} colors={[0, 0.62, 1].map((a) => withAlpha(colors.background, a))} positions={MIST} />
+            <LinearGradient start={vec(0, horizon)} end={vec(0, tall)} colors={[0, 0.62, 1].map((a) => alpha(colors.background, a))} positions={MIST} />
           </Rect>
         </Canvas>
       ) : null}
@@ -183,6 +196,7 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
 });
 
 const NO_DOOR = [0, 0, 1] as const;
+const UNTOUCHED = [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]];
 const FALLS = [0, 0.45, 1];
 const MIST = [0, 0.65, 1];
 

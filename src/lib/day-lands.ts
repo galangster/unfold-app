@@ -40,3 +40,10 @@ export const LANDS = Object.keys(LAND_PASSAGES) as LandName[];
 
 /** The land of one day of a series: every land once before any comes back, in an order of the series' own. */
 export const landFor = (seriesId: string, day: number): LandName => pickFromBag(LANDS, `${seriesId}|land`, Math.max(0, day - 1)) ?? LANDS[0];
+
+/** The land on one calendar day once the series is finished: every one but its last, each once before any comes back. */
+export const landAfter = (seriesId: string, date: number, last: LandName): LandName => pickFromBag(LANDS.filter((land) => land !== last), `${seriesId}|after`, date) ?? last;
+
+/** The lands that answer a finger once their scene is over. */
+const ANSWERING: ReadonlySet<LandName> = new Set(['lake', 'field', 'stars']);
+export const answersTouch = (name: LandName): boolean => ANSWERING.has(name);

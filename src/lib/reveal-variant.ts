@@ -1,25 +1,25 @@
-import type { RevealGradientVariant } from '@/lib/reveal-gradient-palette';
+import { pickFromBag } from '@/lib/variation-bag';
 
-const DAILY_ROTATION: readonly RevealGradientVariant[] = [
-  'flow', 'mesh', 'aurora', 'glow', 'bars', 'sky', 'prism',
-];
+/**
+ * What waits behind a new day's curtain. Each is a moment before morning:
+ * faint lines, most of their light down where the curtain is lifted from, and
+ * more of it the further up a finger takes it.
+ * `morning-lines` draws them.
+ */
+export const MORNINGS = {
+  /** "The path of the righteous is like the first gleam of dawn." */
+  dawn: 'Proverbs 4:18',
+  /** "A new and living way opened for us through the curtain." */
+  curtain: 'Hebrews 10:20',
+  /** "The Spirit of God was hovering over the surface of the waters." */
+  waters: 'Genesis 1:2',
+  /** "The Sun of Righteousness will rise with healing in its wings." */
+  rays: 'Malachi 4:2',
+} as const;
+export type Morning = keyof typeof MORNINGS;
 
-function seriesSeed(id: string): number {
-  let hash = 0;
-  for (let index = 0; index < id.length; index += 1) {
-    hash = (Math.imul(hash, 31) + id.charCodeAt(index)) >>> 0;
-  }
-  return hash;
-}
+const ALL = Object.keys(MORNINGS) as Morning[];
 
-/** Stable on reopen and accent changes. Each seven-day cycle includes every family. */
-export function getDailyRevealVariant(
-  devotionalId: string,
-  dayNumber: number,
-): RevealGradientVariant {
-  const entry = 'prism';
-  if (dayNumber <= 1) return entry;
-  let offset = seriesSeed(devotionalId) % DAILY_ROTATION.length;
-  if (DAILY_ROTATION[offset] === entry) offset = (offset + 1) % DAILY_ROTATION.length;
-  return DAILY_ROTATION[(offset + Math.floor(dayNumber) - 2) % DAILY_ROTATION.length];
-}
+/** The curtain of one day of a series: every one before any comes back, and the same one each time the day is opened. */
+export const morningFor = (seriesId: string, day: number): Morning =>
+  pickFromBag(ALL, `${seriesId}|morning`, Math.max(0, day - 1)) ?? ALL[0];

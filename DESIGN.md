@@ -267,7 +267,7 @@ Source: `src/constants/light.ts`. Pieces: `src/components/light`. Most of them t
 
 One light runs through the app. It sits behind a page (`PageLight`), gathers where a finger lands (`TouchLight`) and rises when something is finished (`Kindled`, `RisingSun`).
 
-Today is one scene, not a stack of cards: the day's light waits under a horizon (`DaySky`), and every finished day is a star above it. The stars of a series join into a picture from scripture (`lib/sky-figures.ts`) that is named only on the last day. The finish (`DayFinish`) opens on the same sky, on a phone at the same size, so the sun that rises there becomes the star Today keeps. It comes up over a land (`DayLand`), one of fourteen that each grew from a passage (`lib/day-lands.ts`), and a series shows all of them before one comes back. A land is drawn in lines that keep flowing, by one shader (`land-shaders.ts`), with stone on one isometric grid where it has any (`lib/land-stone.ts`). It never hides a star, and nothing names it. Once the day is read, Today keeps the same land, still and faint. Under the sky go one title, one quiet line and one button. Every state follows this, from an empty Today to a paused series. Where no reading is left to do, one quiet line may stand last: `FeelingDoor`, which leads to a short passage. It goes under the button or, once the day is read and reflected on, under the quiet ways back to it. The day a series is finished Today keeps its picture; from the next day one of the bundled scenes stands there instead, unless Reduce Motion or Low Power Mode is on (`hasTodayScene`). On Today and in the reading, words that are still on their way are drawn as `LinesToCome`. Everything else is below the fold.
+Today is one scene, not a stack of cards: the day's light waits under a horizon (`DaySky`), and every finished day is a star above it. The stars of a series join into a picture from scripture (`lib/sky-figures.ts`) that is named only on the last day. The finish (`DayFinish`) opens on the same sky, on a phone at the same size, so the sun that rises there becomes the star Today keeps. It comes up over a land (`DayLand`), one of fourteen that each grew from a passage (`lib/day-lands.ts`), and a series shows all of them before one comes back. A land is drawn in lines that keep flowing, by one shader (`land-shaders.ts`), with stone on one isometric grid where it has any (`lib/land-stone.ts`). It never hides a star, and nothing names it. Once the day is read, Today keeps the same land, still and faint. From the day after a series is finished, its picture stands over a land whose lines go on, another each day (`landAfter`), until the next series begins. Under the sky go one title, one quiet line and one button. Every state follows this, from an empty Today to a paused series. Where no reading is left to do, one quiet line may stand last: `FeelingDoor`, which leads to a short passage. It goes under the button or, once the day is read and reflected on, under the quiet ways back to it. On Today and in the reading, words that are still on their way are drawn as `LinesToCome`. Everything else is below the fold.
 
 A streak is a ring of days around the sun (`StreakSky`). On the streak page the ring has a place for every day up to the next level (past the last one, the next hundred), lit as far as the streak has come, and the next place breathes until today's reading is done. The ring is the progress: no bar repeats it. Every day read, in a row or not (up to 1,000), opens out from the sun as `DaysOfLight`, which carries "Your story" and the picture shared from it.
 
@@ -290,7 +290,7 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 
 ### Moving lines
 
-Lines that never stop flowing, over the land of a finished day (`DayLand`). For the next screen that wants them, such as a way to study, `LightField` draws a shader over an area, `useFlow` is its clock, and `light-lines.ts` has the hand they share (`LINE_KIT`, `FIELD_KIT`, `lineEffect`).
+Lines that never stop flowing, over the land of a finished day (`DayLand`) and on the curtain of a new one (`MorningLines`, which fills with light as a finger lifts it). For the next screen that wants them, such as a way to study, `LightField` draws a shader over an area, `useFlow` is its clock, and `light-lines.ts` has the hand they share (`LINE_KIT`, `FIELD_KIT`, `lineEffect`).
 
 How they move:
 
@@ -298,7 +298,7 @@ How they move:
 - Whatever does travel, such as the sun, leaves and arrives at rest (`calmly`). It goes straight there, once, over two seconds or more.
 - Two things that take each other's place cross over slowly. Neither is ever gone between two frames.
 - A tap that skips brings the end up in place. It never plays the scene faster.
-- A finger is answered at once, and what it moved comes back to rest by itself, without ringing on.
+- A finger is answered at once, and what it moved comes back to rest by itself, without ringing on. `useRipples` listens and `TOUCH_KIT` draws it: one soft ring of light, going out. It never takes a tap that finishes, saves, skips or scrolls, and under Reduce Motion the light only comes up under the finger and goes.
 - Under Reduce Motion the lines hold still where they look best (`Flow.still`) and the light is already there.
 
 Where they fit: an ending, a wait, a way to study, a page with one thing on it. Where stillness is better: Scripture and a reading being read, a page someone is writing on, a list, settings, prices, and anything over a picture that already moves. One field to a screen.
@@ -325,6 +325,7 @@ Source: `src/constants/animations.ts`.
 | `Ease.sheet` | Bottom sheets sliding in |
 | `Ease.loop` | Repeating motion: pulses, shimmers, waveforms |
 | `Ease.drift` | Particles, sparks and rings that coast to a stop |
+| `carriedOn(speed)` | What a finger let go of and that leaves by itself: it goes on at the finger's speed |
 
 Every timed animation names its curve; the library's own is never used. `easeLayout()` is the one exception: the system draws those layout changes, on its ease-out.
 Nothing with words in it is faded to say it can't be used: the words turn `textMuted`. `DISABLED_OPACITY` is for swatches and icons.

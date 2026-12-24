@@ -2,20 +2,12 @@
 # Pulls the Rive advanced web runtime (not committed, ~2 MB) and copies
 # reviewable .riv files into riv/.
 #
-# Approved production scenes come from the app bundle (assets/rive/).
-# In-house scenes stay unbundled under rive-src/ until Nick approves their
-# QA clips — generate those binaries from source, never from assets/rive/.
+# The app bundles no Rive scenes any more: Today draws its own moving lands.
+# The scenes here are built from their sources under rive-src/.
 set -e; cd "$(dirname "$0")"
 V=2.42.1; curl -sL "https://registry.npmjs.org/@rive-app/webgl2-advanced/-/webgl2-advanced-$V.tgz" | tar xz
 cp package/webgl2_advanced.mjs .; cp package/rive.wasm webgl2_advanced.wasm; rm -rf package
 mkdir -p riv
-# Bundled, owner-approved production scenes. today-clouds.riv is not among them.
-if ! ls ../../assets/rive/*.riv >/dev/null 2>&1; then
-  echo "setup.sh: no bundled .riv files in assets/rive/" >&2
-  exit 1
-fi
-cp ../../assets/rive/*.riv riv/
-
 # Unbundled in-house candidates: compile when the Rive CLI is available, else
 # copy any already-built binary from the scene's build/ directory.
 export PATH="$HOME/.rive/bin:$PATH"

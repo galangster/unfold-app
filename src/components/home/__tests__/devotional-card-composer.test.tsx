@@ -160,8 +160,7 @@ jest.mock('@/lib/store', () => ({
 import { DevotionalCard } from '../DevotionalCard';
 import { PageMark } from '@/components/motion/PageMark';
 import { DaySky } from '@/components/light/DaySky';
-import { HERO_GROUND } from '@/constants/today-surfaces';
-import { HeroGround } from '../HeroGround';
+import { landAfter, landFor } from '@/lib/day-lands';
 import { skyFigureFor } from '@/lib/sky-figures';
 import {
   beginLocalResetSession,
@@ -317,19 +316,28 @@ describe('DevotionalCard journey-complete next steps', () => {
     expect(tree.root.findAllByProps({ accessibilityLabel: '1 of 1 day complete.' }).length).toBeGreaterThan(0);
   });
 
-  it('ends with "How are you?", on a ground of its own only when art stands behind it', () => {
-    for (const ambienceVisible of [false, true]) {
-      const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} ambienceVisible={ambienceVisible} />);
-      const ground = tree.root.findAllByType(HeroGround).find((node: any) => node.findAllByType('FeelingDoor' as any).length === 1);
-      expect(ground?.props.active).toBe(ambienceVisible);
-      expect(ground?.props.style?.marginTop).toBe(ambienceVisible ? HERO_GROUND.featherTop : undefined);
-    }
+  it('ends with "How are you?"', () => {
+    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} />);
+    expect(tree.root.findAllByType('FeelingDoor' as any)).toHaveLength(1);
   });
 
-  it('leaves the sky clear when art stands behind the page', () => {
-    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} ambienceVisible seriesId="series" totalDays={3} readDays={[1, 2, 3]} />);
-    expect(tree.root.findAllByType(DaySky)).toHaveLength(0);
-    expect(textContent(tree.root)).toContain('Carry the thread forward.');
+  /** What the sky is given to hold: its land. */
+  const landIn = (tree: ReturnType<typeof renderInAct>) => tree.root.findByType(DaySky).props.children.props;
+
+  it('keeps the last land, still, on the day the series is finished', () => {
+    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} seriesId="series" totalDays={3} readDays={[1, 2, 3]} />);
+    expect(landIn(tree)).toMatchObject({ name: landFor('series', 3), still: true, quiet: true });
+  });
+
+  it('stands the picture over another moving land each day after that', () => {
+    const at = (landDay: number) => {
+      const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} landDay={landDay} seriesId="series" totalDays={3} readDays={[1, 2, 3]} />);
+      expect(textContent(tree.root)).toContain(`Your days drew ${skyFigureFor('series').name}.`);
+      expect(tree.root.findByType(DaySky).props.whole).toBeTruthy();
+      return landIn(tree);
+    };
+    expect(at(20_000)).toMatchObject({ name: landAfter('series', 20_000, landFor('series', 3)), over: true, still: false, quiet: false });
+    expect(at(20_001).name).not.toBe(at(20_000).name);
   });
 
   it('keeps Create series as the one next step when no recommendation can show', () => {

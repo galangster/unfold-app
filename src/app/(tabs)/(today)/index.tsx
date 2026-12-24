@@ -38,7 +38,6 @@ import { useUIState } from '@/lib/ui-state';
 import { StreakCelebration } from '@/components/StreakCelebration';
 import { CheckInSheet } from '@/components/CheckInSheet';
 import { VoiceCheckInSheet } from '@/components/voice-check-in/VoiceCheckInSheet';
-import { AmbientArtCanvas } from '@/components/home/AmbientArtCanvas';
 import { syncWidgets } from '@/lib/widget-bridge';
 import { getWidgetSeriesFields } from '@/lib/widget-timeline';
 import { generateBridge, type BridgeCheckIn } from '@/lib/bridge-service';
@@ -61,7 +60,6 @@ import { todayCardCopy } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { useLowPowerMode } from '@/hooks/useLowPowerMode';
 import { Delay } from '@/constants/animations';
 import { pollJobStatus } from '@/lib/generation-api';
 import { toFriendlyOnboardingGenerationError } from '@/lib/generation-errors';
@@ -129,7 +127,6 @@ import { logBugEvent } from '@/lib/bug-logger';
 import { SyncPullRateLimitedError } from '@/lib/sync-pull-backoff';
 import { getQaTodayProfileMarker } from '@/lib/qa-today-marker';
 import { takeStreakMilestone } from '@/lib/streak-helpers';
-import { hasTodayScene } from '@/lib/today-ambient-rive';
 import { Touch } from '@/lib/haptics';
 
 // Zone components
@@ -138,7 +135,6 @@ import { computeDevotionalState, inReadingOrder } from '@/components/home/comput
 import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
 import { DevotionalCard } from '@/components/home/DevotionalCard';
 import { GreetingRow } from '@/components/home/GreetingRow';
-import { HeroGround } from '@/components/home/HeroGround';
 import { PageLight } from '@/components/light/PageLight';
 import { dayLight } from '@/lib/day-light';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
@@ -365,7 +361,6 @@ export default function HomeScreen() {
       ? (adaptiveLayout.splitMaxWidth - adaptiveLayout.columnGap) / 2
       : adaptiveLayout.clusterMaxWidth;
   const { entering, reducedMotion } = useAccessibleAnimation();
-  const lowPowerMode = useLowPowerMode();
   const user = useUnfoldStore((s) => s.user);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
@@ -1429,9 +1424,6 @@ export default function HomeScreen() {
     : homeDayData;
   const readingDayLabel = getReadingDayLabel(currentDevotional, currentDayData, clockNow);
 
-  // Another scene each day for as long as the finished series is the one on Today.
-  const completionAmbienceKey = currentDevotional ? `${currentDevotional.id}:${todayDate}` : null;
-
   const handleReflect = useCallback((dayNumber?: number) => {
     if (!currentDevotional) return;
     const targetDayNumber = dayNumber ?? currentDayData?.dayNumber ?? currentDevotional.currentDay;
@@ -2020,14 +2012,8 @@ export default function HomeScreen() {
     );
   }
 
-  // The day a series is finished Today keeps the picture its days drew. From the next day a scene stands there.
-  const ambienceVisible = hasTodayScene({
-    stateType: devotionalState.type,
-    hasReadToday,
-    selectionKey: completionAmbienceKey,
-    reducedMotion,
-    lowPower: lowPowerMode === true,
-  });
+  // The day a series is finished Today keeps the land that day ended on. From the next day it stands over another each day.
+  const landDay = devotionalState.type === 'journey-complete' && !hasReadToday ? todayDayIndex : undefined;
 
   // Today is one sky. Only the very first page, before any series, keeps the page's own light.
   const hasDaySky = devotionalState.type !== 'empty' || isReturningUser;
@@ -2037,18 +2023,6 @@ export default function HomeScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* The page's own light, where there is no sky yet. */}
       <PageLight {...sky} strength={hasDaySky ? 0 : sky.strength} rises />
-
-      {/* Layer 0: Ambient art — one owner for the scene behind a finished series.
-          The scene is stable for the series and the day. */}
-      {ambienceVisible ? (
-        <AmbientArtCanvas
-          streakLevel={streakCurrent}
-          hasReadToday={hasReadToday}
-          stateType={devotionalState.type}
-          screenFocused={isTodayFocused}
-          completionAmbienceKey={completionAmbienceKey}
-        />
-      ) : null}
 
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <Animated.ScrollView
@@ -2062,16 +2036,14 @@ export default function HomeScreen() {
         >
           <View style={todayFrameStyle}>
           {/* Zone 1: Greeting */}
-          <HeroGround active={ambienceVisible} bleedLeft={0}>
-            <GreetingRow
-              userName={user?.name}
-              hasReadToday={hasReadToday}
-              quiet={devotionalState.type === 'empty'}
-              now={clockNow}
-              avatarTestID="home-avatar-button"
-              onAvatarPress={() => router.push('/(tabs)/(you)?from=home')}
-            />
-          </HeroGround>
+          <GreetingRow
+            userName={user?.name}
+            hasReadToday={hasReadToday}
+            quiet={devotionalState.type === 'empty'}
+            now={clockNow}
+            avatarTestID="home-avatar-button"
+            onAvatarPress={() => router.push('/(tabs)/(you)?from=home')}
+          />
 
           <View style={todayColumnsStyle}>
           {/* Zone 3: Hero Devotional — Today's primary act */}
@@ -2095,7 +2067,7 @@ export default function HomeScreen() {
                   ?? (pendingInitialResume === 'offer-nonblocking-resume'
                     ? { onResume: handleResumePendingInitial }
                     : null)}
-                ambienceVisible={ambienceVisible}
+                landDay={landDay}
                 relaxHeroMinHeight={todayUsesSplit}
                 availableWidth={todayHeroWidth}
               />

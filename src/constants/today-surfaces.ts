@@ -1,12 +1,3 @@
-import { Page } from './spacing';
-
-export const HERO_GROUND = {
-  leftAlpha: 0.94, midAlpha: 0.72, midStop: 0.56, endStop: 0.92, sideStop: 0.04,
-  featherTop: 20, featherBottom: 36,
-  // Matches the Today page gutter, so art cannot show beside the copy.
-  bleedLeft: Page.gutter,
-} as const;
-
 export const GLASS = {
   blurIntensity: { dark: 40, light: 24 },
   tintAlpha: { dark: 0.34, light: 0.58 },

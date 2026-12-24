@@ -17,6 +17,7 @@ import { landEffect } from './land-shaders';
 import { calmly, goneOver, risen, share, sunHeight, sunRest } from './sunrise';
 import { LightPool } from './LightPool';
 import { useLight } from './useLight';
+import type { Rippling } from './useRipples';
 
 const CORE = 190;
 /** The white of the sun. */
@@ -37,7 +38,7 @@ const PULSES: readonly { at: number; feel: 'soft' | 'success' }[] = [
  * series' sky and stays there as a star, on the same spot where Today keeps it.
  * On the last day of a series the whole picture then lights up.
  */
-export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried, settled }: {
+export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried, settled, touches }: {
   /** Today's sky, in window points. */
   frame: SkyFrame;
   figure: SkyFigure;
@@ -55,6 +56,8 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
   hurried: boolean;
   /** The star is in its place: the sky holds still. The land's lines go on, and rest by themselves later. */
   settled: boolean;
+  /** A finger on the land, from `useRipples`. */
+  touches?: readonly Rippling[];
 }) {
   const { light, mode } = useLight();
   const { colors } = useTheme();
@@ -182,7 +185,7 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
             </Animated.View>
           </>
         )}
-        <DayLand name={land} width={frame.width} height={frame.height} above={frame.y} still={reducedMotion} hurried={hurried} />
+        <DayLand name={land} width={frame.width} height={frame.height} above={frame.y} still={reducedMotion} hurried={hurried} touches={touches} />
       </DaySky>
       {/* The light reaches over the horizon, onto the page the words stand on. */}
       {reducedMotion ? null : (

@@ -263,7 +263,7 @@ export function getEmberPalette(accent: string, isDark: boolean): EmberPalette {
 }
 
 // ---------------------------------------------------------------------------
-// Gating — hoisted from AmbientArtCanvas so every surface gets it for free
+// Gating — here so every surface gets it for free
 // ---------------------------------------------------------------------------
 
 export interface EmberGatingInput {

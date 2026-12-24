@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { AutoTrialEntry, AutoTrialSurface } from '@/lib/auto-trial-exit';
-import type { TodayCompletionAmbience } from '@/lib/today-ambient-rive';
 
 /** Where the tab bar row sits on screen, measured by the tab bar itself. */
 export interface TabBarRowRect {
@@ -50,12 +49,6 @@ export const useUIState = create<{
   revenueCatResolved: boolean;
   setRevenueCatResolved: () => void;
   clearRevenueCatResolved: () => void;
-  /** QA-only Today completion ambience override (set by the debug-seed-today
-      `scene=` deep link). When set AND QA tools are enabled, AmbientArtCanvas
-      renders this exact ambience instead of the stable-hash rotation, so we can
-      preview/screenshot a specific scene. Ignored in production. Not persisted. */
-  qaAmbienceOverride: TodayCompletionAmbience | null;
-  setQaAmbienceOverride: (value: TodayCompletionAmbience | null) => void;
   notificationPermissionEpoch: number;
   bumpNotificationPermissionEpoch: () => void;
   trialNoticeEpoch: number;
@@ -88,8 +81,6 @@ export const useUIState = create<{
   revenueCatResolved: false,
   setRevenueCatResolved: () => set({ revenueCatResolved: true }),
   clearRevenueCatResolved: () => set({ revenueCatResolved: false }),
-  qaAmbienceOverride: null,
-  setQaAmbienceOverride: (value) => set({ qaAmbienceOverride: value }),
   notificationPermissionEpoch: 0,
   bumpNotificationPermissionEpoch: () => set((state) => ({
     notificationPermissionEpoch: state.notificationPermissionEpoch + 1,

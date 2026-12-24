@@ -198,8 +198,8 @@ The app has 4 visible tabs + 1 hidden: **Today**, **Bible**, **Companion**, **Jo
 - [ ] Tap through each tooltip — verify progression
 - [ ] Verify tooltips dismiss properly
 
-### Ambient Art Canvas
-- [ ] Verify background art renders (AmbientArtCanvas with shaders)
+### Finished Series
+- [ ] Verify background art renders (`DayLand`, the moving land behind a finished series)
 - [ ] Verify performance — should not lag or drop frames
 - [ ] Verify ember particle effects (EmberAtlas, GoldEmberField)
 

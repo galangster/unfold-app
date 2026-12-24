@@ -17,6 +17,5 @@ exports[`unfold/design-tokens pins the exempt files 1`] = `
   "src/components/EmberSystem.tsx",
   "src/components/book/useBookPageOpening.ts",
   "src/components/companion/CompanionAvatar.tsx",
-  "src/components/home/TodayCompletionRive.tsx",
 ]
 `;

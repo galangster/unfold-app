@@ -8,6 +8,7 @@ import { PressFade } from '@/components/ui/PressFade';
 import type { CompletionCelebrationProps } from '@/components/CompletionCelebration';
 import { DayFinish } from '@/components/light/DayFinish';
 import { calmly, share } from '@/components/light/sunrise';
+import { useRipples } from '@/components/light/useRipples';
 import { Unveil } from '@/components/light/Unveil';
 import { Duration, Ease, Narrative } from '@/constants/animations';
 import { completionCopy, completionVariation } from '@/constants/daily-copy';
@@ -16,7 +17,7 @@ import { Measure, Page, PressOpacity, Spacing } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { copySeed } from '@/lib/copy-variation';
 import { formatSeriesCompletionSummary } from '@/lib/series-completion-summary';
-import { landFor } from '@/lib/day-lands';
+import { answersTouch, landFor } from '@/lib/day-lands';
 import { skyFigureFor } from '@/lib/sky-figures';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
@@ -78,6 +79,8 @@ export function SkyFinish({
     setSpoken(true);
     setSettled(true);
   }
+  const land = landFor(sky.seriesId, sky.day);
+  const { touches, listen } = useRipples();
   const leaving = useRef(false);
   const run = (action: () => void) => {
     if (leaving.current) return;
@@ -167,7 +170,7 @@ export function SkyFinish({
       <Animated.View style={[styles.page, coverStyle]} accessibilityViewIsModal onAccessibilityEscape={() => run(onDismiss)}>
         <ScrollView style={styles.page} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
           <PressFade activeOpacity={PressOpacity.none} testID="finish-page" accessible={false} style={styles.page} onPress={skip}>
-            <DayFinish frame={frame} figure={figure} land={landFor(sky.seriesId, sky.day)} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} />
+            <DayFinish frame={frame} figure={figure} land={land} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} touches={touches} />
             <View style={[styles.words, { paddingTop: frame.y + frame.height, paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter }]}>
               <Animated.View style={[styles.lane, wordsStyle]}>
                 <View ref={headline} collapsable={false} accessible accessibilityRole="header" accessibilityLabel={line}>
@@ -196,6 +199,8 @@ export function SkyFinish({
                 {summary ? <Text style={[styles.summary, { color: colors.textMuted }]}>{summary}</Text> : null}
               </Animated.View>
             </View>
+            {/* Once the scene is over the land answers a finger. Before that a tap goes to the end of it. It lies over the empty room above the words. */}
+            {settled && answersTouch(land) ? <View testID="finish-touch" style={[styles.touch, { height: frame.y + frame.height }]} {...listen} /> : null}
           </PressFade>
           {/* Until the buttons are there, a tap where they will be is still a tap on the page. */}
           <PressFade
@@ -226,6 +231,7 @@ export function SkyFinish({
 const styles = StyleSheet.create({
   page: { flex: 1 },
   content: { flexGrow: 1 },
+  touch: { position: 'absolute', left: 0, right: 0, top: 0 },
   words: { alignItems: 'center' },
   lane: { width: '100%', maxWidth: Measure.card, alignSelf: 'center' },
   // The same sizes Today keeps this line in, so it does not move when the reader is back there.
