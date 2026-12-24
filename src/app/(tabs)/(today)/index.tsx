@@ -9,7 +9,7 @@ import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } fro
 import { useRouter, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
-import { Spacing, Page } from '@/constants/spacing';
+import { IconSize, Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
@@ -32,7 +32,8 @@ import {
   type OnboardingLayoutRects,
   type TargetRect,
 } from '@/components/HomeOnboardingTooltips';
-import { RippleLoader } from '@/components/RippleLoader';
+import { SunMark } from '@/components/light/SunMark';
+import { useLight } from '@/components/light/useLight';
 import { useUIState } from '@/lib/ui-state';
 import { StreakCelebration } from '@/components/StreakCelebration';
 import { CheckInSheet } from '@/components/CheckInSheet';
@@ -2000,9 +2001,10 @@ export default function HomeScreen() {
     autoTrialActive,
   });
 
-  // During reveal → reading transition, render a centered ripple loader to
+  // During reveal → reading transition, keep one small sun to
   // smooth over the brief gap while the reading screen mounts and paints.
   // The reading screen clears this flag ~650ms after mount.
+  const { light, mode } = useLight();
   const revealTransitioning = useUIState((s) => s.revealTransitioning);
   if (revealTransitioning) {
     return (
@@ -2014,7 +2016,7 @@ export default function HomeScreen() {
           justifyContent: 'center',
         }}
       >
-        <RippleLoader size={140} color={colors.accent} />
+        <SunMark size={IconSize['4xl']} color={colors.accent} light={light} mode={mode} lit breathes />
       </View>
     );
   }

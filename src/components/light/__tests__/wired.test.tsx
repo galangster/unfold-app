@@ -219,6 +219,38 @@ describe('RollingNumber', () => {
   });
 });
 
+describe('LinesToCome', () => {
+  const { LinesToCome } = real<typeof import('../LinesToCome')>('LinesToCome');
+  const lines = [{ width: '80%', height: 9 }, { width: '50%', height: 9 }] as const;
+  const lights = (root: renderer.ReactTestInstance) => root.findAllByProps({ testID: 'line-light' })
+    .filter((node) => (node.type as unknown) === 'View' || typeof node.type !== 'string')
+    .map((node) => StyleSheet.flatten(node.props.style).opacity);
+
+  it('passes light down the lines while its screen is in front', () => {
+    draw(<LinesToCome lines={lines} />);
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops when its screen is no longer in front', () => {
+    const { NavigationContext } = require('expo-router/react-navigation');
+    const { cancelAnimation } = jest.requireMock('react-native-reanimated');
+    const heard: Record<string, () => void> = {};
+    const navigation = { isFocused: () => true, addListener: (name: string, run: () => void) => { heard[name] = run; return () => {}; } };
+    draw(<NavigationContext.Provider value={navigation as never}><LinesToCome lines={lines} /></NavigationContext.Provider>);
+    cancelAnimation.mockClear();
+    act(() => heard.blur());
+    expect(cancelAnimation).toHaveBeenCalledTimes(1);
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+  });
+
+  it('is only the shape of the words with Reduce Motion', () => {
+    mockReduced = true;
+    const { tree } = draw(<LinesToCome lines={lines} />);
+    expect(withRepeat).not.toHaveBeenCalled();
+    expect(lights(tree.root).every((opacity) => opacity === 0)).toBe(true);
+  });
+});
+
 describe('light that never stops', () => {
   it('comes to rest when its scene is over', () => {
     const { Breathing } = real<typeof import('../Breathing')>('Breathing');
