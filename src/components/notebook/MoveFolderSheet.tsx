@@ -43,7 +43,6 @@ import {
   CheckIcon,
   NoteIcon,
   DotsSixVerticalIcon,
-  TrashIcon,
   CaretRightIcon,
   CaretLeftIcon,
   XIcon,
@@ -57,6 +56,7 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
+import { useChoiceAfterClose } from '@/components/ui/ActionRow';
 import type { NoteFolder } from '@/lib/store';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { PressScale } from '@/components/ui/PressScale';
@@ -85,12 +85,10 @@ interface MoveFolderSheetProps {
   title?: string;
   /** Show "All Notes" option at top (for folder picker/filter mode) */
   showAllNotes?: boolean;
-  /** Show "Create New Folder" button at bottom */
-  onCreateFolder?: () => void;
+  /** Shows "New folder". Called with the folder being looked into, once this sheet has left. */
+  onCreateFolder?: (parentId: string | null) => void;
   /** When provided, enables drag-to-reorder with grip dots */
   onReorder?: (orderedIds: string[]) => void;
-  /** When provided, shows a trash icon on each folder row */
-  onDeleteFolder?: (folderId: string) => void;
   /** Current parent folder being viewed — filters to show only siblings at this level */
   currentParentId?: string | null;
 }
@@ -109,7 +107,6 @@ export function MoveFolderSheet({
   showAllNotes = false,
   onCreateFolder,
   onReorder,
-  onDeleteFolder,
   currentParentId: initialParentId = null,
 }: MoveFolderSheetProps) {
   const { colors } = useTheme();
@@ -118,6 +115,7 @@ export function MoveFolderSheet({
   const sheetMotion = useSheetMotion({ visible, reducedMotion });
   const { slideOut } = sheetMotion;
   const dismissing = useRef(false);
+  const { handleClosed, choose } = useChoiceAfterClose(onClose);
 
   // Local ordered copy of folders for drag-to-reorder
   const [orderedFolders, setOrderedFolders] = useState<NoteFolder[]>([]);
@@ -180,8 +178,8 @@ export function MoveFolderSheet({
     if (onReorder && orderedFolders.length > 0) {
       onReorder(orderedFolders.map((f) => f.id));
     }
-    slideOut(onClose);
-  }, [onClose, onReorder, orderedFolders, slideOut]);
+    slideOut(handleClosed);
+  }, [handleClosed, onReorder, orderedFolders, slideOut]);
 
   const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
@@ -195,9 +193,9 @@ export function MoveFolderSheet({
       if (onReorder && orderedFolders.length > 0) {
         onReorder(orderedFolders.map((f) => f.id));
       }
-      slideOut(onClose);
+      slideOut(handleClosed);
     },
-    [onSelect, onClose, onReorder, orderedFolders, slideOut],
+    [onSelect, handleClosed, onReorder, orderedFolders, slideOut],
   );
 
   const handleSwapFolders = useCallback(
@@ -368,7 +366,6 @@ export function MoveFolderSheet({
                     isSelected={isSelected}
                     isDragging={isDragging}
                     showDragHandle={!!onReorder}
-                    showDeleteButton={!!onDeleteFolder}
                     showAllNotes={showAllNotes}
                     hasChildren={folderHasChildren}
                     colors={colors}
@@ -382,12 +379,6 @@ export function MoveFolderSheet({
                     canMoveDown={!!onReorder && folderIndex < displayFolders.length - 1}
                     onDragStart={() => setDraggingId(folder.id)}
                     onDragEnd={() => setDraggingId(null)}
-                    onDelete={onDeleteFolder ? () => {
-                      Touch.press();
-                      // Optimistically remove from local list
-                      setOrderedFolders((prev) => prev.filter((f) => f.id !== folder.id));
-                      onDeleteFolder(folder.id);
-                    } : undefined}
                   />
                 );
               })}
@@ -399,11 +390,7 @@ export function MoveFolderSheet({
                     <View style={[styles.divider, { backgroundColor: colors.border }]} />
                   )}
                   <PressFade
-                    onPress={() => {
-                      Touch.tap();
-                      onClose();
-                      onCreateFolder();
-                    }}
+                    onPress={choose(dismissSheet, () => onCreateFolder(sheetParentId))}
                     accessibilityRole="button"
                     accessibilityLabel="Create new folder"
                     style={styles.folderRow}
@@ -452,7 +439,6 @@ interface DraggableFolderRowProps {
   isSelected: boolean;
   isDragging: boolean;
   showDragHandle: boolean;
-  showDeleteButton: boolean;
   showAllNotes: boolean;
   hasChildren?: boolean;
   colors: ReturnType<typeof useTheme>['colors'];
@@ -463,7 +449,6 @@ interface DraggableFolderRowProps {
   canMoveDown: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
-  onDelete?: () => void;
 }
 
 function DraggableFolderRow({
@@ -471,7 +456,6 @@ function DraggableFolderRow({
   isSelected,
   isDragging,
   showDragHandle,
-  showDeleteButton,
   showAllNotes,
   hasChildren,
   colors,
@@ -482,7 +466,6 @@ function DraggableFolderRow({
   canMoveDown,
   onDragStart,
   onDragEnd,
-  onDelete,
 }: DraggableFolderRowProps) {
   const { isDark } = useTheme();
   const dragOffsetY = useSharedValue(0);
@@ -538,7 +521,6 @@ function DraggableFolderRow({
           ...(showDragHandle && canMoveUp ? [{ name: 'moveUp', label: `Move ${folder.name} up` }] : []),
           ...(showDragHandle && canMoveDown ? [{ name: 'moveDown', label: `Move ${folder.name} down` }] : []),
           ...(hasChildren && onDrillIn ? [{ name: 'drillIn', label: `View subfolders of ${folder.name}` }] : []),
-          ...(showDeleteButton && onDelete ? [{ name: 'delete', label: `Delete ${folder.name}` }] : []),
         ]}
         onAccessibilityAction={(event) => {
           switch (event.nativeEvent.actionName) {
@@ -550,9 +532,6 @@ function DraggableFolderRow({
               break;
             case 'drillIn':
               onDrillIn?.();
-              break;
-            case 'delete':
-              onDelete?.();
               break;
           }
         }}
@@ -604,9 +583,7 @@ function DraggableFolderRow({
         >
           {folder.name}
         </Text>
-        {/* Drill-in chevron for folders with subfolders. Independent of the
-            delete affordance — the swipe-move sheet always shows delete, and
-            gating the chevron on it made subfolders unreachable there (WR-08). */}
+        {/* Drill-in chevron for folders with subfolders. */}
         {hasChildren && onDrillIn && (
           <PressScale
             onPress={onDrillIn}
@@ -619,20 +596,8 @@ function DraggableFolderRow({
             <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.small} />
           </PressScale>
         )}
-        {isSelected && !showDeleteButton && (
+        {isSelected && (
           <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
-        )}
-        {showDeleteButton && onDelete && (
-          <PressScale
-            onPress={onDelete}
-            hitSlop={Reach.close}
-            activeOpacity={PressOpacity.default}
-            accessibilityRole="button"
-            accessibilityLabel={`Delete ${folder.name}`}
-            style={styles.deleteButton}
-          >
-            <TrashIcon size={IconSize.md} color={colors.error} weight={IconWeight.base} />
-          </PressScale>
         )}
       </PressFade>
     </Animated.View>
@@ -705,10 +670,6 @@ const styles = StyleSheet.create({
     marginVertical: -Spacing[3],
     marginLeft: -Spacing[4],
     marginRight: -Spacing[3],
-  },
-  deleteButton: {
-    padding: Spacing['1.5'],
-    marginRight: -Spacing['1.5'],
   },
   divider: {
     height: Stroke.hair,

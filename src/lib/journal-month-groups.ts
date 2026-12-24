@@ -22,8 +22,12 @@ function monthIdentity(iso: string): { key: string; label: string } {
   };
 }
 
-export function formatJournalEntryCount(count: number): string {
-  return `${count} ${count === 1 ? 'entry' : 'entries'}`;
+type JournalItemKind = 'entry' | 'note';
+
+const KIND_PLURAL: Record<JournalItemKind, string> = { entry: 'entries', note: 'notes' };
+
+export function formatJournalEntryCount(count: number, kind: JournalItemKind = 'entry'): string {
+  return `${count} ${count === 1 ? kind : KIND_PLURAL[kind]}`;
 }
 
 export function sortJournalItemsByDateDescending<T>(
@@ -43,6 +47,7 @@ export function sortJournalItemsByDateDescending<T>(
 export function buildJournalMonthMarkers<T>(
   items: readonly T[],
   getDate: (item: T) => string,
+  kind: JournalItemKind = 'entry',
 ): (JournalMonthMarker | null)[] {
   const counts = new Map<string, number>();
   const identities = items.map((item) => monthIdentity(getDate(item)));
@@ -60,7 +65,7 @@ export function buildJournalMonthMarkers<T>(
     return {
       ...identity,
       count,
-      countLabel: formatJournalEntryCount(count),
+      countLabel: formatJournalEntryCount(count, kind),
     };
   });
 }

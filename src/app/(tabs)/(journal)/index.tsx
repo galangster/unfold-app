@@ -53,7 +53,7 @@ import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
 import { UndoToast } from '@/components/UndoToast';
 import { SavedSegment, useSavedUndo } from '@/components/saved/SavedSegment';
-import { hasMeaningfulNoteContent, isHtmlContent, stripHtml } from '@/lib/note-html';
+import { hasMeaningfulNoteContent, noteShare, noteText, plainNoteWords } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import { Sheet } from '@/components/ui';
 import { ActionRow, useChoiceAfterClose } from '@/components/ui/ActionRow';
@@ -483,7 +483,7 @@ function FolderActionsSheet({
         <>
           <ActionRow Icon={PencilSimpleIcon} title="Rename" onPress={handleStartRename} />
           <ActionRow Icon={FolderSimplePlusIcon} title="Add subfolder" onPress={choose(dismiss, onAddSubfolder)} />
-          <ActionRow Icon={TrashIcon} title="Delete folder" destructive onPress={onDelete} />
+          <ActionRow Icon={TrashIcon} title="Delete folder" destructive onPress={choose(dismiss, onDelete)} />
         </>
       )}
       </>)}
@@ -493,7 +493,7 @@ function FolderActionsSheet({
 
 const folderSheetStyles = StyleSheet.create({
   title: {
-    ...Type.line.strong.lg,
+    ...Typography.sheetTitle,
     marginBottom: Spacing['4'],
   },
   renameRow: {
@@ -553,6 +553,7 @@ export default function JournalHubScreen() {
   );
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [currentParentId, setCurrentParentId] = useState<string | null>(null);
+  const [starredChosen, setStarredChosen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [fabVisible, setFabVisible] = useState(true);
@@ -660,10 +661,9 @@ export default function JournalHubScreen() {
   const noteSearchText = useMemo(() => {
     const byId = new Map<string, string>();
     for (const n of notes) {
-      const plainContent = isHtmlContent(n.content) ? stripHtml(n.content) : n.content;
       byId.set(
         n.id,
-        [n.title, plainContent, ...n.tags, ...n.scriptureRefs.map((r) => r.reference)]
+        [n.title, plainNoteWords(n.content), ...n.tags, ...n.scriptureRefs.map((r) => r.reference)]
           .filter(Boolean)
           .join(' ')
           .toLowerCase(),
@@ -675,12 +675,20 @@ export default function JournalHubScreen() {
   /** Before the first note, the empty page's own button is the one way to begin. */
   const notebookUntouched = notes.length === 0 && folders.length === 0;
 
+  // Search looks through the whole notebook, whichever folder it was opened from.
+  const openFolderId = showSearch ? null : activeFolderId;
+  const hasStarred = notes.some((note) => note.isFavorite);
+  const starredOnly = starredChosen && hasStarred && !showSearch;
+  const foldersById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
+
   const filteredNotes = useMemo(() => {
     let filtered = [...notes];
 
     // Folder filter — direct children only (not descendant subfolders)
-    if (activeFolderId !== null) {
-      filtered = filtered.filter((n) => n.folderId === activeFolderId);
+    if (openFolderId !== null) {
+      filtered = filtered.filter((n) => n.folderId === openFolderId);
+    } else if (starredOnly) {
+      filtered = filtered.filter((n) => n.isFavorite);
     }
 
     // Search filter (applies to both segments when active)
@@ -691,7 +699,7 @@ export default function JournalHubScreen() {
 
     // Sort by updatedAt descending
     return sortJournalItemsByDateDescending(filtered, (note) => note.updatedAt);
-  }, [notes, activeFolderId, searchQuery, noteSearchText]);
+  }, [notes, openFolderId, starredOnly, searchQuery, noteSearchText]);
 
   // ---- Verse notes matching Notebook search (read-only bridge rows) ----
   // Bible verse notes live in `bibleHighlights[].note` — a separate system
@@ -747,7 +755,7 @@ export default function JournalHubScreen() {
   }, [journalEntries, searchQuery, devotionals]);
 
   const noteMonthMarkers = useMemo(
-    () => buildJournalMonthMarkers(filteredNotes, (note) => note.updatedAt),
+    () => buildJournalMonthMarkers(filteredNotes, (note) => note.updatedAt, 'note'),
     [filteredNotes],
   );
 
@@ -777,7 +785,7 @@ export default function JournalHubScreen() {
     if (currentDevotional && (firstUnansweredQuestion || !todayWords)) return { kind: 'day' as const, words: '' };
     const note = notes.find((written) => isFromToday({ createdAt: written.createdAt, updatedAt: written.createdAt }, now)
       && hasMeaningfulNoteContent({ title: written.title, html: written.content }));
-    return { kind: 'note' as const, note, words: note ? stripHtml(note.content) || note.title : '' };
+    return { kind: 'note' as const, note, words: note ? noteText(note.content) || note.title : '' };
   }, [todayEntry, todayWords, now, reflectionQuestions, currentDevotional, firstUnansweredQuestion, notes]);
   // A page written on another screen lights up here once the reader is back to see it.
   const page = useHeldWhileAway(openPage, focused);
@@ -841,10 +849,10 @@ export default function JournalHubScreen() {
       pathname: '/(tabs)/(journal)/note-detail',
       params: {
         startEditing: 'true',
-        ...(activeFolderId ? { folderId: activeFolderId } : {}),
+        ...(openFolderId ? { folderId: openFolderId } : {}),
       },
     });
-  }, [router, activeFolderId, gate, policy]);
+  }, [router, openFolderId, gate, policy]);
 
   const handleOpenDay = useCallback(({ entryId, noteId }: WrittenDay) => {
     Touch.tap();
@@ -877,16 +885,9 @@ export default function JournalHubScreen() {
   );
 
   const handleNoteShare = useCallback(async (note: Note) => {
-    const plainContent = isHtmlContent(note.content)
-      ? stripHtml(note.content)
-      : note.content;
-    const shareTitle = note.title.trim() || 'Note';
-    const shareMessage = note.title.trim()
-      ? `${note.title}\n\n${plainContent}`
-      : plainContent;
-
     try {
-      await Share.share({ title: shareTitle, message: shareMessage });
+      const { title, message } = noteShare(note);
+      await Share.share({ title, message });
     } catch {
       // User cancelled or share failed — no action needed
     }
@@ -910,11 +911,15 @@ export default function JournalHubScreen() {
   const handleCreateFolderSubmit = useCallback(
     (name: string, color?: string, parentId?: string) => {
       if (!gate()) return;
-      addFolder(name, color, parentId);
+      const folderId = addFolder(name, color, parentId);
+      if (noteForNewFolder.current) moveNoteToFolder(noteForNewFolder.current, folderId);
       Touch.success();
     },
-    [addFolder, gate],
+    [addFolder, gate, moveNoteToFolder],
   );
+
+  // The note a new folder is being made for, when it is made while moving one.
+  const noteForNewFolder = useRef<string | null>(null);
 
   // Track which parent folder we're creating a subfolder inside
   const [createFolderParent, setCreateFolderParent] = useState<{ id: string; name: string } | null>(null);
@@ -1216,6 +1221,8 @@ export default function JournalHubScreen() {
         <SwipeableNoteCard
           note={item}
           index={index}
+          folder={openFolderId === null && item.folderId ? foldersById.get(item.folderId) : undefined}
+          query={searchQuery}
           onPress={handleNotePress}
           onShare={handleNoteShare}
           onMove={handleNoteMove}
@@ -1226,6 +1233,9 @@ export default function JournalHubScreen() {
     [
       notebookSwipeStyle,
       noteMonthMarkers,
+      openFolderId,
+      foldersById,
+      searchQuery,
       handleNotePress,
       handleNoteShare,
       handleNoteMove,
@@ -1332,7 +1342,7 @@ export default function JournalHubScreen() {
                   }
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder={activeSegment === 'saved' ? 'Search' : 'Search'}
+                placeholder="Search"
                 autoFocus
                 icon={<MagnifyingGlassIcon />}
                 wrapperStyle={mainStyles.searchField}
@@ -1486,13 +1496,24 @@ export default function JournalHubScreen() {
                 style={notebookSwipeStyle}
               >
                 {/* Folder filter chips */}
-                {!notebookUntouched && (
+                {!notebookUntouched && !showSearch && (
                 <View style={mainStyles.filterRow}>
                 <FolderChips
                   folders={folders}
                   activeFolderId={activeFolderId}
-                  onSelectFolder={setActiveFolderId}
+                  onSelectFolder={(folderId) => {
+                    setStarredChosen(false);
+                    setActiveFolderId(folderId);
+                  }}
+                  starred={hasStarred ? {
+                    active: starredOnly,
+                    onPress: () => {
+                      setActiveFolderId(null);
+                      setStarredChosen(true);
+                    },
+                  } : undefined}
                   onCreateFolder={() => {
+                    if (!gate()) return;
                     setCreateFolderParent(currentParentId
                       ? { id: currentParentId, name: folders.find((f) => f.id === currentParentId)?.name ?? '' }
                       : null
@@ -1503,6 +1524,7 @@ export default function JournalHubScreen() {
                   onFolderAction={handleFolderAction}
                   currentParentId={currentParentId}
                   onDrillInto={(folderId) => {
+                    setStarredChosen(false);
                     setCurrentParentId(folderId);
                     if (folderId) setActiveFolderId(folderId);
                     else setActiveFolderId(null);
@@ -1513,7 +1535,7 @@ export default function JournalHubScreen() {
 
               {/* WR-15: Recently Deleted entry point — only when there is
                   something to recover. */}
-              {deletedNotesCount > 0 && !searchQuery.trim() && (
+              {deletedNotesCount > 0 && !showSearch && (
                 <PressFade
                   onPress={() => router.push('/(tabs)/(journal)/recently-deleted')}
                   accessibilityRole="button"
@@ -1539,7 +1561,7 @@ export default function JournalHubScreen() {
                   search still has verse-note matches (rendered in the list
                   footer) so "no notes match" never contradicts visible rows. */}
               {filteredNotes.length === 0 && !(searchQuery.trim() && verseNoteMatches.length > 0) && (
-                    !searchQuery.trim() && activeFolderId === null && currentParentId === null ? (
+                    !searchQuery.trim() && openFolderId === null && (showSearch || currentParentId === null) ? (
                       <NotebookEmptyState onCreateNote={handleCreateNote} />
                     ) : searchQuery.trim() ? (
                       <JournalNoResults
@@ -1629,6 +1651,7 @@ export default function JournalHubScreen() {
           onClose={() => {
             setShowCreateFolderSheet(false);
             setCreateFolderParent(null);
+            noteForNewFolder.current = null;
           }}
           onSubmit={handleCreateFolderSubmit}
           parentFolderId={createFolderParent?.id}
@@ -1647,36 +1670,12 @@ export default function JournalHubScreen() {
           currentParentId={currentParentId}
           onSelect={handleMoveFolderSelect}
           onReorder={reorderFolders}
-          onCreateFolder={() => setShowCreateFolderSheet(true)}
-          onDeleteFolder={(folderId) => {
-            if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-
-            const folder = folders.find((f) => f.id === folderId);
-            if (!folder) return;
-
-            const plan = prepareJournalFolderDelete({
-              folder,
-              folders,
-              notes,
-              descendantFolderIds: getDescendantFolderIds(folderId),
-              activeFolderId,
-              currentParentId,
-            });
-
-            setUndoActions((prev) => [...prev, plan.undoAction]);
-            storeDeleteFolder(folderId, false);
-
-            if (plan.navigation.activeFolderId !== activeFolderId) {
-              setActiveFolderId(plan.navigation.activeFolderId);
-            }
-            if (plan.navigation.currentParentId !== currentParentId) {
-              setCurrentParentId(plan.navigation.currentParentId);
-            }
-
-            if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-            deleteTimerRef.current = setTimeout(() => {
-              setUndoActions([]);
-            }, JOURNAL_UNDO_MS);
+          onCreateFolder={(parentId) => {
+            if (!gate()) return;
+            noteForNewFolder.current = noteToMove?.id ?? null;
+            const parent = parentId ? foldersById.get(parentId) : undefined;
+            setCreateFolderParent(parent ? { id: parent.id, name: parent.name } : null);
+            setShowCreateFolderSheet(true);
           }}
         />
 

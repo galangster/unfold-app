@@ -8,7 +8,7 @@
  * edit is pending. This drives the REAL NoteDetailScreen (iOS/native path).
  */
 import React from 'react';
-import { Keyboard, TextInput } from 'react-native';
+import { Keyboard, Share, TextInput } from 'react-native';
 
 // react-test-renderer types are not installed in this app; keep this aligned
 // with the existing component-test pattern.
@@ -311,6 +311,40 @@ describe('note-detail: an external version of the open note', () => {
     expect(editorMounts().at(-1)).toBe('<p>one</p><p>from the phone</p>');
     act(() => tree.unmount());
     expect(useUnfoldStore.getState().notes).toHaveLength(1);
+  });
+
+  it('shares what is on the page, line by line, before it is saved', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    (globalThis as any).__getHtml = async () => '<p>one</p><p>and the line just typed</p>';
+    const press = (tree: any, testID: string) => act(async () => {
+      tree.root.findAll((node: any) => node.props.testID === testID && node.props.onPress)[0].props.onPress();
+    });
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    type(tree, '<p>one</p>');
+    await press(tree, 'note-more-button');
+    await press(tree, 'note-more-share');
+    expect(share).toHaveBeenLastCalledWith({ title: 'Shared note', message: 'Shared note\n\none\nand the line just typed' });
+    act(() => tree.unmount());
+
+    // A note begun here, with nothing in the store yet.
+    (globalThis as any).__noteParams = {};
+    useUnfoldStore.setState({ notes: [] });
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    await press(tree, 'note-more-button');
+    await press(tree, 'note-more-share');
+    expect(share).toHaveBeenLastCalledWith({ title: 'Note', message: 'one\nand the line just typed' });
+    act(() => tree.unmount());
+    share.mockRestore();
+  });
+
+  it('names the folder a new note is begun in', () => {
+    (globalThis as any).__noteParams = { folderId: 'family' };
+    useUnfoldStore.setState({ notes: [], folders: [{ id: 'family', name: 'Family', sortOrder: 0, createdAt: T0, updatedAt: T0 }] });
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    expect(tree.root.findAll((node: any) => node.props.children === 'Family').length).toBeGreaterThan(0);
+    act(() => tree.unmount());
   });
 
   it('waits for typing the editor has not sent yet, then keeps both', async () => {

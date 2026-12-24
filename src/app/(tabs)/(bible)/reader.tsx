@@ -47,7 +47,7 @@ import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
 import { BibleNoteSheet } from '@/components/bible/BibleNoteSheet';
 import type { BibleHighlight, BibleHighlightColor } from '@/lib/store';
 import { Sheet } from '@/components/ui';
-import { stripHtml, isHtmlContent } from '@/lib/note-html';
+import { noteHeading } from '@/lib/note-html';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { beginQuestionAbout } from '@/lib/ask-companion';
@@ -759,9 +759,7 @@ export default function BibleReaderScreen() {
           Notes on {chapterName}
         </Text>
         {chapterNotebookNotes.map((n) => {
-          const plain = isHtmlContent(n.content) ? stripHtml(n.content) : n.content;
-          const rowTitle = n.title.trim() || plain.split('\n')[0]?.slice(0, 60) || 'Untitled';
-          const preview = n.title.trim() ? plain.trim() : plain.split('\n').slice(1).join('\n').trim();
+          const { title: rowTitle, preview } = noteHeading(n);
           return (
             <PressFade
               key={n.id}

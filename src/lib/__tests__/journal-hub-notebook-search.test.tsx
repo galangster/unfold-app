@@ -16,6 +16,8 @@ const renderer = require('react-test-renderer');
 const { act } = renderer;
 
 const mockPush = jest.fn();
+/** What the stand-ins for the folder parts were last given. */
+const mockShown: Record<string, any> = {};
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -105,9 +107,9 @@ jest.mock('@/lib/theme', () => ({
 
 jest.mock('@/components/notebook/NoteCard', () => ({ NoteCard: () => null }));
 jest.mock('@/components/notebook/SwipeableNoteCard', () => ({ SwipeableNoteCard: () => null }));
-jest.mock('@/components/notebook/FolderChips', () => ({ FolderChips: () => null }));
-jest.mock('@/components/notebook/CreateFolderSheet', () => ({ CreateFolderSheet: () => null }));
-jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: () => null }));
+jest.mock('@/components/notebook/FolderChips', () => ({ FolderChips: (props: Record<string, unknown>) => { mockShown.FolderChips = props; return null; } }));
+jest.mock('@/components/notebook/CreateFolderSheet', () => ({ CreateFolderSheet: (props: Record<string, unknown>) => { mockShown.CreateFolderSheet = props; return null; } }));
+jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: (props: Record<string, unknown>) => { mockShown.MoveFolderSheet = props; return null; } }));
 jest.mock('@/components/UndoToast', () => ({ UndoToast: () => null }));
 jest.mock('@/components/saved/SavedSegment', () => ({
   SavedSegment: () => null,
@@ -248,5 +250,86 @@ describe('notebook search', () => {
     searchNotebook(tree, 'shepherd');
     expect(listedNoteIds(tree)).toEqual(['sermon']);
     act(() => tree.unmount());
+  });
+});
+
+describe('folders', () => {
+  const FOLDERS = [
+    { id: 'sermons', name: 'Sermons', createdAt: T0, updatedAt: T0, sortOrder: 0 },
+    { id: 'romans', name: 'Romans', parentId: 'sermons', createdAt: T0, updatedAt: T0, sortOrder: 0 },
+  ];
+  let tree: any;
+  const rows = () => tree.root.findAllByType(FlatList)[0].props;
+  const openNotebook = () => {
+    act(() => { tree = renderer.create(<JournalHubScreen />); });
+    act(() => {
+      tree.root.findAll((node: any) => (
+        node.type === TouchableOpacity && node.props.accessibilityLabel === 'Notebook tab, 2 of 3'
+      ))[0].props.onPress();
+    });
+  };
+
+  beforeEach(() => {
+    useUnfoldStore.getState().reset();
+    useUnfoldStore.setState({
+      folders: FOLDERS,
+      notes: [{ ...NOTES[0], folderId: 'sermons' }, { ...NOTES[1], isFavorite: true }],
+    });
+  });
+  afterEach(() => act(() => tree.unmount()));
+
+  it('searches the whole notebook from inside a folder', () => {
+    openNotebook();
+    act(() => mockShown.FolderChips.onSelectFolder('sermons'));
+    expect(listedNoteIds(tree)).toEqual(['sermon']);
+    searchNotebook(tree, 'grace');
+    expect(listedNoteIds(tree)).toEqual(['study']);
+  });
+
+  it('shows the starred notes, and everything again when the last star goes', () => {
+    openNotebook();
+    act(() => mockShown.FolderChips.starred.onPress());
+    expect(listedNoteIds(tree)).toEqual(['study']);
+    act(() => useUnfoldStore.getState().updateNote('study', { isFavorite: false }));
+    expect(mockShown.FolderChips.starred).toBeUndefined();
+    expect(listedNoteIds(tree).sort()).toEqual(['sermon', 'study']);
+  });
+
+  it('counts notes as notes, and names the folder only where notes from several are listed', () => {
+    openNotebook();
+    const row = () => {
+      const index = rows().data.findIndex((item: Note) => item.id === 'sermon');
+      let card: any;
+      act(() => { card = renderer.create(rows().renderItem({ item: rows().data[index], index })); });
+      return card.root;
+    };
+    const { SwipeableNoteCard } = require('@/components/notebook/SwipeableNoteCard');
+    expect(row().findByType(SwipeableNoteCard).props.folder.name).toBe('Sermons');
+    act(() => mockShown.FolderChips.onSelectFolder('sermons'));
+    expect(row().findByType(SwipeableNoteCard).props.folder).toBeUndefined();
+    expect(row().findAll((node: any) => node.props.children === '1 note').length).toBeGreaterThan(0);
+  });
+
+  it('puts the note in the folder that was made while moving it', () => {
+    openNotebook();
+    const item = rows().data.find((written: Note) => written.id === 'study');
+    let card: any;
+    act(() => { card = renderer.create(rows().renderItem({ item, index: 0 })); });
+    const { SwipeableNoteCard } = require('@/components/notebook/SwipeableNoteCard');
+    act(() => card.root.findByType(SwipeableNoteCard).props.onMove(item));
+    const { onCreateFolder, onClose } = mockShown.MoveFolderSheet;
+    act(() => onClose());
+    act(() => onCreateFolder('sermons'));
+    expect(mockShown.CreateFolderSheet).toMatchObject({ visible: true, parentFolderId: 'sermons', parentFolderName: 'Sermons' });
+    act(() => mockShown.CreateFolderSheet.onSubmit('Greek', undefined, 'sermons'));
+    const made = useUnfoldStore.getState().folders.find((folder) => folder.name === 'Greek')!;
+    expect(made.parentId).toBe('sermons');
+    expect(useUnfoldStore.getState().notes.find((written) => written.id === 'study')?.folderId).toBe(made.id);
+
+    // The next folder is only a folder.
+    act(() => mockShown.CreateFolderSheet.onClose());
+    act(() => mockShown.FolderChips.onCreateFolder());
+    act(() => mockShown.CreateFolderSheet.onSubmit('Later'));
+    expect(useUnfoldStore.getState().notes.find((written) => written.id === 'study')?.folderId).toBe(made.id);
   });
 });

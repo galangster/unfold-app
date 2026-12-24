@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
@@ -8,6 +8,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
   interpolate,
+  runOnJS,
   clamp,
 } from 'react-native-reanimated';
 import {
@@ -18,8 +19,9 @@ import {
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
-import { NoteCard } from './NoteCard';
-import type { Note } from '@/lib/store';
+import { NoteCard, noteLabel } from './NoteCard';
+import { noteHeading } from '@/lib/note-html';
+import type { Note, NoteFolder } from '@/lib/store';
 import { IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
@@ -33,9 +35,14 @@ const ACTION_WIDTH = 56;
 const EASE_OUT = Ease.out;
 const TIMING_CONFIG = { duration: Duration.normal, easing: EASE_OUT };
 
+/** Closes the card whose actions are showing. Only one card shows them at a time. */
+let closeOpenCard: (() => void) | null = null;
+
 interface SwipeableNoteCardProps {
   note: Note;
   index: number;
+  folder?: NoteFolder;
+  query?: string;
   onPress: (note: Note) => void;
   onShare: (note: Note) => void;
   onMove: (note: Note) => void;
@@ -48,6 +55,8 @@ interface SwipeableNoteCardProps {
 export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   note,
   index,
+  folder,
+  query,
   onPress,
   onShare,
   onMove,
@@ -62,18 +71,33 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   const actionWidth = rowWidth > 0 ? Math.min(preferredActionWidth, rowWidth / 3) : preferredActionWidth;
   const totalActionsWidth = actionWidth * 3;
   const snapThreshold = totalActionsWidth * 0.35;
+  const { title } = noteHeading(note);
   const translateX = useSharedValue(0);
   const contextX = useSharedValue(0);
+  const isOpen = useRef(false);
 
   useEffect(() => {
     // An open tray must not retain the offset from the previous text or window size.
     translateX.value = 0;
     contextX.value = 0;
+    isOpen.current = false;
   }, [totalActionsWidth, translateX, contextX]);
 
   const close = useCallback(() => {
+    isOpen.current = false;
+    if (closeOpenCard === close) closeOpenCard = null;
     translateX.value = withTiming(0, TIMING_CONFIG);
   }, [translateX]);
+  const settle = useCallback((open: boolean) => {
+    isOpen.current = open;
+    if (open) closeOpenCard = close;
+    else if (closeOpenCard === close) closeOpenCard = null;
+  }, [close]);
+  /** A new swipe puts the last card's actions away. */
+  const closeOther = useCallback(() => {
+    if (closeOpenCard !== close) closeOpenCard?.();
+  }, [close]);
+  useEffect(() => () => { if (closeOpenCard === close) closeOpenCard = null; }, [close]);
 
   const handleShare = useCallback(() => {
     Touch.tap();
@@ -95,16 +119,18 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
 
   const handlePress = useCallback(
     (pressedNote: Note) => {
-      onPress(pressedNote);
+      // With its actions showing, a tap on the card puts them away.
+      if (isOpen.current) close();
+      else onPress(pressedNote);
     },
-    [onPress],
+    [close, onPress],
   );
 
   const onAccessibilityAction = useCallback(
     (event: { nativeEvent: { actionName: string } }) => {
       switch (event.nativeEvent.actionName) {
         case 'activate':
-          handlePress(note);
+          onPress(note);
           break;
         case 'share':
           handleShare();
@@ -117,7 +143,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
           break;
       }
     },
-    [handlePress, note, handleShare, handleMove, handleDelete],
+    [onPress, note, handleShare, handleMove, handleDelete],
   );
 
   const panGesture = useMemo(
@@ -127,6 +153,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
         .failOffsetY([-5, 5])
         .onStart(() => {
           contextX.value = translateX.value;
+          runOnJS(closeOther)();
         })
         .onUpdate((e) => {
           const raw = contextX.value + e.translationX;
@@ -135,8 +162,9 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
         .onEnd((e) => {
           const open = actionsRestOpen(translateX.value, e.velocityX, snapThreshold);
           translateX.value = withTiming(open ? -totalActionsWidth : 0, TIMING_CONFIG);
+          runOnJS(settle)(open);
         }),
-    [contextX, translateX, snapThreshold, totalActionsWidth],
+    [closeOther, contextX, settle, translateX, snapThreshold, totalActionsWidth],
   );
 
   const contentStyle = useAnimatedStyle(() => ({
@@ -154,13 +182,18 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   return (
     <View style={styles.outerContainer} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
       {/* Action buttons — positioned inside the card area only */}
-      <View style={styles.cardArea}>
+      <View
+        style={styles.cardArea}
+        // VoiceOver reaches these as actions of the card.
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         <Animated.View style={[styles.actionsContainer, { width: totalActionsWidth }, actionsStyle]}>
           <PressFade
             onPress={handleShare}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
-            accessibilityLabel={`Share note ${note.title}`}
+            accessibilityLabel={`Share note ${title}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.accent }]}>
               <ArrowUpRightIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
@@ -172,7 +205,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
             onPress={handleMove}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
-            accessibilityLabel={`Move note ${note.title} to folder`}
+            accessibilityLabel={`Move note ${title} to folder`}
           >
             <View style={[styles.actionCircle, { backgroundColor: alpha(colors.text, Tint.line) }]}>
               <FolderSimpleIcon size={IconSize.lg} color={colors.text} weight={IconWeight.firm} />
@@ -184,7 +217,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
             onPress={handleDelete}
             style={[styles.actionButton, { width: actionWidth }]}
             accessibilityRole="button"
-            accessibilityLabel={`Delete note ${note.title}`}
+            accessibilityLabel={`Delete note ${title}`}
           >
             <View style={[styles.actionCircle, { backgroundColor: colors.error }]}>
               <TrashIcon size={IconSize.lg} color={isDark ? Fixed.white : colors.backgroundPure} weight={IconWeight.firm} />
@@ -200,7 +233,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
           style={contentStyle}
           accessible
           accessibilityRole="button"
-          accessibilityLabel={note.title.trim() || 'Untitled note'}
+          accessibilityLabel={noteLabel(note, folder)}
           accessibilityActions={[
             { name: 'activate', label: 'Open note' },
             { name: 'share', label: 'Share note' },
@@ -209,7 +242,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
           ]}
           onAccessibilityAction={onAccessibilityAction}
         >
-          <NoteCard note={note} onPress={handlePress} index={index} />
+          <NoteCard note={note} onPress={handlePress} index={index} folder={folder} query={query} />
         </Animated.View>
       </GestureDetector>
     </View>
@@ -224,7 +257,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     right: 0,
-    bottom: 10, // match NoteCard's marginBottom
+    bottom: 0,
     overflow: 'hidden',
     borderTopRightRadius: Corner.card,
     borderBottomRightRadius: Corner.card,

@@ -14,6 +14,11 @@ interface PageLightProps {
   at?: { x: number; y: number };
   /** 0 to 1, of what a page may carry behind its words. */
   strength?: number;
+  /**
+   * How far down from its center the light may reach, in points. For a page
+   * whose lower part covers it, so the light ends before that edge.
+   */
+  reach?: number;
   /** Comes up as the page opens. Otherwise it is simply there. */
   rises?: boolean;
 }
@@ -26,12 +31,12 @@ const ABOVE = { x: 0.5, y: 0 };
  * The light behind a page. It is drawn once and glides when its place or
  * strength changes, such as when the hour turns or the day's reading is done.
  */
-export function PageLight({ at = ABOVE, strength = 1, rises = false }: PageLightProps) {
+export function PageLight({ at = ABOVE, strength = 1, reach, rises = false }: PageLightProps) {
   const { light, mode } = useLight();
   const { reducedMotion } = useAccessibleAnimation();
   const { width, height } = useWindowDimensions();
   const pool = width * SPREAD;
-  const tall = pool * 0.72;
+  const tall = reach ? Math.min(pool * 0.72, reach * 2) : pool * 0.72;
   const x = useSharedValue(at.x);
   const y = useSharedValue(at.y);
   const shown = useSharedValue(rises && !reducedMotion ? 0 : strength);

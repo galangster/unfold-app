@@ -1,5 +1,5 @@
 import { Arrive } from '@/lib/arrive';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
@@ -16,13 +16,14 @@ import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { ScriptureRefPill } from './ScriptureRefPill';
-import { stripHtml, isHtmlContent } from '@/lib/note-html';
+import { noteChecklist, noteHeading, noteMatch } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import { formatJournalDay } from '@/lib/journal-month-groups';
 
-import { Note, NoteCategory } from '@/lib/store';
+import type { Note, NoteCategory, NoteFolder } from '@/lib/store';
 import { Touch } from '@/lib/haptics';
 import { Type } from '@/constants/typography';
+import { Radius } from '@/constants/radius';
 
 // Re-export for convenience
 export type { Note, NoteCategory };
@@ -36,41 +37,57 @@ const CATEGORY_CONFIG: Record<NoteCategory, { Icon: typeof NoteIcon; label: stri
   general: { Icon: NoteIcon, label: 'General' },
 };
 
+/** What the card's quiet line says. */
+function noteFacts(note: Note, folder?: NoteFolder) {
+  // Synced and restored notes carry whatever category the server holds, so an
+  // unknown one shows as General instead of taking the whole list down. General
+  // only means the note has no kind, so it goes unsaid.
+  const config = CATEGORY_CONFIG[note.category] ?? CATEGORY_CONFIG.general;
+  const checklist = noteChecklist(note.content);
+  return {
+    kind: config === CATEGORY_CONFIG.general ? null : config,
+    date: formatRelativeDate(note.updatedAt),
+    folder,
+    checklist: checklist && `${checklist.done} of ${checklist.total} done`,
+  };
+}
+
+/** The whole card in one sentence, for VoiceOver. */
+export function noteLabel(note: Note, folder?: NoteFolder): string {
+  const { kind, date, checklist } = noteFacts(note, folder);
+  return [
+    noteHeading(note).title,
+    note.isFavorite ? 'favorite' : null,
+    kind?.label,
+    date,
+    folder ? `in ${folder.name}` : null,
+    checklist,
+    note.tags.length > 0 ? `tags: ${note.tags.join(', ')}` : null,
+  ].filter(Boolean).join(', ');
+}
+
 interface NoteCardProps {
   note: Note;
   onPress: (note: Note) => void;
   onLongPress?: (note: Note) => void;
   /** Index for staggered entry animation (delay = 50ms * index) */
   index?: number;
+  /** The folder to name on the card, when the list holds more than one. */
+  folder?: NoteFolder;
+  /** What was searched for. The card shows the words around it. */
+  query?: string;
 }
 
 /**
- * Card component for the notebook list view.
- * Variable height (~92-120px) depending on whether a scripture reference is present.
+ * A note in the notebook's list: its day, its name and its first lines.
  * Memoized (WR-24): parent screens re-render on scroll/search state changes.
  */
-export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0 }: NoteCardProps) {
+export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0, folder, query = '' }: NoteCardProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
-  // Synced and restored notes carry whatever category the server holds, so an
-  // unknown one shows as General instead of taking the whole list down.
-  const categoryConfig = CATEGORY_CONFIG[note.category] ?? CATEGORY_CONFIG.general;
-  const CategoryIcon = categoryConfig.Icon;
-  // General only means the note has no kind, so it goes unsaid.
-  const kind = categoryConfig === CATEGORY_CONFIG.general ? null : categoryConfig.label;
-
-  // Strip HTML tags for plain-text derivation (handles both HTML and legacy markdown)
-  const plainContent = isHtmlContent(note.content) ? stripHtml(note.content) : note.content;
-
-  // Derive display title: explicit title, or first line of content, or fallback
-  const displayTitle = note.title.trim()
-    || plainContent.split('\n')[0]?.slice(0, 60)
-    || 'Untitled';
-
-  // Preview: skip first line if it was used as title, show up to 2 lines
-  const previewText = note.title.trim()
-    ? plainContent.trim()
-    : plainContent.split('\n').slice(1).join('\n').trim();
+  const { title: displayTitle, preview } = useMemo(() => noteHeading(note), [note]);
+  const match = useMemo(() => noteMatch(note.content, query), [note.content, query]);
+  const { kind, date, checklist } = useMemo(() => noteFacts(note, folder), [note, folder]);
 
   const handlePress = useCallback(() => {
     Touch.tap();
@@ -84,9 +101,6 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
     }
   }, [note, onLongPress]);
 
-  // Relative date formatting
-  const relativeDate = formatRelativeDate(note.updatedAt);
-
   // Show max 2 tags, then "+N more"
   const visibleTags = note.tags.slice(0, 2);
   const extraTagCount = note.tags.length - visibleTags.length;
@@ -99,7 +113,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
         onPress={handlePress}
         onLongPress={handleLongPress}
         accessibilityRole="button"
-        accessibilityLabel={`${displayTitle}, ${kind ? `${kind}, ` : ''}${relativeDate}${note.tags.length > 0 ? `, tags: ${note.tags.join(', ')}` : ''}`}
+        accessibilityLabel={noteLabel(note, folder)}
       >
         <View style={[styles.card, { borderBottomColor: colors.border }]}>
           <View style={styles.dateColumn}>
@@ -125,17 +139,30 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
               </View>
             )}
 
-            {previewText ? (
+            {match ? (
               <Text style={[styles.preview, { color: colors.textMuted }]} numberOfLines={2}>
-                {previewText}
+                {match.before}
+                <Text style={[styles.match, { color: colors.accent }]}>{match.match}</Text>
+                {match.after}
+              </Text>
+            ) : preview ? (
+              <Text style={[styles.preview, { color: colors.textMuted }]} numberOfLines={2}>
+                {preview}
               </Text>
             ) : null}
 
             <View style={styles.metadataRow}>
-              <CategoryIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
+              {kind && <kind.Icon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />}
               <Text style={[styles.metadataText, { color: colors.textMuted }]}>
-                {kind ? `${kind} · ${relativeDate}` : relativeDate}
+                {[kind?.label, date, checklist].filter(Boolean).join(' · ')}
               </Text>
+
+              {folder && (
+                <View style={styles.folder}>
+                  <View style={[styles.folderDot, { backgroundColor: folder.color ?? colors.textSubtle }]} />
+                  <Text numberOfLines={1} style={[styles.metadataText, styles.folderName, { color: colors.textMuted }]}>{folder.name}</Text>
+                </View>
+              )}
 
               {visibleTags.map((tag) => (
                 <Text key={tag} style={[styles.tagText, { color: colors.accent }]}>
@@ -203,6 +230,21 @@ const styles = StyleSheet.create({
   metadataText: {
     ...Type.read.text.xs,
   },
+  match: {
+    ...Type.block.medium.sm,
+  },
+  folder: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: Spacing['1.5'],
+  },
+  folderDot: {
+    width: Spacing['1.5'],
+    height: Spacing['1.5'],
+    borderRadius: Radius.full,
+  },
+  folderName: { flexShrink: 1 },
   tagText: {
     ...Type.read.text.xs,
   },
