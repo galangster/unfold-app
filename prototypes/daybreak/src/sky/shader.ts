@@ -28,7 +28,7 @@ float f3(vec2 p){float s=n(p)*.54;p=M*p;s+=n(p)*.29;p=M*p;return s+n(p)*.17;}
 float f6(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=M*p+3.1;a*=.5;}return s;}
 // a ceiling of cloud, seen from below: wide overhead, thin and close together toward the horizon
 vec2 pl(vec2 p){float e=max((R.y/(px*393.))*1.02-p.y,0.)/(R.y/(px*393.))+.21;return vec2((p.x-.5)*1.15/e+T*.0045,1.45/e);}
-float cover(float y){return smoothstep(.86,.46,y);}
+float cover(float y){return 1.-smoothstep(.46,.86,y);}
 float dens(vec2 p){vec2 u=pl(p);float w=f3(u*.9+vec2(3.,T*.003));float c=f6(u*vec2(1.7,2.5)+vec2(w*1.7,w*.8));return smoothstep(.40,.72,c)*cover(p.y/(R.y/(px*393.)));}
 float thin(vec2 p){vec2 u=pl(p);float w=n(u*.9+vec2(3.,T*.003));return smoothstep(.42,.66,f2(u*vec2(1.7,2.5)+vec2(w*1.7,w*.8)))*cover(p.y/(R.y/(px*393.)));}
 vec3 g3(vec3 a,vec3 b,vec3 c,float t){return t<.5?mix(a,b,smoothstep(0.,1.,t*2.)):mix(b,c,smoothstep(0.,1.,t*2.-1.));}
@@ -49,7 +49,8 @@ vec3 dusk=g3(vec3(.40,.27,.66),vec3(1.95,.60,.42),vec3(3.2,1.22,.42),hz);
 // after dusk (2) comes the deep of the night (3)
 float deep=clamp(hr-2.,0.,1.),hd=min(hr,2.),ev=max(hd-1.,0.)*(1.-nt);
 vec3 day=hd<1.?mix(dawn,noon,hd):mix(noon,dusk,hd-1.);
-float em=smoothstep(.66,1.05,y);
+// the hour of dawn (0) has a taller glow
+float em=smoothstep(mix(.46,.66,min(hr,1.)),1.05,y);
 vec3 ngt=g3(vec3(.006,.013,.050),vec3(.022,.024,.092),vec3(.042,.020,.062),hz)+vec3(.50,.135,.030)*em*em*em*(1.-.9*deep);
 vec3 bef=g3(vec3(.020,.028,.090),vec3(.115,.060,.135),vec3(.62,.21,.115),hz)*mix(1.,.2,nt);
 vec3 full=mix(day,ngt,nt),c=mix(bef,full,up);
@@ -70,12 +71,12 @@ float veilc=exp(-k*2.1),core=smoothstep(0.,.3,disc)*exp(-pow(r/(.044*mix(.42,1.,
 c+=sc*pw*.022/(r*r*12.+.016)*mix(.40,1.,veilc)*(1.+bloom*.8)*mix(.3,1.,disc);
 c+=mix(vec3(1.,.62,.20),mix(mix(vec3(1.,.97,.90),vec3(1.,.72,.34),ev),vec3(1.,.90,.74),nt),smoothstep(.1,.9,disc))*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
 c+=sc*bloom*exp(-r*r*mix(9.,1.3,bloom))*mix(1.5,.8,nt);
-float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=st*mix(1.9,1.,nt)*vec3(.80,.86,1.)*step(mix(.90,.93-.05*deep,nt),q)*smoothstep(.075,0.,length(o))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,mix(.95,.62,up),y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}
+float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=st*mix(1.9,1.,nt)*vec3(.80,.86,1.)*step(mix(.90,.93-.05*deep,nt),q)*(1.-smoothstep(0.,.075,length(o)))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,mix(.95,.62,up),y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}
 if(wave.w>.001){float wr=length(p-wave.xy/393.)-wave.z;float wb=wave.w*exp(-wr*wr*30.);c*=1.-min(wb,1.)*vec3(0.,.07,.24);c+=vec3(1.,.66,.36)*wb*(.45+k*1.2);}
 c=1.-exp(-c*.92);c=pow(c,vec3(1./2.2));
 if(veil<.999){vec2 e=vec2(d.x/(.004+veil*veil*1.7),(p.y-s.y)/(.30+veil*2.4));float m=1.-smoothstep(.72,1.04,length(e));vec3 wall=mix(vec3(.075,.060,.058),vec3(.020,.018,.024),nt);wall+=vec3(.46,.33,.20)*exp(-abs(d.x)*mix(9.,2.4,veil))*exp(-abs(p.y-s.y)*1.5)*.55*smoothstep(0.,.25,veil+.12);c=mix(wall,c,m);}
 // the page of an open phone: the sky lights up behind the words, with no edge
-if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7)*smoothstep(-min(96.,dawnat.z*.7)-1.,0.,fc.y/px-dawnat.z);float nw=1.-smoothstep(dawnat.x-dawnat.y*.5,dawnat.x+dawnat.y*.5,fc.y/px);vec3 nc=mix(rose,mix(plum,leafn,smoothstep(.6,1.,nw)),smoothstep(.15,.6,nw));c=mix(mix(c,leafd,lx*leaf.w),nc,lx*leaf.z*nw);}
+if(leaf.z+leaf.w>0.){float lx=clamp((fc.x/px-leaf.x)/(leaf.y-leaf.x),0.,1.);lx=mix(lx,lx*lx*(3.-2.*lx),.7)*smoothstep(-min(96.,dawnat.z*.7)-1.,0.,fc.y/px-dawnat.z);float nw=1.-smoothstep(dawnat.x-dawnat.y*.5,dawnat.x+dawnat.y*.5,fc.y/px);vec3 nc=mix(rose,mix(plum,leafn,smoothstep(.6,1.,nw)),smoothstep(.15,.6,nw));c=mix(mix(c,leafd,lx*leaf.w),nc,lx*leaf.z*smoothstep(0.,.44,nw));}
 c+=(h(fc*3.+fract(T))-.5)*.014;
 return half4(half3(clamp(c,0.,1.)*al),half(al));}
 `;

@@ -3,14 +3,14 @@ import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import { ramp } from '../motion';
-import { SUNRISE, type Theme } from '../theme';
+import type { Sunrise, Theme } from '../theme';
 
 /**
  * The page of a reading that begins at night and ends in the morning. The light comes up it from the bottom, as it does over a hill:
  * `front` is how far down the screen the light has reached, and `soft` how tall its edge is. Below it is the day, above it still the night.
  * `morning` is the same from 0 to 1, for what stands in one place.
  */
-export type Turn = { night: Theme; day: Theme; morning: SharedValue<number>; front: SharedValue<number>; soft: number };
+export type Turn = { night: Theme; day: Theme; /** The colors of the light's edge. */ edge: Sunrise; morning: SharedValue<number>; front: SharedValue<number>; soft: number };
 
 /** The least a view can show and still be reached by a screen reader. */
 export const LEAST = 0.02;
@@ -23,7 +23,7 @@ const TURNS = 0.07;
 export type Rows = { y: number; line: number; h: number }[];
 
 /** Paper thinning into the sky, at a page's top or foot. The light is at the foot first. */
-export function Fade({ night, day, morning, bare, up, plain, locations, style }: Omit<Turn, 'front' | 'soft'> & { /** Only the day's, where the night's own paper reaches past it. */ plain?: boolean; /** Only its room, where the light behind is the paper. */ bare?: boolean; /** The paper is at the top and thins downward. */ up?: boolean; locations?: readonly [number, number]; style?: StyleProp<ViewStyle> }) {
+export function Fade({ night, day, morning, bare, up, plain, locations, style }: Omit<Turn, 'edge' | 'front' | 'soft'> & { /** Only the day's, where the night's own paper reaches past it. */ plain?: boolean; /** Only its room, where the light behind is the paper. */ bare?: boolean; /** The paper is at the top and thins downward. */ up?: boolean; locations?: readonly [number, number]; style?: StyleProp<ViewStyle> }) {
   const nightS = useAnimatedStyle(() => ({ opacity: up ? 1 - ramp(0.5, 0.8, morning.value) : 1 - ramp(0.08, 0.34, morning.value) }), [up]);
   const dayS = useAnimatedStyle(() => ({ opacity: ramp(0.5, 1, morning.value) }));
   const layer = (t: { paper: string; paper0: string }, s?: ComponentProps<typeof Animated.View>['style']) => (
@@ -37,8 +37,7 @@ export function Fade({ night, day, morning, bare, up, plain, locations, style }:
  * A reading's page. `words` draws them in a theme. While there is a night to leave, they are there twice, and the light's edge is where the one gives way to the other.
  * `top` is where the page starts on the screen.
  */
-export function Paper({ night, day, morning, front, soft, top, rows, fade, past = 0, bare, style, words }: Turn & { top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
-  const one = night === day;
+export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, style, words }: Turn & { top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
   const dayS = useAnimatedStyle(() => ({ opacity: ramp(0.5, 1, morning.value) }));
   // Nothing here moves while the page is out of sight, or once it is morning.
   const nightS = useAnimatedStyle(() => ({ transform: [{ translateY: morning.value === 1 ? 0 : Math.max(0, front.value - top.value + soft / 2) }] }), [soft]);
@@ -52,7 +51,6 @@ export function Paper({ night, day, morning, front, soft, top, rows, fade, past 
   const litIn = useAnimatedStyle(() => ({ transform: [{ translateY: -turns.value }] }));
   const dark = useAnimatedStyle(() => ({ opacity: fade ? 1 - morning.value : 1, transform: [{ translateY: fade ? TALL : turns.value }] }), [fade]);
   const darkIn = useAnimatedStyle(() => ({ transform: [{ translateY: fade ? -TALL : -turns.value }] }), [fade]);
-  if (one) return <View style={[style, bare ? null : { backgroundColor: day.paper }]}>{words(day, false)}</View>;
   return (
     <View>
       {bare ? null : (
@@ -61,7 +59,7 @@ export function Paper({ night, day, morning, front, soft, top, rows, fade, past 
           <Animated.View style={[styles.above, { height: TALL + soft, top: -TALL - soft }, nightS]}>
             {/* One point longer than its place, so no seam shows where the light's edge begins. */}
             <View style={[styles.above, { top: 0, height: TALL + 1, backgroundColor: night.paper }]} />
-            <LinearGradient colors={[night.paper, SUNRISE.plum, SUNRISE.rose, SUNRISE.rose0]} locations={[0, 0.4, 0.7, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
+            <LinearGradient colors={[night.paper, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.4, 0.7, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
           </Animated.View>
         </View>
       )}

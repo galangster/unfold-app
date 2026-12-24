@@ -30,7 +30,7 @@ export const Spark = forwardRef<SparkHandle, { sky: SkyHandle }>(function Spark(
 
 const SIZE = 10;
 /** The spark, and the light it leaves behind it, each a little later and smaller than the last. */
-const TRAIL = [1, 0.8, 0.66, 0.54, 0.43, 0.33, 0.24, 0.16];
+const TRAIL = Array.from({ length: 16 }, (_, i) => (i ? 0.7 * (1 - i / 16) ** 1.4 : 1));
 
 function Mote({ i, p, from, sky: { drawn } }: { i: number; p: SharedValue<number>; from: SharedValue<{ x: number; y: number }>; sky: SkyHandle }) {
   const s = useAnimatedStyle(() => {
@@ -40,7 +40,7 @@ function Mote({ i, p, from, sky: { drawn } }: { i: number; p: SharedValue<number
     const up = t * t * (3 - 2 * t);
     const x = a.x + (drawn.value.x - a.x) * Math.pow(up, KEEP.curve);
     const y = a.y + (drawn.value.y - a.y) * up;
-    return { opacity: TRAIL[i]! * Math.min(1, t * 6) * (1 - ramp(0.84, 0.96, t)), transform: [{ translateX: x - SIZE / 2 }, { translateY: y - SIZE / 2 }, { scale: 0.4 + 0.6 * TRAIL[i]! }] };
+    return { opacity: TRAIL[i]! * Math.min(1, t * 6) * (1 - ramp(0.84, 0.96, t)), transform: [{ translateX: x - SIZE / 2 }, { translateY: y - SIZE / 2 }, { scale: i ? 0.3 + 0.8 * TRAIL[i]! : 1 }] };
   });
   return <Animated.View pointerEvents="none" style={[styles.spark, i ? null : { boxShadow: GLOW.flight }, s]} />;
 }
