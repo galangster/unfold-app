@@ -1,5 +1,5 @@
 #!/bin/bash
-# Plays the story on an iPhone and on the iPhone Duo, in light and dark. Films and screenshots go to shots/.
+# Plays the story: play.sh duo-light, phone-light or phone-dark. Films and screenshots go to shots/.
 set -u
 mkdir -p shots
 failed=0
@@ -13,9 +13,10 @@ shoot() { # device id, file
   within 60 xcrun simctl io "$1" screenshot --display=1 "$2-outside.png"
 }
 reports=~/Library/Logs/DiagnosticReports
-# The system takes a moment to write a crash down.
+# The system takes a moment to write a crash down. An app that is still open tells what it is busy with.
 keep_report() { # name
   sleep 20; mkdir -p "shots/$1-crash"
+  within 60 sample Daybreak 5 -file "shots/$1-crash/busy.txt" > /dev/null 2>&1
   cp "$reports"/Daybreak*.ips "shots/$1-crash/" 2>/dev/null || echo "$1: no crash report found"
 }
 play() { # name, device, look, flow, screen to film, seconds at most
@@ -55,13 +56,14 @@ play() { # name, device, look, flow, screen to film, seconds at most
   find "shots/$1-log" -name device-simulator.log -delete
   within 120 xcrun simctl spawn "$id" log show --last 6m --style compact --predicate 'process == "Daybreak" AND messageType == error' 2>/dev/null | tail -60 > "shots/$1-errors.txt"
   within 120 xcrun simctl shutdown "$id"
-  # Kept after each walk, so a run that is stopped still has the pictures of the ones before.
-  mv ./*.png shots/ 2>/dev/null
 }
-# The Duo is the slowest, so it goes first. It starts closed, so the film is of the outside.
-play duo-light 'iPhone Duo' light story.yaml 1 1200
-play phone-light 'iPhone 18 Pro' light story.yaml
-play phone-dark 'iPhone 18 Pro' dark story.yaml
+case "${1:-}" in
+  # It starts closed, so the film is of the outside.
+  duo-light) play "$1" 'iPhone Duo' light story.yaml 1 1200 ;;
+  phone-light) play "$1" 'iPhone 18 Pro' light story.yaml ;;
+  phone-dark) play "$1" 'iPhone 18 Pro' dark story.yaml ;;
+  *) echo "play.sh duo-light, phone-light or phone-dark"; exit 2 ;;
+esac
 # What this Xcode can do to the hinge, for a walk on the open screen.
 xcrun simctl help 2>&1 | grep -iE 'post|hinge|fold|display' > shots/hinge.txt; xcrun simctl help ui >> shots/hinge.txt 2>&1
 mv ./*.png shots/ 2>/dev/null
