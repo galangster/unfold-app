@@ -1,7 +1,11 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
-import { LightFigure, useCameFrom, type LightFigureName } from '../LightFigure';
+import type * as Figure from '../LightFigure';
+
+type LightFigureName = Figure.LightFigureName;
+// jest.setup.js stands in for the light pieces. These are the real ones.
+const { LightFigure, useCameFrom } = jest.requireActual<typeof Figure>('../LightFigure');
 
 let mockReducedMotion = true;
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReducedMotion }) }));
@@ -20,15 +24,13 @@ jest.mock('react-native-reanimated', () => ({
   withDelay: (_: number, to: number) => to,
 }));
 jest.mock('../Breathing', () => ({ Breathing: () => null }));
+jest.mock('../useLight', () => ({ useLight: () => ({ light: '#654321', mode: 'dark' }) }));
 jest.mock('../LightPool', () => ({ LightPool: () => null }));
 
 const NAMES = Object.keys({ you: 1, heart: 1, week: 1, ways: 1, book: 1, writing: 1, sun: 1 } satisfies Record<LightFigureName, 1>) as LightFigureName[];
 const ACCENT = '#123456';
 
-function lights(name: LightFigureName, from?: LightFigureName, later = false) {
-  let tree!: renderer.ReactTestRenderer;
-  act(() => { tree = renderer.create(<LightFigure name={name} from={from} accent={ACCENT} />); });
-  if (later) act(() => { tree.update(<LightFigure name={name} from={from} accent={ACCENT} />); });
+function spotsIn(tree: renderer.ReactTestRenderer) {
   return tree.root
     .findAll((node) => typeof node.type === 'string')
     .map((node) => StyleSheet.flatten(node.props.style))
@@ -37,6 +39,13 @@ function lights(name: LightFigureName, from?: LightFigureName, later = false) {
       const [{ translateX }, { translateY }] = style.transform;
       return { x: translateX as number, y: translateY as number };
     });
+}
+
+function lights(name: LightFigureName, from?: LightFigureName, later = false) {
+  let tree!: renderer.ReactTestRenderer;
+  act(() => { tree = renderer.create(<LightFigure name={name} from={from} accent={ACCENT} />); });
+  if (later) act(() => { tree.update(<LightFigure name={name} from={from} accent={ACCENT} />); });
+  return spotsIn(tree);
 }
 
 beforeEach(() => { mockReducedMotion = true; });
@@ -60,6 +69,15 @@ it('is already in place under Reduce Motion, and otherwise starts where the last
   expect(lights('book', 'heart')).toEqual(heart);
   expect(lights('book', 'heart', true)).toEqual(book);
   expect(new Set(lights('book').map((spot) => `${spot.x},${spot.y}`)).size).toBe(1);
+});
+
+it('goes from one picture to the next where it stands', () => {
+  const heart = lights('heart');
+  mockReducedMotion = false;
+  let tree!: renderer.ReactTestRenderer;
+  act(() => { tree = renderer.create(<LightFigure name="heart" accent={ACCENT} />); });
+  act(() => { tree.update(<LightFigure name="book" accent={ACCENT} />); });
+  expect(spotsIn(tree)).toEqual(heart);
 });
 
 it('remembers the page that was open before', () => {

@@ -30,6 +30,7 @@ jest.mock('../logger', () => ({
 }));
 
 const mockRevealBackdrop = jest.fn((_props: { variant: string }) => null);
+jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => true }));
 jest.mock('@/components/reveal/RevealBackdrop', () => ({
   RevealBackdrop: (props: { variant: string }) => mockRevealBackdrop(props),
 }));

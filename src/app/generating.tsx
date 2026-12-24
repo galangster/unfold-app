@@ -1326,7 +1326,7 @@ export default function GeneratingScreen() {
           showsVerticalScrollIndicator={false}
         >
 
-          <View style={genStyles.rippleContainer}>
+          <View style={genStyles.figure}>
             <GenerationPulse color={colors.accent} active={isGenerating && !isComplete} />
           </View>
 
@@ -1696,7 +1696,7 @@ const genStyles = StyleSheet.create({
     gap: Spacing['2'],
     marginTop: Spacing['2'],
   },
-  rippleContainer: {
+  figure: {
     width: 200,
     height: 200,
     justifyContent: 'center',

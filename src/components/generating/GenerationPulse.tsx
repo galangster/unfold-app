@@ -1,90 +1,34 @@
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
-import { MarkGlow } from '@/components/light/MarkGlow';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { LightFigure, type LightFigureName } from '@/components/light/LightFigure';
+import { useLightSeen } from '@/components/light/useLightSeen';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { useAppForegrounded } from '@/hooks/useAppForegrounded';
-import { Ease, Loop } from '@/constants/animations';
-import { Stroke } from '@/constants/spacing';
-import { Veil } from '@/constants/tint';
 
-const RINGS = [0, 1, 2] as const;
+/** What goes into a series, in the order it is told: the reader, Scripture, the words. */
+const STORY: readonly LightFigureName[] = ['you', 'heart', 'book', 'writing'];
+/** How long each picture stands, its arrival included (ms). It ends in the rest after the heart's second beat. */
+const STANDS_MS = 4600;
 
-function Ripple({ color, size, index, moving }: {
-  color: string;
-  size: number;
-  index: number;
-  moving: boolean;
-}) {
-  const phase = useSharedValue(0);
+/**
+ * While a series is written, one handful of lights stands as one thing that goes
+ * into it after another. It shows that work goes on, never how far it is or how
+ * long is left. Where it can't move, such as under Reduce Motion or in Low Power
+ * Mode, it stands as the writing.
+ */
+export function GenerationPulse({ color, active = true }: { color: string; active?: boolean }) {
+  const { reducedMotion } = useAccessibleAnimation();
+  const moving = useLightSeen() && active && !reducedMotion;
+  const [step, setStep] = useState(0);
 
   useEffect(() => {
-    cancelAnimation(phase);
-    phase.value = 0;
     if (!moving) return;
-
-    phase.value = withDelay(index * (Loop.float / 3), withRepeat(
-      withTiming(1, { duration: Loop.float, easing: Ease.out }),
-      -1,
-      false,
-    ));
-    return () => cancelAnimation(phase);
-  }, [moving, index, phase]);
-
-  const motionStyle = useAnimatedStyle(() => ({
-    opacity: moving ? interpolate(phase.value, [0, 0.2, 1], [0, 0.5, 0]) : 0.22 - index * 0.05,
-    transform: [{ scale: moving ? interpolate(phase.value, [0, 1], [0.25, 1]) : 0.45 + index * 0.25 }],
-  }));
+    const timer = setInterval(() => setStep((at) => at + 1), STANDS_MS);
+    return () => clearInterval(timer);
+  }, [moving]);
 
   return (
-    <Animated.View
-      style={[styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: color }, motionStyle]}
-    />
-  );
-}
-
-/** Ongoing activity, without implying a percentage or time remaining. */
-export function GenerationPulse({ color, size = 200, active = true }: {
-  color: string;
-  size?: number;
-  active?: boolean;
-}) {
-  const { reducedMotion } = useAccessibleAnimation();
-  const foregrounded = useAppForegrounded();
-  const moving = active && foregrounded && !reducedMotion;
-  const dotSize = Math.max(5, size * 0.04);
-
-  return (
-    <View
-      testID="generation-pulse"
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[styles.container, { width: size, height: size }]}
-    >
-      {RINGS.map((index) => (
-        <Ripple key={index} index={index} color={color} size={size * 0.9} moving={moving} />
-      ))}
-      {active ? (
-        <View style={[styles.glow, { width: size * 0.4, height: size * 0.4 }]}>
-          <MarkGlow size={size * 0.4} />
-        </View>
-      ) : null}
-      <View style={{ width: dotSize, height: dotSize, borderRadius: dotSize / 2, backgroundColor: color, opacity: Veil.strong }} />
+    <View testID="generation-pulse">
+      <LightFigure name={moving ? STORY[step % STORY.length] : 'writing'} accent={color} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { alignItems: 'center', justifyContent: 'center' },
-  glow: { position: 'absolute' },
-  ring: { position: 'absolute', borderWidth: Stroke.strong },
-});

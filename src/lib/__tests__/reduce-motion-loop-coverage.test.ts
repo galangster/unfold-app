@@ -32,8 +32,8 @@ describe('reduce-motion loop coverage', () => {
 
   it('stands the figures of the introduction still, already in place', () => {
     const src = readSource('components/light/LightFigure.tsx');
-    expect(src).toContain('const moves = seen && !reducedMotion;');
-    expect(src).toContain('move.value = reducedMotion ? 1 :');
+    expect(src).toContain('const moves = useLightSeen() && !reducedMotion;');
+    expect(src).toContain('move.value = still ? 1 :');
     expect(src.match(/withRepeat\(/g)).toHaveLength(src.match(/if \(!moves/g)!.length);
   });
 

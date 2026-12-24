@@ -8,6 +8,7 @@ import { Radius } from '@/constants/radius';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Breathing } from './Breathing';
 import { LightPool } from './LightPool';
+import { useLight } from './useLight';
 import { useLightSeen } from './useLightSeen';
 
 const SIZE = 200;
@@ -124,11 +125,12 @@ const PLACED = Object.fromEntries(
   Object.keys(FIGURES).map((name) => [name, placed(name as LightFigureName)]),
 ) as Record<LightFigureName, Spot[]>;
 
-/** The page that was open before this one, for the lights to come from. */
-export function useCameFrom(page: number): number | undefined {
-  const [pages, setPages] = useState<{ now: number; before?: number }>({ now: page });
-  if (pages.now !== page) setPages({ now: page, before: pages.now });
-  return pages.now === page ? pages.before : pages.now;
+/** What was shown before this one, for the lights to come from. */
+export function useCameFrom<T>(shown: T): T | undefined {
+  const [pair, setPair] = useState<{ now: T; before?: T }>({ now: shown });
+  if (pair.now === shown) return pair.before;
+  setPair({ now: shown, before: pair.now });
+  return pair.now;
 }
 
 function Light({ index, from, to, move, pass, accent }: {
@@ -161,34 +163,23 @@ function Light({ index, from, to, move, pass, accent }: {
 
 const MIDDLE: Spot = { x: 0, y: 0 };
 
-/**
- * One handful of lights that stands as a picture. On the next page the same
- * lights leave their places (`from`) and stand as the next one; with nothing to
- * come from, they open out from the middle. Under Reduce Motion the picture is
- * simply there.
- */
-export function LightFigure({ name, from, accent }: { name: LightFigureName; from?: LightFigureName; accent: string }) {
-  const { reducedMotion } = useAccessibleAnimation();
-  const seen = useLightSeen();
-  const moves = seen && !reducedMotion;
-  const move = useSharedValue(reducedMotion ? 1 : 0);
-  const pass = useSharedValue(-1);
+/** One picture. Another one is a new `Lights`, so its lights are never seen in the wrong place. */
+function Lights({ name, from, accent, still, moves, pass }: {
+  name: LightFigureName;
+  from?: LightFigureName;
+  accent: string;
+  /** Reduce Motion, as the figure around it already knows it. */
+  still: boolean;
+  moves: boolean;
+  pass: SharedValue<number>;
+}) {
+  const move = useSharedValue(still ? 1 : 0);
   const beat = useSharedValue(1);
 
   useEffect(() => {
-    move.value = reducedMotion ? 1 : withDelay(Delay.md, withTiming(1, LightMove.rise));
+    move.value = still ? 1 : withDelay(Delay.md, withTiming(1, LightMove.rise));
     return () => cancelAnimation(move);
-  }, [move, reducedMotion]);
-
-  useEffect(() => {
-    if (!moves) return;
-    pass.value = 0;
-    pass.value = withRepeat(withTiming(1, { duration: Loop.tide, easing: Ease.steady }), -1);
-    return () => {
-      cancelAnimation(pass);
-      pass.value = -1;
-    };
-  }, [moves, pass]);
+  }, [move, still]);
 
   // Only the heart beats: twice, then a rest.
   useEffect(() => {
@@ -209,15 +200,43 @@ export function LightFigure({ name, from, accent }: { name: LightFigureName; fro
   const beating = useAnimatedStyle(() => ({ transform: [{ scale: beat.value }] }));
 
   return (
+    <Animated.View style={[styles.figure, beating]}>
+      {PLACED[name].map((to, index) => (
+        <Light key={index} index={index} from={from ? PLACED[from][index] : MIDDLE} to={to} move={move} pass={pass} accent={accent} />
+      ))}
+    </Animated.View>
+  );
+}
+
+/**
+ * One handful of lights that stands as a picture. On the next page, or when
+ * `name` changes, the same lights leave their places (`from`) and stand as the
+ * next one; with nothing to come from, they open out from the middle. Under
+ * Reduce Motion the picture is simply there.
+ */
+export function LightFigure({ name, from, accent }: { name: LightFigureName; from?: LightFigureName; accent: string }) {
+  const { reducedMotion } = useAccessibleAnimation();
+  const { light, mode } = useLight();
+  const moves = useLightSeen() && !reducedMotion;
+  const pass = useSharedValue(-1);
+  const stood = useCameFrom(name);
+
+  useEffect(() => {
+    if (!moves) return;
+    pass.value = 0;
+    pass.value = withRepeat(withTiming(1, { duration: Loop.tide, easing: Ease.steady }), -1);
+    return () => {
+      cancelAnimation(pass);
+      pass.value = -1;
+    };
+  }, [moves, pass]);
+
+  return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.figure}>
       <Breathing style={styles.pool}>
-        <LightPool width={SIZE * 1.4} color={accent} strength={Glowing.behindWords.dark} />
+        <LightPool width={SIZE * 1.4} color={mode === 'dark' ? accent : light} strength={Glowing.behindWords[mode]} />
       </Breathing>
-      <Animated.View style={[styles.figure, beating]}>
-        {PLACED[name].map((to, index) => (
-          <Light key={index} index={index} from={from ? PLACED[from][index] : MIDDLE} to={to} move={move} pass={pass} accent={accent} />
-        ))}
-      </Animated.View>
+      <Lights key={name} name={name} from={stood ?? from} accent={accent} still={reducedMotion} moves={moves} pass={pass} />
     </View>
   );
 }
