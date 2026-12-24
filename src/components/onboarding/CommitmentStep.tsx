@@ -24,9 +24,9 @@ interface Props {
 // ─── Commitment options ───────────────────────────────────────────────────────
 
 const COMMITMENT_OPTIONS = [
-  { label: 'All in — I\'m doing this every day', value: 'all_in' },
-  { label: 'I\'ll try — a few times a week', value: 'try' },
-  { label: 'Curious — let me see how it goes', value: 'curious' },
+  { label: 'All in. I’m doing this every day', value: 'all_in' },
+  { label: 'I’ll try a few times a week', value: 'try' },
+  { label: 'Curious. Let me see how it goes', value: 'curious' },
 ] as const;
 
 // ─── Affirmation copy ─────────────────────────────────────────────────────────

@@ -133,11 +133,6 @@ src/components/home/TodayCompletionRive.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/app/how-it-works.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/components/ScatterTitle.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
       "skips": "list 1",

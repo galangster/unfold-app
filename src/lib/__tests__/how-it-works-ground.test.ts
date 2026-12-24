@@ -6,8 +6,8 @@ const screen = source.slice(source.indexOf('function HowItWorksPages'));
 
 describe('how-it-works ground', () => {
   it('paints the dark ground its dark copy needs in the light theme', () => {
-    expect(screen).toContain('createThemedColors(DarkColors, accent)');
-    expect(screen).toContain('<View style={{ flex: 1, backgroundColor: colors.background }}>');
+    expect(source).toContain('<AlwaysDarkTheme>');
+    expect(screen).toContain('<View style={[styles.fill, { backgroundColor: colors.background }]}>');
     expect(screen).not.toContain("backgroundColor: 'transparent'");
   });
 });

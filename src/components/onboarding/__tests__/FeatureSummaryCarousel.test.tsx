@@ -2,13 +2,11 @@ import React from 'react';
 import { ScrollView, TextInput, TouchableOpacity } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import { FeatureSummaryCarousel } from '../FeatureSummaryCarousel';
+import { TOUR_PAGES, TourWords } from '../Tour';
 import type { CompanionPersonality } from '@/lib/companion-personality';
 
 let mockReducedMotion = true;
 let mockFontScale = 1;
-const mockCardAnimation = jest.fn((_props: unknown) => null);
-const mockAnimatedHeadline = jest.fn((props: unknown) => React.createElement('AnimatedHeadline', props as object));
-const mockAnimatedBody = jest.fn((props: unknown) => React.createElement('AnimatedBody', props as object));
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -70,20 +68,8 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('@/hooks/useAccessibility', () => ({
   useAccessibleAnimation: () => ({ reducedMotion: mockReducedMotion }),
 }));
+jest.mock('@/components/light/LinesToCome', () => ({ LinesToCome: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
-jest.mock('@/app/how-it-works', () => ({
-  // Four pages, as in the app: the companion card goes in after the third,
-  // so it is not the last page.
-  FEATURE_PAGES: [
-    { headline: 'First', body: 'First body', animation: 'dots' },
-    { headline: 'Second', body: 'Second body', animation: 'lines' },
-    { headline: 'Third', body: 'Third body', animation: 'dots' },
-    { headline: 'Fourth', body: 'Fourth body', animation: 'lines' },
-  ],
-  CardAnimation: (props: unknown) => mockCardAnimation(props),
-  AnimatedHeadline: (props: unknown) => mockAnimatedHeadline(props),
-  AnimatedBody: (props: unknown) => mockAnimatedBody(props),
-}));
 jest.mock('@/lib/support-clarity', () => ({
   COMPANION_INTRO_BODY: 'Companion body',
   COMPANION_NAME_LATER_HINT: 'You can change this name later in Profile.',
@@ -105,66 +91,64 @@ const colors = {
   textMuted: '#6C645B',
 } as any;
 
-function createCarousel(currentPage = 0, onPageChange = jest.fn()) {
-  return renderer.create(
-    <FeatureSummaryCarousel
-      colors={colors}
-      companionName=""
-      onCompanionNameChange={jest.fn()}
-      companionPersonality="gentle"
-      onCompanionPersonalityChange={jest.fn()}
-      currentPage={currentPage}
-      onPageChange={onPageChange}
-      onComplete={jest.fn()}
-    />,
-  );
-}
+const carousel = (currentPage = 0, onPageChange = jest.fn(), name?: string) => (
+  <FeatureSummaryCarousel
+    colors={colors}
+    name={name}
+    companionName=""
+    onCompanionNameChange={jest.fn()}
+    companionPersonality="gentle"
+    onCompanionPersonalityChange={jest.fn()}
+    currentPage={currentPage}
+    onPageChange={onPageChange}
+    onComplete={jest.fn()}
+  />
+);
+const createCarousel = (...args: Parameters<typeof carousel>) => renderer.create(carousel(...args));
 
 describe('FeatureSummaryCarousel accessibility', () => {
   beforeEach(() => {
     mockReducedMotion = true;
     mockFontScale = 1;
-    mockCardAnimation.mockClear();
-    mockAnimatedHeadline.mockClear();
-    mockAnimatedBody.mockClear();
   });
 
-  it('forwards live Reduce Motion and exposes progress and button semantics', () => {
-    let tree!: renderer.ReactTestRenderer;
-    act(() => { tree = createCarousel(); });
+  const words = (tree: renderer.ReactTestRenderer, text: string) => tree.root.findAll(
+    (node) => node.type === ('Text' as never) && node.props.children === text,
+  )[0];
 
-    expect(mockCardAnimation).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: true }));
-    expect(mockAnimatedHeadline).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: true }));
-    expect(mockAnimatedBody).toHaveBeenLastCalledWith(expect.objectContaining({ reducedMotion: true }));
-    expect(tree.root.findByProps({ accessibilityLabel: 'Step 1 of 5' }).props.accessibilityRole).toBe('text');
-    const nextButton = tree.root.findAllByType(TouchableOpacity)
-      .find((node) => node.props.accessibilityLabel === 'Next');
-    expect(nextButton?.props.accessibilityRole).toBe('button');
+  it('says what Unfold is in four pages, with the companion third', () => {
+    const headlines = [0, 1, 2, 3].map((at) => {
+      let tree!: renderer.ReactTestRenderer;
+      act(() => { tree = createCarousel(at); });
+      expect(tree.root.findByProps({ accessibilityLabel: `Step ${at + 1} of 4` }).props.accessibilityRole).toBe('text');
+      const next = tree.root.findAllByType(TouchableOpacity)
+        .find((node) => node.props.accessibilityLabel === (at === 3 ? 'Continue' : 'Next'));
+      expect(next?.props.accessibilityRole).toBe('button');
+      return tree.root.findAllByType(TourWords)[0].props.headline;
+    });
+    expect(headlines).toEqual([TOUR_PAGES[0].headline, TOUR_PAGES[1].headline, 'Meet your companion', TOUR_PAGES[2].headline]);
+  });
+
+  it('puts the name the reader gave on the reading', () => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => { tree = createCarousel(0, jest.fn(), 'Ruth'); });
+    expect(words(tree, 'A reading for Ruth')).toBeDefined();
+    act(() => { tree = createCarousel(0, jest.fn(), ''); });
+    expect(tree.root.findAll((node) => String(node.props.children).startsWith('A reading for'))).toHaveLength(0);
   });
 
   it('remounts shared text leaves when the live font scale changes', () => {
     let tree!: renderer.ReactTestRenderer;
     act(() => { tree = createCarousel(); });
-
-    const headline = tree.root.findByType('AnimatedHeadline' as any);
-    const body = tree.root.findByType('AnimatedBody' as any);
+    const headline = words(tree, TOUR_PAGES[0].headline);
+    const body = words(tree, TOUR_PAGES[0].body);
 
     mockFontScale = 2;
-    act(() => { tree.update(
-      <FeatureSummaryCarousel
-        colors={colors}
-        companionName=""
-        onCompanionNameChange={jest.fn()}
-        companionPersonality="gentle"
-        onCompanionPersonalityChange={jest.fn()}
-        currentPage={0}
-        onPageChange={jest.fn()}
-        onComplete={jest.fn()}
-      />,
-    ); });
+    act(() => { tree.update(carousel()); });
 
-    expect(tree.root.findByType('AnimatedHeadline' as any)).not.toBe(headline);
-    expect(tree.root.findByType('AnimatedBody' as any)).not.toBe(body);
+    expect(words(tree, TOUR_PAGES[0].headline)).toBeDefined();
+    expect(words(tree, TOUR_PAGES[0].headline)).not.toBe(headline);
+    expect(words(tree, TOUR_PAGES[0].body)).not.toBe(body);
   });
 
   it('keeps the selected personality and its control mounted during a text-size change', () => {
@@ -176,7 +160,7 @@ describe('FeatureSummaryCarousel accessibility', () => {
         onCompanionNameChange={jest.fn()}
         companionPersonality={personality}
         onCompanionPersonalityChange={setPersonality}
-        currentPage={3}
+        currentPage={2}
         onPageChange={jest.fn()}
         onComplete={jest.fn()}
       />;
@@ -193,7 +177,7 @@ describe('FeatureSummaryCarousel accessibility', () => {
 
     expect(choices()[1]).toBe(encouraging);
     expect(choices()[1].props.accessibilityState.checked).toBe(true);
-    expect(tree.root.findByProps({ accessibilityLabel: 'Step 4 of 5' })).toBeDefined();
+    expect(tree.root.findByProps({ accessibilityLabel: 'Step 3 of 4' })).toBeDefined();
   });
 
   // 1.1.18 release smoke (F10): since 2026-09-13 onboarding did not ask the
@@ -216,7 +200,7 @@ describe('FeatureSummaryCarousel accessibility', () => {
     act(() => { tree = renderer.create(<Harness page={0} />); });
     expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
 
-    act(() => { tree.update(<Harness page={3} />); });
+    act(() => { tree.update(<Harness page={2} />); });
     const field = tree.root.findByType(TextInput);
     expect(field.props.accessibilityLabel).toBe('Companion name');
     expect(field.props.maxLength).toBe(30);
@@ -229,7 +213,7 @@ describe('FeatureSummaryCarousel accessibility', () => {
   // field has focus. The page change unmounts the field and no blur arrives.
   it('scrolls to the name field only while it has focus on the companion page', () => {
     function Harness() {
-      const [page, setPage] = React.useState(3);
+      const [page, setPage] = React.useState(2);
       return <FeatureSummaryCarousel
         colors={colors}
         companionName=""
@@ -257,7 +241,7 @@ describe('FeatureSummaryCarousel accessibility', () => {
     const next = tree.root.findAllByType(TouchableOpacity)
       .find((node) => node.props.accessibilityLabel === 'Next');
     act(() => { next!.props.onPress(); });
-    expect(tree.root.findByProps({ accessibilityLabel: 'Step 5 of 5' })).toBeDefined();
+    expect(tree.root.findByProps({ accessibilityLabel: 'Step 4 of 4' })).toBeDefined();
     expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
 
     const nextPageScroll = spyOnScroll();

@@ -39,6 +39,13 @@ export const SKY_FIGURES: readonly SkyFigure[] = [
   { key: 'door', name: 'an open door', reference: 'Revelation 3:8', points: [[28, 67], [28, 44], [28, 22], [38, 7], [50, 2], [62, 7], [72, 22], [72, 44], [72, 67]], lines: along(9) },
 ];
 
+/** For the first run, which says that the days draw a picture. No series draws this one, so it gives nothing away. */
+export const TOUR_FIGURE: SkyFigure = {
+  key: 'harp', name: 'a harp', reference: 'Psalm 33:2',
+  points: [[28, 66], [24, 36], [28, 6], [44, 14], [60, 8], [76, 16], [62, 34], [44, 53]],
+  lines: [...around(8), [3, 7], [4, 6]],
+};
+
 /** Every line of a figure as one path, in the figure's own box. */
 export function figureOutline({ points, lines }: SkyFigure): string {
   return lines.map(([a, b]) => `M${points[a].join(' ')} L${points[b].join(' ')}`).join(' ');
