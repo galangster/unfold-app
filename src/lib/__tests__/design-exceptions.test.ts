@@ -47,7 +47,7 @@ describe('exceptions to the design system', () => {
   });
 
   // Every place the config sets one of these rules or skips files altogether,
-  // with the files. The list of files still to move only gets shorter.
+  // with the files.
   it('are these settings and no others', () => {
     const config = jest.requireActual('../../../eslint.config.js') as { files?: string[]; ignores?: string[]; rules?: Record<string, unknown> }[];
     // Each list of skipped files is shown once and named by its place.

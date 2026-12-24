@@ -87,7 +87,7 @@ function buildTooltipSteps(companion: string): TooltipStep[] {
     },
     {
       title: 'Daily rhythm',
-      message: 'A quiet signal of consistency — not a scoreboard. One faithful day at a time.',
+      message: 'A quiet sign of the days you kept. One faithful day at a time.',
       targetKey: 'rhythm',
       placement: 'above',
     },

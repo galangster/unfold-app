@@ -9,12 +9,11 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { CRISIS_LINKS } from '@/lib/crisis-words';
 import { logger } from '@/lib/logger';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 
 function open(url: string) {
@@ -103,9 +102,7 @@ const styles = StyleSheet.create({
     ...Typography.sheetTitle,
   },
   body: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     marginTop: Spacing['2'],
   },
   actions: {

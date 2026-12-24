@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useLowPowerMode } from '@/hooks/useLowPowerMode';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import {
   adaptiveFrameStyle,
@@ -48,7 +49,6 @@ import { useUnfoldStore } from '@/lib/store';
 import { getCurrentDevotional } from '@/lib/home-devotional-state';
 import { selectRenderableDevotionalDay } from '@/lib/devotional-canonical-days';
 import { getTodayReaderDayNumber } from '@/lib/devotional-day-access';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
@@ -63,6 +63,8 @@ import { CompanionReadingPage } from '@/components/companion/CompanionReadingPag
 import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { CompanionEmptyState } from '@/components/companion/CompanionEmptyState';
+import { COMPANION_TONES } from '@/constants/palettes';
+import { CompanionPresence } from '@/components/companion/CompanionPresence';
 import { StepAside } from '@/components/companion/StepAside';
 import { CompanionPassageStart } from '@/components/companion/CompanionPassageStart';
 import { CompanionInput } from '@/components/companion/CompanionInput';
@@ -73,11 +75,20 @@ import { CompanionActions } from '@/components/companion/CompanionActions';
 import { MessageListTopFade } from '@/components/companion/MessageListTopFade';
 import { ScrollToLatestButton } from '@/components/companion/ScrollToLatestButton';
 import { SuggestionChips } from '@/components/companion/SuggestionChips';
+import { CompanionActionsSheet } from '@/components/companion/CompanionActionsSheet';
+import type { ActionCardHandlers } from '@/components/companion/CompanionActionCard';
+import { plainReply } from '@/components/companion/RichMessageText';
+import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
+import { useCompanionActions } from '@/lib/companion-actions/use-companion-actions';
+import type { CompanionForm } from '@/lib/companion-forms';
+import type { CompanionMood } from '@/lib/companion-life';
+import { useCompanionLook } from '@/lib/companion-look';
+import { signalCompanion } from '@/lib/companion-signal';
 import { CompanionTalkSheet, useCompanionLabel, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
 import { ScriptureTapSheet } from '@/components/ScriptureTapSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Layer } from '@/constants/spacing';
+import { Type, Typography } from '@/constants/typography';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import {
   canSendCompanionMessage,
@@ -110,6 +121,11 @@ const MessageItem = React.memo(function MessageItem({
   onVersePress,
   onRetry,
   onOpenEarlierChat,
+  actionHandlers,
+  actionWorking,
+  onKeepReply,
+  onTryAgain,
+  onEdit,
   retryDisabled,
 }: {
   item: CompanionMessage;
@@ -127,6 +143,12 @@ const MessageItem = React.memo(function MessageItem({
   onVersePress: (reference: string) => void;
   onRetry?: () => void;
   onOpenEarlierChat: (chat: EarlierChat) => void;
+  actionHandlers: ActionCardHandlers;
+  /** Its action is being carried out. */
+  actionWorking: boolean;
+  onKeepReply?: (content: string) => void;
+  onTryAgain?: () => void;
+  onEdit: (content: string) => void;
   retryDisabled: boolean;
 }) {
   const { colors } = useTheme();
@@ -150,7 +172,8 @@ const MessageItem = React.memo(function MessageItem({
   // them there, so a prayer or an answer from last week can still be copied.
   const isReader = item.role === 'user';
   const canToggleActions = isReader || (item.status === 'complete' && !isLastMessage);
-  const showActions = isReader ? actionsOpen : item.status === 'complete' && (isLastMessage || actionsOpen);
+  // What the companion did is on its card, with its own buttons.
+  const showActions = isReader ? actionsOpen : item.status === 'complete' && (actionsOpen || (isLastMessage && (!item.action || item.action.follows)));
   const toggleActions = () => {
     Touch.select();
     onToggleActions(item.id);
@@ -169,6 +192,7 @@ const MessageItem = React.memo(function MessageItem({
           <CompanionActions
             content={item.content}
             own
+            onEdit={() => onEdit(item.content)}
             motionActive={motionActive}
             reducedMotion={reducedMotion}
           />
@@ -197,12 +221,16 @@ const MessageItem = React.memo(function MessageItem({
           onVersePress={onVersePress}
           onRetry={onRetry}
           onOpenEarlierChat={onOpenEarlierChat}
+          actionHandlers={actionHandlers}
+          actionWorking={actionWorking}
           retryDisabled={retryDisabled}
         />
       </Pressable>
       {showActions && (
         <CompanionActions
           content={item.content}
+          onKeep={onKeepReply && (() => onKeepReply(item.content))}
+          onTryAgain={onTryAgain}
           motionActive={motionActive}
           reducedMotion={reducedMotion}
         />
@@ -216,6 +244,12 @@ const MessageItem = React.memo(function MessageItem({
   prev.item.interrupted === next.item.interrupted &&
   prev.item.errorCopy === next.item.errorCopy &&
   prev.item.earlierChats === next.item.earlierChats &&
+  prev.item.action === next.item.action &&
+  prev.actionHandlers === next.actionHandlers &&
+  prev.actionWorking === next.actionWorking &&
+  prev.onKeepReply === next.onKeepReply &&
+  prev.onTryAgain === next.onTryAgain &&
+  prev.onEdit === next.onEdit &&
   prev.isStreaming === next.isStreaming &&
   prev.isLookingUp === next.isLookingUp &&
   prev.dayLabel === next.dayLabel &&
@@ -245,7 +279,13 @@ const INITIAL_ROWS = 15;
 
 const LIMIT_REACHED = `Today's ${FREE_COMPANION_DAILY_LIMIT} messages are used. More tomorrow, or upgrade.`;
 const HEADER_COMPANION_SIZE = 64;
+/** On the open page, before a conversation. */
+const PAGE_COMPANION_SIZE = 128;
+const TOOLBAR_PADDING_TOP = Spacing[1];
 const TOOLBAR_SIDE_SLOT_WIDTH = 88;
+const OPEN_TALK = [{ name: 'activate', label: 'Change how it looks and talks' }];
+const LOOKING_AT_THE_FIELD = { x: 0, y: 0.9 };
+const isLateAt = (now: Date) => now.getHours() >= 22 || now.getHours() < 5;
 
 // ── Screen ─────────────────────────────────────────────────────────────────
 
@@ -325,6 +365,9 @@ export default function CompanionScreen() {
   const talkTitle = useCompanionTalkTitle();
   const companionLabel = useCompanionLabel();
   const [talkOpen, setTalkOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [putBack, setPutBack] = useState<{ text: string; at: number } | null>(null);
+  const companionTone = useCompanionLook((s) => s.tone);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotional = useMemo(
     () => getCurrentDevotional(devotionals, currentDevotionalId),
@@ -465,6 +508,7 @@ export default function CompanionScreen() {
   }, []);
 
   const screenReaderOn = useScreenReaderEnabled();
+  const isSavingPower = useLowPowerMode() === true;
 
   // The list is inverted, so its offset is the distance from the newest turn.
   const [awayFromLatest, setAwayFromLatest] = useState(false);
@@ -484,6 +528,31 @@ export default function CompanionScreen() {
     follow();
   }, [activeConversationId, follow]);
 
+  // What the companion can do itself it hears and does on the phone, with no reply to wait for.
+  const companionActions = useCompanionActions({
+    newChat: handleNewChat,
+    stopReply: stopGeneration,
+    openChatHistory: docked ? () => setDockedHistoryHidden(false) : handleDrawerOpen,
+    reducedMotion,
+    screenReaderOn,
+    isFocused,
+    isReplying: isStreaming,
+  });
+  const { take: takeAction, follow: followWithAction, start: startAction, choose, keep, undo, open, keepReply } = companionActions;
+  const actionHandlers = useMemo<ActionCardHandlers>(
+    () => ({
+      onChoose: (messageId, index) => {
+        const isBelow = messagesRef.current.find(({ id }) => id === messageId)?.action?.follows;
+        choose(messageId, index);
+        if (isBelow) setTimeout(scrollToLatest, 100);
+      },
+      onKeep: keep,
+      onUndo: undo,
+      onOpen: open,
+    }),
+    [choose, keep, undo, open, scrollToLatest],
+  );
+
   const handleSend = useCallback(
     (text: string) => {
       const trimmed = text.trim();
@@ -498,7 +567,12 @@ export default function CompanionScreen() {
         return false;
       }
 
-      if (!runWithQuota(() => sendMessage(trimmed), trimmed)) return false;
+      const answer = async () => {
+        const outcome = await sendMessage(trimmed);
+        if (outcome === 'sent') followWithAction(trimmed);
+        return outcome;
+      };
+      if (!takeAction(trimmed) && !runWithQuota(answer, trimmed)) return false;
 
       setTimeout(() => {
         scrollToLatest();
@@ -506,8 +580,26 @@ export default function CompanionScreen() {
 
       return true;
     },
-    [sendMessage, runWithQuota, isStreaming, scrollToLatest]
+    [sendMessage, runWithQuota, isStreaming, scrollToLatest, takeAction, followWithAction]
   );
+  const handleOpenActions = useCallback(() => {
+    Keyboard.dismiss();
+    setActionsOpen(true);
+  }, []);
+  const handleStartAction = useCallback((id: string) => {
+    if (isStreaming) return;
+    startAction(id);
+    scrollToLatest();
+  }, [isStreaming, startAction, scrollToLatest]);
+  const handleKeepReply = useCallback((content: string) => {
+    if (isStreaming) return;
+    keepReply(plainReply(content));
+    scrollToLatest();
+  }, [isStreaming, keepReply, scrollToLatest]);
+  const handleEdit = useCallback((text: string) => {
+    setActionsMessageId(null);
+    setPutBack({ text, at: Date.now() });
+  }, []);
 
   // The hook returns 'noop' while a stream is in flight, so no guard here.
   const handleRetry = useCallback(
@@ -618,9 +710,18 @@ export default function CompanionScreen() {
         }
       }
 
+      let onTryAgain: (() => void) | undefined;
+      if (item.role === 'companion' && item.status === 'complete' && isLastMessage && (!item.action || item.action.follows)) {
+        onTryAgain = retryHandlersRef.current.get(item.id);
+        if (!onTryAgain) {
+          onTryAgain = () => handleRetryRef.current(item.id);
+          retryHandlersRef.current.set(item.id, onTryAgain);
+        }
+      }
+
       // Stopped before any text arrived: the reply row is gone, so the way to
       // ask again sits under the reader's own message.
-      if (item.role === 'user' && isLastMessage && !isStreaming) onRetry = handleSendAgain;
+      if (item.role === 'user' && isLastMessage && !isStreaming && !companionActions.isAnswering) onRetry = handleSendAgain;
 
       return (
         <MessageItem
@@ -638,11 +739,16 @@ export default function CompanionScreen() {
           onVersePress={handleVersePress}
           onRetry={onRetry}
           onOpenEarlierChat={handleOpenEarlierChat}
+          actionHandlers={actionHandlers}
+          actionWorking={companionActions.workingId === item.id}
+          onKeepReply={isStreaming ? undefined : handleKeepReply}
+          onTryAgain={onTryAgain}
+          onEdit={handleEdit}
           retryDisabled={onRetry !== undefined && isStreaming}
         />
       );
     },
-    [activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress, handleSendAgain, handleOpenEarlierChat]
+    [activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress, handleSendAgain, handleOpenEarlierChat, actionHandlers, companionActions.workingId, companionActions.isAnswering, handleKeepReply, handleEdit]
   );
 
   const keyExtractor = useCallback((item: CompanionMessage) => item.id, []);
@@ -651,6 +757,29 @@ export default function CompanionScreen() {
   const [writing, setWriting] = useState(false);
   const passageAskedAbout = usePassageAskedAbout(activeConversationId);
   const openingPassage = isEmpty ? passageAskedAbout : null;
+  // Before a conversation the companion comes down to its greeting, where
+  // there is room. Writing the first message sends it back up.
+  const [toolbarHeight, setToolbarHeight] = useState(0);
+  const [faceMiddle, setFaceMiddle] = useState<number | null>(null);
+  const companionDrop = isEmpty && !openingPassage && !writing && faceMiddle !== null && toolbarHeight > 0
+    ? toolbarHeight + faceMiddle - TOOLBAR_PADDING_TOP - HEADER_COMPANION_SIZE / 2
+    : null;
+  const last = messages[messages.length - 1];
+  const isSpeaking = last?.role === 'companion' && last.content.length > 0;
+  // Read again only when the reader says something, not at every word of a reply.
+  const readerWords = JSON.stringify(messages.filter(({ role }) => role === 'user').map(({ content }) => content));
+  const inCrisis = useMemo(
+    () => namesCrisis(conversationCrisis((JSON.parse(readerWords) as string[]).map((content) => ({ role: 'user' as const, content })))),
+    [readerWords],
+  );
+  // How it stands there: near and quiet in hard times, asleep late at night,
+  // all ears while the reader writes, and otherwise itself.
+  const presence = useMemo((): { mood?: CompanionMood; form?: CompanionForm } => {
+    if (inCrisis) return { mood: 'tender' };
+    if (writing || last?.action?.state === 'asking') return { mood: 'listening' };
+    if (isEmpty && isLateAt(calendarNow)) return { mood: 'sleepy', form: 'moon' };
+    return {};
+  }, [inCrisis, writing, last?.action?.state, isEmpty, calendarNow]);
   const showDailyLimit = !isPremium && dailyRemaining < FREE_COMPANION_DAILY_LIMIT;
   const dailyLimitExhausted = dailyRemaining === 0;
   const dailyLimitAccessibilityLabel = dailyLimitExhausted
@@ -674,8 +803,7 @@ export default function CompanionScreen() {
       <Text
         key={`quota-font-${fontScale}`}
         style={{
-          fontFamily: FontFamily.uiMedium,
-          fontSize: FontSize.xs,
+          ...Type.line.medium.xs,
           color: colors.textMuted,
         }}
       >
@@ -686,8 +814,7 @@ export default function CompanionScreen() {
     <Text
       key={`quota-font-${fontScale}`}
       style={{
-        fontFamily: FontFamily.ui,
-        fontSize: FontSize.xs,
+        ...Type.line.text.xs,
         color: colors.textMuted,
         fontVariant: ['tabular-nums'],
       }}
@@ -698,10 +825,13 @@ export default function CompanionScreen() {
 
   const conversationColumn = (
     <View style={{ flex: 1 }}>
-      {/* Header — one fixed Companion presence between equal control slots. */}
+      {/* Header — one Companion presence between equal control slots. */}
       <View
+        onLayout={({ nativeEvent: { layout } }) => setToolbarHeight(layout.height)}
         style={{
-          paddingTop: Spacing[1],
+          // The companion stands over the page below, so the toolbar is in front.
+          zIndex: Layer.above,
+          paddingTop: TOOLBAR_PADDING_TOP,
           paddingBottom: Spacing[2],
           paddingLeft: Spacing['4'],
           paddingRight: Spacing['4'],
@@ -734,32 +864,65 @@ export default function CompanionScreen() {
           </PressScale>
         </View>
 
-        {/* The companion opens how it talks. Its face follows the choice. */}
-        <PressScale
-          testID="companion-talk-button"
-          onPress={() => {
-            Touch.tap();
-            setTalkOpen(true);
-          }}
-          activeOpacity={PressOpacity.default}
-          accessibilityRole="button"
-          accessibilityLabel={isStreaming ? `${companionLabel} is replying` : talkTitle}
-          accessibilityHint="Opens the ways your companion can talk"
-          // Only while replying, or every finished reply would read out the
-          // button's own name.
-          accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}
-          style={{ width: HEADER_COMPANION_SIZE, height: HEADER_COMPANION_SIZE }}
-        >
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <CompanionOrb
-              accentColor={colors.accent}
-              size={HEADER_COMPANION_SIZE}
-              expression={companionPersonality}
-              thinking={isStreaming}
-              active={isFocused && !drawerOpen}
-            />
-          </View>
-        </PressScale>
+        {/* The companion opens how it talks. Its face follows the choice. The
+            button goes where the face goes, for a finger and for VoiceOver. */}
+        <View style={{ width: HEADER_COMPANION_SIZE, height: HEADER_COMPANION_SIZE }}>
+          <CompanionPresence
+            toolbarSize={HEADER_COMPANION_SIZE}
+            pageSize={PAGE_COMPANION_SIZE}
+            drop={companionDrop}
+            light={COMPANION_TONES[companionTone].glow}
+            reducedMotion={reducedMotion}
+          >
+            <PressScale
+              testID="companion-talk-button"
+              onPress={(event) => {
+                // Up close it answers the finger. In the toolbar, where it is
+                // small, it opens what makes it the reader's own.
+                if (companionDrop !== null && !screenReaderOn && !reducedMotion && !isSavingPower) {
+                  Touch.soft();
+                  signalCompanion({ reaction: 'poke', fromX: event.nativeEvent.locationX / PAGE_COMPANION_SIZE * 2 - 1 });
+                  return;
+                }
+                Touch.tap();
+                setTalkOpen(true);
+              }}
+              onLongPress={() => {
+                Touch.press();
+                setTalkOpen(true);
+              }}
+              // Up close a tap only answers the finger, so the way in is an action of its own too.
+              accessibilityActions={OPEN_TALK}
+              onAccessibilityAction={() => {
+                Touch.tap();
+                setTalkOpen(true);
+              }}
+              activeOpacity={PressOpacity.none}
+              accessibilityRole="button"
+              accessibilityLabel={isStreaming ? `${companionLabel} is replying` : talkTitle}
+              accessibilityHint="Opens how your companion looks and talks"
+              // Only while replying, or every finished reply would read out the
+              // button's own name.
+              accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}
+            >
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <CompanionOrb
+                  accentColor={colors.accent}
+                  size={PAGE_COMPANION_SIZE}
+                  expression={companionPersonality}
+                  mood={presence.mood}
+                  form={presence.form}
+                  thinking={isStreaming && !isSpeaking}
+                  talking={isStreaming && isSpeaking}
+                  gaze={writing ? LOOKING_AT_THE_FIELD : null}
+                  responds
+                  greets
+                  active={isFocused && !drawerOpen && !talkOpen && !actionsOpen}
+                />
+              </View>
+            </PressScale>
+          </CompanionPresence>
+        </View>
 
         <View
           style={{
@@ -793,7 +956,7 @@ export default function CompanionScreen() {
             <CompanionPassageStart passage={openingPassage} onSend={handleSend} />
           ) : (
             <StepAside away={writing}>
-              <CompanionEmptyState onSelectStarter={handleSend} todayTheme={todayTheme} />
+              <CompanionEmptyState onSelectStarter={handleSend} todayTheme={todayTheme} faceSize={PAGE_COMPANION_SIZE} onFacePlace={setFaceMiddle} />
             </StepAside>
           )}
           </View>
@@ -890,6 +1053,9 @@ export default function CompanionScreen() {
         conversationId={activeConversationId}
         passageReference={openingPassage?.reference}
         onWritingChange={setWriting}
+        onOpenActions={handleOpenActions}
+        prompt={last?.action?.state === 'asking' ? last.action.title : undefined}
+        putBack={putBack}
         besideRail={sideRail != null}
       />
       </View>
@@ -971,6 +1137,15 @@ export default function CompanionScreen() {
       )}
 
       <CompanionTalkSheet visible={talkOpen} onClose={() => setTalkOpen(false)} />
+
+      <CompanionActionsSheet visible={actionsOpen} onClose={() => setActionsOpen(false)} onChoose={handleStartAction} />
+      <ExclusiveOfferSheet
+        visible={companionActions.offer.visible}
+        onDismiss={companionActions.offer.dismissOffer}
+        onPurchaseSuccess={companionActions.offer.handleOfferVerifiedExit}
+        surface="churned_sheet"
+        context="churned"
+      />
 
       {/* Premium upsell sheet for companion daily limit */}
       <MemoPremiumFeatureSheet

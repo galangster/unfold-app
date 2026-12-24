@@ -2,8 +2,8 @@
  * CompanionMessageContent — a reply, set as open text on the page.
  * Only the reader's own turns sit in a bubble, so who is speaking is clear
  * from the shape alone and a long reply reads like a page, not a card.
- * A pending reply shows a static ellipsis, or says what it is looking up,
- * while the toolbar owns presence.
+ * A pending reply shows three breathing lights, or says what it is looking
+ * up. Its words then arrive at one steady pace, however the network sends them.
  * Rich text (verse pills, quotes, bold, lists) renders the same way while a
  * reply streams and after it completes, so nothing reflows at the end.
  *
@@ -19,20 +19,25 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { Spacing, IconWeight } from '@/constants/spacing';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { RichMessageText } from './RichMessageText';
+import { CompanionActionCard, type ActionCardHandlers } from './CompanionActionCard';
 import { DevotionalCard } from './DevotionalCard';
+import { ThinkingDots } from './ThinkingDots';
 import { CrisisLineButtons } from './CrisisLineButtons';
 import { EarlierChatLinks } from './EarlierChatLinks';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
 import type { EarlierChat } from '@/lib/companion-earlier-chats';
 import { companionFacingError, companionInterruptedFacingError } from '@/lib/companion-error-copy';
+import { useSmoothTextReveal } from '@/lib/use-smooth-text-reveal';
 import { settleStreamingText, splitStreamingParagraphs } from '@/lib/streaming-paragraphs';
 
 /** Verse taps land before a message completes; opening the sheet is fine
  * mid-stream, but the handler is optional in props — fall back to a no-op. */
 const noopVersePress = () => {};
+
+/** The furthest the shown words may trail the ones that have arrived. */
+const REVEAL_LAG_MS = 420;
 
 interface Props {
   message: CompanionMessage;
@@ -45,6 +50,9 @@ interface Props {
   onVersePress?: (reference: string) => void;
   onRetry?: () => void;
   onOpenEarlierChat?: (chat: EarlierChat) => void;
+  /** What the reply did or offers to do, and what its buttons run. */
+  actionHandlers?: ActionCardHandlers;
+  actionWorking?: boolean;
   /** Another reply is on its way, so this one has to wait. */
   retryDisabled?: boolean;
 }
@@ -72,6 +80,8 @@ export function CompanionMessageContent({
   onVersePress,
   onRetry,
   onOpenEarlierChat,
+  actionHandlers,
+  actionWorking = false,
   retryDisabled = false,
 }: Props) {
   const { colors } = useTheme();
@@ -82,9 +92,10 @@ export function CompanionMessageContent({
   const isError = message.status === 'error';
   // Unfinished markers and link data are held back until they are whole. A
   // reply cut off part way keeps the same treatment.
+  const arrived = useSmoothTextReveal(message.content, { done: !isStreaming, maxLagMs: REVEAL_LAG_MS });
   const shownContent = useMemo(
-    () => (isComplete ? message.content : settleStreamingText(message.content)),
-    [isComplete, message.content],
+    () => (isComplete ? message.content : settleStreamingText(arrived)),
+    [isComplete, message.content, arrived],
   );
   const hasMessageBody = isError || shownContent.length > 0;
 
@@ -129,10 +140,8 @@ export function CompanionMessageContent({
     marginTop: interruptedReply || errorText ? Spacing['3'] : undefined,
   };
   const errorTextStyle: TextStyle = {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    ...Type.block.text.sm,
     color: colors.textMuted,
-    lineHeight: Leading[20],
   };
 
   return (
@@ -211,6 +220,16 @@ export function CompanionMessageContent({
           {isComplete && deepLinkCards?.map((dl, i) => (
             <DevotionalCard key={`dl-${i}-font-${fontScale}`} data={dl} />
           ))}
+          {isComplete && message.action && actionHandlers && (
+            <CompanionActionCard
+              key={`action-font-${fontScale}`}
+              messageId={message.id}
+              action={message.action}
+              working={actionWorking}
+              still={reducedMotion || !motionActive}
+              {...actionHandlers}
+            />
+          )}
         </>
       )}
       </Animated.View>
@@ -223,6 +242,7 @@ export function CompanionMessageContent({
             entering={reducedMotion || !motionActive ? undefined : TEXT_ENTERING}
             style={hasMessageBody ? { marginTop: Spacing['3'] } : undefined}
           >
+            {!hasMessageBody && <ThinkingDots moving={!reducedMotion && motionActive} />}
             <Text
               key={`looking-up-font-scale-${fontScale}`}
               testID="companion-looking-up"
@@ -233,15 +253,7 @@ export function CompanionMessageContent({
             </Text>
           </Animated.View>
         ) : (
-          <Text
-            key={`pending-font-scale-${fontScale}`}
-            testID="companion-pending-ellipsis"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{ ...Typography.bodyRelaxed, color: colors.textMuted }}
-          >
-            …
-          </Text>
+          <ThinkingDots testID="companion-pending" moving={!reducedMotion && motionActive} />
         )
       )}
     </Animated.View>

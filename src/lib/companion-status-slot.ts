@@ -7,9 +7,10 @@
  * fixed-height slot that hosts either child; these constants make the slot
  * height deterministic across font scales.
  *
- * Dependency-free so the UI components and unit tests share one source of
- * truth (companion-limits.ts precedent).
+ * The UI components and unit tests share this one source of truth
+ * (companion-limits.ts precedent).
  */
+import { TextCap } from '@/constants/typography';
 
 /** CompanionOrb size inside the typing indicator row (does not font-scale). */
 export const TYPING_INDICATOR_CONTENT_HEIGHT = 28;
@@ -18,7 +19,7 @@ export const TYPING_INDICATOR_VERTICAL_PADDING = 8;
 
 /** Explicit chip text line height — set on the chip <Text> so chip height is
  * deterministic instead of falling back to font-metric defaults. Scales with
- * the OS font scale like fontSize does. */
+ * the OS font scale like fontSize does, up to the app's limit. */
 export const SUGGESTION_CHIP_TEXT_LINE_HEIGHT = 20;
 /** paddingVertical on each chip touchable (Spacing['2']). */
 export const SUGGESTION_CHIP_VERTICAL_PADDING = 8;
@@ -31,7 +32,7 @@ export const SUGGESTION_ROW_VERTICAL_PADDING = 8;
  * taller at the current font scale, so neither ever resizes the band.
  */
 export function computeCompanionStatusSlotHeight(fontScale: number): number {
-  const scale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
+  const scale = Number.isFinite(fontScale) && fontScale > 0 ? Math.min(fontScale, TextCap.app) : 1;
 
   const typingHeight =
     TYPING_INDICATOR_CONTENT_HEIGHT + 2 * TYPING_INDICATOR_VERTICAL_PADDING;

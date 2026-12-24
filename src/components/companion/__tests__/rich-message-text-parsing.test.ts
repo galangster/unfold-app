@@ -1,11 +1,11 @@
+import { parseSegments, plainReply, preprocessMarkdown } from '../RichMessageText';
+
 jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'ReaderSerif' }) }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: { accent: '#D4AF37', text: '#EEE' } }),
 }));
-
-import { parseSegments, plainReply, preprocessMarkdown } from '../RichMessageText';
 
 describe('parseSegments — emphasis markers around verse references', () => {
   it('swallows ** that directly wraps a bare verse reference instead of leaking asterisks', () => {

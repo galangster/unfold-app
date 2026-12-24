@@ -312,6 +312,17 @@ describe('VoiceInputBar', () => {
     expect(mockStart).not.toHaveBeenCalled();
   });
 
+  it.each([[true, ['Dear God, thank you']], [undefined, []]])('keeps what it heard when its field goes away only when asked to (%p)', async (keepsHeard, kept) => {
+    const onChangeText = jest.fn();
+    let tree: any;
+    await act(async () => {
+      tree = renderer.create(<VoiceInputBar value="Dear God," onChangeText={onChangeText} autoStart keepsHeard={keepsHeard} />);
+    });
+    act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'thank you' }] }));
+    await act(async () => tree.unmount());
+    expect(onChangeText.mock.calls.flat()).toEqual(kept);
+  });
+
   it('waits for the serialized mode barrier and cancels an obsolete start', async () => {
     let releaseBarrier!: (ready: boolean) => void;
     mockRecognitionLease.configure.mockImplementationOnce(

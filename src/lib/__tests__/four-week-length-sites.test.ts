@@ -64,7 +64,7 @@ describe('PDF cover (row 39)', () => {
 
 describe('recap closing (row 38)', () => {
   it('fires the long closing at the series total, 28 or 30', () => {
-    const long = 'You have built something rare — a rhythm of returning. Whatever comes next, you have the roots for it.';
+    const long = 'You have built something rare: a rhythm of returning. Whatever comes next, you have the roots for it.';
     expect(recapLongRhythmDays([finished(30), finished(7)])).toBe(30);
     expect(recapLongRhythmDays([finished(28)])).toBe(28);
     expect(recapClosingMessage(28, 28)).toBe(long);

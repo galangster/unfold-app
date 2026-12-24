@@ -267,9 +267,11 @@ Source: `src/constants/light.ts`. Pieces: `src/components/light`. Most of them t
 
 One light runs through the app. It sits behind a page (`PageLight`), gathers where a finger lands (`TouchLight`) and rises when something is finished (`Kindled`, `RisingSun`).
 
-Today is one scene, not a stack of cards: the day's light waits under a horizon (`DaySky`), and every finished day is a star above it. The stars of a series join into a picture from scripture (`lib/sky-figures.ts`) that is named only on the last day. The finish (`DayFinish`) opens on the same sky, on a phone at the same size, so the sun that rises there becomes the star Today keeps. Under the sky go one title, one quiet line and one button. Every state follows this, from an empty Today to a paused series. Where no reading is open, one quiet line may stand under the button: `FeelingDoor`, which leads to a short passage. The day a series is finished Today keeps its picture; from the next day one of the bundled scenes stands there instead, unless Reduce Motion or Low Power Mode is on (`hasTodayScene`). On Today and in the reading, words that are still on their way are drawn as `LinesToCome`. Everything else is below the fold.
+Today is one scene, not a stack of cards: the day's light waits under a horizon (`DaySky`), and every finished day is a star above it. The stars of a series join into a picture from scripture (`lib/sky-figures.ts`) that is named only on the last day. The finish (`DayFinish`) opens on the same sky, on a phone at the same size, so the sun that rises there becomes the star Today keeps. Under the sky go one title, one quiet line and one button. Every state follows this, from an empty Today to a paused series. Where no reading is left to do, one quiet line may stand last: `FeelingDoor`, which leads to a short passage. It goes under the button or, once the day is read and reflected on, under the quiet ways back to it. The day a series is finished Today keeps its picture; from the next day one of the bundled scenes stands there instead, unless Reduce Motion or Low Power Mode is on (`hasTodayScene`). On Today and in the reading, words that are still on their way are drawn as `LinesToCome`. Everything else is below the fold.
 
 A streak is a ring of days around the sun (`StreakSky`). On the streak page the ring has a place for every day up to the next level (past the last one, the next hundred), lit as far as the streak has come, and the next place breathes until today's reading is done. The ring is the progress: no bar repeats it. Every day read, in a row or not (up to 1,000), opens out from the sun as `DaysOfLight`, which carries "Your story" and the picture shared from it.
+
+The Journal is a page in lamplight (`src/components/journal`). It opens on one question with a caret waiting on the first rule (`OpenPage`, `RuledPage`), or on the reader's own first lines once they have written. Under it, the last seven days are lights (`WrittenWeek`): a written day is lit and opens, and a day without writing stays dark without a word about it. A card brings back an earlier page (`LookBackCard`), and older pages are quiet rows (`EntryRow`). While someone types, the title and tabs around the page fade (`Hush`) and return at the first pause. That is the only place words may fade below the contrast floor, since they still work when touched; under reduced motion they stay as they are. A list of pages leads with the reader's words, and the reading's title is the quiet line.
 
 - `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
@@ -279,6 +281,7 @@ A streak is a ring of days around the sun (`StreakSky`). On the streak page the 
 - `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours. Without `onCommit` it only shows the hour that a list next to it sets, as in the first run.
 - The first run is one sunrise: `PageLight` starts low and faint and climbs with every answer, and `LitProgress` carries light at the front of its line.
 - What Unfold is takes the first run four pages (`Tour`), drawn with the app's own light parts and no art of their own. Its star picture is one that no series draws (`TOUR_FIGURE`).
+- While a series is written, one handful of lights (`LightFigure`) stands as the reader, whose own words rise into it, and then as what goes into a series, one picture after another (`GenerationPulse`): it says that work goes on, never how far it is.
 - The wait for the first reading shows it taking shape with the reader's name on it (`NamedReading`). When it is here, its own title and passage stand in that place.
 - A series that has just been written opens on its own sky (`SeriesReady`): the light waits, and only the first day's place is marked. It says that the days draw a picture, never which one.
 - A finished series keeps its picture: in light on its own page (`SkyPicture`), with its name and passage, and in foil on the cover of its book. Before the last day is read neither shows it.
@@ -292,7 +295,7 @@ Source: `src/constants/animations.ts`.
 | --- | --- | --- |
 | `Duration` | instant 100, fast 150, normal 250, slow 340 | Product UI |
 | `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500, trace 6000 | Onboarding, reveals, celebrations |
-| `Hold` | milestone 2200, undo 5000 | How long something stays before it leaves by itself |
+| `Hold` | milestone 2200, pause 2600, undo 5000 | How long something stays before it leaves by itself |
 | `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000, orbit 3000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |
@@ -323,7 +326,7 @@ Source: `src/components/ui`.
 | --- | --- |
 | `Button` | Filled actions. Sizes `hero`, `lg`, `md`, `sm`; `shape="pill"` for bars and voice controls. Until it can be used it is gray with readable words, never faded. Four stay their own: the paywall's lit action, `RecoveryButton` (it works when the theme can't load), the answer that could not be saved in `CheckInSheet` (its width holds while the label changes) and round icon buttons |
 | `Button variant="soft"` | The quiet main action on a page that is mostly words, such as Today: accent at 0.10 with a thin accent border, a pill by default. In a row, give it `flexBasis: '100%'`; `fullWidth` only stretches it inside a column |
-| `Button variant="ghost"` | A second way forward, in the accent. Add `quiet` for a way out, such as Skip or Not now: it turns gray, so it never competes with the main action |
+| `Button variant="ghost"` | A second way forward, in the accent. Add `quiet` for a way out or back, such as Skip, Not now or reading a day again: it turns gray, so it never competes with the main action |
 | `Button variant="destructive"` | Filled to confirm a deletion. `destructiveStyle="outline"` for Delete beside other actions |
 | `ScreenHeader` | Back button on a screen opened from another one, with a serif title, or its own content such as a search field, or neither when the page carries its title |
 | `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |

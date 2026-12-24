@@ -16,6 +16,13 @@ jest.mock('../mmkv-storage', () => {
   };
 });
 
+jest.mock('../store', () => ({ useUnfoldStore: { persist: { hasHydrated: () => true } } }));
+
+// These rows stand for any table; other devices' writing has its own tests.
+jest.mock('../full-sync-pull', () => ({
+  pullBeforePushingWriting: async () => 'seen',
+}));
+
 jest.mock('@/lib/api-config', () => ({
   PRIMARY_BACKEND_URL: 'https://api.example.test',
   getAuthHeaders: jest.fn(async () => ({
@@ -298,12 +305,12 @@ describe('MD-2 sync acknowledgements', () => {
   it('clears a legacy matching-id success and a composite remap', async () => {
     const note = makeChange('note-1', 'notes', '2026-06-01T00:00:00.000Z');
     const day = makeChange('client-day-1', 'devotional_days', '2026-06-01T00:00:00.000Z');
-    enqueueSyncChanges([note, day]);
 
-    await drainWith([
-      acceptedResult(note),
-      acceptedResult(day, { id: 'day-devotional-1-1' }),
-    ]);
+    // Writing goes in a push of its own, so each has its own answer.
+    enqueueSyncChanges([note]);
+    await drainWith([acceptedResult(note)]);
+    enqueueSyncChanges([day]);
+    await drainWith([acceptedResult(day, { id: 'day-devotional-1-1' })]);
 
     expect(peekSyncOutbox()).toHaveLength(0);
   });

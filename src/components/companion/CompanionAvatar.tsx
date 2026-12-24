@@ -1,58 +1,80 @@
-import { memo, useEffect, useId, useMemo, useState } from 'react';
-import { AppState, type AppStateStatus, StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  ReduceMotion,
-  cancelAnimation,
-  interpolate,
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+/**
+ * The companion. One small canvas, drawn once a frame on the UI thread.
+ *
+ * `mood` is how it feels and `form` is what it is. It moves from one to the
+ * next by itself. With Reduce Motion on, or while it is off screen, it holds
+ * still in the pose it was asked for.
+ */
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, type AppStateStatus, View } from 'react-native';
+import { useFrameCallback, useSharedValue, type FrameInfo } from 'react-native-reanimated';
+import { Canvas, Picture, Skia, type SkPicture } from '@shopify/react-native-skia';
+import { useLowPowerMode } from '@/hooks/useLowPowerMode';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { companionLayout, HEAD, VIEWBOX, type CompanionExpression } from '@/lib/companion-avatar-model';
+import type { CompanionForm } from '@/lib/companion-forms';
 import {
-  COMPANION_IDENTITY_IN_DELAY_MS,
-  COMPANION_IDENTITY_IN_MS,
-  COMPANION_IDLE_CYCLES,
-  COMPANION_IDENTITY_OUT_MS,
-  COMPANION_MORPH_MS,
-  COMPANION_OUTER_REST_SCALE,
-  COMPANION_SPHERE_SCALE,
-  COMPANION_THINKING_DELAYS_MS,
-  COMPANION_THINKING_MS,
-  COMPANION_THINKING_Y,
-  HALO,
-  VIEWBOX,
-  companionInvitingTurnPose,
-  companionLayout,
-  type CompanionExpression,
-  type CompanionIdleMotionCycle,
-} from '@/lib/companion-avatar-model';
-import { CompanionIdentity } from './CompanionIdentity';
-import { CompanionPearl } from './CompanionPearl';
-import { Narrative } from '@/constants/animations';
+  createCompanionLife,
+  FORM,
+  MOOD,
+  react,
+  REACTION,
+  stepCompanionLife,
+  stillCompanionLife,
+  type CompanionLife,
+  type CompanionMood,
+  type CompanionReaction,
+  type CompanionWish,
+} from '@/lib/companion-life';
+import { COMPANION_HALOS, COMPANION_TONE_NAMES, useCompanionLook, type CompanionHalo, type CompanionTone } from '@/lib/companion-look';
+import { useCompanionSignal } from '@/lib/companion-signal';
+import { createCompanionPaintKit, paintCompanion, type CompanionPaintKit, type CompanionPaintLook } from './companion-paint';
 
-export type CompanionIdleStyle = keyof typeof COMPANION_IDLE_CYCLES | 'off';
+export type CompanionIdleStyle = 'calm' | 'joyful' | 'inviting' | 'listening' | 'off';
 
 export interface CompanionAvatarProps {
   size: number;
-  thinking?: boolean;
+  /** How it feels. `expression` is its resting face, and this wins over it. */
+  mood?: CompanionMood;
   expression?: CompanionExpression;
+  /** What it has become. */
+  form?: CompanionForm;
+  /** Three pearls, while it finds its words. */
+  thinking?: boolean;
+  /** Its words are arriving. */
+  talking?: boolean;
+  /** Where to look, -1 to 1 from left to right and from top to bottom. */
+  gaze?: { x: number; y: number } | null;
   idleStyle?: CompanionIdleStyle;
   animated?: boolean;
   active?: boolean;
   listeningLevel?: number;
+  /** Answers `signalCompanion`: a touch, something saved, something finished. */
+  responds?: boolean;
+  /** Says hello when it first appears. */
+  greets?: boolean;
+  /** Its own light on the page. Leave out where the page is already lit for it. */
+  glow?: number;
+  /** For choosing a look. Otherwise it wears the reader's own. */
+  tone?: CompanionTone;
+  halo?: CompanionHalo;
 }
 
-const MORPH_EASE = Easing.bezier(0.22, 1.16, 0.36, 1);
-const LIFE_EASE = Easing.bezier(0.19, 1, 0.22, 1);
-const IDLE_EASE = Easing.bezier(0.45, 0, 0.55, 1);
-const IDLE_TRANSITION_MS = Narrative.settle;
+/** Room around the head for its light, in model units. */
+const MARGIN = 26;
+/** How long it stays what a signal made it. */
+const HOLD_MS = 3400;
+/** Sixty pictures a second at most, thirty when it is small. */
+const FRAME_SECONDS = 1 / 62;
+const SMALL_FRAME_SECONDS = 1 / 32;
+const SMALL = 48;
+
+type Simulation = {
+  life: CompanionLife; kit: CompanionPaintKit; waited: number; heard: number;
+  /** The last pictures handed to the canvas, oldest first. */
+  shown: [SkPicture | null, SkPicture | null, SkPicture | null];
+};
+type Heard = { count: number; reaction: number; fromX: number };
 
 function useIsAppActive(): boolean {
   const [appState, setAppState] = useState<AppStateStatus | null>(AppState.currentState ?? null);
@@ -63,287 +85,147 @@ function useIsAppActive(): boolean {
   return appState == null || appState === 'active';
 }
 
-function cancelValues(...values: SharedValue<number>[]) {
-  for (const value of values) cancelAnimation(value);
+function draw(life: CompanionLife, look: CompanionPaintLook, kit: CompanionPaintKit, unit: number, x: number, y: number, side: number): SkPicture {
+  'worklet';
+  const recorder = Skia.PictureRecorder();
+  const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, side, side));
+  canvas.translate(x, y);
+  canvas.scale(unit, unit);
+  paintCompanion(canvas, life, look, kit);
+  return recorder.finishRecordingAsPicture();
 }
 
-// The live accessibility gate owns motion. Reanimated caches its System flag at startup.
-// Override that stale flag only after the gate permits animation. Children inherit this policy.
-function withLiveMotion(animation: number): number {
-  return withDelay(0, animation, ReduceMotion.Never);
-}
+const ENERGY: Record<CompanionIdleStyle, number> = { calm: 0, joyful: 1, inviting: 1, listening: 0, off: -1 };
 
-function thinkingSequence(distance: number) {
-  const down = Math.round(COMPANION_THINKING_MS * 0.2);
-  const rise = Math.round(COMPANION_THINKING_MS * 0.3);
-  const settle = Math.round(COMPANION_THINKING_MS * 0.15);
-  return withRepeat(
-    withSequence(
-      withTiming(-distance * 0.18, { duration: down, easing: Easing.inOut(Easing.ease) }),
-      withTiming(distance, { duration: rise, easing: Easing.inOut(Easing.ease) }),
-      withTiming(distance * 0.63, { duration: settle, easing: Easing.inOut(Easing.ease) }),
-      withTiming(0, { duration: COMPANION_THINKING_MS - down - rise - settle, easing: Easing.inOut(Easing.ease) }),
-    ),
-    -1,
-    false,
-  );
-}
-
-function idleCycleSequence(cycle: CompanionIdleMotionCycle) {
-  return withSequence(
-    withTiming(0, { duration: 0 }),
-    ...cycle.frames.slice(1).map((frame, index) => withTiming(frame.timeMs, {
-      duration: frame.timeMs - cycle.frames[index].timeMs,
-      easing: IDLE_EASE,
-    })),
-  );
-}
-
-function idleMotionChannels(cycle: CompanionIdleMotionCycle) {
-  return {
-    times: cycle.frames.map((frame) => frame.timeMs),
-    bodyX: cycle.frames.map((frame) => frame.bodyX),
-    bodyY: cycle.frames.map((frame) => frame.bodyY),
-    bodyScaleX: cycle.frames.map((frame) => frame.bodyScaleX),
-    bodyScaleY: cycle.frames.map((frame) => frame.bodyScaleY),
-    faceX: cycle.frames.map((frame) => frame.faceX),
-    faceY: cycle.frames.map((frame) => frame.faceY),
-    faceScaleX: cycle.frames.map((frame) => frame.faceScaleX),
-    faceOpacity: cycle.frames.map((frame) => frame.faceOpacity),
-    haloY: cycle.frames.map((frame) => frame.haloY),
-    haloRotate: cycle.frames.map((frame) => frame.haloRotate),
-  };
-}
-
-const IDLE_MODE = { calm: 0, joyful: 1, inviting: 2, listening: 3, off: 0 } as const;
-const IDLE_MOTIONS = [
-  idleMotionChannels(COMPANION_IDLE_CYCLES.calm),
-  idleMotionChannels(COMPANION_IDLE_CYCLES.joyful),
-  idleMotionChannels(COMPANION_IDLE_CYCLES.inviting),
-  idleMotionChannels(COMPANION_IDLE_CYCLES.listening),
-];
-
-/** Warm pearl with a single eye pair and overhead gold halo. */
 export const CompanionAvatar = memo(function CompanionAvatar({
   size,
-  thinking = false,
+  mood,
   expression = 'gentle',
+  form = 'pearl',
+  thinking = false,
+  talking = false,
+  gaze = null,
   idleStyle = 'calm',
   animated = true,
   active = true,
   listeningLevel = 0,
+  responds = false,
+  greets = false,
+  glow = 0,
+  tone,
+  halo,
 }: CompanionAvatarProps) {
   const { reducedMotion } = useAccessibleAnimation();
   const isAppActive = useIsAppActive();
-  const rawId = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const faceId = rawId.length > 0 ? rawId : 'companion';
+  // Light that never stops moving rests while the phone saves power.
+  const isSavingPower = useLowPowerMode() === true;
+  const mayAnimate = animated && !reducedMotion && !isSavingPower;
+  const live = mayAnimate && active && isAppActive;
+
+  const own = useCompanionLook();
   const layout = useMemo(() => companionLayout(size), [size]);
-  const mayAnimate = animated && isAppActive && !reducedMotion;
-  const live = mayAnimate && active;
+  const unit = layout.viewScale;
+  const side = size + MARGIN * 2 * unit;
+  const headX = layout.stageLeft + (HEAD.cx - VIEWBOX.x + MARGIN) * unit;
+  const headY = (HEAD.cy - VIEWBOX.y + MARGIN) * unit;
 
-  const morphLeft = useSharedValue(thinking ? 1 : 0);
-  const morphCenter = useSharedValue(thinking ? 1 : 0);
-  const morphRight = useSharedValue(thinking ? 1 : 0);
-  const identity = useSharedValue(thinking ? 0 : 1);
-  const bobLeft = useSharedValue(0);
-  const bobCenter = useSharedValue(0);
-  const bobRight = useSharedValue(0);
-  const blink = useSharedValue(0);
-  const idleTime = useSharedValue(0);
-  const idleWeight = useSharedValue(0);
-  const idleMode = useSharedValue<number>(IDLE_MODE[idleStyle]);
-  const voiceLevel = useSharedValue(0);
-  const idleCycle = COMPANION_IDLE_CYCLES[idleStyle === 'off' ? 'calm' : idleStyle];
-  const invitingTurnPose = useDerivedValue(() => (
-    idleMode.value === IDLE_MODE.inviting ? companionInvitingTurnPose(idleTime.value) : null
-  ));
+  // What a signal has made of it, until it lets go.
+  const [moment, setMoment] = useState<{ form?: CompanionForm; mood?: CompanionMood } | null>(null);
+  const momentTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(momentTimer.current), []);
+
+  const wishedForm = moment?.form ?? form;
+  const wishedMood = moment?.mood ?? mood ?? (idleStyle === 'listening' ? 'listening' : expression);
+  const voice = Number.isFinite(listeningLevel) ? Math.max(0, Math.min(1, listeningLevel)) : 0;
+  const gazeX = gaze?.x ?? null;
+  const gazeY = gaze?.y ?? null;
+  const wish = useMemo<CompanionWish>(
+    () => ({ form: FORM[wishedForm], mood: MOOD[wishedMood], thinking, talking, energy: ENERGY[idleStyle], gazeX, gazeY, voice }),
+    [wishedForm, wishedMood, thinking, talking, idleStyle, gazeX, gazeY, voice],
+  );
+  const look = useMemo<CompanionPaintLook>(
+    () => ({ tone: COMPANION_TONE_NAMES.indexOf(tone ?? own.tone), halo: COMPANION_HALOS.indexOf(halo ?? own.halo), talking, glow }),
+    [tone, halo, own.tone, own.halo, talking, glow],
+  );
+
+  const still = useCallback(
+    () => draw(stillCompanionLife(wish), look, createCompanionPaintKit(), unit, headX, headY, side),
+    [wish, look, unit, headX, headY, side],
+  );
+  const [first] = useState(still);
+  const picture = useSharedValue<SkPicture>(first);
+  const simulation = useSharedValue<Simulation | null>(null);
+  const wished = useSharedValue(wish);
+  const looked = useSharedValue(look);
+  const heard = useSharedValue<Heard>({ count: 0, reaction: 0, fromX: 0 });
+  const seed = useRef(1 + Math.floor(Math.random() * 100000)).current;
+
+  useEffect(() => { wished.value = wish; }, [wish, wished]);
+  useEffect(() => { looked.value = look; }, [look, looked]);
+
+  const pause = size <= SMALL ? SMALL_FRAME_SECONDS : FRAME_SECONDS;
+  const onFrame = useCallback((frame: FrameInfo) => {
+    'worklet';
+    const now = wished.value;
+    if (simulation.value === null) {
+      simulation.value = { life: createCompanionLife(now.form, now.mood, now.thinking, seed), kit: createCompanionPaintKit(), waited: 0, heard: 0, shown: [null, null, null] };
+    }
+    const running = simulation.value;
+    running.waited += (frame.timeSincePreviousFrame ?? 16) / 1000;
+    if (running.waited < pause) return;
+    // After time away it carries on, rather than catching up.
+    const dt = Math.min(0.05, running.waited);
+    running.waited = 0;
+    if (heard.value.count !== running.heard) {
+      running.heard = heard.value.count;
+      react(running.life, heard.value.reaction, heard.value.fromX);
+    }
+    stepCompanionLife(running.life, now, dt);
+    // The canvas may still hold the last one, so the one before it is let go.
+    running.shown[0]?.dispose();
+    running.shown[0] = running.shown[1];
+    running.shown[1] = running.shown[2];
+    const next = draw(running.life, looked.value, running.kit, unit, headX, headY, side);
+    running.shown[2] = next;
+    picture.value = next;
+  }, [headX, headY, heard, looked, pause, picture, seed, side, simulation, unit, wished]);
+  const frames = useFrameCallback(onFrame, false);
 
   useEffect(() => {
-    cancelAnimation(voiceLevel);
-    if (!live || thinking || idleStyle !== 'listening') {
-      voiceLevel.value = 0;
-    } else {
-      const level = Number.isFinite(listeningLevel) ? Math.max(0, Math.min(1, listeningLevel)) : 0;
-      voiceLevel.value = withLiveMotion(withTiming(level, { duration: 160, easing: LIFE_EASE }));
-    }
-    return () => cancelAnimation(voiceLevel);
-  }, [idleStyle, listeningLevel, live, thinking, voiceLevel]);
+    frames.setActive(live);
+    return () => frames.setActive(false);
+  }, [frames, live]);
 
+  // Off screen it keeps the picture it had, unless it has become something else.
+  const drawn = useRef<typeof still | null>(null);
   useEffect(() => {
-    const morphValues = [morphLeft, morphCenter, morphRight];
-    const motionValues = [bobLeft, bobCenter, bobRight, blink, idleTime, idleWeight, idleMode];
-    const stopAll = () => cancelValues(identity, ...morphValues, ...motionValues);
-    stopAll();
+    if (!live && (drawn.current !== still || !mayAnimate)) picture.value = still();
+    drawn.current = still;
+  }, [live, mayAnimate, picture, still]);
 
-    if (!mayAnimate) {
-      morphValues.forEach((value) => { value.value = thinking ? 1 : 0; });
-      motionValues.forEach((value) => { value.value = 0; });
-      identity.value = thinking ? 0 : 1;
-      return stopAll;
+  const say = useCallback((reaction: CompanionReaction, fromX = 0) => {
+    heard.value = { count: heard.value.count + 1, reaction: REACTION[reaction], fromX };
+  }, [heard]);
+  useCompanionSignal(responds, (signal) => {
+    if (signal.reaction) say(signal.reaction, signal.fromX);
+    if (signal.form || signal.mood) {
+      setMoment({ form: signal.form, mood: signal.mood });
+      clearTimeout(momentTimer.current);
+      momentTimer.current = setTimeout(() => setMoment(null), signal.holdMs ?? HOLD_MS);
     }
-
-    if (!active) {
-      if (idleStyle === 'inviting' && !thinking) {
-        morphValues.forEach((value) => { value.value = 0; });
-        [bobLeft, bobCenter, bobRight].forEach((value) => { value.value = 0; });
-        identity.value = 1;
-        blink.value = withLiveMotion(withTiming(0, { duration: 120, easing: LIFE_EASE }));
-        idleWeight.value = withLiveMotion(withTiming(0, { duration: 180, easing: LIFE_EASE }, (finished) => {
-          if (finished) {
-            idleTime.value = 0;
-            idleMode.value = IDLE_MODE.off;
-          }
-        }));
-      } else {
-        morphValues.forEach((value) => { value.value = thinking ? 1 : 0; });
-        motionValues.forEach((value) => { value.value = 0; });
-        identity.value = thinking ? 0 : 1;
-      }
-      return stopAll;
-    }
-
-    if (thinking) {
-      blink.value = withLiveMotion(withTiming(0, { duration: 120, easing: LIFE_EASE }));
-      idleWeight.value = withLiveMotion(withTiming(0, { duration: IDLE_TRANSITION_MS, easing: LIFE_EASE }, (finished) => {
-        if (finished) {
-          idleTime.value = 0;
-        }
-      }));
-      identity.value = withLiveMotion(withTiming(0, { duration: COMPANION_IDENTITY_OUT_MS, easing: LIFE_EASE }));
-      morphCenter.value = withLiveMotion(withTiming(1, { duration: COMPANION_MORPH_MS, easing: MORPH_EASE }));
-      morphLeft.value = withLiveMotion(withDelay(45, withTiming(1, { duration: COMPANION_MORPH_MS, easing: MORPH_EASE })));
-      morphRight.value = withLiveMotion(withDelay(90, withTiming(1, { duration: COMPANION_MORPH_MS, easing: MORPH_EASE })));
-      const distance = COMPANION_THINKING_Y * layout.viewScale;
-      bobLeft.value = withLiveMotion(withDelay(COMPANION_MORPH_MS + COMPANION_THINKING_DELAYS_MS[0], thinkingSequence(distance)));
-      bobCenter.value = withLiveMotion(withDelay(COMPANION_MORPH_MS + COMPANION_THINKING_DELAYS_MS[1], thinkingSequence(distance)));
-      bobRight.value = withLiveMotion(withDelay(COMPANION_MORPH_MS + COMPANION_THINKING_DELAYS_MS[2], thinkingSequence(distance)));
-    } else {
-      bobLeft.value = withLiveMotion(withTiming(0, { duration: 240, easing: LIFE_EASE }));
-      bobCenter.value = withLiveMotion(withTiming(0, { duration: 240, easing: LIFE_EASE }));
-      bobRight.value = withLiveMotion(withTiming(0, { duration: 240, easing: LIFE_EASE }));
-      morphLeft.value = withLiveMotion(withTiming(0, { duration: COMPANION_MORPH_MS, easing: MORPH_EASE }));
-      morphRight.value = withLiveMotion(withDelay(35, withTiming(0, { duration: COMPANION_MORPH_MS, easing: MORPH_EASE })));
-      morphCenter.value = withLiveMotion(withDelay(COMPANION_IDENTITY_IN_DELAY_MS, withTiming(0, { duration: COMPANION_MORPH_MS, easing: MORPH_EASE })));
-      identity.value = withLiveMotion(withDelay(COMPANION_IDENTITY_IN_DELAY_MS, withTiming(1, { duration: COMPANION_IDENTITY_IN_MS, easing: LIFE_EASE })));
-
-      if (idleStyle !== 'off') {
-        blink.value = withLiveMotion(withRepeat(withSequence(
-          withTiming(0, { duration: 120, easing: LIFE_EASE }),
-          withDelay(idleStyle === 'joyful' ? 1600 : 2200, withTiming(1, { duration: 85, easing: LIFE_EASE })),
-          withTiming(0, { duration: 115, easing: LIFE_EASE }),
-        ), -1, false));
-        const nextIdleCycle = withLiveMotion(withRepeat(
-          idleCycleSequence(idleCycle),
-          -1,
-          false,
-        ));
-        const nextIdleMode = IDLE_MODE[idleStyle];
-        idleWeight.value = withLiveMotion(withTiming(0, { duration: IDLE_TRANSITION_MS, easing: LIFE_EASE }, (finished) => {
-          if (finished) {
-            idleTime.value = 0;
-            idleMode.value = nextIdleMode;
-            idleWeight.value = 1;
-            idleTime.value = nextIdleCycle;
-          }
-        }));
-      } else {
-        idleWeight.value = withLiveMotion(withTiming(0, { duration: IDLE_TRANSITION_MS, easing: LIFE_EASE }, (finished) => {
-          if (finished) {
-            idleTime.value = 0;
-          }
-        }));
-      }
-    }
-    return stopAll;
-  }, [active, bobCenter, bobLeft, bobRight, blink, identity, idleCycle, idleMode, idleStyle, idleTime, idleWeight, layout.viewScale, mayAnimate, morphCenter, morphLeft, morphRight, thinking]);
-
-  const leftStyle = useAnimatedStyle(() => ({
-    opacity: morphLeft.value,
-    transform: [
-      { translateX: interpolate(morphLeft.value, [0, 1], [0, -layout.splitPx]) },
-      { scale: interpolate(morphLeft.value, [0, 1], [COMPANION_OUTER_REST_SCALE, COMPANION_SPHERE_SCALE]) },
-    ],
-  }));
-  const centerStyle = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(morphCenter.value, [0, 1], [1, COMPANION_SPHERE_SCALE]) }] }));
-  const rightStyle = useAnimatedStyle(() => ({
-    opacity: morphRight.value,
-    transform: [
-      { translateX: interpolate(morphRight.value, [0, 1], [0, layout.splitPx]) },
-      { scale: interpolate(morphRight.value, [0, 1], [COMPANION_OUTER_REST_SCALE, COMPANION_SPHERE_SCALE]) },
-    ],
-  }));
-  const leftBobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bobLeft.value }] }));
-  const centerBobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bobCenter.value }] }));
-  const rightBobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bobRight.value }] }));
-  const identityStyle = useAnimatedStyle(() => ({ opacity: identity.value }));
-  const eyesStyle = useAnimatedStyle(() => {
-    const idle = IDLE_MOTIONS[idleMode.value];
-    const turn = invitingTurnPose.value;
-    const faceOpacity = turn?.faceOpacity ?? interpolate(idleTime.value, idle.times, idle.faceOpacity);
-    const faceX = turn?.faceX ?? interpolate(idleTime.value, idle.times, idle.faceX);
-    const faceY = turn?.faceY ?? interpolate(idleTime.value, idle.times, idle.faceY);
-    const faceScaleX = turn?.faceScaleX ?? interpolate(idleTime.value, idle.times, idle.faceScaleX);
-    return {
-      opacity: 1 + (faceOpacity - 1) * idleWeight.value,
-      transformOrigin: [layout.stageWidth / 2, layout.headCenterY, 0],
-      transform: [
-        { translateX: faceX * idleWeight.value * layout.viewScale },
-        { translateY: faceY * idleWeight.value * layout.viewScale },
-        { scaleX: 1 + (faceScaleX - 1) * idleWeight.value },
-        { scaleY: interpolate(blink.value, [0, 1], [1, 0.12]) },
-      ],
-    };
   });
-  const haloStyle = useAnimatedStyle(() => {
-    const idle = IDLE_MOTIONS[idleMode.value];
-    const turn = invitingTurnPose.value;
-    const haloY = turn?.haloY ?? interpolate(idleTime.value, idle.times, idle.haloY);
-    const haloRotate = turn?.haloRotate ?? interpolate(idleTime.value, idle.times, idle.haloRotate);
-    return {
-      transformOrigin: [layout.stageWidth / 2, (HALO.cy - VIEWBOX.y - 2.4) * layout.viewScale, 0],
-      transform: [
-        { translateY: haloY * idleWeight.value * layout.viewScale },
-        { rotate: `${haloRotate * idleWeight.value + voiceLevel.value * 2}deg` },
-      ],
-    };
-  });
-  const bodyStyle = useAnimatedStyle(() => {
-    const idle = IDLE_MOTIONS[idleMode.value];
-    const turn = invitingTurnPose.value;
-    const bodyX = turn?.bodyX ?? interpolate(idleTime.value, idle.times, idle.bodyX);
-    const bodyY = turn?.bodyY ?? interpolate(idleTime.value, idle.times, idle.bodyY);
-    const bodyScaleX = turn?.bodyScaleX ?? interpolate(idleTime.value, idle.times, idle.bodyScaleX);
-    const bodyScaleY = turn?.bodyScaleY ?? interpolate(idleTime.value, idle.times, idle.bodyScaleY);
-    return {
-      transformOrigin: [layout.headCenterX, layout.headCenterY, 0],
-      transform: [
-        { translateX: bodyX * idleWeight.value * layout.viewScale },
-        { translateY: bodyY * idleWeight.value * layout.viewScale },
-        { scaleX: 1 + (bodyScaleX - 1) * idleWeight.value + voiceLevel.value * 0.018 },
-        { scaleY: 1 + (bodyScaleY - 1) * idleWeight.value + voiceLevel.value * 0.018 },
-      ],
-    };
-  });
-
-  const sphereBox = {
-    position: 'absolute' as const,
-    left: layout.headCenterX - layout.sphereDiameter / 2,
-    top: layout.headCenterY - layout.sphereDiameter / 2,
-    width: layout.sphereDiameter,
-    height: layout.sphereDiameter,
-  };
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (!greets || !live || greeted.current) return;
+    greeted.current = true;
+    say('greet');
+  }, [greets, live, say]);
 
   return (
     <View pointerEvents="none" style={{ width: size, height: size, overflow: 'visible' }}>
-      <Animated.View style={[{ position: 'absolute', left: layout.stageLeft, top: 0, width: layout.stageWidth, height: size, overflow: 'visible' }, bodyStyle]}>
-        <Animated.View style={[sphereBox, leftBobStyle]}><Animated.View style={[StyleSheet.absoluteFill, leftStyle]}><CompanionPearl diameter={layout.sphereDiameter} gradientId={`${faceId}L`} highlight={false} /></Animated.View></Animated.View>
-        <Animated.View style={[sphereBox, rightBobStyle]}><Animated.View style={[StyleSheet.absoluteFill, rightStyle]}><CompanionPearl diameter={layout.sphereDiameter} gradientId={`${faceId}R`} highlight={false} /></Animated.View></Animated.View>
-        <Animated.View style={[sphereBox, centerBobStyle]}><Animated.View style={[StyleSheet.absoluteFill, centerStyle]}><CompanionPearl diameter={layout.sphereDiameter} gradientId={`${faceId}C`} /></Animated.View></Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, identityStyle]}>
-          <Animated.View style={[StyleSheet.absoluteFill, haloStyle]}><CompanionIdentity width={layout.stageWidth} height={size} expression={expression} gradientId={`${faceId}H`} part="halo" /></Animated.View>
-          <Animated.View style={[StyleSheet.absoluteFill, eyesStyle]}><CompanionIdentity width={layout.stageWidth} height={size} expression={expression} gradientId={`${faceId}E`} part="eyes" /></Animated.View>
-        </Animated.View>
-      </Animated.View>
+      <Canvas style={{ position: 'absolute', left: -MARGIN * unit, top: -MARGIN * unit, width: side, height: side }}>
+        <Picture picture={picture} />
+      </Canvas>
     </View>
   );
 });

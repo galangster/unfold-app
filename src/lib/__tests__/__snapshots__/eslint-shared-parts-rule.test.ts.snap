@@ -2,6 +2,7 @@
 
 exports[`unfold/shared-parts pins the files with a part of their own 1`] = `
 {
+  "src/app/(tabs)/(ask)/index.tsx": "Pressable",
   "src/app/(tabs)/(bible)/index.tsx": "Modal",
   "src/app/(tabs)/(today)/reading.tsx": "Modal",
   "src/app/(tabs)/_layout.tsx": "BlurView",
@@ -19,6 +20,7 @@ exports[`unfold/shared-parts pins the files with a part of their own 1`] = `
   "src/components/ambient/AmbientQuietEnding.tsx": "Modal",
   "src/components/ambient/AmbientSoundControls.tsx": "Modal",
   "src/components/bookshelf/SeriesBookShareSheet.tsx": "Modal",
+  "src/components/companion/CompanionInput.tsx": "TextInput",
   "src/components/home/ContextSlot.tsx": "BlurView",
   "src/components/home/DevotionalCard.tsx": "Animated.Text, BlurView",
   "src/components/home/TodayCardStack.tsx": "BlurView",
