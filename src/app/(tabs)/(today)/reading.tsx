@@ -1730,7 +1730,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   }, [showCelebration, effectiveDevotionalId, currentDevotional, viewingDay, totalDays, streakCurrent, weekSeriesPaused]);
   const completionDismissTarget = getCompletionDismissRoute(celebrationType, params.from, hostTab);
   const completionReturnLabel = completionDismissTarget === '/(tabs)/(study)'
-    ? 'Return to Study'
+    ? 'Return to Devotional'
     : 'Return to Today';
   // iOS drops a sheet opened while the finish screen is still leaving.
   const openMoreTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
