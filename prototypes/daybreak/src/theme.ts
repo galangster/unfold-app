@@ -40,8 +40,6 @@ export const GLOW = {
 export const UNDER = ['rgba(10,10,10,0)', 'rgba(10,8,8,.38)'] as const;
 /** The hour before dawn, in the light theme: a page and its ink under the stars. */
 const DUSK: Theme = { ...DARK, paper: '#231C38', paper0: 'rgba(35,28,56,0)', glass: 'rgba(58,56,92,.82)' };
-/** What paper passes through on its way from that night to the morning. */
-export const FIRST_LIGHT = { paper: '#F4ABA6', paper0: 'rgba(244,171,166,0)' };
 export const nightOf = (theme: Theme): Theme => (theme.dark ? theme : DUSK);
 /** The phone's own setting, until the reader picks one. */
 export const useTheme = (picked: boolean | null): Theme => { const phone = useColorScheme() === 'dark'; return (picked ?? phone) ? DARK : LIGHT; };

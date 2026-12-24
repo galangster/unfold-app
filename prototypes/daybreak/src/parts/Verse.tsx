@@ -1,5 +1,5 @@
-import { memo, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, type View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { feel } from '../feel';
@@ -25,7 +25,7 @@ function webLines({ target }: { target: Element }, h: number): Line[] {
 }
 
 /** A verse. A touch keeps it: light runs along the words at about the speed they are read, and the verse's number becomes a lamp, like a day that is done. */
-export const Verse = memo(function Verse({ n, text, here, theme, still, size, onKeep }: { size: number; n: number; onKeep: (n: number, kept: boolean) => void; text: string; here: boolean; theme: Theme; still: boolean }) {
+export const Verse = memo(function Verse({ n, text, here, theme, still, size, onKeep, onFly }: { /** The light has run, and leaves from the verse's lamp. */ onFly: (from: { x: number; y: number }) => void; size: number; n: number; onKeep: (n: number, kept: boolean) => void; text: string; here: boolean; theme: Theme; still: boolean }) {
   const type = face('read', size);
   const LINE = type.lineHeight!;
   const [lines, setLines] = useState<Line[]>([]);
@@ -34,9 +34,13 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
   const run = useSharedValue(0);
   const shown = useSharedValue(0);
   const mark = useSharedValue(0);
+  const lit = useRef<View>(null);
+  const flying = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(flying.current), []);
   const length = lines.reduce((a, l) => a + span(l), 0);
 
   const toggle = () => {
+    clearTimeout(flying.current);
     if (kept) {
       feel.stop();
       setKept(false);
@@ -52,6 +56,7 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
     run.value = still ? 1 : 0;
     if (!still) run.value = withTiming(1, { duration: ms, easing: Easing.linear });
     if (still) feel.land(); else feel.keep(ms / 1000);
+    if (!still) flying.current = setTimeout(() => lit.current?.measureInWindow((x, y, w, h) => onFly({ x: x + w / 2, y: y + h / 2 })), ms + KEEP.mark);
     mark.value = withDelay(Math.max(0, ms - 80), withTiming(1, { duration: KEEP.mark, easing: OUT }));
   };
   const lamp = useAnimatedStyle(() => ({ opacity: mark.value, transform: [{ scale: still ? 1 : 1.9 - 0.9 * mark.value }] }));
@@ -82,7 +87,7 @@ export const Verse = memo(function Verse({ n, text, here, theme, still, size, on
         {scripture(text, size)}
       </Text>
       <Animated.View pointerEvents="none" style={[styles.head, head]} />
-      <Animated.View pointerEvents="none" style={[styles.lamp, { top: LINE / 2 - 5.5 }, lamp]}><LinearGradient colors={theme.lamp} style={styles.fire} /></Animated.View>
+      <Animated.View ref={lit} collapsable={false} pointerEvents="none" style={[styles.lamp, { top: LINE / 2 - 5.5 }, lamp]}><LinearGradient colors={theme.lamp} style={styles.fire} /></Animated.View>
     </Pressable>
   );
 });

@@ -10,11 +10,11 @@ import { SKY } from './shader';
  * One sky under everything. It never cuts: a place asks it to move, and it springs there from the speed it already has.
  * x and y are the sun in points. `lift` is the hinge: 0 before dawn, 1 flat or no hinge.
  */
-export type SkyValues = { x: number; y: number; rise: number; bloom: number; night: number; hr: number; veil: number; lift: number };
+export type SkyValues = { x: number; y: number; rise: number; bloom: number; night: number; hr: number; veil: number; lift: number; /** 1 is the sun itself. At 0 it has gone into its lamp, and only its light is left. */ disc: number };
 type Key = keyof SkyValues;
 type Store = { s: SkyValues; v: SkyValues; to: SkyValues; om: SkyValues; t: number; skipped: number };
-const KEYS: Key[] = ['x', 'y', 'rise', 'bloom', 'night', 'hr', 'veil', 'lift'];
-const all = (n: number): SkyValues => ({ x: n, y: n, rise: n, bloom: n, night: n, hr: n, veil: n, lift: n });
+const KEYS: Key[] = ['x', 'y', 'rise', 'bloom', 'night', 'hr', 'veil', 'lift', 'disc'];
+const all = (n: number): SkyValues => ({ x: n, y: n, rise: n, bloom: n, night: n, hr: n, veil: n, lift: n, disc: n });
 /** The canvas is drawn at this share of its size and scaled up. The sky is soft, so the eye can't tell and the phone stays cool. */
 const SHARE = 0.5;
 
@@ -32,7 +32,7 @@ export type SkyHandle = {
 };
 
 export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
-  const start: SkyValues = { x: 196, y: 372, rise: 1, bloom: 0, night: 0, hr: 0, veil: 1, lift: 1, ...first };
+  const start: SkyValues = { x: 196, y: 372, rise: 1, bloom: 0, night: 0, hr: 0, veil: 1, lift: 1, disc: 1, ...first };
   const store = useSharedValue<Store>({ s: { ...start }, v: all(0), to: { ...start }, om: all(TIME.rate), t: 40, skipped: 0 });
   const drawn = useSharedValue<SkyValues & { t: number }>({ ...start, t: 40 });
   const quiet = useSharedValue(still);
@@ -101,7 +101,7 @@ export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
 const program = Skia.RuntimeEffect.Make(SKY);
 if (!program) throw new Error('The sky program did not compile.');
 
-type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; sun: number[]; fade: number[]; side: number[]; wave: number[] };
+type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; disc: number; sun: number[]; fade: number[]; side: number[]; wave: number[] };
 type Props = {
   sky: SkyHandle;
   width: number;
@@ -118,7 +118,7 @@ export function Sky({ sky, width, height, band, covered }: Props) {
   const from = band?.from ?? 0;
   const to = band?.to ?? 1;
   const amount = band?.amount;
-  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, sun: [0, height * 2], fade: [band && !side ? 1 : 0, from, to], side: [side ? 1 : 0, from, to], wave: [0, 0, 0, 0] });
+  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, disc: 1, sun: [0, height * 2], fade: [band && !side ? 1 : 0, from, to], side: [side ? 1 : 0, from, to], wave: [0, 0, 0, 0] });
   useAnimatedReaction(() => {
     // A band nobody can see isn't drawn.
     if ((amount && amount.value === 0) || covered?.value) return null;
@@ -128,15 +128,16 @@ export function Sky({ sky, width, height, band, covered }: Props) {
     const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - ramp(0, 1, s.lift));
     return {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
-      hr: s.hr, veil: s.veil, sun: [s.x, y], fade: [band && !side ? 1 : 0, from, to], side: [side ? 1 : 0, from, to],
-      wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p) * Math.min(1, g.p * 8)],
+      hr: s.hr, veil: s.veil, disc: s.disc, sun: [s.x, y], fade: [band && !side ? 1 : 0, from, to], side: [side ? 1 : 0, from, to],
+      wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p * g.p) * Math.min(1, g.p * 8)],
     };
   }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band, covered]);
   const h = band && !side ? Math.min(height, to) : height;
+  const w = side ? Math.min(width, to) : width;
   const opacity = useDerivedValue(() => (amount ? amount.value : 1), [amount]);
   return (
-    <View pointerEvents="none" accessible={false} style={[styles.clip, { width, height: h }]}>
-      <View style={{ width: width * SHARE, height: h * SHARE, transform: [{ scale: 1 / SHARE }], transformOrigin: 'top left' }}>
+    <View pointerEvents="none" accessible={false} style={[styles.clip, { width: w, height: h }]}>
+      <View style={{ width: w * SHARE, height: h * SHARE, transform: [{ scale: 1 / SHARE }], transformOrigin: 'top left' }}>
         <Canvas style={styles.fill}>
           <Fill opacity={opacity}>
             <Shader source={program!} uniforms={uniforms} />

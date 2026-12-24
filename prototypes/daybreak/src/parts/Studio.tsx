@@ -32,7 +32,7 @@ export function Studio({ f, theme, sky, still, onClose }: Props) {
         <Try theme={theme} name="Horizon" grade={6} why="Holding it raises a sun inside, which suits Amen. For an ordinary tap it is a wait."><Horizon {...look} /></Try>
       </Part>
       <Part theme={theme} title="Keeping a verse">
-        <Try wide theme={theme} name="Light and a lamp" grade={9} used why="The light runs as fast as the words are read, and leaves the same lamp a finished day does."><Page theme={theme}><Verse n={8} text={TEXT} here={false} size={SIZE.reader.start} theme={theme} still={still} onKeep={() => undefined} /></Page></Try>
+        <Try wide theme={theme} name="Light and a lamp" grade={9} used why="The light runs as fast as the words are read, and leaves the same lamp a finished day does."><Page theme={theme}><Verse n={8} text={TEXT} here={false} size={SIZE.reader.start} theme={theme} still={still} onKeep={() => undefined} onFly={() => undefined} /></Page></Try>
         <Try wide theme={theme} name="Underline" grade={7} why="Quiet and exact, like a pen. It says marked more than treasured."><Page theme={theme}><Under {...look} /></Page></Try>
         <Try wide theme={theme} name="Warm words" grade={6} why="Beautiful as it happens. Afterwards gold words are harder to read than ink."><Page theme={theme}><Warm {...look} /></Page></Try>
       </Part>

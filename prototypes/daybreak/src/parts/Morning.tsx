@@ -6,7 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { FIRST } from '../content';
 import { feel } from '../feel';
 import { firstSun, PAGE, type Frame } from '../layout';
-import { FADE, SHIFT, FIRST_LIGHT as TIME, IN_OUT, OUT, REDUCED } from '../motion';
+import { FADE, SHIFT, FIRST_LIGHT as TIME, IN_OUT, OUT, ramp, REDUCED } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
 import { SPACE } from '../space';
 import type { Theme } from '../theme';
@@ -64,7 +64,7 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
         const up = Math.max(0, -e.translationY);
         const free = f.H * TIME.free;
         const p = Math.min(1, up / free);
-        pulled.value = Math.min(1, up / TIME.clear);
+        pulled.value = up;
         sky.toUI({ x: mid, y: low - Math.min(up, free) - Math.max(0, up - free) * TIME.give, rise: TIME.rise * p, bloom: TIME.bloom * p }, TIME.follow);
       })
       .onEnd((e) => {
@@ -74,14 +74,15 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
       .onFinalize(() => { held.value = false; });
   }, [f.H, held, pulled, low, mid, on, sky]);
   const moreS = useAnimatedStyle(() => ({ opacity: more.value }));
-  const beginS = useAnimatedStyle(() => ({ opacity: more.value * (1 - pulled.value) }));
+  const beginS = useAnimatedStyle(() => ({ opacity: more.value * (1 - Math.min(1, pulled.value / TIME.clear)) }));
+  const verseS = useAnimatedStyle(() => ({ opacity: 1 - ramp(TIME.verse[0]!, TIME.verse[1]!, pulled.value / f.H) }), [f.H]);
   return (
     <GestureDetector gesture={pan}>
       <View pointerEvents={on ? 'auto' : 'none'} style={[styles.all, { paddingLeft: f.page.x, paddingRight: f.W - f.page.x - W, paddingBottom: PAGE[shape].hero.bottom }]}>
-        <View style={styles.middle}>
+        <Animated.View style={[styles.middle, verseS]}>
           <Words ref={words} text={FIRST.verse} size={SIZE.title.first[shape]} leading={LEADING.tight} color={night.ink} heading within={W - 56} theme={night} sky={sky} still={still} />
           <Animated.Text maxFontSizeMultiplier={1.4} style={[styles.from, { color: night.ink }, moreS]}>{FIRST.from}</Animated.Text>
-        </View>
+        </Animated.View>
         <Animated.View style={beginS}><Button gold label={FIRST.begin} onPress={() => rise.current()} still={still} theme={night} sky={sky} mid={mid} /></Animated.View>
       </View>
     </GestureDetector>

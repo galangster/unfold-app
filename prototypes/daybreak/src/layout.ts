@@ -73,17 +73,17 @@ export function clearOf(f: Frame, top: number, under: number): Frame {
   return up === f.up ? f : { ...f, up };
 }
 
-/** Where the sun rests in a place, in points: at today's spot on its way, and a little past it once today is finished. */
-export function rest(f: Frame, place: 'day' | 'fin' | 'after' | 'done'): { x: number; y: number } {
+/** Where the sun rests in a place, in points: at today's spot on its way. Once today is finished it has gone into the day's lamp. */
+export function rest(f: Frame, place: 'day' | 'fin' | 'after' | 'done'): { x: number; y: number; disc: number } {
   'worklet';
-  return spot(f, DAY.number + (place === 'after' || place === 'done' ? 0.5 : 0), place === 'fin' || place === 'done' ? 'fin' : 'day');
+  return { ...spot(f, DAY.number, place === 'fin' || place === 'done' ? 'fin' : 'day'), disc: place === 'after' || place === 'done' ? 0 : 1 };
 }
 
 /** From the foot of a phone's screen to where the sun rests when the time is up. */
 const QUIET_UP = 176;
 
 /** Where the sun waits on the first morning, just under the edge. */
-export const firstSun = (f: Frame) => ({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low });
+export const firstSun = (f: Frame) => ({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low, disc: 1 });
 
 /** Where the sun rises from while the reader stays with the prayer, and where it comes to rest: on a phone, in the clear between the prayer and Amen. */
 export function quietSun(f: Frame, p: number): { x: number; y: number } {
@@ -95,11 +95,13 @@ export function quietSun(f: Frame, p: number): { x: number; y: number } {
 }
 
 /** The sun is where you are in the reading. It sets as the psalm ends and stays out of sight until `up`, when the reading reaches its morning. Until then it only comes nearer, and the sky pales. */
-export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean): { x: number; y: number; rise: number } {
+export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean): { x: number; y: number; rise: number; disc: number } {
   'worklet';
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
   const over = (a: number, b: number) => ramp(a, Math.max(a + 1, b), y);
   const day = rest(f, after ? 'after' : 'day');
+  // Read again, it comes back out of its lamp.
+  const disc = after ? over(0, m.psalm * 0.5) : 1;
   const morning = m.body + m.dawn - f.H * NIGHT.at;
   const dawned = up && y > m.gap;
   const fell = dawned ? 0 : over(m.gap - f.H * NIGHT.from, m.gap - f.H * NIGHT.to);
@@ -112,7 +114,7 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
     // Closed, it goes down its strip with the reading, and waits below for Amen as it does on a phone.
     const set = over(m.ask, m.prayer - 20);
     const to = f.kind === 'closed' ? { x: f.W - f.strip / 2, y: mix(f.H * mix(248 / 678, 434 / 678, p), f.H + 14, set) } : { x: f.W * mix(250 / 952, 214 / 952, p), y: f.H * mix(300 / 669, 150 / 669, p) };
-    return { x: mix(day.x, to.x, into), y: mix(mix(day.y, to.y, into), f.H * mix(1.08, 0.99, paling), fell), rise };
+    return { x: mix(day.x, to.x, into), y: mix(mix(day.y, to.y, into), f.H * mix(1.08, 0.99, paling), fell), rise, disc };
   }
   const sx = f.W / 393;
   const sy = f.H / 852;
@@ -134,5 +136,5 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
   const a = stops[i - 1]!;
   const b = stops[i]!;
   const e = over(a[0], b[0]);
-  return { x: mix(a[1], b[1], e), y: mix(a[2], b[2], e), rise };
+  return { x: mix(a[1], b[1], e), y: mix(a[2], b[2], e), rise, disc };
 }
