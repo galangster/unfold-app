@@ -9,10 +9,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, Stroke, Page, Size } from '@/constants/spacing';
 import { Delay, stagger } from '@/constants/animations';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { Fixed } from '@/constants/colors';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -159,10 +158,10 @@ export default function CheckInScheduleScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
         <ScreenHeader title={screenTitle} onBack={handleBack} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'] }}>
-          <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.xl, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
+          <Text accessibilityRole="header" style={{ ...Type.line.title.xl, color: colors.text, textAlign: 'center', marginBottom: Spacing['3'] }}>
             Different days
           </Text>
-          <Text style={{ fontFamily: FontFamily.body, fontSize: FontSize.subhead, color: colors.textMuted, textAlign: 'center', lineHeight: Leading[22], marginBottom: Spacing['6'] }}>
+          <Text style={{ ...Type.block.text.subhead, color: colors.textMuted, textAlign: 'center', marginBottom: Spacing['6'] }}>
             Comes with Premium.
           </Text>
           <Button size="lg" haptic="medium" label="Unlock Premium" onPress={() => router.push('/paywall')} />
@@ -184,10 +183,8 @@ export default function CheckInScheduleScreen() {
         <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ marginBottom: Spacing['8'] }}>
           <Text
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.xs,
+              ...Type.read.text.xs,
               color: colors.textMuted,
-              lineHeight: Leading[18],
             }}
           >
             {isMidday
@@ -229,8 +226,7 @@ export default function CheckInScheduleScreen() {
           >
             <Text
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.subhead, lineHeight: Leading[22],
+                ...Type.block.text.subhead,
                 color: colors.text,
               }}
             >
@@ -238,8 +234,7 @@ export default function CheckInScheduleScreen() {
             </Text>
             <Text
               style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSize.subhead,
+                ...Type.line.medium.subhead,
                 color: colors.accent,
               }}
             >
@@ -278,8 +273,7 @@ export default function CheckInScheduleScreen() {
             <View style={{ flex: 1 }}>
               <Text
                 style={{
-                  fontFamily: FontFamily.uiMedium,
-                  fontSize: FontSize.subhead,
+                  ...Type.line.medium.subhead,
                   color: colors.text,
                 }}
               >
@@ -328,8 +322,7 @@ export default function CheckInScheduleScreen() {
                   >
                     <Text
                       style={{
-                        fontFamily: FontFamily.uiMedium,
-                        fontSize: FontSize.subhead,
+                        ...Type.line.medium.subhead,
                         color: isSkipped ? colors.textMuted : colors.text,
                         minWidth: 40,
                       }}
@@ -342,8 +335,7 @@ export default function CheckInScheduleScreen() {
                         style={{
                           flex: 1,
                           textAlign: 'right',
-                          fontFamily: FontFamily.ui,
-                          fontSize: FontSize.subhead,
+                          ...Type.line.text.subhead,
                           color: colors.textMuted,
                         }}
                       >
@@ -368,8 +360,7 @@ export default function CheckInScheduleScreen() {
                       >
                         <Text
                           style={{
-                            fontFamily: FontFamily.uiMedium,
-                            fontSize: FontSize.subhead,
+                            ...Type.line.medium.subhead,
                             color: colors.accent,
                           }}
                         >

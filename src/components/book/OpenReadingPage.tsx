@@ -7,9 +7,9 @@ import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinearGradient as PageGradient } from 'expo-linear-gradient';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import { bookPageColors, type BookPageColors } from './book-page-colors';
 import type { ColorTheme } from '@/constants/colors';
@@ -205,16 +205,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['4xl'],
-    lineHeight: Leading[40],
+    ...Type.block.title['4xl'],
     letterSpacing: Tracking.display,
     marginBottom: Spacing['2'],
   },
   invitation: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     maxWidth: 280,
   },
   meta: {
@@ -225,12 +221,10 @@ const styles = StyleSheet.create({
   action: { marginTop: Spacing['4'], marginBottom: -Spacing['3.5'] },
   savedPlace: {
     marginTop: Spacing['1.5'],
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
   chapter: { ...Typography.cardMeta, marginBottom: Spacing['2'] },
-  hint: { position: 'absolute', left: 24, right: 78, bottom: HINT_BOTTOM, fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
+  hint: { position: 'absolute', left: 24, right: 78, bottom: HINT_BOTTOM, ...Type.read.text.xs },
   cornerButton: { position: 'absolute', right: 0, bottom: 0, width: 76, height: 76 },
   turnCorner: {
     position: 'absolute',
@@ -241,9 +235,7 @@ const styles = StyleSheet.create({
   },
   place: {
     marginTop: Spacing['2.5'],
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     textAlign: 'center',
   },
 });

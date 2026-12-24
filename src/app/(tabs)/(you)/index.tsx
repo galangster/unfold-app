@@ -18,7 +18,8 @@ import {
   SparkleIcon,
   ClockCounterClockwiseIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
@@ -182,8 +183,7 @@ export default function YouScreen() {
                 selectionColor={colors.accent}
                 cursorColor={colors.accent}
                 style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: FontSize['2xl'],
+                  ...Type.line.title['2xl'],
                   color: colors.text,
                   letterSpacing: Tracking.snug,
                   marginTop: Spacing['2.5'],
@@ -219,8 +219,7 @@ export default function YouScreen() {
                 <Text
                   accessibilityRole="header"
                   style={{
-                    fontFamily: FontFamily.display,
-                    fontSize: FontSize['2xl'],
+                    ...Type.line.title['2xl'],
                     color: colors.text,
                     letterSpacing: Tracking.snug,
                     textAlign: 'center',
@@ -267,8 +266,7 @@ export default function YouScreen() {
                         <CrownIcon size={IconSize.xl} color={colors.background} weight={IconWeight.on} />
                         <Text
                           style={{
-                            fontFamily: FontFamily.uiSemiBold,
-                            fontSize: FontSize.body,
+                            ...Type.line.strong.body,
                             color: colors.background,
                             letterSpacing: Tracking.snug,
                             flexShrink: 1,
@@ -333,8 +331,7 @@ export default function YouScreen() {
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text
                         style={{
-                          fontFamily: FontFamily.ui,
-                          fontSize: FontSize.subhead,
+                          ...Type.line.text.subhead,
                           color: colors.text,
                         }}
                       >
@@ -343,8 +340,7 @@ export default function YouScreen() {
                       {item.subtitle && (
                         <Text
                           style={{
-                            fontFamily: FontFamily.ui,
-                            fontSize: FontSize.footnote, lineHeight: Leading[18],
+                            ...Type.block.text.footnote,
                             color: colors.textMuted,
                             marginTop: Spacing['0.5'],
                           }}

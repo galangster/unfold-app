@@ -38,7 +38,7 @@ import {
   CaretLeftIcon,
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Move } from '@/constants/animations';
@@ -177,7 +177,7 @@ function MoodStep({
         accessibilityRole="header"
         style={[
           styles.stepTitle,
-          { color: colors.text, fontFamily: FontFamily.display },
+          { color: colors.text },
         ]}
       >
         How are you?
@@ -221,7 +221,6 @@ function MoodStep({
                   styles.moodLabel,
                   {
                     color: isSelected ? colors.text : colors.textMuted,
-                    fontFamily: FontFamily.ui,
                   },
                 ]}
               >
@@ -306,7 +305,7 @@ function QuestionStep({
         accessibilityRole="header"
         style={[
           styles.stepTitle,
-          { color: colors.text, fontFamily: FontFamily.display },
+          { color: colors.text },
         ]}
       >
         {question}
@@ -339,7 +338,7 @@ function QuestionStep({
             onSubmitEditing={handleSubmitTyped}
             maxLength={200}
             autoCorrect
-            style={{ fontFamily: FontFamily.body, fontSize: FontSize.sm }}
+            style={{ ...Type.line.text.sm }}
           />
           <Button
             size="md"
@@ -363,7 +362,7 @@ function QuestionStep({
           <CheckInText
             style={[
               styles.typeOwnText,
-              { color: colors.textMuted, fontFamily: FontFamily.ui },
+              { color: colors.textMuted },
             ]}
           >
             Write my own
@@ -421,7 +420,7 @@ function NoteStep({
         accessibilityRole="header"
         style={[
           styles.stepTitle,
-          { color: colors.text, fontFamily: FontFamily.display },
+          { color: colors.text },
         ]}
       >
         Anything to add?
@@ -436,7 +435,7 @@ function NoteStep({
         maxLength={500}
         autoCorrect
         containerStyle={{ height: 100 }}
-        style={{ alignSelf: 'stretch', fontSize: FontSize.sm, lineHeight: Leading[20] }}
+        style={{ alignSelf: 'stretch', ...Type.block.text.sm }}
       />
       <VoiceInputBar value={note} onChangeText={onNoteChange} />
 
@@ -485,10 +484,8 @@ function MagicChar({ char, delay, colors }: { char: string; delay: number; color
     <Animated.Text
       style={[
         {
-          fontFamily: FontFamily.body,
-          fontSize: FontSize.xl,
+          ...Type.read.text.xl,
           color: colors.text,
-          lineHeight: Leading[30],
         },
         style,
       ]}
@@ -529,10 +526,8 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
         {reducedMotion ? (
           <CheckInText
             style={{
-              fontFamily: FontFamily.body,
-              fontSize: FontSize.xl,
+              ...Type.read.text.xl,
               color: colors.text,
-              lineHeight: Leading[30],
               textAlign: 'center',
             }}
           >
@@ -563,8 +558,8 @@ function NotSavedButton({
   colors: ReturnType<typeof useTheme>['colors'];
 }) {
   const textStyle = primary
-    ? [styles.doneButtonText, { color: colors.background, fontFamily: FontFamily.uiSemiBold }]
-    : [styles.skipText, { color: colors.textMuted, fontFamily: FontFamily.uiMedium }];
+    ? [styles.doneButtonText, { color: colors.background }]
+    : [styles.skipText, { color: colors.textMuted }];
   // The width label holds the size, and the label in view is drawn over it.
   const overlaid = widthLabel !== label;
 
@@ -647,7 +642,7 @@ function NotSavedPanel({
             accessibilityRole="header"
             style={[
               styles.stepTitle,
-              { color: colors.text, fontFamily: FontFamily.display },
+              { color: colors.text },
             ]}
           >
             {CHECKIN_NOT_SAVED_TITLE}
@@ -655,7 +650,7 @@ function NotSavedPanel({
           <CheckInText
             style={[
               styles.notSavedReason,
-              { color: colors.textMuted, fontFamily: FontFamily.body },
+              { color: colors.textMuted },
             ]}
           >
             {reason}
@@ -671,7 +666,7 @@ function NotSavedPanel({
                 selectable
                 style={[
                   styles.keptWordsText,
-                  { color: colors.text, fontFamily: FontFamily.body },
+                  { color: colors.text },
                 ]}
               >
                 {words}
@@ -1096,7 +1091,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   stepTitle: {
-    fontSize: FontSize.xl,
+    ...Type.line.title.xl,
     marginBottom: Spacing[1],
   },
 
@@ -1118,7 +1113,7 @@ const styles = StyleSheet.create({
   },
   moodLabel: {
     textAlign: 'center',
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginTop: Spacing['2'],
   },
 
@@ -1140,7 +1135,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   typeOwnText: {
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
   typeOwnContainer: {
     gap: Spacing['2.5'],
@@ -1162,7 +1157,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
   },
   skipText: {
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
   doneButton: {
     paddingHorizontal: Spacing['7'],
@@ -1170,13 +1165,12 @@ const styles = StyleSheet.create({
     borderRadius: Corner.buttonLarge,
   },
   doneButtonText: {
-    fontSize: FontSize.sm,
+    ...Type.line.strong.sm,
   },
 
   /* Answer that was not saved */
   notSavedReason: {
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
     marginBottom: Spacing['4'],
   },
   keptWords: {
@@ -1186,8 +1180,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['3.5'],
   },
   keptWordsText: {
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
   },
   notSavedActions: {
     flexDirection: 'row-reverse',

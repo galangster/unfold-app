@@ -15,11 +15,10 @@ import { adaptiveFrameStyle, adaptiveSafeGutterStyle } from '@/lib/adaptive-layo
 import { BreathPrayerGuide } from '@/components/motion/BreathPrayerGuide';
 import { BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
 import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import {
   SCRIPTURE_PRACTICES,
   getScripturePractice,
@@ -885,17 +884,13 @@ const styles = StyleSheet.create({
     gap: Spacing['4'],
   },
   reference: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
+    ...Type.block.strong.base,
   },
   block: {
     gap: Spacing['3'],
   },
   intro: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   prompt: {
     ...Typography.bodyMd,
@@ -904,14 +899,10 @@ const styles = StyleSheet.create({
     ...Typography.uiSm,
   },
   stepTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
   },
   verse: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[30],
+    ...Type.read.text.lg,
   },
   unavailable: {
     ...Typography.bodyMd,

@@ -14,7 +14,8 @@ import {
 import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Spacing, IconWeight, Stroke } from '@/constants/spacing';
@@ -218,12 +219,12 @@ export function SupportSection() {
         >
           <SettingsIcon icon={FingerprintIcon} />
           <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], color: colors.text }}>
+            <Text style={{ ...Type.block.text.subhead, color: colors.text }}>
               Support ID
             </Text>
             <Text
               numberOfLines={supportId ? 1 : undefined}
-              style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], color: colors.textMuted, marginTop: Spacing['0.5'], fontVariant: ['tabular-nums'] }}
+              style={{ ...Type.block.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'], fontVariant: ['tabular-nums'] }}
             >
               {supportId ? shortenSupportId(supportId) : 'For account help'}
             </Text>
@@ -265,7 +266,7 @@ export function SupportSection() {
                 elevated('md', isDark),
               ]}
             >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, lineHeight: Leading[18], letterSpacing: Tracking.wide, color: Fixed.white }}>
+              <Text style={{ ...Type.block.medium.footnote, letterSpacing: Tracking.wide, color: Fixed.white }}>
                 {COPIED_MESSAGE}
               </Text>
             </Animated.View>

@@ -3,6 +3,7 @@ const { defineConfig } = require("eslint/config");
 const expoConfig = require("eslint-config-expo/flat");
 const pluginQuery = require("@tanstack/eslint-plugin-query");
 const designTokens = require("./eslint-rules/design-tokens");
+const typePresets = require("./eslint-rules/type-presets");
 
 // Hoisted so the src/lib/navigation.ts override below can re-list them: flat
 // config REPLACES a rule's config rather than merging it, so an override that
@@ -91,6 +92,32 @@ const DESIGN_TOKEN_EXEMPT = [
 
   "src/components/home/TodayCompletionRive.tsx",
 
+];
+
+/**
+ * Screens another branch is changing tonight. They move to the presets after it
+ * merges, and this list goes away.
+ */
+const TYPE_PRESETS_PENDING = [
+  "src/app/share-card.tsx",
+  "src/lib/share-card-*",
+  "src/app/life-update.tsx",
+  "src/components/LifeContextInput.tsx",
+  "src/components/settings/AppearanceSection.tsx",
+  "src/components/reader/ReaderAppearanceControls.tsx",
+  "src/components/bible/ReadingSettingsSheet.tsx",
+  "src/app/(tabs)/(you)/gifts.tsx",
+  "src/app/paywall.tsx",
+  "src/components/onboarding/ThreeStepPaywall.tsx",
+  "src/components/PremiumFeatureSheet.tsx",
+  "src/components/ExclusiveOfferSheet.tsx",
+  "src/components/PremiumNudgeCard.tsx",
+  "src/app/(tabs)/(ask)/index.tsx",
+  "src/components/companion/**",
+  "src/app/index.tsx",
+  "src/components/onboarding/ReturningReader*",
+  "src/components/ui/{Button,Chip,OptionCard,OptionRow,SegmentTabs,Input,EmptyState,SheetFrame,SheetHandle}.tsx",
+  "src/app/(tabs)/_layout.tsx",
 ];
 
 module.exports = defineConfig([
@@ -219,8 +246,17 @@ module.exports = defineConfig([
     // pins the exemptions below, so adding a file here is a decision and not a shortcut.
     files: ["src/**/*.{ts,tsx}"],
     ignores: DESIGN_TOKEN_EXEMPT,
-    plugins: { unfold: { rules: { "design-tokens": designTokens } } },
-    rules: { "unfold/design-tokens": "error" },
+    plugins: { unfold: { rules: { "design-tokens": designTokens, "type-presets": typePresets } } },
+    rules: { "unfold/design-tokens": "error", "unfold/type-presets": "error" },
+  },
+  {
+    files: TYPE_PRESETS_PENDING,
+    rules: { "unfold/type-presets": "off" },
+  },
+  {
+    // `fontSize` here is the reader's saved text setting, not a style.
+    files: ["src/lib/store.ts", "src/lib/store-migrations.ts"],
+    rules: { "unfold/type-presets": "off" },
   },
   ...pluginQuery.configs["flat/recommended"],
 ]);

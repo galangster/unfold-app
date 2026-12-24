@@ -5,7 +5,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { HighlighterIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { Fixed } from '@/constants/colors';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type BibleHighlight, type Highlight } from '@/lib/store';
@@ -39,6 +38,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Chip } from '@/components/ui/Chip';
 import { Hold } from '@/constants/animations';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 const UNDO_DURATION_MS = Hold.undo;
 
@@ -392,9 +392,7 @@ const styles = StyleSheet.create({
   filters: { marginHorizontal: -Spacing['6'], marginBottom: Spacing['4'] },
   chipRow: { gap: Spacing['2'], paddingHorizontal: Page.gutter },
   hint: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     textAlign: 'center',
     paddingHorizontal: Page.gutter,
     paddingVertical: Spacing['6'],

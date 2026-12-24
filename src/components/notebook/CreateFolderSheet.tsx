@@ -35,8 +35,7 @@ import {
   keyboardAdjustedSheetPaddingBottom,
 } from '@/lib/adaptive-layout';
 import { CheckIcon, FolderSimplePlusIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { ACCENT_THEMES } from '@/lib/store';
 import { DarkColors } from '@/constants/colors';
@@ -195,7 +194,7 @@ export function CreateFolderSheet({ visible, onClose, onSubmit, parentFolderId, 
                 {parentFolderName ? 'New subfolder' : 'New folder'}
               </Text>
               {parentFolderName && (
-                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+                <Text style={{ ...Type.line.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
                   Inside "{parentFolderName}"
                 </Text>
               )}

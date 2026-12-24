@@ -3,11 +3,11 @@ import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { PlusIcon } from '@/components/icons';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useStartNewSeries } from '@/hooks/useStartNewSeries';
 import { useTheme } from '@/lib/theme';
 import { IconSize, Spacing, PressOpacity, Size } from '@/constants/spacing';
+import { Type } from '@/constants/typography';
 
 interface StartSeriesActionProps {
   /** `button` leads an empty page. `link` sits quietly under a series in progress. */
@@ -65,5 +65,5 @@ const styles = StyleSheet.create({
     gap: Spacing['1.5'],
     paddingHorizontal: Spacing[3],
   },
-  label: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, flexShrink: 1, textAlign: 'center' },
+  label: { ...Type.line.medium.sm, flexShrink: 1, textAlign: 'center' },
 });

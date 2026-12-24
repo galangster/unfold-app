@@ -20,9 +20,9 @@ import {
   CaretLeftIcon,
   XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import {
   BIBLE_BOOKS,
   OT_BOOKS,
@@ -637,7 +637,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing[1],
   },
   suggestionIcon: { marginRight: Spacing['2.5'] },
-  suggestionText: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], flex: 1 },
+  suggestionText: { ...Type.block.text.subhead, flex: 1 },
 
   // Search results
   searchResultRow: {
@@ -645,8 +645,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[1],
     borderBottomWidth: Stroke.hair,
   },
-  searchRef: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote, marginBottom: Spacing[1] },
-  searchSnippet: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], opacity: 0.85 },
+  searchRef: { ...Type.line.medium.footnote, marginBottom: Spacing[1] },
+  searchSnippet: { ...Type.block.text.sm, opacity: 0.85 },
   searchLoadingRow: { paddingVertical: Spacing['4'], alignItems: 'center' },
 
   // Content area
@@ -676,9 +676,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.text.footnote,
     textAlign: 'center',
   },
 
@@ -693,7 +691,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   numberText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.subhead,
+    ...Type.line.text.subhead,
   },
 });

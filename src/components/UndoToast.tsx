@@ -3,12 +3,12 @@ import { TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useAutoHide } from '@/hooks/useAutoHide';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Fixed } from '@/constants/colors';
 import { elevated } from '@/constants/shadows';
+import { Type } from '@/constants/typography';
 
 interface UndoToastProps {
   visible: boolean;
@@ -89,13 +89,11 @@ const styles = StyleSheet.create({
     marginVertical: Spacing['3'],
   },
   message: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     flex: 1,
     marginRight: Spacing['4'],
   },
   undoText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
 });

@@ -1,7 +1,7 @@
 import { TouchableOpacity, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { FontFamily, FontSize } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { FontFamily } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize, Stroke } from '@/constants/spacing';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
 import type { ColorTheme } from '@/constants/colors';
@@ -89,9 +89,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], minHeight: 60, paddingVertical: Spacing['4'], borderBottomWidth: Stroke.hair },
   // Set apart from "Start a new series" above it, which it doesn't belong to.
   heading: { ...Typography.cardMeta, marginTop: Spacing['8'], marginBottom: Spacing['1'] },
-  number: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, minWidth: 24, fontVariant: ['tabular-nums'] },
+  number: { ...Type.line.text.sm, minWidth: 24, fontVariant: ['tabular-nums'] },
   copy: { flex: 1, minWidth: 0 },
-  title: { fontFamily: FontFamily.ui, fontSize: FontSize.base },
+  title: { ...Type.line.text.base },
   next: { fontFamily: FontFamily.uiSemiBold },
-  status: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, marginTop: Spacing['1'] },
+  status: { ...Type.line.text.sm, marginTop: Spacing['1'] },
 });

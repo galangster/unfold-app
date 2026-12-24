@@ -38,8 +38,8 @@ import {
   TrashIcon,
   PencilLineIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { elevated, Glow } from '@/constants/shadows';
@@ -250,19 +250,14 @@ const verseNoteStyles = StyleSheet.create({
   },
   reference: {
     flex: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
   note: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[20],
+    ...Type.read.text.footnote,
     marginBottom: Spacing['2'],
   },
   verseText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
 });
 
@@ -525,8 +520,7 @@ function FolderActionRow({ icon, label, onPress, destructive }: FolderActionRowP
 
 const folderSheetStyles = StyleSheet.create({
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
+    ...Type.line.strong.lg,
     marginBottom: Spacing['4'],
   },
   actions: {
@@ -543,8 +537,7 @@ const folderSheetStyles = StyleSheet.create({
     alignItems: 'center',
   },
   actionLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.base,
+    ...Type.line.text.base,
   },
   renameRow: {
     flexDirection: 'row',
@@ -1653,7 +1646,7 @@ export default function JournalHubScreen() {
                     marginTop: Spacing['2'],
                   }}
                 >
-                  <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>
+                  <Text style={{ ...Type.line.medium.sm, color: colors.textMuted }}>
                     {`Recently deleted (${deletedNotesCount})`}
                   </Text>
                   <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
@@ -1834,9 +1827,7 @@ const mainStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   headerTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.hero,
-    lineHeight: Leading[38],
+    ...Type.block.title.hero,
     letterSpacing: Tracking.tight,
     flexShrink: 0,
     minWidth: 0,
@@ -1883,11 +1874,11 @@ const todayCardStyles = StyleSheet.create({
   card: { marginHorizontal: Page.gutter, marginTop: Spacing['5'], borderRadius: Corner.cardNested, borderWidth: Stroke.line, overflow: 'hidden' },
   row: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], padding: Spacing['4'] },
   text: { flex: 1, gap: Spacing['1'] },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.lg, lineHeight: Leading[24] },
+  title: { ...Type.block.title.lg },
   meta: { ...Typography.cardMeta },
-  action: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  action: { ...Type.line.medium.sm },
   question: { borderTopWidth: Stroke.line },
-  questionText: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22] },
+  questionText: { ...Type.read.text.sm },
 });
 
 const archiveStyles = StyleSheet.create({
@@ -1905,8 +1896,7 @@ const archiveStyles = StyleSheet.create({
     gap: Spacing[1],
   },
   viewAllText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
   monthHeader: {
     minHeight: Size.large,
@@ -1918,9 +1908,7 @@ const archiveStyles = StyleSheet.create({
   },
   monthTitle: {
     flex: 1,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   monthCount: {
     ...Typography.cardMeta,
@@ -1938,29 +1926,21 @@ const archiveStyles = StyleSheet.create({
     alignItems: 'center',
   },
   day: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
   },
   entryContent: {
     flex: 1,
     minWidth: 0,
   },
   entryTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.lg,
-    lineHeight: Leading[24],
+    ...Type.block.title.lg,
     marginBottom: Spacing['1'],
   },
   entryPreview: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[20],
+    ...Type.block.text.sm,
     marginBottom: Spacing['1.5'],
   },
   entryMeta: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
 });

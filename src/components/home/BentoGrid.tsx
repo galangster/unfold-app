@@ -5,7 +5,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { CaretRightIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Page } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
@@ -14,6 +13,7 @@ import { GlassSurface } from '@/components/ui/GlassSurface';
 
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 const LABEL_TEXT_MAX_SCALE = 1.16;
 
@@ -94,7 +94,6 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
 });

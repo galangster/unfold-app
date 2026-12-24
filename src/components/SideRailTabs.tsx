@@ -8,7 +8,6 @@ import { PressScale } from '@/components/ui/PressScale';
 import { alpha } from '@/components/ui/utils/alpha';
 import { ListIcon, XIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
@@ -16,6 +15,7 @@ import { SIDE_RAIL_TAB_HEIGHT, type SideRail as SideRailFrame } from '@/lib/side
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 export type SideRailTab = {
   key: string;
@@ -206,8 +206,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     alignSelf: 'stretch',
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    ...Type.line.medium.micro,
     letterSpacing: 0,
     textAlign: 'center',
   },
@@ -225,5 +224,5 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
     paddingHorizontal: Spacing['3'],
   },
-  menuLabel: { flexShrink: 1, fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
+  menuLabel: { flexShrink: 1, ...Type.line.medium.base },
 });

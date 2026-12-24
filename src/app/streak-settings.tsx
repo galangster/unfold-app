@@ -16,10 +16,10 @@ import {
   SparkleIcon,
   StarIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { alpha, Button } from '@/components/ui';
 import { accentFillInk } from '@/constants/contrast';
 import { useTheme } from '@/lib/theme';
@@ -443,8 +443,8 @@ const ssStyles = StyleSheet.create({
     marginBottom: Spacing['6'],
     overflow: 'hidden',
   },
-  inviteTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, marginTop: Spacing['4'] },
-  inviteBody: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, marginTop: Spacing['1'] },
+  inviteTitle: { ...Type.line.title.headline, marginTop: Spacing['4'] },
+  inviteBody: { ...Type.line.text.subhead, marginTop: Spacing['1'] },
   tierTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -458,12 +458,10 @@ const ssStyles = StyleSheet.create({
     alignItems: 'center',
   },
   streakCount: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.display,
-    lineHeight: Leading[48],
+    ...Type.block.title.display,
     fontVariant: ['tabular-nums'],
   },
-  streakLevel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead },
+  streakLevel: { ...Type.line.medium.subhead },
   weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing['5'] },
   weekDay: { alignItems: 'center', gap: Spacing['1'] },
   weekDot: {
@@ -474,7 +472,7 @@ const ssStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  weekLabel: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
+  weekLabel: { ...Type.line.medium.xs },
   progressSection: {
     marginTop: Spacing['5'],
   },
@@ -495,15 +493,13 @@ const ssStyles = StyleSheet.create({
     marginTop: Spacing['2'],
   },
   progressLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs, lineHeight: Leading[16],
+    ...Type.block.text.xs,
   },
   legendarySection: {
     marginTop: Spacing['4'],
   },
   legendaryText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    ...Type.line.medium.footnote,
     textAlign: 'center',
   },
   startButton: {
@@ -521,12 +517,11 @@ const ssStyles = StyleSheet.create({
     paddingVertical: Spacing['2.5'],
   },
   tierRoadmapName: {
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginTop: Spacing[1],
   },
   tierRoadmapRange: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginTop: Spacing.px,
   },
   sectionTitle: {
@@ -544,18 +539,14 @@ const ssStyles = StyleSheet.create({
     paddingVertical: Spacing['3.5'],
   },
   factLabel: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead,
+    ...Type.line.medium.subhead,
   },
   factDetail: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.text.footnote,
     marginTop: Spacing['0.5'],
   },
   factValue: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead,
+    ...Type.line.medium.subhead,
     fontVariant: ['tabular-nums'],
   },
 });

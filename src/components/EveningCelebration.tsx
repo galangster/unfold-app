@@ -39,7 +39,8 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Ease, Narrative, beat, Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -334,8 +335,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['12'],
   },
   messageText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize['2xl'], lineHeight: Leading[32],
+    ...Type.block.medium['2xl'],
     textAlign: 'center',
     letterSpacing: Tracking.tight,
   },

@@ -1,8 +1,8 @@
 import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
-import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
 import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 export type ReflectionKeyboardToolbarState = {
   questionIndex: number;
@@ -114,8 +114,7 @@ function NavTextButton({
     >
       <Text
         style={{
-          fontFamily: FontFamily.ui,
-          fontSize: FontSizeTokens.sm,
+          ...Type.line.text.sm,
           color,
         }}
       >

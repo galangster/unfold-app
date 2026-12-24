@@ -14,7 +14,6 @@ import {
   FolderSimpleIcon,
   TrashIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -26,6 +25,7 @@ import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 const ACTION_WIDTH = 56;
 
@@ -250,9 +250,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.text.xs,
     textAlign: 'center',
     flexShrink: 1,
   },

@@ -12,7 +12,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { BookOpenIcon, BooksIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
@@ -31,6 +30,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSideRail } from '@/hooks/useSideRail';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 const HINT_KEY = 'unfold.bookshelf-discovered.v1';
 const FILTER_LABELS = { all: 'All series', progress: 'In progress', completed: 'Completed' };
@@ -349,13 +349,13 @@ const styles = StyleSheet.create({
   icon: { minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' },
   filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Page.gutter, minHeight: Size.touch },
   filter: { flexDirection: 'row', gap: Spacing['2.5'], alignItems: 'center', minHeight: Size.touch },
-  meta: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
+  meta: { ...Type.block.text.footnote },
   search: { marginHorizontal: Page.gutter, marginBottom: Spacing[2] },
   caption: { alignItems: 'center', paddingHorizontal: Page.gutter, flex: 1, paddingTop: Spacing[2] },
-  status: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'center', lineHeight: Leading[18] },
+  status: { ...Type.read.text.xs, textAlign: 'center' },
   open: { marginTop: Spacing[3] },
-  hint: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[16], textAlign: 'center', marginTop: Spacing['0.5'] },
+  hint: { ...Type.block.text.xs, textAlign: 'center', marginTop: Spacing['0.5'] },
   pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[5] },
-  position: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, fontVariant: ['tabular-nums'] },
+  position: { ...Type.line.text.xs, fontVariant: ['tabular-nums'] },
   empty: { flex: 1, justifyContent: 'center' },
 });

@@ -11,7 +11,8 @@ import { View, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // LinearGradient removed — button is now inline, not fixed with gradient
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Spacing, Page } from '@/constants/spacing';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
@@ -127,21 +128,16 @@ const styles = StyleSheet.create({
     gap: Spacing['4'],
   },
   loadingText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
+    ...Type.line.text.base,
     marginTop: Spacing['3'],
   },
   recoveryTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     letterSpacing: Tracking.snug,
     textAlign: 'center',
   },
   recoveryText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[24],
+    ...Typography.bodyMd,
     maxWidth: 320,
     textAlign: 'center',
   },

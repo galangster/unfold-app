@@ -3,7 +3,7 @@ import { join, relative } from 'path';
 import * as ts from 'typescript';
 
 import { FontSize, Leading } from '@/constants/fonts';
-import { LINE_HEIGHTS, Typography } from '@/constants/typography';
+import { FACES, LINE_HEIGHTS, Type, Typography } from '@/constants/typography';
 
 const root = join(__dirname, '../..');
 const files = (dir: string): string[] =>
@@ -23,7 +23,7 @@ const allowed = (family: 'inter' | 'display', size: string): readonly number[] =
 describe('line heights', () => {
   it('pair every size with one of the heights in the table', () => {
     const offenders: string[] = [];
-    let checked = 0;
+    let read = 0;
     for (const file of files(root)) {
       const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
       const visit = (node: ts.Node) => {
@@ -33,7 +33,6 @@ describe('line heights', () => {
           const size = step(value('fontSize'), 'FontSize');
           const leading = step(value('lineHeight'), 'Leading');
           if (size && leading) {
-            checked += 1;
             const family = value('fontFamily');
             const heights = family === undefined
               ? [...allowed('inter', size), ...allowed('display', size)]
@@ -47,9 +46,32 @@ describe('line heights', () => {
         ts.forEachChild(node, visit);
       };
       visit(source);
+      read += 1;
     }
-    expect(checked).toBeGreaterThan(200);
+    expect(read).toBeGreaterThan(200);
     expect(offenders).toEqual([]);
+  });
+
+  it('come out of every Type preset as they are in the table', () => {
+    for (const [density, pick] of [['block', 0], ['read', -1]] as const) {
+      for (const [face, sizes] of Object.entries(Type[density])) {
+        const table = LINE_HEIGHTS[face === 'title' ? 'display' : 'inter'] as Record<string, readonly number[]>;
+        expect(Object.keys(sizes)).toEqual(Object.keys(table));
+        for (const [size, preset] of Object.entries(sizes)) {
+          expect(preset).toEqual({
+            fontFamily: FACES[face as keyof typeof FACES],
+            fontSize: FontSize[size as keyof typeof FontSize],
+            lineHeight: table[size].at(pick),
+          });
+        }
+      }
+    }
+  });
+
+  it('are left out of the presets for one line', () => {
+    for (const [face, sizes] of Object.entries(Type.line)) {
+      expect(sizes).toEqual(Object.fromEntries(Object.entries(FontSize).map(([size, fontSize]) => [size, { fontFamily: FACES[face as keyof typeof FACES], fontSize }])));
+    }
   });
 
   it('are the ones the presets use', () => {

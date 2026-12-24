@@ -9,7 +9,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { MMKV } from 'react-native-mmkv';
 import SegmentedControl from '@react-native-segmented-control/segmented-control';
 import { MagnifyingGlassIcon, CaretRightIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
@@ -56,7 +56,7 @@ import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Fixed } from '@/constants/colors';
@@ -331,7 +331,7 @@ export default function BibleHomeScreen() {
         <Text
           accessibilityRole="header"
           key={fontScale}
-          style={[styles.title, { color: colors.text, fontFamily: FontFamily.display }]}
+          style={[styles.title, { color: colors.text }]}
           maxFontSizeMultiplier={0}
           numberOfLines={1}
         >
@@ -471,7 +471,7 @@ export default function BibleHomeScreen() {
             <TouchableOpacity accessible={false} activeOpacity={PressOpacity.none} onPress={(e) => e.stopPropagation()} style={{ flexShrink: 1 }}>
               {/* Modal Header */}
               <View style={styles.chapterModalHeader}>
-                <Text accessibilityRole="header" style={[styles.chapterModalTitle, { color: colors.text, fontFamily: FontFamily.display }]}>
+                <Text accessibilityRole="header" style={[styles.chapterModalTitle, { color: colors.text }]}>
                   {selectedBook?.name}
                 </Text>
                 <PressScale
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     minWidth: 0,
-    fontSize: FontSize.headline,
+    ...Type.line.title.headline,
     letterSpacing: Tracking.snug,
   },
   headerTrailing: {
@@ -560,9 +560,7 @@ const styles = StyleSheet.create({
   },
   searchFailed: { alignItems: 'center' },
   searchMessage: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
     paddingVertical: Spacing['8'],
     textAlign: 'center',
   },
@@ -571,14 +569,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: Stroke.hair,
   },
   searchResultRef: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    ...Type.line.medium.footnote,
     marginBottom: Spacing[1],
   },
   searchResultText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
   },
   scrollContent: {
     paddingHorizontal: Page.gutter,
@@ -593,8 +588,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['7'],
   },
   continueRef: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead, lineHeight: Leading[22],
+    ...Type.block.medium.subhead,
   },
   sectionHeader: {
     ...Typography.sectionHeader,
@@ -619,8 +613,7 @@ const styles = StyleSheet.create({
     borderWidth: Stroke.line,
   },
   bookName: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
     textAlign: 'center',
   },
   overviewGrid: {
@@ -640,8 +633,7 @@ const styles = StyleSheet.create({
     borderWidth: BIBLE_HUB_OVERVIEW_TILE_BORDER,
   },
   overviewAbbrev: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.micro,
+    ...Type.line.text.micro,
     textAlign: 'center',
   },
   modalOverlay: {
@@ -669,7 +661,7 @@ const styles = StyleSheet.create({
   },
   chapterModalTitle: {
     flexShrink: 1,
-    fontSize: FontSize.xl,
+    ...Type.line.title.xl,
   },
   closeButton: {
     width: Size.compact,
@@ -696,7 +688,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chapterNumber: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.subhead,
+    ...Type.line.text.subhead,
   },
 });

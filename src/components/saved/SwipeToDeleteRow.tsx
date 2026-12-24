@@ -10,7 +10,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { TrashIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { PressOpacity, IconSize, Spacing, IconWeight, Size } from '@/constants/spacing';
@@ -18,6 +17,7 @@ import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 const ACTION_WIDTH = 72;
 const TIMING_CONFIG = { duration: Duration.normal, easing: Ease.out };
@@ -176,9 +176,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.text.xs,
     textAlign: 'center',
   },
 });

@@ -7,7 +7,6 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
 import { CreditCardIcon, GiftIcon, TrashIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
@@ -24,6 +23,7 @@ import { SettingsRow } from '@/components/settings/SettingsRow';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Not fully erased';
 const SERVER_ERASE_NOT_CONFIRMED_MESSAGE =
@@ -176,8 +176,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               )}
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.subhead, lineHeight: Leading[22],
+                  ...Type.block.text.subhead,
                   color: colors.error,
                   marginLeft: Spacing['3'],
                   flex: 1,
@@ -193,8 +192,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         <View style={{ marginTop: Spacing['6'], alignItems: 'center', marginBottom: Spacing['6'] }}>
           <Text
             style={{
-              fontFamily: FontFamily.display,
-              fontSize: FontSize.xl,
+              ...Type.line.title.xl,
               color: colors.textMuted,
             }}
           >
@@ -202,8 +200,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
           </Text>
           <Text
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.xs,
+              ...Type.line.text.xs,
               color: colors.textMuted,
               marginTop: Spacing['1'],
             }}
@@ -244,5 +241,5 @@ const styles = StyleSheet.create({
   },
   legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing['5'], marginTop: Spacing['2'] },
   legalLink: { minHeight: Size.touch, justifyContent: 'center' },
-  legalText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  legalText: { ...Type.line.text.footnote },
 });

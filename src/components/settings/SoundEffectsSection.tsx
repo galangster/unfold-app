@@ -3,10 +3,10 @@ import { View, Switch, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useTheme } from '@/lib/theme';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { SpeakerHighIcon } from '@/components/icons';
 import { SettingsIcon } from './SettingsRow';
+import { Type } from '@/constants/typography';
 
 /** The sound switch: one row for the end of a settings card. */
 export function SoundEffectsRow() {
@@ -35,5 +35,5 @@ export function SoundEffectsRow() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], gap: Spacing['3.5'], minHeight: 64 },
   copy: { flex: 1 },
-  title: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
+  title: { ...Type.line.text.subhead },
 });

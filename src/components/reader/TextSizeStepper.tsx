@@ -2,10 +2,10 @@ import { StyleSheet, View } from 'react-native';
 import { MinusIcon, PlusIcon } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
-import { FontFamily, FontSize as TypeSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { IconSize, PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 interface TextSizeStepperProps {
   /** The sizes in points, smallest first. */
@@ -62,8 +62,7 @@ const styles = StyleSheet.create({
   value: {
     minWidth: 28,
     textAlign: 'center',
-    fontFamily: FontFamily.uiMedium,
-    fontSize: TypeSize.base,
+    ...Type.line.medium.base,
     fontVariant: ['tabular-nums'],
   },
 });

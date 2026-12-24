@@ -4,7 +4,8 @@ import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CheckIcon, SunIcon } from '@/components/icons';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
@@ -219,9 +220,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   motivationText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.text.footnote,
   },
   streakCountRow: {
     flexDirection: 'row',
@@ -229,14 +228,11 @@ const styles = StyleSheet.create({
     gap: Spacing[1],
   },
   streakNumber: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     letterSpacing: Tracking.snug,
   },
   streakUnit: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
   },
   calendarStrip: {
     flexDirection: 'row',
@@ -258,7 +254,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayLabel: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
   },
 });

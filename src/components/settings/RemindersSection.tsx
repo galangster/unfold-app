@@ -5,7 +5,6 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { IconSize, Spacing, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -33,6 +32,7 @@ import { Button } from '@/components/ui/Button';
 import { Corner } from '@/constants/radius';
 import { OptionRow } from '@/components/ui/OptionRow';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 const REMINDER_TIMES = [
   { value: '6:00 AM', label: 'Early morning' },
@@ -284,7 +284,7 @@ export function RemindersSection() {
             backgroundColor: colors.inputBackground,
           }}
         >
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], color: colors.text }}>
+          <Text style={{ ...Type.block.text.sm, color: colors.text }}>
             You usually read around {suggestion.suggested}. Move the reminder?
           </Text>
           <View style={{ flexDirection: 'row', columnGap: Spacing['4'], marginTop: Spacing['2'] }}>
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   divided: { borderTopWidth: Stroke.line },
   open: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['3.5'], minHeight: Size.touch },
   time: { flexDirection: 'row', alignItems: 'center', columnGap: Spacing['1'], marginTop: Spacing['0.5'] },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead, flexShrink: 1 },
-  detail: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
-  value: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  label: { ...Type.line.text.subhead, flexShrink: 1 },
+  detail: { ...Type.line.text.footnote },
+  value: { ...Type.line.medium.sm },
 });

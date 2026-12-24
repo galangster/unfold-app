@@ -20,7 +20,8 @@
 import { StyleSheet, View, ScrollView } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
 import { RecoveryButton } from '@/components/RecoveryButton';
 import { Spacing } from '@/constants/spacing';
@@ -89,8 +90,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logo: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
+    ...Type.line.title.xl,
     marginBottom: Spacing['8'],
     letterSpacing: Tracking.label,
   },
@@ -103,19 +103,16 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['6'],
   },
   icon: {
-    fontSize: FontSize.headline,
+    ...Type.line.text.headline,
   },
   title: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.xl, lineHeight: Leading[24],
+    ...Type.block.strong.xl,
     marginBottom: Spacing['3'],
     textAlign: 'center',
   },
   message: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
+    ...Type.block.text.subhead,
     textAlign: 'center',
-    lineHeight: Leading[22],
     marginBottom: Spacing['4'],
   },
 });

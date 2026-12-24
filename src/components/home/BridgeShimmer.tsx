@@ -10,7 +10,6 @@ import Animated, {
   interpolate,
   cancelAnimation,
 } from 'react-native-reanimated';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { Radius } from '@/constants/radius';
 import { Ease, Loop } from '@/constants/animations';
@@ -21,6 +20,7 @@ import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { ColorTheme } from '@/constants/colors';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 interface Props {
   colors: ColorTheme;
@@ -71,9 +71,7 @@ export function BridgeShimmer({ colors, active = true }: Props) {
 
 const styles = StyleSheet.create({
   title: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
     marginBottom: Spacing['3'],
   },
   skeletonGroup: {

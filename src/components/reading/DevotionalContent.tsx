@@ -12,7 +12,7 @@ import Animated, {
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
-import { FontFamily, FontSize as FontSizeTokens, Tracking, } from '@/constants/fonts';
+import { FontFamily, Tracking, } from '@/constants/fonts';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -37,7 +37,7 @@ import { withoutAmen, type OneThing } from '@/lib/reading-ending';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import type { SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { getReflectionTypography, type ReflectionTypography } from '@/lib/reflection-typography';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
 import { Spring, beat, Move } from '@/constants/animations';
@@ -819,8 +819,7 @@ const dcStyles = StyleSheet.create({
     marginTop: Spacing[5],
   },
   actOutcomeNote: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSizeTokens.sm,
+    ...Type.line.text.sm,
     paddingHorizontal: Spacing[4],
     marginTop: Spacing[4],
   },
@@ -837,8 +836,7 @@ const dcStyles = StyleSheet.create({
     opacity: 0.2,
   },
   dividerDots: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSizeTokens.xs,
+    ...Type.line.text.xs,
     opacity: 0.35,
     letterSpacing: Tracking.ornament,
     marginHorizontal: Spacing['4'],

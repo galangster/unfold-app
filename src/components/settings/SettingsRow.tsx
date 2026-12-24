@@ -5,12 +5,12 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { CaretDownIcon, CaretRightIcon, LockIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { Corner } from '@/constants/radius';
 import { IconSize, PressOpacity, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
+import { Type } from '@/constants/typography';
 
 type RowIcon = typeof CaretRightIcon;
 
@@ -69,11 +69,11 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, l
       <SettingsIcon icon={icon} busy={busy} />
       <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'] }}>
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text, flexShrink: 1 }}>{label}</Text>
+          <Text style={{ ...Type.line.text.subhead, color: colors.text, flexShrink: 1 }}>{label}</Text>
           {locked && <LockIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />}
         </View>
         {detail ? (
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+          <Text style={{ ...Type.line.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
             {detail}
           </Text>
         ) : null}
@@ -111,9 +111,9 @@ export function SettingsControlRow({ icon, label, detail, stack, last = false, c
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['3.5'], flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
         <SettingsIcon icon={icon} />
         <View style={{ flexShrink: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, color: colors.text }}>{label}</Text>
+          <Text style={{ ...Type.line.text.subhead, color: colors.text }}>{label}</Text>
           {detail ? (
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+            <Text style={{ ...Type.line.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
               {detail}
             </Text>
           ) : null}

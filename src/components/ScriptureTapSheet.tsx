@@ -5,7 +5,8 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useCopyConfirmation } from '@/hooks/useCopyConfirmation';
@@ -435,9 +436,7 @@ const s = StyleSheet.create({
     gap: Spacing['2'],
   },
   reference: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
     flexShrink: 1,
   },
   translationPill: {
@@ -446,8 +445,7 @@ const s = StyleSheet.create({
     borderRadius: Corner.badge,
   },
   translationPillText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
+    ...Type.line.medium.micro,
     letterSpacing: Tracking.wider,
   },
   headerActions: {
@@ -476,8 +474,7 @@ const s = StyleSheet.create({
     gap: Spacing['1.5'],
   },
   saveLabel: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
 
   // ─── Scroll ─────────────────────────────────────
@@ -501,8 +498,8 @@ const s = StyleSheet.create({
     marginBottom: Spacing['5'],
   },
   verseText: {
-    fontSize: FontSize.lg,
-    lineHeight: Leading[28],
+    // The reader's own font goes on top.
+    ...Type.read.title.lg,
   },
 
   // ─── Explain CTA ─────────────────────────────────
@@ -521,8 +518,7 @@ const s = StyleSheet.create({
     gap: Spacing['0.5'],
   },
   explainCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
 
   // ─── Read CTA ───────────────────────────────────
@@ -536,15 +532,12 @@ const s = StyleSheet.create({
     borderRadius: Corner.buttonCompact,
   },
   readCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
 
   // ─── Error ──────────────────────────────────────
   errorText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
     textAlign: 'center',
   },
   errorWrap: {

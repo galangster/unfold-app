@@ -15,7 +15,8 @@ import Animated, {
   cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Leading, Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Spacing, Page } from '@/constants/spacing';
 import { Loop, beat, Duration, Ease, Move } from '@/constants/animations';
 import { ApiError, findCompletedJob, pollJobStatus, retryJob } from '@/lib/generation-api';
@@ -275,10 +276,8 @@ function TypewriterText({
   return (
     <Text
       style={{
-        fontFamily: FontFamily.display,
-        fontSize: FontSize.headline,
+        ...Type.block.title.headline,
         color: colors.text,
-        lineHeight: Leading[36],
         letterSpacing: Tracking.snug,
       }}
     >
@@ -359,10 +358,8 @@ function CyclingStatusLines({
           entering={reducedMotion ? undefined : Arrive.soft()}
           exiting={reducedMotion ? undefined : Leave.quick()}
           style={{
-            fontFamily: FontFamily.body,
-            fontSize: FontSize.subhead,
+            ...Type.block.text.subhead,
             color: colors.textMuted,
-            lineHeight: Leading[22],
           }}
         >
           {STATUS_LINES[currentIndex]}
@@ -388,10 +385,8 @@ function WaitLines({ colors }: { colors: ColorTheme }) {
 
   const entering = reducedMotion ? undefined : Arrive.soft();
   const lineStyle = {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
+    ...Type.block.text.subhead,
     color: colors.textMuted,
-    lineHeight: Leading[22],
   };
 
   return (
@@ -816,10 +811,8 @@ export function DevotionalSegue({
         <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
           <Text
             style={{
-              fontFamily: FontFamily.display,
-              fontSize: FontSize.headline,
+              ...Type.block.title.headline,
               color: colors.text,
-              lineHeight: Leading[36],
               letterSpacing: Tracking.snug,
             }}
           >
@@ -828,10 +821,8 @@ export function DevotionalSegue({
 
           <Text
             style={{
-              fontFamily: FontFamily.body,
-              fontSize: FontSize.base,
+              ...Typography.bodyMd,
               color: colors.textMuted,
-              lineHeight: Leading[24],
               marginTop: Spacing['4'],
             }}
           >
@@ -842,10 +833,8 @@ export function DevotionalSegue({
               setup can finish without this reading. */}
           <Text
             style={{
-              fontFamily: FontFamily.body,
-              fontSize: FontSize.base,
+              ...Typography.bodyMd,
               color: colors.textMuted,
-              lineHeight: Leading[24],
               marginTop: Spacing['3'],
             }}
           >
@@ -875,10 +864,8 @@ export function DevotionalSegue({
         <Animated.View entering={reducedMotion ? undefined : Arrive.soft(beat(1))}>
           <Text
             style={{
-              fontFamily: FontFamily.display,
-              fontSize: FontSize.headline,
+              ...Type.block.title.headline,
               color: colors.text,
-              lineHeight: Leading[36],
               letterSpacing: Tracking.snug,
             }}
           >
@@ -887,10 +874,8 @@ export function DevotionalSegue({
 
           <Text
             style={{
-              fontFamily: FontFamily.body,
-              fontSize: FontSize.base,
+              ...Typography.bodyMd,
               color: colors.textMuted,
-              lineHeight: Leading[24],
               marginTop: Spacing['4'],
             }}
           >

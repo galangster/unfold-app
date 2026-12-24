@@ -7,9 +7,9 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { ACCENT_THEMES } from '@/constants/colors';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { FONT_SIZE_VALUES, type FontSize as ReaderFontSize } from '@/lib/reading-size';
@@ -153,7 +153,7 @@ export function EndingPrayer({ prayer, ownWords, fontSize, progress, headingRef 
 const styles = StyleSheet.create({
   section: { marginTop: Spacing['16'] },
   label: { ...Typography.uiMd, marginBottom: Spacing['3'] },
-  note: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], marginTop: Spacing['4'] },
+  note: { ...Type.block.text.sm, marginTop: Spacing['4'] },
   restLine: { marginTop: Spacing['3'] },
   prayer: { paddingTop: Spacing['20'], paddingHorizontal: Spacing['6'], alignItems: 'center' },
   light: { position: 'absolute', top: -Spacing['16'], alignSelf: 'center', width: LIGHT_SIZE, height: LIGHT_SIZE },

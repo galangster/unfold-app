@@ -40,7 +40,6 @@ import {
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
@@ -73,7 +72,7 @@ import { AmbientMusicEntry } from './AmbientMusicEntry';
 import { PressOpacity, IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { Button } from '@/components/ui/Button';
 import { elevated } from '@/constants/shadows';
 import { OptionRow } from '@/components/ui/OptionRow';
@@ -755,7 +754,7 @@ const styles = StyleSheet.create({
   headerBack: { marginLeft: -Spacing['2.5'] },
   headerDone: { marginRight: -Spacing['1.5'] },
   sheetTitle: { ...Typography.sheetTitle },
-  actionText: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18] },
+  actionText: { ...Type.block.text.footnote },
   tabular: { fontVariant: ['tabular-nums'] },
   songRow: {
     flexDirection: 'row',
@@ -764,9 +763,9 @@ const styles = StyleSheet.create({
     minHeight: Size.field,
     paddingVertical: Spacing[2],
   },
-  songNumber: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, flexShrink: 0 },
-  optionTitle: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, minWidth: 0 },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs },
+  songNumber: { ...Type.line.text.xs, flexShrink: 0 },
+  optionTitle: { ...Type.line.medium.sm, minWidth: 0 },
+  subtitle: { ...Type.line.text.xs },
   duration: { flexShrink: 0 },
   volumeLabel: {
     flexDirection: 'row',
@@ -792,14 +791,12 @@ const styles = StyleSheet.create({
   silence: {
     marginTop: Spacing[2],
   },
-  timerIdle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[22], marginBottom: Spacing[3] },
+  timerIdle: { ...Type.read.text.sm, marginBottom: Spacing[3] },
   timerReadout: { alignItems: 'center', marginBottom: Spacing[3] },
-  timerHuge: { fontFamily: FontFamily.display, fontSize: FontSize.display, fontVariant: ['tabular-nums'] },
+  timerHuge: { ...Type.line.title.display, fontVariant: ['tabular-nums'] },
   primary: { marginTop: Spacing[5] },
   note: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     marginTop: Spacing[4],
   },
 });

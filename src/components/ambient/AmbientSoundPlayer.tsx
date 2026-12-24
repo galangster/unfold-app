@@ -11,7 +11,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { MusicNotesIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
@@ -20,6 +19,7 @@ import { ambientStatusText, useAmbientSoundActions } from './AmbientSoundControl
 import { Spring, Move } from '@/constants/animations';
 import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
+import { Type } from '@/constants/typography';
 
 type PlayerDisplay = {
   selectedTrackId: ReturnType<typeof useAmbientAudioState.getState>['selectedTrackId'];
@@ -235,8 +235,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   copy: { flex: 1 },
-  title: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.footnote },
-  subtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing[1] },
+  title: { ...Type.line.medium.footnote },
+  subtitle: { ...Type.line.text.xs, marginTop: Spacing[1] },
   iconButton: {
     minWidth: Size.touch,
     minHeight: Size.touch,

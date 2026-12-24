@@ -1,10 +1,10 @@
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { BookBookmarkIcon, TextAaIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 export function CompactEditorToolbar({
   onOpenFormatting,
@@ -85,9 +85,7 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.medium.footnote,
     textAlign: 'center',
   },
 });

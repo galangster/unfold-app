@@ -7,7 +7,8 @@ import { ReaderText as Text } from './ReaderText';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 import { ArrowRightIcon, CaretDownIcon, CaretUpIcon } from '@/components/icons';
-import { FontFamily, FontSize as FontSizeTokens } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
@@ -769,8 +770,7 @@ export function InlineReflectionJournal({
           >
             <Text
               style={{
-                fontFamily: FontFamily.uiMedium,
-                fontSize: FontSizeTokens.sm,
+                ...Type.line.medium.sm,
                 color: colors.accent,
                 textAlign: 'left',
               }}
@@ -992,8 +992,7 @@ function ReflectionQuestionCard({
                   <Text
                     testID={`reflection-save-status-${index}`}
                     style={{
-                      fontFamily: FontFamily.ui,
-                      fontSize: FontSizeTokens.xs,
+                      ...Type.line.text.xs,
                       color: colors.error,
                       textAlign: 'left',
                     }}
@@ -1024,8 +1023,7 @@ function ReflectionQuestionCard({
                       testID={`reflection-save-status-${index}`}
                       accessibilityLiveRegion="polite"
                       style={{
-                        fontFamily: FontFamily.ui,
-                        fontSize: FontSizeTokens.xs,
+                        ...Type.line.text.xs,
                         color: colors.textMuted,
                         textAlign: 'left',
                       }}
@@ -1052,8 +1050,7 @@ function ReflectionQuestionCard({
               >
                 <Text
                   style={{
-                    fontFamily: FontFamily.uiMedium,
-                    fontSize: FontSizeTokens.xs,
+                    ...Type.line.medium.xs,
                     color: colors.accent,
                   }}
                 >

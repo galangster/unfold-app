@@ -19,7 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { CaretUp } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { flushUnfoldStorePersistAsync, updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { logger } from '@/lib/logger';
@@ -41,7 +41,7 @@ import { peekSyncOutbox } from '@/lib/sync-outbox';
 import type { ActiveSeriesCandidate } from '@/lib/devotional-active-selection';
 import { mergeDevotionalLifecycle } from '@/lib/devotional-lifecycle';
 import { reportReadyPushForLockedDay } from '@/lib/day-unlock-telemetry';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
@@ -509,7 +509,7 @@ export default function RevealScreen() {
           {/* Day title — scatter-in animation */}
           <View style={styles.titleContainer}>
             {reducedMotion ? (
-              <Text accessibilityRole="header" style={{ fontFamily: FontFamily.display, fontSize: FontSize.display, lineHeight: Leading[48], color: colors.text }}>
+              <Text accessibilityRole="header" style={{ ...Type.block.title.display, color: colors.text }}>
                 {dayTitle ?? "Today's reading"}
               </Text>
             ) : <ScatterTitle
@@ -546,16 +546,14 @@ export default function RevealScreen() {
           </Animated.View>
 
           {reducedMotion || !focused ? (
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.subhead, lineHeight: Leading[22], textAlign: 'center', color: colors.text }}>
+            <Text style={{ ...Type.block.text.subhead, textAlign: 'center', color: colors.text }}>
               Swipe up to reveal your devotional
             </Text>
           ) : <ShimmerText
             text="Swipe up to reveal your devotional"
             style={{
-              fontFamily: FontFamily.ui,
-              fontSize: FontSize.subhead,
+              ...Type.block.text.subhead,
               textAlign: 'center',
-              lineHeight: Leading[22],
               marginTop: Spacing[2],
               color: colors.text,
             }}
@@ -618,8 +616,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[3],
   },
   revealButtonText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
     textAlign: 'center',
     textDecorationLine: 'underline',
   },

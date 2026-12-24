@@ -7,7 +7,6 @@ import { captureRef } from 'react-native-view-shot';
 import { ExportIcon } from 'phosphor-react-native/src/icons/Export';
 import { XIcon } from '@/components/icons';
 import { SeriesBookCover, type SeriesBookCoverProps } from './SeriesBookCover';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
@@ -18,6 +17,7 @@ import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PRESS_SCALE } from '@/constants/animations';
+import { Type } from '@/constants/typography';
 
 type Book = SeriesBookCoverProps['devotional'];
 const BACKGROUND_GAP = Spacing['6'];
@@ -165,14 +165,14 @@ function ShareContent({ book, onClose, busy, background, onBackgroundChange }: {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: Page.gutter, paddingRight: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[4] },
-  title: { fontFamily: FontFamily.display, fontSize: FontSize.headline, flex: 1 },
+  title: { ...Type.line.title.headline, flex: 1 },
   close: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   viewport: { flex: 1 },
   artwork: { flexShrink: 0 },
   content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Page.gutter, paddingBottom: CONTENT_BOTTOM_PADDING },
   backgroundPicker: { flexShrink: 0, marginTop: BACKGROUND_GAP },
   backgroundLabel: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: Spacing[3], rowGap: Spacing[1], marginBottom: Spacing['2.5'] },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  label: { ...Type.line.text.footnote },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing[2] },
   swatchTarget: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   swatchRing: { width: 42, height: 42, padding: Spacing[1], borderRadius: Radius.full, borderWidth: Stroke.strong },

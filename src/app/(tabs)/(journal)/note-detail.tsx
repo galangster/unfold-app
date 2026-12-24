@@ -49,11 +49,11 @@ import {
   useBridgeState,
   useKeyboard,
 } from '@10play/tentap-editor';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
 import {
@@ -1947,8 +1947,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['2'],
   },
   actionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
+    ...Type.line.medium.base,
   },
   moreMenu: {
     position: 'absolute',
@@ -1966,8 +1965,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['3'],
   },
   menuItemText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
   menuDivider: {
     height: Stroke.hair,
@@ -1998,13 +1996,11 @@ const styles = StyleSheet.create({
     gap: Spacing['1.5'],
   },
   metadataDot: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
   metadataText: {
     flexShrink: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
     letterSpacing: Tracking.wide,
   },
   scriptureSection: {
@@ -2057,8 +2053,7 @@ const styles = StyleSheet.create({
     borderWidth: Stroke.line,
   },
   tagPillText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
   },
   toolbar: {
     borderTopWidth: Stroke.hair,
@@ -2078,15 +2073,11 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   formattingTitle: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   formattingDescription: {
     flexShrink: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     textAlign: 'right',
   },
   formattingGrid: {
@@ -2108,9 +2099,7 @@ const styles = StyleSheet.create({
   },
   toolbarButtonLabel: {
     flexShrink: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
     textAlign: 'center',
   },
 });

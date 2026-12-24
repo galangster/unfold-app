@@ -9,7 +9,6 @@ import { FlashList } from '@shopify/flash-list';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -20,6 +19,7 @@ import type { BibleTranslation } from '@/lib/bible-db';
 import { Input } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Type } from '@/constants/typography';
 
 /** Example searches offered as a next action in the Bible search empty state. */
 const SUGGESTED_SEARCHES = ['love', 'peace', 'forgiveness', 'hope', 'strength'];
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing[24],
   },
   prompt: { paddingHorizontal: Spacing['5'], paddingTop: Spacing['4'] },
-  promptTitle: { fontFamily: FontFamily.ui, fontSize: FontSize.sm },
+  promptTitle: { ...Type.line.text.sm },
   promptRow: { justifyContent: 'flex-start', marginTop: Spacing['3'] },
   suggestionRow: {
     flexDirection: 'row',
@@ -213,13 +213,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: Stroke.hair,
   },
   resultRef: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    ...Type.line.medium.footnote,
     marginBottom: Spacing[1],
   },
   resultText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
   },
 });

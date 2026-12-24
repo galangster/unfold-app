@@ -10,7 +10,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke, Page } from '@/constants/spacing';
 import { Ease, Duration, Delay, Narrative, beat } from '@/constants/animations';
@@ -94,7 +94,7 @@ import {
 import { askNotificationPermissionInContext } from '@/lib/notification-ask';
 import { logBugEvent, logBugError } from '@/lib/bug-logger';
 import { logger } from '@/lib/logger';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { generatingStatusLines } from '@/constants/daily-copy';
 import { copyVariationFor } from '@/lib/copy-variation';
@@ -1259,11 +1259,9 @@ export default function GeneratingScreen() {
               <Text
                 accessibilityRole="header"
                 style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: FontSize['4xl'],
+                  ...Type.block.title['4xl'],
                   color: colors.text,
                   textAlign: 'left',
-                  lineHeight: Leading[40],
                   letterSpacing: Tracking.display,
                 }}
               >
@@ -1287,11 +1285,9 @@ export default function GeneratingScreen() {
             <AnimatedText
               entering={entering(Arrive.tell(beat(5)))}
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.base,
+                ...Typography.bodyMd,
                 color: colors.textMuted,
                 textAlign: 'left',
-                lineHeight: Leading[24],
               }}
             >
               {'Crafted with care,\nready when\u00A0you\u00A0are.'}
@@ -1342,8 +1338,7 @@ export default function GeneratingScreen() {
                 key="reconnecting"
                 entering={entering(Arrive.tell())}
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.body,
+                  ...Type.line.text.body,
                   color: colors.text,
                   textAlign: 'center',
                 }}
@@ -1356,8 +1351,7 @@ export default function GeneratingScreen() {
                 entering={entering(Arrive.tell())}
                 accessibilityLiveRegion="polite"
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.body, lineHeight: Leading[28],
+                  ...Type.read.text.body,
                   color: colors.text,
                   textAlign: 'center',
                 }}
@@ -1370,8 +1364,7 @@ export default function GeneratingScreen() {
                 entering={entering(Arrive.tell())}
                 exiting={exiting(FadeOut.duration(Duration.slow).easing(Ease.out))}
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.body, lineHeight: Leading[28],
+                  ...Type.read.text.body,
                   color: colors.text,
                   textAlign: 'center',
                 }}
@@ -1398,11 +1391,9 @@ export default function GeneratingScreen() {
               <Text
                 accessibilityRole="header"
                 style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: FontSize.headline,
+                  ...Type.block.title.headline,
                   color: colors.text,
                   textAlign: 'center',
-                  lineHeight: Leading[36],
                   letterSpacing: Tracking.snug,
                 }}
               >
@@ -1545,11 +1536,9 @@ export default function GeneratingScreen() {
                 />
                 <Text
                   style={{
-                    fontFamily: FontFamily.uiMedium,
-                    fontSize: FontSize.footnote,
+                    ...Type.read.medium.footnote,
                     color: colors.textMuted,
                     flexShrink: 1,
-                    lineHeight: Leading[20],
                   }}
                 >
                   A sample while you wait
@@ -1578,11 +1567,9 @@ export default function GeneratingScreen() {
                 {/* Theme title */}
                 <Text
                   style={{
-                    fontFamily: FontFamily.display,
-                    fontSize: FontSize.xl,
+                    ...Type.block.title.xl,
                     color: colors.text,
                     marginBottom: Spacing['4'],
-                    lineHeight: Leading[28],
                   }}
                 >
                   {SAMPLE_PREVIEW.themeTitle}
@@ -1602,10 +1589,8 @@ export default function GeneratingScreen() {
                   <Text
                     key={`${paragraph.slice(0, 20)}-${index}`}
                     style={{
-                      fontFamily: FontFamily.body,
-                      fontSize: FontSize.subhead,
+                      ...Type.read.text.subhead,
                       color: colors.text,
-                      lineHeight: Leading[24],
                       marginBottom: index < SAMPLE_PREVIEW.paragraphs.length - 1 ? Spacing['3'] : Spacing['5'],
                       opacity: 0.9,
                     }}
@@ -1637,10 +1622,8 @@ export default function GeneratingScreen() {
                   </Text>
                   <Text
                     style={{
-                      fontFamily: FontFamily.body,
-                      fontSize: FontSize.sm,
+                      ...Type.read.text.sm,
                       color: colors.textMuted,
-                      lineHeight: Leading[22],
                     }}
                   >
                     {SAMPLE_PREVIEW.reflectionQuestion}
@@ -1652,12 +1635,10 @@ export default function GeneratingScreen() {
               <AnimatedText
                 entering={entering(Arrive.tell(beat(2)))}
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.footnote,
+                  ...Type.read.text.footnote,
                   color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['4'],
-                  lineHeight: Leading[20],
                 }}
               >
                 {'Yours will be written just for\u00A0you.'}
@@ -1692,16 +1673,12 @@ const genStyles = StyleSheet.create({
     marginTop: Spacing['6'],
   },
   exitNote: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     textAlign: 'center',
     marginTop: Spacing['4'],
   },
   waitLine: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     textAlign: 'center',
     maxWidth: 420,
     marginBottom: Spacing['3'],

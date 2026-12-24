@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View, type AppStateStatus } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
+import { Type } from '@/constants/typography';
 
 export function shouldShowPrivacyShield(status: AppStateStatus): boolean {
   return status !== 'active';
@@ -44,7 +44,6 @@ const styles = StyleSheet.create({
     elevation: 10000,
   },
   wordmark: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
+    ...Type.line.title.xl,
   },
 });

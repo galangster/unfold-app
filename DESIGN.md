@@ -148,6 +148,19 @@ Tracking (`Tracking`): display -0.5, tight -0.3, snug -0.15, none 0, wide 0.2, w
 | `cardMeta` | Inter regular | 12 | 18 | 0 |
 | `onboardingHeadline` | Display | 28 | 36 | -0.15 |
 
+Every other style is one `Type` preset, named by how it wraps, its face and its size. A screen never puts a face,
+a size and a line height together by hand: `unfold/type-presets` rejects it, and `eslint --fix` rewrites it.
+
+| `Type.` | Use |
+| --- | --- |
+| `line` | Stays on one line: labels, buttons, counts. No line height |
+| `block` | Wraps, close together: titles, notes under a control. The first height in the table below |
+| `read` | Wraps, with room: anything read rather than glanced at. The last height in the table |
+
+The faces are `text`, `medium` and `strong` (Inter) and `title` (the serif), so small text over a few lines is `...Type.block.text.sm`.
+Color, alignment and tracking sit beside the preset. A word that is only heavier than the words around it sets `fontFamily` alone.
+Type that follows the reader's own text size is computed, not picked from the scale.
+
 Line heights come from `LINE_HEIGHTS`. The first is for labels, buttons and titles, the last for
 reading. `type-scale.test.ts` holds every screen to this table.
 
@@ -157,7 +170,7 @@ reading. `type-scale.test.ts` holds every screen to this table.
 | `xs` | 16, 18 | none |
 | `footnote` | 18, 20 | none |
 | `sm` | 20, 22 | none |
-| `subhead` | 22, 24 | none |
+| `subhead` | 22, 24 | 24 |
 | `base` | 22, 24, 26 | 24 |
 | `body` | 22, 28 | 24 |
 | `lg` | 26, 30 | 24, 28 |
@@ -316,6 +329,7 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 - `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes and press fades. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
+- `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
 - `design-doc.test.ts` holds the tables in this file to the code.
 - `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`. Words in a widget are `text`, `textMuted` or the accent, as in the app.

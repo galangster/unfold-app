@@ -18,7 +18,8 @@ import { PressScale } from '@/components/ui/PressScale';
 import { THEME_CATEGORIES, type ThemeCategory } from '@/constants/devotional-types';
 import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { IconSize, Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { useUnfoldStore } from '@/lib/store';
@@ -406,9 +407,7 @@ const styles = StyleSheet.create({
   },
   loadingTitle: {
     width: '100%',
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
     letterSpacing: Tracking.snug,
     marginBottom: Spacing['2'],
   },
@@ -429,17 +428,13 @@ const styles = StyleSheet.create({
   },
   themeName: {
     width: '100%',
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     letterSpacing: Tracking.snug,
     marginBottom: Spacing['3'],
   },
   descriptor: {
     width: '100%',
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
     marginBottom: Spacing['5'],
   },
   metaRow: {
@@ -455,14 +450,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['3'],
   },
   metaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
     letterSpacing: Tracking.wider,
   },
   ideasTitle: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
     marginTop: Spacing['4'],
   },
   idea: {
@@ -473,13 +465,10 @@ const styles = StyleSheet.create({
   },
   ideaCopy: { flex: 1, gap: Spacing['0.5'] },
   ideaName: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.base,
+    ...Type.line.medium.base,
   },
   ideaDescription: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
   },
   secondaryAction: {
     alignSelf: 'flex-start',
@@ -489,8 +478,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['1'],
   },
   secondaryText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.medium.footnote,
   },
 });

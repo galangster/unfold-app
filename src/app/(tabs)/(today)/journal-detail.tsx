@@ -7,7 +7,6 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   CheckCircleIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -20,7 +19,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { normalizeSoapResponses } from '@/lib/journal-entry-state';
 import { format } from 'date-fns';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { MissingContent } from '@/components/MissingContent';
@@ -59,10 +58,8 @@ function SoapSectionDisplay({
       </JournalText>
       <JournalText
         style={{
-          fontFamily: FontFamily.body,
-          fontSize: FontSize.body,
+          ...Type.read.text.body,
           color: colors.text,
-          lineHeight: Leading[28],
         }}
       >
         {value}
@@ -153,7 +150,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
               accessibilityLabel="Edit this reflection"
               testID="journal-detail-edit"
             >
-              <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.base, color: colors.accent }}>Edit</Text>
+              <Text style={{ ...Type.line.medium.base, color: colors.accent }}>Edit</Text>
             </PressScale>
           ) : null}
         />
@@ -178,9 +175,7 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
               <JournalText
                 accessibilityRole="header"
                 style={{
-                  fontFamily: FontFamily.display,
-                  fontSize: FontSize['2xl'],
-                  lineHeight: Leading[30],
+                  ...Type.block.title['2xl'],
                   color: colors.text,
                   marginBottom: Spacing['2'],
                 }}
@@ -200,10 +195,8 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
             {entry.content.trim().length > 0 && (
               <JournalText
                 style={{
-                  fontFamily: FontFamily.body,
-                  fontSize: FontSize.body,
+                  ...Type.read.text.body,
                   color: colors.text,
-                  lineHeight: Leading[28],
                 }}
               >
                 {entry.content}
@@ -232,10 +225,8 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                     >
                       <JournalText
                         style={{
-                          fontFamily: FontFamily.body,
-                          fontSize: FontSize.sm,
+                          ...Type.read.text.sm,
                           color: colors.textMuted,
-                          lineHeight: Leading[22],
                           marginBottom: Spacing['2'],
                         }}
                       >
@@ -243,10 +234,8 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                       </JournalText>
                       <JournalText
                         style={{
-                          fontFamily: FontFamily.body,
-                          fontSize: FontSize.body,
+                          ...Type.read.text.body,
                           color: colors.text,
-                          lineHeight: Leading[28],
                         }}
                       >
                         {qr.response}
@@ -294,10 +283,8 @@ export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } 
                     <View style={{ flex: 1 }}>
                       <JournalText
                         style={{
-                          fontFamily: FontFamily.body,
-                          fontSize: FontSize.subhead,
+                          ...Type.read.text.subhead,
                           color: prayer.isAnswered ? colors.textMuted : colors.text,
-                          lineHeight: Leading[24],
                           textDecorationLine: prayer.isAnswered ? 'line-through' : 'none',
                         }}
                       >

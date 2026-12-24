@@ -31,7 +31,7 @@ import {
 import { CheckIcon, MicrophoneIcon } from '@/components/icons';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Spacing, IconWeight } from '@/constants/spacing';
 import { useFieldAboveKeyboard } from '@/hooks/useFieldAboveKeyboard';
 import { useTheme } from '@/lib/theme';
@@ -914,9 +914,9 @@ export function OnboardingVoiceAnswerSheet({
 
 const styles = StyleSheet.create({
   companion: { alignItems: 'center', height: 138, justifyContent: 'center' },
-  transcriptInput: { minHeight: 92, maxHeight: 192, fontSize: FontSize.sm, lineHeight: Leading[22] },
-  countLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  limitNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18] },
+  transcriptInput: { minHeight: 92, maxHeight: 192, ...Type.read.text.sm },
+  countLabel: { ...Type.line.text.xs, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  limitNote: { ...Type.read.text.xs },
   stackedActions: { flexDirection: 'column' },
   sendButton: { flex: 1 },
 });

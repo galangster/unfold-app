@@ -10,7 +10,8 @@ import { useCallback, useMemo } from 'react';
 import { View, ScrollView, TouchableOpacity, StyleSheet, type AccessibilityActionEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PlusIcon, CaretRightIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
@@ -211,7 +212,7 @@ export function FolderChips({
               <PlusIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.small} />
               {/* With no folders yet, a bare plus doesn't say what it adds. */}
               {folders.length === 0 && (
-                <Text style={[styles.pillText, { fontFamily: FontFamily.ui, color: colors.textMuted }]}>
+                <Text style={[styles.pillText, { color: colors.textMuted }]}>
                   New folder
                 </Text>
               )}
@@ -388,8 +389,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   pillText: {
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[18],
+    ...Type.block.text.footnote,
   },
   addPill: {
     backgroundColor: 'transparent',
@@ -410,8 +410,7 @@ const styles = StyleSheet.create({
     gap: Spacing[1],
   },
   breadcrumbText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     flexShrink: 1,
   },
 });

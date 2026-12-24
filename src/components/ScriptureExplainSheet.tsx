@@ -9,7 +9,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { WarningCircleIcon, XIcon } from '@/components/icons';
 
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
@@ -338,9 +338,7 @@ const styles = StyleSheet.create({
   },
   reference: {
     flexShrink: 1,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.xl,
-    lineHeight: Leading[28],
+    ...Type.block.title.xl,
   },
   translationPill: {
     paddingHorizontal: Spacing[2],
@@ -348,8 +346,7 @@ const styles = StyleSheet.create({
     borderRadius: Corner.badgeLarge,
   },
   translationPillText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
     letterSpacing: 0,
   },
   iconButton: {
@@ -372,8 +369,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['5'],
   },
   scriptureText: {
-    fontSize: FontSize.lg,
-    lineHeight: Leading[28],
+    // The reader's own font goes on top.
+    ...Type.read.title.lg,
   },
   loadingWrap: {
     alignItems: 'center',
@@ -388,9 +385,7 @@ const styles = StyleSheet.create({
     gap: Spacing['4'],
   },
   explanationText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[26],
+    ...Type.read.text.base,
   },
   carryNote: {
     borderTopWidth: Stroke.hair,
@@ -400,9 +395,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['2'],
   },
   promptText: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.base,
-    lineHeight: Leading[24],
+    ...Type.block.title.base,
   },
   errorWrap: {
     alignItems: 'center',
@@ -411,9 +404,7 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   errorText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     textAlign: 'center',
   },
 });

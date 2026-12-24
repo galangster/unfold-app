@@ -33,8 +33,8 @@ describe('onboarding selection styling', () => {
 
     expect(caption).toContain('color: colors.textMuted');
     expect(caption).not.toContain('colors.textHint');
-    expect(caption).toContain('fontSize: FontSize.sm');
-    expect(caption).not.toContain('FontSize.xs');
+    expect(caption).toContain('...Type.block.text.sm');
+    expect(caption).not.toContain('.text.xs');
   });
 
   it('keeps onboarding chips on full-bright accent styling when selected', () => {

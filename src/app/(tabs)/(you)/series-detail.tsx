@@ -5,7 +5,6 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CaretRightIcon, BookOpenIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -30,6 +29,7 @@ import { MissingContent } from '@/components/MissingContent';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
@@ -109,20 +109,20 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   return <View style={{ flex: 1, backgroundColor: chrome === 'tabRoot' ? colors.background : paper }}>
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[bookFrameStyle, { flex: 1 }]}>
-        {chrome !== 'tabRoot' && <ScreenHeader onBack={handleBack} spansPages={spread !== null} backLabel="Close book" right={<Text style={{ paddingLeft: Spacing[3], paddingRight: Spacing[3], flexShrink: 1, textAlign: 'right', fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>}>
-          <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.textMuted }}>Your library</Text>
+        {chrome !== 'tabRoot' && <ScreenHeader onBack={handleBack} spansPages={spread !== null} backLabel="Close book" right={<Text style={{ paddingLeft: Spacing[3], paddingRight: Spacing[3], flexShrink: 1, textAlign: 'right', ...Type.line.text.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>}>
+          <Text style={{ ...Type.line.text.footnote, color: colors.textMuted }}>Your library</Text>
         </ScreenHeader>}
         <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onContentSizeChange={() => markShelfContentsReady(shelfOpening)}
           contentContainerStyle={{ paddingHorizontal: spread ? 0 : Page.gutter, paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>
           {chrome !== 'tabRoot' && <View style={[{ borderTopWidth: Stroke.line, borderColor: alpha(cover.gold, Tint.bold), paddingTop: Spacing[5], marginBottom: Spacing['3.5'] }, edgeStyle]}>
-            {dateLabel ? <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>Begun {dateLabel}</Text> : null}
+            {dateLabel ? <Text style={{ ...Type.line.text.xs, color: colors.textMuted }}>Begun {dateLabel}</Text> : null}
           </View>}
           <BookOfSeasonsView key={`book-of-seasons-${layout.fontScale}`} devotional={devotional} seriesPaused={isPausedSeries(devotional, currentDevotionalId)} premiumPolicy={premiumPolicy} showAllReadings={chrome !== 'tabRoot'} spread={bookSpread} now={now} colors={colors} isDark={isDark} onOpenDay={handleDayPress}
             seriesAction={currentDevotionalId === devotional.id && !progress.complete ? <StartSeriesAction /> : undefined}
             finished={chrome !== 'tabRoot' && progress.complete ? <FinishedSeries devotional={devotional} onOpenDay={handleDayPress} /> : undefined}
             headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton from="study" testID="study-profile-button" /> : undefined} />
           {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: Stroke.hair, borderColor: alpha(cover.gold, Tint.bold), marginTop: Spacing[6], paddingTop: Spacing[5], alignItems: 'center' }, edgeStyle]}>
-            <Text style={{ fontFamily: FontFamily.display, fontSize: FontSize.lg, color: colors.textMuted }}>Unfold</Text>
+            <Text style={{ ...Type.line.title.lg, color: colors.textMuted }}>Unfold</Text>
           </View>}
         </ScrollView>
       </View>
@@ -133,9 +133,9 @@ export default function SeriesDetailScreen() { return <SeriesArcScreen />; }
 
 const styles = StyleSheet.create({
   spreadEdge: { marginHorizontal: Page.gutter },
-  seriesTitle: { fontFamily: FontFamily.display, fontSize: FontSize.headline, lineHeight: Leading[36] },
+  seriesTitle: { ...Type.block.title.headline },
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },
   emptyState: { flex: 1, justifyContent: 'center', paddingBottom: Spacing[20] },
   pastSeriesLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing[2], minHeight: Size.touch, marginTop: Spacing[6], paddingHorizontal: Spacing[4] },
-  pastSeriesLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
+  pastSeriesLabel: { ...Type.line.text.footnote },
 });

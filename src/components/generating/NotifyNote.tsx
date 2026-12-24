@@ -3,8 +3,8 @@ import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
 import { BellIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, IconSize, IconWeight } from '@/constants/spacing';
+import { Type } from '@/constants/typography';
 
 export type NotifyNoteColors = {
   textMuted: string;
@@ -59,9 +59,7 @@ const styles = StyleSheet.create({
   },
   notifyNoteText: {
     flexShrink: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[20],
+    ...Type.read.text.footnote,
     textAlign: 'center',
   },
 });

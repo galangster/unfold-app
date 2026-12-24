@@ -22,10 +22,10 @@ import { endAmbientReflection } from '@/lib/ambient-audio-coordination';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Stroke } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
@@ -144,10 +144,8 @@ function MovementCard({
       </Text>
       <Text
         style={{
-          fontFamily: FontFamily.body,
-          fontSize: FontSize.body,
+          ...Type.read.text.body,
           color: textColor,
-          lineHeight: Leading[28],
           opacity: 0.9,
         }}
       >
@@ -437,8 +435,7 @@ export default function EveningWindDownScreen() {
             <Text
               accessibilityRole="header"
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize.headline,
+                ...Type.line.title.headline,
                 color: colors.text,
                 letterSpacing: Tracking.snug,
                 textAlign: 'center',
@@ -449,8 +446,7 @@ export default function EveningWindDownScreen() {
             </Text>
             <Text
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.subhead, lineHeight: Leading[22],
+                ...Type.block.text.subhead,
                 color: colors.textMuted,
                 textAlign: 'center',
               }}
@@ -480,11 +476,9 @@ export default function EveningWindDownScreen() {
                 ) : null}
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.subhead,
+                    ...Type.read.text.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: Leading[24],
                     marginBottom: Spacing['5'],
                   }}
                 >
@@ -520,8 +514,7 @@ export default function EveningWindDownScreen() {
                   >
                     <Text
                       style={{
-                        fontFamily: FontFamily.ui,
-                        fontSize: FontSize.sm,
+                        ...Type.line.text.sm,
                         color: colors.textMuted,
                       }}
                     >
@@ -538,8 +531,7 @@ export default function EveningWindDownScreen() {
                 <ActivityIndicator size="small" color={colors.accent} />
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.sm, lineHeight: Leading[20],
+                    ...Type.block.text.sm,
                     color: colors.textMuted,
                     marginTop: Spacing['4'],
                   }}
@@ -554,11 +546,9 @@ export default function EveningWindDownScreen() {
               >
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.subhead,
+                    ...Type.read.text.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: Leading[24],
                     marginBottom: Spacing['5'],
                   }}
                 >
@@ -610,8 +600,7 @@ export default function EveningWindDownScreen() {
                     <Text
                       testID="evening-wind-down-closing-line"
                       style={{
-                        fontFamily: FontFamily.body,
-                        fontSize: FontSize.footnote,
+                        ...Type.line.text.footnote,
                         color: colors.textMuted,
                       }}
                     >
@@ -624,11 +613,9 @@ export default function EveningWindDownScreen() {
               <View style={{ alignItems: 'center', paddingTop: Spacing[10], paddingBottom: Spacing[5] }}>
                 <Text
                   style={{
-                    fontFamily: FontFamily.body,
-                    fontSize: FontSize.subhead,
+                    ...Type.read.text.subhead,
                     color: colors.textMuted,
                     textAlign: 'center',
-                    lineHeight: Leading[24],
                   }}
                 >
                   {entryDecision === 'gate'
@@ -671,10 +658,8 @@ export default function EveningWindDownScreen() {
                 ) : scriptureText ? (
                   <Text
                     style={{
-                      fontFamily: readingFont.body,
-                      fontSize: FontSize.xl,
+                      ...Type.read.text.xl, fontFamily: readingFont.body,
                       color: colors.text,
-                      lineHeight: Leading[30],
                       marginBottom: Spacing['6'],
                       opacity: 0.9,
                     }}

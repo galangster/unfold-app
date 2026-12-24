@@ -26,7 +26,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { PencilSimpleIcon, HeartIcon, CheckIcon, CaretLeftIcon } from '@/components/icons';
 import { PressScale } from '@/components/ui/PressScale';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, beat, Delay, Move } from '@/constants/animations';
@@ -245,7 +246,7 @@ function WeekCircles({ accent }: { accent: string }) {
         {DAYS.map((day, i) => (
           <View key={i} style={{ alignItems: 'center', gap: Spacing['1.5'] }}>
             <WeekCircleDay accent={accent} delay={i * beat(2)} resetKey={resetKey} />
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.micro, color: accent }}>{day}</Text>
+            <Text style={{ ...Type.line.text.micro, color: accent }}>{day}</Text>
           </View>
         ))}
       </View>
@@ -760,10 +761,8 @@ export const AnimatedHeadline = memo(function AnimatedHeadline({ text, color, pa
           color={color}
           reducedMotion={reducedMotion}
           style={{
-            fontFamily: FontFamily.display,
-            fontSize: FontSize.headline,
+            ...Type.block.title.headline,
             letterSpacing: Tracking.snug,
-            lineHeight: Leading[36],
           }}
         />
       ))}
@@ -799,11 +798,9 @@ export function AnimatedBody({ text, color, pageKey, reducedMotion = false }: { 
     <AnimatedText
       style={[
         {
-          fontFamily: FontFamily.body,
-          fontSize: FontSize.base,
+          ...Typography.bodyMd,
           color,
           textAlign: 'left',
-          lineHeight: Leading[24],
         },
         animStyle,
       ]}
@@ -929,7 +926,7 @@ function HowItWorksPages() {
             accessibilityLabel="Skip introduction"
             style={{ minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text key={`skip-font-${fontScale}`} style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.subhead, color: colors.textMuted }}>
+            <Text key={`skip-font-${fontScale}`} style={{ ...Type.line.medium.subhead, color: colors.textMuted }}>
               Skip
             </Text>
           </TouchableOpacity>

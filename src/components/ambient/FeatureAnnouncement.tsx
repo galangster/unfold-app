@@ -17,7 +17,6 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { BooksIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { MUSIC_ANNOUNCEMENT } from '@/lib/music-announcement';
 import {
@@ -35,6 +34,7 @@ import { Button } from '@/components/ui/Button';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
+import { Type } from '@/constants/typography';
 
 type PreviewStatus = 'idle' | 'loading' | 'playing' | 'ended' | 'error';
 
@@ -450,18 +450,15 @@ const styles = StyleSheet.create({
   },
   count: {
     paddingRight: Spacing[12],
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginBottom: Spacing['3.5'],
   },
   visual: { alignItems: 'center', marginBottom: Spacing[5] },
   heading: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.hero,
-    lineHeight: Leading[38],
+    ...Type.block.title.hero,
     marginBottom: Spacing[4],
   },
-  body: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[24] },
+  body: { ...Type.read.text.subhead },
   example: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -470,7 +467,7 @@ const styles = StyleSheet.create({
     borderTopWidth: Stroke.line,
     borderBottomWidth: Stroke.line,
   },
-  exampleLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
+  exampleLabel: { ...Type.line.text.subhead },
   taste: { marginVertical: Spacing[7], paddingVertical: Spacing[5], borderTopWidth: Stroke.line, borderBottomWidth: Stroke.line },
   tasteTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
   tasteControls: { flexDirection: 'row', alignItems: 'center', gap: Spacing[5], marginVertical: Spacing[4] },
@@ -483,7 +480,7 @@ const styles = StyleSheet.create({
   },
   waveform: { flex: 1, height: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing[1] },
   tasteStatus: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: Spacing[3] },
-  meta: { fontFamily: FontFamily.ui, fontSize: FontSize.xs },
+  meta: { ...Type.line.text.xs },
   elapsedSlot: { alignItems: 'flex-end', justifyContent: 'center' },
   elapsedReserve: { fontVariant: ['tabular-nums'], color: 'transparent' },
   elapsedValue: { fontVariant: ['tabular-nums'], position: 'absolute', right: 0 },

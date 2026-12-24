@@ -42,7 +42,7 @@ import { useFieldAboveKeyboard } from '@/hooks/useFieldAboveKeyboard';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
@@ -972,14 +972,14 @@ export function VoiceCheckInSheet({
 const styles = StyleSheet.create({
   historyBlock: { width: '100%', gap: Spacing['2'], marginTop: Spacing['2'] },
   historyRow: { width: '100%', minHeight: Size.large, borderTopWidth: Stroke.hair, flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], paddingVertical: Spacing['2'] },
-  historyText: { flex: 1, fontFamily: FontFamily.body, fontSize: FontSize.sm },
-  historyDate: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs },
-  savedTranscript: { fontFamily: FontFamily.body, fontSize: FontSize.sm, lineHeight: Leading[22], padding: Spacing['3'] },
+  historyText: { flex: 1, ...Type.line.text.sm },
+  historyDate: { ...Type.line.medium.xs },
+  savedTranscript: { ...Type.read.text.sm, padding: Spacing['3'] },
   savedActions: { flexDirection: 'row', gap: Spacing['2'] },
   savedAction: { flex: 1 },
-  retentionNote: { fontFamily: FontFamily.body, fontSize: FontSize.xs, lineHeight: Leading[18] },
-  transcriptInput: { minHeight: 64, maxHeight: 104, fontSize: FontSize.sm, lineHeight: Leading[22] },
+  retentionNote: { ...Type.read.text.xs },
+  transcriptInput: { minHeight: 64, maxHeight: 104, ...Type.read.text.sm },
   transcriptLink: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
-  transcriptLinkText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  transcriptLinkText: { ...Type.line.medium.sm },
   sendButton: { flex: 1 },
 });

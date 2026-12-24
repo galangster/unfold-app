@@ -7,7 +7,6 @@ import Animated, {
   FadeOut,
 } from 'react-native-reanimated';
 import { ArrowRightIcon, BookOpenTextIcon, FeatherIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
@@ -24,6 +23,7 @@ import type { ContextSlotType } from '@/lib/context-slot-priority';
 import type { ColorTheme } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
 import { Tint, Veil } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -294,14 +294,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   resumeTitle: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
+    ...Type.block.text.base,
   },
   resumeTimeAgo: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     marginTop: Spacing['1'],
   },
   resumeFooterRow: {
@@ -330,8 +326,6 @@ const styles = StyleSheet.create({
     minHeight: Size.touch,
   },
   resumeCtaText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
   },
 });

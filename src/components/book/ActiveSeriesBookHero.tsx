@@ -9,9 +9,9 @@ import { useBookPageOpening } from './useBookPageOpening';
 import { bookPageColors } from './book-page-colors';
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { projectBook } from '@/lib/series-book-geometry';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import type { BookTodayPage } from '@/lib/book-of-seasons';
 import type { ColorTheme } from '@/constants/colors';
 import { Radius } from '@/constants/radius';
@@ -135,16 +135,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.headline,
-    lineHeight: Leading[36],
+    ...Type.block.title.headline,
     letterSpacing: Tracking.tight,
     marginBottom: Spacing['2'],
   },
   invitation: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     maxWidth: 280,
     marginBottom: Spacing['2'],
   },
@@ -153,15 +149,11 @@ const styles = StyleSheet.create({
   },
   status: {
     marginTop: Spacing['1.5'],
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
   hint: {
     marginTop: Spacing['4'],
     textAlign: 'center',
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
   },
 });

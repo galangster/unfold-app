@@ -33,11 +33,11 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import NetInfo from '@react-native-community/netinfo';
 import { BookmarkSimpleIcon, ArrowsClockwiseIcon, CaretDownIcon, BookOpenIcon, CaretLeftIcon, HouseIcon, TextAaIcon } from '@/components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, Tracking } from '@/constants/fonts';
 import { useUIState } from '@/lib/ui-state';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { elevated } from '@/constants/shadows';
 import { Hold, Delay, Duration, Ease, Loop, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -2495,8 +2495,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <Text
               accessibilityRole="header"
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize['2xl'], lineHeight: Leading[30],
+                ...Type.block.title['2xl'],
                 letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
@@ -2707,8 +2706,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <Text
               accessibilityRole="header"
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize['2xl'], lineHeight: Leading[30],
+                ...Type.block.title['2xl'],
                 letterSpacing: Tracking.snug,
                 color: colors.text,
                 textAlign: 'center',
@@ -2726,11 +2724,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
             <Text
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.subhead,
+                ...Type.read.text.subhead,
                 color: colors.textMuted,
                 textAlign: 'center',
-                lineHeight: Leading[24],
               }}
             >
               {usesDailyRecovery
@@ -2743,8 +2739,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             {!usesDailyRecovery && isWaitingForConnection && !isRetrying && (
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs, lineHeight: Leading[16],
+                  ...Type.block.text.xs,
                   color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['2.5'],
@@ -2757,8 +2752,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             {!usesDailyRecovery && !isWaitingForConnection && autoRetrySecondsLeft !== null && !isRetrying && (
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.xs,
+                  ...Type.line.text.xs,
                   color: colors.textMuted,
                   textAlign: 'center',
                   marginTop: Spacing['2.5'],
@@ -2779,8 +2773,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             {!usesDailyRecovery && retryError && !isRetrying && (
               <Text
                 style={{
-                  fontFamily: FontFamily.ui,
-                  fontSize: FontSize.footnote,
+                  ...Type.line.text.footnote,
                   color: colors.error,
                   textAlign: 'center',
                   marginTop: Spacing['3'],
@@ -2873,8 +2866,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   <ArrowsClockwiseIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
                   <Text
                     style={{
-                      fontFamily: FontFamily.uiMedium,
-                      fontSize: FontSize.sm,
+                      ...Type.line.medium.sm,
                       color: colors.textMuted,
                     }}
                   >
@@ -2947,8 +2939,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         minimumFontScale={0.75}
         style={{
           flexShrink: 1,
-          fontFamily: FontFamily.uiMedium,
-          fontSize: FontSize.base,
+          ...Type.line.medium.base,
           color: colors.text,
           textAlign: 'center',
         }}
@@ -3173,11 +3164,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     <View style={{ marginTop: Spacing[7], alignItems: 'center', paddingHorizontal: Spacing['5'] }}>
                       <Text
                         style={{
-                          fontFamily: FontFamily.body,
-                          fontSize: FontSize.sm,
+                          ...Type.read.text.sm,
                           color: colors.textMuted,
                           textAlign: 'center',
-                          lineHeight: Leading[22],
                           marginBottom: (isWaitingForConnection || autoRetrySecondsLeft !== null) ? Spacing['2'] : Spacing['5'],
                         }}
                       >
@@ -3186,8 +3175,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       {isWaitingForConnection && !isGeneratingMore && (
                         <Text
                           style={{
-                            fontFamily: FontFamily.ui,
-                            fontSize: FontSize.xs, lineHeight: Leading[16],
+                            ...Type.block.text.xs,
                             color: colors.textMuted,
                             textAlign: 'center',
                             marginBottom: Spacing['4'],
@@ -3199,8 +3187,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                       {!isWaitingForConnection && autoRetrySecondsLeft !== null && !isGeneratingMore && (
                         <Text
                           style={{
-                            fontFamily: FontFamily.ui,
-                            fontSize: FontSize.xs,
+                            ...Type.line.text.xs,
                             color: colors.textMuted,
                             textAlign: 'center',
                             marginBottom: Spacing['4'],
@@ -3214,8 +3201,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             <ActivityIndicator color={colors.accent} size="large" />
                             <Text
                               style={{
-                                fontFamily: FontFamily.ui,
-                                fontSize: FontSize.sm,
+                                ...Type.line.text.sm,
                                 color: colors.textMuted,
                               }}
                             >
@@ -3313,7 +3299,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         {dayLabelGone ? (
           <SideRailGroup quiet>
             <SideRailButton
-              icon={<Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.textMuted }}>Day {viewingDay}</Text>}
+              icon={<Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ ...Type.line.medium.sm, color: colors.textMuted }}>Day {viewingDay}</Text>}
               label={`Day ${viewingDay} of ${totalDays}`}
               hint="Opens day selector menu"
               testID="side-rail-day"
@@ -3574,8 +3560,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     color: Fixed.white,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote, lineHeight: Leading[18],
+    ...Type.block.medium.footnote,
     textAlign: 'center',
   },
   bookmarkToastContainer: {
@@ -3592,13 +3577,11 @@ const styles = StyleSheet.create({
     zIndex: 200,
   },
   bookmarkToastText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     color: Fixed.white,
     flex: 1,
   },
   bookmarkToastLink: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
 });

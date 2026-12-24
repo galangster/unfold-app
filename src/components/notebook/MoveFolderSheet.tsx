@@ -48,7 +48,7 @@ import {
   CaretLeftIcon,
   XIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Stroke } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated, Glow } from '@/constants/shadows';
@@ -60,7 +60,7 @@ import { SheetFrame } from '@/components/ui/SheetFrame';
 import type { NoteFolder } from '@/lib/store';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { PressScale } from '@/components/ui/PressScale';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
@@ -693,8 +693,7 @@ const styles = StyleSheet.create({
     borderRadius: Corner.row,
   },
   folderName: {
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
     flex: 1,
     flexShrink: 1,
   },
@@ -727,8 +726,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
     textAlign: 'center',
   },
   breadcrumbRow: {
@@ -744,8 +742,7 @@ const styles = StyleSheet.create({
     gap: Spacing[1],
   },
   breadcrumbText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote,
+    ...Type.line.medium.footnote,
     flexShrink: 1,
   },
   drillInButton: {

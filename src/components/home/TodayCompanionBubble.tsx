@@ -11,7 +11,6 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRightIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
@@ -25,7 +24,7 @@ import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import type { ColorTheme } from '@/constants/colors';
 import { GLASS } from '@/constants/today-surfaces';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { Touch } from '@/lib/haptics';
 
 interface Props {
@@ -262,9 +261,7 @@ const styles = StyleSheet.create({
   },
   text: {
     position: 'relative',
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
   },
   actionLink: {
     position: 'relative',
@@ -275,8 +272,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing['3'],
   },
   actionText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[16],
+    ...Type.block.medium.xs,
   },
 });

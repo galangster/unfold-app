@@ -60,6 +60,6 @@ describe('onboarding key-people step wiring', () => {
     const caption = sliceBetween('{capMessage && (', '{capMessage}');
     expect(caption).toContain('color: colors.textMuted');
     expect(caption).not.toContain('colors.textHint');
-    expect(caption).toContain('fontSize: FontSize.sm');
+    expect(caption).toContain('...Type.block.text.sm');
   });
 });

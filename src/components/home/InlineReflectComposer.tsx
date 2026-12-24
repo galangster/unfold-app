@@ -3,8 +3,7 @@ import { AppState, View, TextInput, TouchableOpacity, StyleSheet } from 'react-n
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
 
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -244,9 +243,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingTop: Spacing['3.5'],
     paddingBottom: Spacing['3.5'],
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[22],
+    ...Type.block.text.base,
     textAlignVertical: 'top',
   },
   linksRow: {
@@ -266,11 +263,9 @@ const styles = StyleSheet.create({
     marginTop: Spacing['2'],
   },
   fullLink: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
   readAgainLink: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.sm,
+    ...Type.line.text.sm,
   },
 });

@@ -12,7 +12,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Clipboard from 'expo-clipboard';
 import { MMKV } from 'react-native-mmkv';
 import { CaretRightIcon, CaretLeftIcon, GearSixIcon, ListBulletsIcon, XIcon, BookOpenIcon, HighlighterCircleIcon, NotePencilIcon, NotepadIcon, UploadSimpleIcon, LockSimpleIcon } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HIGHLIGHT_COLORS, highlighterStrokeGradientFor, strokeFitFor, SELECTED_VERSE_TEXT } from '@/constants/bible-highlight-colors';
@@ -1462,7 +1463,7 @@ export default function BibleReaderScreen() {
       accessibilityRole="button"
       hitSlop={8}
     >
-      <Text key={adaptiveLayout.fontScale} style={[styles.headerBook, { color: colors.text, fontFamily: FontFamily.uiMedium }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+      <Text key={adaptiveLayout.fontScale} style={[styles.headerBook, { color: colors.text }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
         {book?.name ?? ''}{' '}
         <Text maxFontSizeMultiplier={1.4} style={[styles.headerChapter, { color: colors.textMuted }]}>{chapter}</Text>
       </Text>
@@ -1983,15 +1984,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerNoteBadgeText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
-    lineHeight: Leading[14],
+    ...Type.block.medium.micro,
   },
 
   // Chapter Notebook-notes sheet
   chapterNotesTitle: {
-    fontFamily: FontFamily.uiSemiBold,
-    fontSize: FontSize.lg,
+    ...Type.line.strong.lg,
     marginBottom: Spacing['3'],
   },
   chapterNotesRow: {
@@ -2002,19 +2000,16 @@ const styles = StyleSheet.create({
   },
   chapterNotesRowBody: { flex: 1 },
   chapterNotesRowTitle: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
   chapterNotesRowPreview: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.xs,
-    lineHeight: Leading[18],
+    ...Type.read.text.xs,
     marginTop: Spacing['0.5'],
   },
   headerCenter: { flex: 1, minWidth: 0, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' },
   railChapterTitle: { minHeight: Size.touch, justifyContent: 'center' },
-  headerBook: { fontSize: FontSize.body },
-  headerChapter: { fontFamily: FontFamily.ui, fontSize: FontSize.subhead },
+  headerBook: { ...Type.line.medium.body },
+  headerChapter: { ...Type.line.text.subhead },
 
   // Verses
   versesContent: { paddingHorizontal: Spacing['8'] },
@@ -2032,7 +2027,7 @@ const styles = StyleSheet.create({
 
   // End of chapter
   endMarker: { alignItems: 'center', marginTop: Spacing[10], marginBottom: Spacing[5] },
-  endOrnament: { fontFamily: FontFamily.ui, fontSize: FontSize.xl, letterSpacing: Tracking.ornament },
+  endOrnament: { ...Type.line.text.xl, letterSpacing: Tracking.ornament },
   nextChapterPrompt: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2045,11 +2040,11 @@ const styles = StyleSheet.create({
     borderWidth: Stroke.line,
     borderRadius: Corner.card,
   },
-  nextChapterText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm },
+  nextChapterText: { ...Type.line.medium.sm },
   crossBookPrompt: { alignItems: 'center' },
-  crossBookSubtitle: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, marginTop: Spacing['0.5'] },
+  crossBookSubtitle: { ...Type.line.text.xs, marginTop: Spacing['0.5'] },
   endOfBibleContainer: { alignItems: 'center', paddingVertical: Spacing['4'] },
-  endOfBibleText: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, fontStyle: 'normal' },
+  endOfBibleText: { ...Type.line.text.sm, fontStyle: 'normal' },
 
   // Context bar — full-width bottom bar that replaces tab bar
   contextBarFull: {
@@ -2082,8 +2077,7 @@ const styles = StyleSheet.create({
     gap: Spacing['1'],
   },
   contextIconLabel: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
     letterSpacing: 0,
     marginTop: Spacing['0.5'],
   },
@@ -2106,8 +2100,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['2'],
   },
   noteButtonText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
   contextRemoveCircle: {
     width: 24,
@@ -2150,7 +2143,6 @@ const styles = StyleSheet.create({
     // strongest tier, matching this pill's original hand-tuned strength.
   },
   toastText: {
-    color: Fixed.white, fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.footnote, letterSpacing: Tracking.wide,
+    color: Fixed.white, ...Type.line.medium.footnote, letterSpacing: Tracking.wide,
   },
 });

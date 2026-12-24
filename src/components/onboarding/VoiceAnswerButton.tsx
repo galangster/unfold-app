@@ -7,12 +7,12 @@ import { MicrophoneIcon } from '@/components/icons';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import type { ColorTheme } from '@/constants/colors';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Ease, Narrative, beat } from '@/constants/animations';
 import { PressOpacity, IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 export function VoiceAnswerButton({ colors, onPress, label = 'Record your answer' }: { colors: ColorTheme; onPress: () => void; label?: string }) {
   const { reducedMotion } = useAccessibleAnimation();
@@ -64,6 +64,6 @@ const styles = StyleSheet.create({
   microphone: { width: Size.touch, height: Size.touch, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   shine: { position: 'absolute', width: 16, top: -8, bottom: -8, left: 0 },
   copy: { flex: 1, gap: Spacing[1] },
-  label: { fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.subhead },
-  hint: { fontFamily: FontFamily.ui, fontSize: FontSize.xs, lineHeight: Leading[18] },
+  label: { ...Type.line.strong.subhead },
+  hint: { ...Type.read.text.xs },
 });

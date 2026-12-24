@@ -36,7 +36,8 @@ import {
   CaretRightIcon,
   PlusIcon,
 } from '@/components/icons';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { Delay, Spring, stagger, Move } from '@/constants/animations';
@@ -1417,8 +1418,8 @@ const jStyles = StyleSheet.create({
     padding: Spacing['2'],
   },
   doneButton: { minHeight: Size.touch, minWidth: Size.touch, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
-  saveStatus: { flex: 1, textAlign: 'center', fontFamily: FontFamily.ui, fontSize: FontSize.footnote },
-  doneText: { fontFamily: FontFamily.uiMedium, fontSize: FontSize.base },
+  saveStatus: { flex: 1, textAlign: 'center', ...Type.line.text.footnote },
+  doneText: { ...Type.line.medium.base },
   modeSelector: { marginHorizontal: Page.gutter, marginBottom: Spacing['2'] },
   scrollContent: {
     flexGrow: 1,
@@ -1436,22 +1437,17 @@ const jStyles = StyleSheet.create({
   },
   scriptureAnchorText: {
     flexShrink: 1,
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[20],
+    ...Type.read.text.footnote,
   },
   freewriteTitle: {
-    fontFamily: FontFamily.display,
+    ...Type.line.title.headline,
     // Rescaled from 30 (ex-FontSize.headline) for the display serif's larger optical size.
     // "What's stirring?" is short enough not to wrap at common widths.
-    fontSize: FontSize.headline,
     letterSpacing: Tracking.snug,
   },
   freewriteInput: {
     minHeight: 120,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.base,
-    lineHeight: Leading[26],
+    ...Type.read.text.base,
     paddingTop: 0,
   },
   writingActions: {
@@ -1475,8 +1471,7 @@ const jStyles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   deeperProgress: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
   },
   questionItem: {
     marginBottom: Spacing['3.5'],
@@ -1491,9 +1486,7 @@ const jStyles = StyleSheet.create({
   },
   questionText: {
     flex: 1,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
   },
   questionInputWrapper: {
     marginLeft: Spacing[7],
@@ -1506,9 +1499,7 @@ const jStyles = StyleSheet.create({
   },
   questionTextInput: {
     minHeight: 80,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
     padding: 0,
   },
   questionPreview: {
@@ -1516,9 +1507,7 @@ const jStyles = StyleSheet.create({
     marginTop: Spacing['1.5'],
   },
   questionPreviewText: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[20],
+    ...Type.read.text.footnote,
   },
   soapSectionButton: {
     flexDirection: 'row',
@@ -1537,13 +1526,11 @@ const jStyles = StyleSheet.create({
     marginRight: Spacing['3'],
   },
   soapLetterText: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
   },
   soapSectionLabel: {
     flex: 1,
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.subhead,
+    ...Type.line.medium.subhead,
   },
   soapExpandedWrapper: {
     marginTop: Spacing['2.5'],
@@ -1556,15 +1543,11 @@ const jStyles = StyleSheet.create({
   },
   soapTextInput: {
     minHeight: 100,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
     padding: 0,
   },
   soapPreview: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.footnote,
-    lineHeight: Leading[20],
+    ...Type.read.text.footnote,
     marginTop: Spacing['1.5'],
     marginLeft: Spacing[14],
     marginRight: Spacing['2'],
@@ -1584,9 +1567,7 @@ const jStyles = StyleSheet.create({
   // prayerCheckWrapper and prayerEmptyCircle replaced by AnimatedPrayerCircle
   prayerText: {
     flex: 1,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
   },
   prayerInputMargin: {
     marginTop: Spacing[1],
@@ -1599,9 +1580,7 @@ const jStyles = StyleSheet.create({
   prayerTextInput: {
     flex: 1,
     minHeight: Size.touch,
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.sm,
-    lineHeight: Leading[22],
+    ...Type.read.text.sm,
     padding: 0,
   },
   addPrayerButton: {
@@ -1613,7 +1592,6 @@ const jStyles = StyleSheet.create({
     marginTop: Spacing['1'],
   },
   addPrayerText: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.footnote,
+    ...Type.line.text.footnote,
   },
 });

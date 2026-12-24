@@ -12,7 +12,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Delay, Move } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -527,8 +528,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         </Svg>
         <Text
           style={{
-            fontFamily: FontFamily.uiSemiBold,
-            fontSize: FontSize.subhead,
+            ...Type.line.strong.subhead,
             color: colors.text,
             letterSpacing: Tracking.snug,
             marginBottom: Spacing[1],
@@ -538,10 +538,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         </Text>
         <Text
           style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.footnote,
+            ...Type.block.text.footnote,
             color: tooltipBodyColor,
-            lineHeight: Leading[18],
             marginBottom: Spacing['3.5'],
           }}
         >
@@ -579,8 +577,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
               >
                 <Text
                   style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.footnote,
+                    ...Type.line.text.footnote,
                     color: colors.textMuted,
                   }}
                 >

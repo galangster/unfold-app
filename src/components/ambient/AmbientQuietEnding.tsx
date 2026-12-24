@@ -17,7 +17,8 @@ import {
   PlayIcon,
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
-import { FontFamily, FontSize, Leading, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
 import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
@@ -201,28 +202,21 @@ const styles = StyleSheet.create({
   },
   symbol: { marginBottom: Spacing[7] },
   heading: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize.display,
-    lineHeight: Leading[48],
+    ...Type.block.title.display,
     textAlign: 'center',
   },
   verse: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
     textAlign: 'center',
     marginTop: Spacing[9],
   },
   source: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.xs,
+    ...Type.line.text.xs,
     marginTop: Spacing[4],
     letterSpacing: Tracking.label,
   },
   body: {
-    fontFamily: FontFamily.body,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[24],
+    ...Type.read.text.subhead,
     textAlign: 'center',
     marginTop: Spacing[8],
     marginBottom: Spacing[8],
@@ -242,7 +236,7 @@ const styles = StyleSheet.create({
     minHeight: Size.large,
     marginTop: Spacing['2.5'],
   },
-  label: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20], textAlign: 'center' },
+  label: { ...Type.block.text.sm, textAlign: 'center' },
   finish: { minHeight: Size.large, justifyContent: 'center', marginTop: Spacing[5] },
   primary: { width: '100%', maxWidth: 360 },
 });

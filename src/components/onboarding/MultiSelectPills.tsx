@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, } from '@/constants/spacing';
 import type { ColorTheme } from '@/constants/colors';
 import { Chip } from '@/components/ui/Chip';
+import { Type } from '@/constants/typography';
 
 interface PillOption {
   value: string;
@@ -63,8 +63,7 @@ export function MultiSelectPills({ options, selected, onToggle, maxCount, colors
       </View>
       {maxCount && (
         <Text style={{
-          fontFamily: FontFamily.ui,
-          fontSize: FontSize.xs,
+          ...Type.line.text.xs,
           color: colors.textMuted,
           marginTop: Spacing['3'],
         }}>

@@ -36,7 +36,6 @@ import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useUIState } from '@/lib/ui-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconWeight, Stroke } from '@/constants/spacing';
 import { Duration, Ease, Loop, Move } from '@/constants/animations';
@@ -47,6 +46,7 @@ import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { Tint, Veil } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -297,8 +297,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   title: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.xs,
+    ...Type.line.medium.xs,
     flexShrink: 1,
   },
   iconTouchable: {
