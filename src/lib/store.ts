@@ -34,6 +34,7 @@ import {
   dropSeriesDrafts, readWritingDrafts, settleWritingDrafts, type JournalDraft, type WritingDrafts,
 } from './writing-drafts';
 import { EMPTY_SOAP_RESPONSES, SOAP_FIELDS } from './journal-entry-state';
+import { parkJournalPages } from './kept-journal-pages';
 import { asOwnNote, mergeNoteThreeWay, newNoteId, parkNote, type DeletedNote } from './note-merge';
 import { restoreWritingSyncBase } from './writing-sync-base';
 import { hasMeaningfulNoteContent } from './note-html';
@@ -1226,7 +1227,7 @@ function changeNote(state: { notes: Note[] }, id: string, patch: Partial<Note>):
  * copy goes back in before a screen reads the day. It keeps the row's
  * createdAt. A day keeps one entry, and an entry needs its series.
  */
-function restoreQueuedJournalEntries(entries: JournalEntry[], devotionals: Devotional[]): JournalEntry[] {
+function restoreQueuedJournalEntries(entries: JournalEntry[], devotionals: readonly { id: string }[]): JournalEntry[] {
   const devotionalIds = new Set(devotionals.map((devotional) => devotional.id));
   const dayKey = (entry: JournalEntry) => `${entry.devotionalId}:${entry.dayNumber}`;
   const indexById = new Map<string, number>();
@@ -1298,6 +1299,7 @@ let heldDrafts: WritingDrafts = { journal: {}, notes: {} };
 /**
  * Puts back what was typed when the app last stopped and no save picked up. A
  * draft whose series or note is not on this phone waits for a pull to bring it.
+ * One whose series was deleted goes to Recently Deleted.
  */
 function recoverWritingDrafts(
   state: Pick<UnfoldState, 'journalEntries' | 'notes' | 'deletedNotes' | 'devotionals'>,
@@ -1305,6 +1307,7 @@ function recoverWritingDrafts(
 ): boolean {
   const settled: WritingDrafts = { journal: {}, notes: {} };
   heldDrafts = { journal: {}, notes: {} };
+  const ofDeletedSeries: JournalDraft[] = [];
   for (const [key, draft] of Object.entries(drafts.journal)) {
     const isHere = state.devotionals.some((devotional) => devotional.id === draft.devotionalId);
     if (!isHere && !wasSeriesDeleted(draft.devotionalId)) {
@@ -1312,9 +1315,12 @@ function recoverWritingDrafts(
       continue;
     }
     settled.journal[key] = draft;
-    if (!isHere) continue;
     const existing = state.journalEntries
       .find((entry) => entry.devotionalId === draft.devotionalId && entry.dayNumber === draft.dayNumber);
+    if (!isHere && !existing) {
+      ofDeletedSeries.push(draft);
+      continue;
+    }
     if (!existing && !draft.text.trim()) continue;
     const now = new Date().toISOString();
     const entry: JournalEntry = existing ?? {
@@ -1328,6 +1334,11 @@ function recoverWritingDrafts(
     state.journalEntries = existing
       ? state.journalEntries.map((item) => (item === existing ? next : item))
       : [...state.journalEntries, next];
+  }
+  // Another device deleted the series in the middle of a sentence.
+  for (const id of new Set(ofDeletedSeries.map((draft) => draft.devotionalId))) {
+    const now = new Date().toISOString();
+    state.deletedNotes = parkJournalPages(state.deletedNotes, withJournalDrafts([], id, ofDeletedSeries, now), undefined, now);
   }
   for (const draft of Object.values(drafts.notes)) {
     const note = state.notes.find((item) => item.id === draft.id);
@@ -1366,8 +1377,24 @@ export function recoverHeldDrafts(): void {
   const { journalEntries, notes, deletedNotes, devotionals } = useUnfoldStore.getState();
   const next = { journalEntries, notes, deletedNotes, devotionals };
   if (recoverWritingDrafts(next, heldDrafts)) {
-    useUnfoldStore.setState({ journalEntries: next.journalEntries, notes: next.notes });
+    useUnfoldStore.setState({ journalEntries: next.journalEntries, notes: next.notes, deletedNotes: next.deletedNotes });
   }
+}
+
+/** A series' journal pages with the words typed in them and not saved yet. A day without a page gets one for its words. */
+function withJournalDrafts(entries: readonly JournalEntry[], devotionalId: string, drafts: readonly JournalDraft[], now: string): JournalEntry[] {
+  return drafts.reduce((pages, draft) => {
+    if (draft.devotionalId !== devotionalId) return pages;
+    const onDay = (entry: JournalEntry) => entry.dayNumber === draft.dayNumber;
+    const page = pages.find(onDay);
+    const from = page ?? {
+      id: canonicalJournalEntryId(devotionalId, draft.dayNumber),
+      devotionalId, dayNumber: draft.dayNumber, content: '', createdAt: now, updatedAt: now,
+    };
+    // Without the saved text it was typed over, a draft is all there is.
+    const patch = journalDraftPatch(from, entries.some(onDay) ? draft : { ...draft, base: '' }, now);
+    return [...pages.filter((entry) => entry !== page), { ...from, ...patch }];
+  }, [...entries]);
 }
 
 /** What a draft changes in its entry, or null when the entry already holds it. */
@@ -1512,14 +1539,19 @@ export const useUnfoldStore = create<UnfoldState>()(
           };
         }),
 
-      removeDevotional: (devotionalId) =>
+      removeDevotional: (devotionalId) => {
         set((state) => {
           // The UI promises "This cannot be undone", so the server rows must
           // die with the local ones. Without tombstones a later pull (second
           // device, reinstall, account restore) resurrects the series and the
-          // journal text under it.
+          // journal text under it. What the reader wrote waits in Recently
+          // Deleted, as notes.
           const devotional = state.devotionals.find((d) => d.id === devotionalId);
           const now = new Date().toISOString();
+          const written = state.journalEntries.filter((entry) => entry.devotionalId === devotionalId);
+          const pages = withJournalDrafts(
+            restoreQueuedJournalEntries(written, [{ id: devotionalId }]), devotionalId, Object.values(readWritingDrafts().journal), now,
+          );
           rememberDeletedSeries(devotionalId, now);
           dropSeriesDrafts(devotionalId);
           // A delete carries no data: buildPersonalDataSyncChange drops it for
@@ -1567,11 +1599,15 @@ export const useUnfoldStore = create<UnfoldState>()(
               state.currentDevotionalId === devotionalId ? null : state.currentDevotionalId,
             // Clean up all associated data
             journalEntries: state.journalEntries.filter((j) => j.devotionalId !== devotionalId),
+            deletedNotes: parkJournalPages(state.deletedNotes, pages, devotional, now),
             checkIns: state.checkIns.filter((c) => c.devotionalId !== devotionalId),
             highlights: state.highlights.filter((h) => h.devotionalId !== devotionalId),
             bookmarks: state.bookmarks.filter((b) => b.devotionalId !== devotionalId),
           };
-        }),
+        });
+        // The deletes are queued already. The pages they take must be on disk too.
+        flushUnfoldStorePersist();
+      },
 
       retireOnboardingSamples: ({ keepId }) =>
         set((state) => {

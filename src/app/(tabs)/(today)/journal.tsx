@@ -72,7 +72,7 @@ import {
   resolveJournalCloseAction,
 } from '@/lib/journal-entry-state';
 import { rebaseJournalDraft } from '@/lib/journal-entry-merge';
-import { dropJournalDraft, keepJournalDraft, type JournalDraftField } from '@/lib/writing-drafts';
+import { dropJournalDraft, hasJournalDrafts, keepJournalDraft, type JournalDraftField } from '@/lib/writing-drafts';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import {
   createAutosaveController,
@@ -320,7 +320,19 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   useEffect(() => useUnfoldStore.subscribe((state, previous) => {
     const followedId = savedEntryIdRef.current;
     const live = state.journalEntries.find((e) => e.devotionalId === devotionalId && e.dayNumber === dayNumber);
-    if (!live) return;
+    if (!live) {
+      // The series was deleted. Words still waiting for a save, and what is typed
+      // from here, get a page of their own. A deletion made here took them already.
+      const hadSeries = (from: typeof state) => from.devotionals.some((d) => d.id === devotionalId);
+      const seriesWent = hadSeries(previous) && !hadSeries(state);
+      if (!seriesWent && !previous.journalEntries.some((e) => e.id === followedId)) return;
+      savedEntryIdRef.current = null;
+      if (hasJournalDrafts(devotionalId, dayNumber)) return;
+      freewriteAutosaveRef.current?.cancel();
+      soapAutosaveRef.current?.cancel();
+      newPrayerTextRef.current = '';
+      return;
+    }
     if (live.id !== followedId) savedEntryIdRef.current = live.id;
     const before = followedId
       ? previous.journalEntries.find((e) => e.id === followedId)

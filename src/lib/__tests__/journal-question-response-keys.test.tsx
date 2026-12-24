@@ -273,6 +273,34 @@ describe('journal question responses are keyed by question text', () => {
     act(() => tree.unmount());
   });
 
+  it('gives words typed after another phone deleted the series a page of their own', () => {
+    seed();
+    (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1' };
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    const page = () => tree.root.findAll((node: any) => node.type === TextInput && node.props.accessibilityLabel === 'Journal entry')[0];
+    act(() => { page().props.onChangeText('Before the delete'); });
+    act(() => useUnfoldStore.setState({ devotionals: [], journalEntries: [] }));
+    act(() => { page().props.onChangeText('Before the delete and after'); });
+    act(() => tree.unmount());
+    expect(useUnfoldStore.getState().journalEntries.map((entry) => entry.content)).toEqual(['Before the delete and after']);
+  });
+
+  it.each(['a saved page', 'a new page'])('leaves nothing behind when the series is deleted here with unsaved words on %s', (kind) => {
+    seed();
+    if (kind === 'a new page') useUnfoldStore.setState({ journalEntries: [] });
+    (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1' };
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    act(() => { tree.root.findAll((node: any) => node.type === TextInput && node.props.accessibilityLabel === 'Journal entry')[0].props.onChangeText('Typed and not saved'); });
+    act(() => useUnfoldStore.getState().removeDevotional('dev-1'));
+    act(() => tree.unmount());
+    const { journalEntries, deletedNotes } = useUnfoldStore.getState();
+    expect(journalEntries).toEqual([]);
+    expect(deletedNotes).toHaveLength(1);
+    expect(deletedNotes[0].note.content).toContain('Typed and not saved');
+  });
+
   it("keeps the page's voice button when its words are cleared", () => {
     seed();
     (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1', focusQuestion: '0' };

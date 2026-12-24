@@ -72,7 +72,7 @@ export default function RecentlyDeletedScreen() {
           showsVerticalScrollIndicator={false}
         >
           <Text style={[styles.retention, { color: colors.textMuted }]}>
-            {`Notes stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
+            {`Notes, and pages from a deleted series, stay here for ${RETENTION_DAYS} days, then are removed from this device.`}
           </Text>
 
           {orderedDeletedNotes.length === 0 ? (

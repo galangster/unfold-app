@@ -42,6 +42,7 @@ import {
   onlyFillsEmptyFields,
 } from './journal-entry-merge';
 import { hasMeaningfulNoteContent } from './note-html';
+import { parkJournalPages } from './kept-journal-pages';
 import { mergeNoteThreeWay, parkNote } from './note-merge';
 import { forgetWritingSyncBases, readWritingSyncBase, setWritingSyncBase, type LookAtOtherDevices } from './writing-sync-base';
 import type {
@@ -746,6 +747,7 @@ function applyMainStoreChanges(
     pendingDeletes.has(pendingKey(table, id)) ? undefined : pendingByRecord.get(pendingKey(table, id))
   );
   let collapsedJournalEntries: JournalEntry[] = [];
+  let deletedJournalPages: JournalEntry[] = [];
   let mergedEntries: MergedWriting<JournalEntry>[] = [];
   let mergedNotes: MergedWriting<Note>[] = [];
   let keptNoteCopies: Note[] = [];
@@ -940,6 +942,11 @@ function applyMainStoreChanges(
         }, local);
         mergedEntries = merges;
         const collapsed = collapseJournalEntryDays(pulled);
+        // Another device deleted the series. Outside such a delete, a day that
+        // still has a page only lost a copy of it. Words not saved yet belong to
+        // the open page, or to the next launch.
+        deletedJournalPages = local.filter((entry) => acceptedEntryDeletes.has(entry.id)
+          && (acceptedSeriesDeletes.has(entry.devotionalId) || !collapsed.some((item) => dayKey(item) === dayKey(entry))));
         const changed = journalEntriesChangedByCollapse(pulled, collapsed);
         // A delete stays a delete: one the reader queued here, or one this pull
         // applied for the entry or its series. A repair would push the legacy
@@ -999,7 +1006,9 @@ function applyMainStoreChanges(
       ...(() => {
         const merges: MergedWriting<Note>[] = [];
         const copies: Note[] = [];
-        let deletedNotes = state.deletedNotes;
+        let deletedNotes = deletedJournalPages.reduce((parked, page) => parkJournalPages(
+          parked, [page], previousDevotionals.find((item) => item.id === page.devotionalId), collapsedAt,
+        ), state.deletedNotes);
         const notes = (changes.notes ?? []).reduce((items, record) => {
           const mine = items.find((item) => item.id === record.id);
           const queuedAt = pendingLive('notes', record.id);

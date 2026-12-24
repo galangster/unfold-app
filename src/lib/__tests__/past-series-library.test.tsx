@@ -9,7 +9,7 @@ const { act } = renderer;
 
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
-let mockState: { devotionals: Devotional[]; currentDevotionalId: string | null; highlights: object[]; removeDevotional: jest.Mock };
+let mockState: { devotionals: Devotional[]; currentDevotionalId: string | null; highlights: object[]; journalEntries: object[]; removeDevotional: jest.Mock };
 let mockHintSeen: string | null = '1';
 
 jest.mock('expo-router', () => ({
@@ -66,7 +66,7 @@ const series = (id: string, total: number, read: number, last: number) => ({
 let tree: any;
 const find = (match: (props: any) => boolean) => tree.root.findAll((n: any) => match(n.props))[0]?.props;
 const open = async (devotionals: Devotional[], over: Partial<typeof mockState> = {}, hostTab?: '(study)', height = 1400) => {
-  mockState = { devotionals, currentDevotionalId: 'now', highlights: [], removeDevotional: jest.fn(), ...over };
+  mockState = { devotionals, currentDevotionalId: 'now', highlights: [], journalEntries: [], removeDevotional: jest.fn(), ...over };
   await act(async () => { tree = renderer.create(<PastSeriesLibraryScreen hostTab={hostTab} />); });
   const area = tree.root.findAll((n: any) => typeof n.props.onLayout === 'function' && n.props.style?.flex === 1)[0];
   await act(async () => area.props.onLayout({ nativeEvent: { layout: { height } } }));
@@ -184,12 +184,14 @@ describe('the library of past series', () => {
     expect(grid.renderItem({ item: grid.data[0], index: 0 }).props.children[0].props.read).toBe(1);
   });
 
-  it('asks before it deletes a series', async () => {
+  it.each([['', false], ['Words from day one.', true]])('asks before it deletes a series, and says where its pages go (%p)', async (content, saysSo) => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    await open([series('now', 7, 3, 1)]);
+    alert.mockClear();
+    await open([series('now', 7, 3, 1)], { journalEntries: [{ devotionalId: 'now', content }] });
     act(() => find((p) => p.accessibilityLabel === 'Book options' && p.onPress).onPress());
     act(() => find((p) => Array.isArray(p.actions)).actions[2].onPress());
     expect(alert.mock.calls[0][0]).toBe('Delete this series?');
+    expect(alert.mock.calls[0][1]?.includes('Recently deleted')).toBe(saysSo);
     expect(mockState.removeDevotional).not.toHaveBeenCalled();
     alert.mock.calls[0][2]?.[1].onPress?.();
     expect(mockState.removeDevotional).toHaveBeenCalledWith('now');

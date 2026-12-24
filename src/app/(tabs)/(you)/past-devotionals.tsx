@@ -17,6 +17,7 @@ import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { LightPass } from '@/components/light/LightPass';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';
 import { useTheme } from '@/lib/theme';
+import { entryWords } from '@/lib/journal-words';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
@@ -239,7 +240,13 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
     finally { exporting.current = false; setExportingId(null); }
   }, [colors.accent, premiumPolicy, router]);
   const deleteBook = useCallback((book: Devotional) => {
-    Alert.alert('Delete this series?', `${book.id === currentDevotionalId ? 'This is your current series on Today. ' : ''}Its readings, journal entries, check-ins, highlights, and bookmarks will be removed. This cannot be undone.`, [
+    const hasPages = useUnfoldStore.getState().journalEntries.some((entry) => entry.devotionalId === book.id && entryWords(entry));
+    const message = [
+      book.id === currentDevotionalId ? 'This is your current series on Today.' : null,
+      'Its readings, check-ins, highlights, and bookmarks will be removed. This cannot be undone.',
+      hasPages ? 'What you wrote in its journal stays in your Notebook, under Recently deleted, for 30 days.' : null,
+    ].filter(Boolean).join(' ');
+    Alert.alert('Delete this series?', message, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => removeDevotional(book.id) },
     ]);

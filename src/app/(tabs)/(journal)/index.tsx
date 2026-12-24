@@ -483,7 +483,7 @@ function FolderActionsSheet({
         <>
           <ActionRow Icon={PencilSimpleIcon} title="Rename" onPress={handleStartRename} />
           <ActionRow Icon={FolderSimplePlusIcon} title="Add subfolder" onPress={choose(dismiss, onAddSubfolder)} />
-          <ActionRow Icon={TrashIcon} title="Delete folder" destructive onPress={onDelete} />
+          <ActionRow Icon={TrashIcon} title="Delete folder" destructive onPress={choose(dismiss, onDelete)} />
         </>
       )}
       </>)}
