@@ -1,0 +1,80 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { FIRST } from '../content';
+import { feel } from '../feel';
+import type { Frame } from '../layout';
+import { FIRST_LIGHT as TIME, IN_OUT, OUT, REDUCED } from '../motion';
+import type { SkyHandle } from '../sky/Sky';
+import type { Theme } from '../theme';
+import { face } from '../type';
+import { Button } from './Button';
+import { Words, type WordsHandle } from './Words';
+
+type Props = { f: Frame; sky: SkyHandle; /** Where the sun goes from here. */ at: { x: number; y: number }; night: Theme; still: boolean; /** Lets the words come in. */ on: boolean; onRise: () => void };
+
+/** The first time anyone opens the app it is still night. One line, and a sun that waits below the edge for the reader to bring it up. */
+export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
+  const words = useRef<WordsHandle>(null);
+  const more = useSharedValue(0);
+  const held = useSharedValue(false);
+  const risen = useRef(false);
+  const W = f.page.w;
+  const mid = f.page.x + W / 2;
+  const low = f.H * TIME.low;
+  useEffect(() => {
+    if (!on) return;
+    words.current?.light({ delay: still ? 0 : TIME.wordsAt, per: TIME.per, sun: { x: mid, y: low } });
+    more.value = withDelay(still ? 0 : TIME.moreAt, withTiming(1, { duration: still ? REDUCED : 800, easing: OUT }));
+  }, [on]); // eslint-disable-line
+  // The light under the edge comes and goes like a breath, so the sky is seen to be waiting.
+  useEffect(() => {
+    if (!on || still) return;
+    let up = false;
+    const id = setInterval(() => { if (held.value || risen.current) return; up = !up; sky.to({ y: low - (up ? f.H * TIME.reach : 0), bloom: up ? TIME.bloom : 0 }, TIME.breath / 1000); }, TIME.breath);
+    return () => clearInterval(id);
+  }, [f.H, held, low, on, sky, still]);
+  const rise = useRef(() => {});
+  rise.current = () => {
+    if (risen.current) return;
+    risen.current = true;
+    words.current?.leave();
+    more.value = withTiming(0, { duration: still ? REDUCED : TIME.leave, easing: IN_OUT });
+    onRise();
+  };
+  const pan = useMemo(() => {
+    const done = () => rise.current();
+    return Gesture.Pan().enabled(on).activeOffsetY([-10, 10])
+      .onStart(() => { held.value = true; })
+      .onUpdate((e) => {
+        // The sun comes with the hand, slower the higher it gets, and never into full day until it is let go.
+        const p = 1 - Math.exp(-Math.max(0, -e.translationY) / (f.H * TIME.pull));
+        sky.toUI({ x: mid + (at.x - mid) * p, y: low + (at.y - low) * p * TIME.share, rise: TIME.rise * p, bloom: TIME.bloom * p }, TIME.follow);
+      })
+      .onEnd((e) => {
+        if (-e.translationY > f.H * TIME.enough || e.velocityY < -TIME.throw) scheduleOnRN(done);
+        else { sky.toUI({ x: mid, y: low, rise: 0, bloom: 0 }, 0.9); scheduleOnRN(feel.soft); }
+      })
+      .onFinalize(() => { held.value = false; });
+  }, [at.x, at.y, f.H, held, low, mid, on, sky]);
+  const moreS = useAnimatedStyle(() => ({ opacity: more.value }));
+  return (
+    <GestureDetector gesture={pan}>
+      <View pointerEvents={on ? 'auto' : 'none'} style={[styles.all, { paddingLeft: f.page.x, paddingRight: f.W - f.page.x - W, paddingBottom: f.kind === 'phone' ? 122 : 62 }]}>
+        <View style={styles.middle}>
+          <Words ref={words} text={FIRST.verse} size={f.kind === 'phone' ? 46 : 42} leading={1.12} color={night.ink} heading within={W - 56} theme={night} sky={sky} still={still} />
+          <Animated.Text maxFontSizeMultiplier={1.4} style={[styles.from, { color: night.accent }, moreS]}>{FIRST.from}</Animated.Text>
+        </View>
+        <Animated.View style={moreS}><Button gold label={FIRST.begin} onPress={() => rise.current()} still={still} theme={night} sky={sky} mid={mid} /></Animated.View>
+      </View>
+    </GestureDetector>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' },
+  middle: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingTop: 40 },
+  from: { ...face('uiMedium', 14), marginTop: 16 },
+});

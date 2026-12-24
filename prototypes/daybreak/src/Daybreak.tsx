@@ -9,7 +9,7 @@ import { BESIDE, BODY, DAY, PSALM, QUIET_WORDS, SHORT } from './content';
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
 import { quietSun, rest, sunAt, useFrame, type Frame, type Marks } from './layout';
-import { AMEN, GLIDE, HOME, IN_OUT, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, SKY as TIME, TOOLS } from './motion';
+import { AMEN, GLIDE, FIRST_LIGHT, HOME, IN_OUT, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, SKY as TIME, TOOLS } from './motion';
 import { useMusic } from './music';
 import { Bars } from './parts/Bars';
 import { Glass } from './parts/Glass';
@@ -17,6 +17,7 @@ import { Page, useLift } from './parts/Lift';
 import { QUIET_SHEET, QuietSheet } from './parts/QuietSheet';
 import { TEXT, TextSheet } from './parts/TextSheet';
 import { Meter } from './parts/Meter';
+import { Morning } from './parts/Morning';
 import { useHour } from './hour';
 import { Field } from './parts/Field';
 import { Fade, Ink, LEAST, Paper } from './parts/Paper';
@@ -43,7 +44,10 @@ const useStill = () => useSetting(() => AccessibilityInfo.isReduceMotionEnabled(
 /** Browsers can't tell, and always answer yes. */
 const useSpoken = () => useSetting(() => (process.env.EXPO_OS === 'web' ? Promise.resolve(false) : AccessibilityInfo.isScreenReaderEnabled()), 'screenReaderChanged');
 
-type Place = 'day' | 'fin';
+/** The first morning, Today and its reading, and the finish. */
+type Place = 'first' | 'day' | 'fin';
+/** This build keeps nothing between launches, so the first morning is asked for: hold the greeting on Today, or open the web page with #first. */
+const FROM_FIRST = process.env.EXPO_OS === 'web' && typeof location !== 'undefined' && location.hash.includes('first');
 type Staying = 'no' | 'on' | 'up';
 
 export function Daybreak() {
@@ -67,8 +71,9 @@ export function Daybreak() {
   // Today is under the reader's own sky. The reading ends in the morning, whatever the hour.
   const hour = useHour();
 
-  const [place, setPlace] = useState<Place>('day');
-  const placeUI = useSharedValue<Place>('day');
+  const [place, setPlace] = useState<Place>(FROM_FIRST ? 'first' : 'day');
+  const [morn, setMorn] = useState(FROM_FIRST);
+  const placeUI = useSharedValue<Place>(FROM_FIRST ? 'first' : 'day');
   const [dim, setDim] = useState(true);
   const [finished, setFinished] = useState(false);
   const after1 = useSharedValue(false);
@@ -106,7 +111,7 @@ export function Daybreak() {
   const y = useSharedValue(0);
   const glide = useSharedValue(-1);
   const extras = [useSharedValue(0), useSharedValue(0)] as const;
-  const dayOn = useSharedValue(1);
+  const dayOn = useSharedValue(FROM_FIRST ? 0 : 1);
   const finOn = useSharedValue(0);
   const backOn = useSharedValue(0);
   const amen = useSharedValue(0);
@@ -229,7 +234,7 @@ export function Daybreak() {
   const finShift = f.kind === 'open' || !verseTop ? 0 : Math.min(0, verseTop - AMEN.clear - rest(f, 'fin').y);
   /** At today's place on its way, then a little past it, once the day's lamp has been left there. */
   const finSun = (left = passed.current) => { const at = rest(f, left ? 'done' : 'fin'); return { x: at.x, y: at.y + finShift }; };
-  useEffect(() => { sky.to(place === 'day' ? { night: theme.dark ? 1 : 0 } : { ...finSun(), night: theme.dark ? 1 : 0 }, 0.8); }, [theme.dark, f.kind, f.W, f.H, place, sky, verseTop]); // eslint-disable-line
+  useEffect(() => { sky.to(place !== 'fin' ? { night: theme.dark ? 1 : 0 } : { ...finSun(), night: theme.dark ? 1 : 0 }, 0.8); }, [theme.dark, f.kind, f.W, f.H, place, sky, verseTop]); // eslint-disable-line
   useEffect(() => { if (place === 'day' && !firstRun.current && stayRef.current === 'no') scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(Math.max(0, y.value)), 0.8); }); }, [f.kind, f.W, f.H, hour.sky]); // eslint-disable-line
 
   const from = useSharedValue(1e6);
@@ -267,16 +272,33 @@ export function Daybreak() {
     passage.current?.light({ delay: delay + OPEN.between, per, sun: at });
     extras.forEach((e, i) => { e.value = 0; e.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(delay + OPEN.extrasAfter[i]!, withTiming(1, { duration: 700, easing: OUT })); });
   }, [at.x, at.y, still]); // eslint-disable-line
-  const open = useCallback(() => {
+  /** The sun comes up over Today: from below the edge, or from wherever the first morning left it. */
+  const open = useCallback((below: boolean) => {
     stop();
     setDim(true);
-    sky.set({ ...at, hr: hour.sky, y: f.H * 1.09, rise: 0, bloom: 0 });
-    after(still ? 0 : OPEN.wait, () => { sky.to({ y: at.y, rise: 1 }, OPEN.rise); sky.to({ bloom: still ? 0 : OPEN.bloom }, OPEN.bloomIn); });
+    if (below) sky.set({ ...at, hr: hour.sky, y: f.H * 1.09, rise: 0, bloom: 0 });
+    after(still || !below ? 0 : OPEN.wait, () => { sky.to({ ...at, hr: hour.sky, rise: 1 }, OPEN.rise); sky.to({ bloom: still ? 0 : OPEN.bloom }, OPEN.bloomIn); });
     after(still ? 0 : OPEN.dayAt, () => { setDim(false); sky.to({ bloom: 0 }, OPEN.bloomOut); });
     if (still) feel.soft(); else after(OPEN.wait, () => feel.sunrise((OPEN.settles - OPEN.wait) / 1000));
     show(still ? 0 : OPEN.wait + OPEN.wordsAt, OPEN.per);
   }, [after, at.x, at.y, f.H, show, sky, still, stop]); // eslint-disable-line
-  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; open(); }, 60); return () => clearTimeout(t); }, [open]);
+  useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (placeUI.value === 'first') sky.set({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low, hr: 0, rise: 0, bloom: 0 }); else open(true); }, 60); return () => clearTimeout(t); }, [open]); // eslint-disable-line
+  const wake = () => {
+    setPlace('day');
+    placeUI.value = 'day';
+    dayOn.value = 1;
+    open(false);
+    after(FIRST_LIGHT.gone, () => setMorn(false));
+  };
+  const toFirst = () => {
+    stop();
+    feel.soft();
+    dayOn.value = withTiming(0, { duration: still ? REDUCED : HOME.leave });
+    placeUI.value = 'first';
+    setPlace('first');
+    sky.to({ x: f.page.x + f.page.w / 2, y: f.H * FIRST_LIGHT.low, hr: 0, rise: 0, bloom: 0 }, FIRST_LIGHT.back);
+    after(still ? REDUCED : HOME.leave, () => { title.current?.hide(); passage.current?.hide(); setDim(true); setMorn(true); });
+  };
 
   // ---- reading on
   const go = (to: () => number, ms: number, then?: () => void) => {
@@ -522,12 +544,12 @@ export function Daybreak() {
         <Page lift={lift} H={f.H} open={sheet} theme={near} inset={bleed}>
         <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} scrollEnabled={!sheet} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
           <View style={[styles.hero, off, { height: f.H, paddingTop: (duo ? 20 : f.top) + 12, paddingBottom: duo ? 62 : 122 }]}>
-            <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={() => setMeter((m) => !m)} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', 26), color: dim && !still ? night.ink : theme.ink }, weekday]}>{hour.greeting}</Animated.Text></Leaves>
-            <View style={styles.fill} />
+            <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={toFirst} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', 26), color: dim && !still ? night.ink : theme.ink }, weekday]}>{hour.greeting}</Animated.Text></Leaves>
+            <Pressable accessible={false} style={styles.meter} delayLongPress={900} onLongPress={() => setMeter((m) => !m)} />
             <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={big} color={theme.ink} heading {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={todays} text={todays ? SHORT[todays - 1]! : DAY.passage} size={20} role="read" color={theme.ink} leading={1.4} style={{ marginTop: 10, marginBottom: todays ? 6 : 28 }} {...share} />
               {todays ? <Animated.Text style={[styles.carried, { color: theme.ink, marginTop: 0, marginBottom: 20, textAlign: 'center' }, beginS]}>{`${DAY.passage}:${todays}`}</Animated.Text> : null}</Leaves>
-            <Leaves y={y} by={LEAVE.button}><Animated.View style={beginS}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={f.page.x + W / 2} style={finished ? { minHeight: 54, justifyContent: 'center' } : undefined} />
+            <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={f.page.x + W / 2} style={finished ? { minHeight: 54, justifyContent: 'center' } : undefined} />
               {finished ? <Text maxFontSizeMultiplier={1.4} style={[styles.tomorrow, { color: theme.ink }]}>{DAY.tomorrow}</Text> : null}</Animated.View></Leaves>
           </View>
 
@@ -590,6 +612,7 @@ export function Daybreak() {
         </Page>
       </Animated.View>
 
+      {morn ? <Morning f={f} sky={sky} at={at} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
       {meter ? <Meter color={theme.ink} top={f.top + 4} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 106 } : { right: 90, bottom: 40 }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={near}><Text style={{ ...face('read', 24), color: near.ink }}>Aa</Text></Glass></Animated.View>
       <Animated.View style={[styles.tool, duo ? { right: (f.strip - 56) / 2, bottom: 40 } : { right: 24, bottom: 40 }, musicS]}><Glass label={DAY.music} onPress={() => openSheet('quiet')} theme={near}><Bars on={music.on} still={still} color={near.ink} /></Glass></Animated.View>
@@ -674,6 +697,8 @@ const styles = StyleSheet.create({
   left: { ...face('uiMedium', 17), position: 'absolute', left: 0, right: 0, textAlign: 'center' },
   own: { alignSelf: 'stretch', marginBottom: 22 },
   carried: { ...face('uiMedium', 15), marginTop: 12, marginBottom: 40 },
+  begin: { alignItems: 'center' },
+  meter: { flex: 1, alignSelf: 'stretch' },
   tomorrow: { ...face('ui', 15), textAlign: 'center', marginTop: 16 },
   fill: { flex: 1 },
   page: { position: 'absolute', top: 0, bottom: 0 },

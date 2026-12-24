@@ -64,6 +64,8 @@ export const DAY = {
   music: 'Music and quiet time', next: 'Next piece', play: 'Play', pause: 'Pause',
   number: 3, of: 7, book: 'Strength for the Waiting', week: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
 };
+/** The first morning. Scripture: the Berean Standard Bible. */
+export const FIRST = { verse: 'In the morning, O LORD, You hear my voice.', from: 'Psalm 5:3', begin: 'Begin' };
 const minutes = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
 export const QUIET_WORDS = {
   stay: (n: number) => `Stay ${minutes(n)}`,

@@ -30,6 +30,9 @@ export const OPEN = {
   settles: 1500,
 };
 
+/** The first morning. The sun waits at `low` of the screen and breathes. A pull of `enough` of the screen, or a throw, brings the day. Until then the hand has `share` of the way and `rise` of the light. */
+export const FIRST_LIGHT = { low: 1.04, reach: 0.05, bloom: 0.2, breath: 2600, wordsAt: 500, moreAt: 2300, per: 2.4, leave: 420, pull: 0.42, share: 0.42, rise: 0.3, follow: 0.16, enough: 0.18, throw: 700, back: 1.6, gone: 1000 };
+
 /** Light reaches the words: the nearest to the sun first. `per` is ms for each point of distance. */
 export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, leaveMs: 520, leaveEach: 28, leaveLift: 26 };
 
