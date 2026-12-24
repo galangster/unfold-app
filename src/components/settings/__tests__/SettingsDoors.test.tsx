@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppState } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
@@ -14,7 +15,8 @@ jest.mock('react-native-gesture-handler', () => ({ TouchableOpacity: jest.requir
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: new Proxy({}, { get: () => '#888888' }) }) }));
 jest.mock('@/lib/store', () => ({ useUnfoldStore: (pick: (state: unknown) => unknown) => pick(mockState) }));
-jest.mock('@/lib/notifications', () => ({ areNotificationsEnabled: () => Promise.resolve(mockAllowed) }));
+jest.mock('@/lib/notification-ask', () => ({ readNotificationPermissionState: () => Promise.resolve(mockAllowed ? 'granted' : 'denied') }));
+jest.mock('@/lib/ui-state', () => ({ useUIState: (pick: (state: unknown) => unknown) => pick({ notificationPermissionEpoch: 0 }) }));
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => mockPolicy }));
 
 import { SettingsDoors, remindersSummary } from '../SettingsDoors';
@@ -22,7 +24,10 @@ import { SettingsDoors, remindersSummary } from '../SettingsDoors';
 const show = async () => { render(<SettingsDoors />); await act(async () => {}); };
 
 describe('SettingsDoors', () => {
+  const heardByPhone = jest.spyOn(AppState, 'addEventListener');
   beforeEach(() => {
+    heardByPhone.mockClear();
+    heardByPhone.mockReturnValue({ remove: jest.fn() } as never);
     mockPush.mockClear();
     mockPolicy = 'granted';
     mockAllowed = true;
@@ -41,9 +46,16 @@ describe('SettingsDoors', () => {
 
   it('does not count reminders that cannot arrive', async () => {
     mockAllowed = false;
-    mockPolicy = 'denied';
     await show();
     expect(screen.getByText('Off')).toBeTruthy();
+  });
+
+  it('reads the phone again when the reader comes back from Settings', async () => {
+    mockAllowed = false;
+    await show();
+    mockAllowed = true;
+    await act(async () => { heardByPhone.mock.calls.forEach(([, heard]) => heard('active')); });
+    expect(screen.getByText('Daily, midday')).toBeTruthy();
   });
 
   it.each([

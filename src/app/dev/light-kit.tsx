@@ -5,6 +5,7 @@ import { SKY_FIGURES } from '@/lib/sky-figures';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BookOpenIcon, SparkleIcon } from '@/components/icons';
 import { DaySky } from '@/components/light/DaySky';
+import { HourSky } from '@/components/light/HourSky';
 import { Kindled } from '@/components/light/Kindled';
 import { LinesToCome } from '@/components/light/LinesToCome';
 import { PageLight } from '@/components/light/PageLight';
@@ -50,6 +51,7 @@ export default function LightKit() {
   const [option, setOption] = useState('short');
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('today');
   const [streak, setStreak] = useState(6);
+  const [hour, setHour] = useState(7 * 60);
   const [lit, setLit] = useState(false);
   const [text, setText] = useState('');
   const [sun, setSun] = useState<{ x: number; y: number } | null>(null);
@@ -105,6 +107,9 @@ export default function LightKit() {
             <StreakSky key={`toward-${take}`} days={12} toward={30} waits />
           </View>
           <DaySky width={300} height={260} figure={SKY_FIGURES[0]} kept={Array.from({ length: 10 }, (_, i) => i < 6)} next={6} dawn="waits" />
+        </Piece>
+        <Piece title="An hour of the day">
+          <HourSky minutes={hour} label="Hour" valueText={`${Math.floor(hour / 60)}:${String(hour % 60).padStart(2, '0')}`} onChange={() => undefined} onCommit={setHour} />
         </Piece>
         <Piece title="Words on their way">
           <View testID="kit-lines">

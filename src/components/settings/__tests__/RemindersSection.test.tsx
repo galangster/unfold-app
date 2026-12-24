@@ -1,4 +1,5 @@
 import React from 'react';
+import { AccessibilityInfo, Linking } from 'react-native';
 import { RemindersSection } from '../RemindersSection';
 import { onNotificationPermissionMaybeChanged, resetNotificationAskBaseline } from '@/lib/notification-ask';
 
@@ -6,8 +7,8 @@ const renderer = require('react-test-renderer');
 const { act } = renderer;
 
 const mockCommitDailyReminderSetting = jest.fn();
-const mockAreNotificationsEnabled = jest.fn();
 const mockGetPermissionsAsync = jest.fn();
+const mockRequest = jest.fn();
 const mockSyncTrialEndingNotification = jest.fn();
 
 jest.mock('@/constants/animations', () => ({
@@ -22,8 +23,10 @@ jest.mock('expo-notifications', () => ({
 
 jest.mock('@/lib/notifications', () => ({
   commitDailyReminderSetting: (...args: unknown[]) => mockCommitDailyReminderSetting(...args),
-  areNotificationsEnabled: (...args: unknown[]) => mockAreNotificationsEnabled(...args),
   beginDailyReminderOperation: jest.fn(),
+  getScheduledNotifications: jest.fn(async () => []),
+  NOTIFICATION_IDS: {},
+  requestNotificationPermissions: () => mockRequest(),
 }));
 
 jest.mock('@/lib/trial-notification', () => ({
@@ -38,7 +41,9 @@ jest.mock('@/lib/auto-trial-telemetry', () => ({
   trackNotificationPermissionAnswered: jest.fn(),
 }));
 
+let mockFocused = true;
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockFocused,
   useRouter: () => ({ push: jest.fn() }),
   useSegments: () => [],
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
@@ -80,31 +85,26 @@ jest.mock('@/lib/theme', () => ({
 
 const mockUpdateUser = jest.fn();
 
-jest.mock('@/lib/store', () => ({
-  useUnfoldStore: (
-    selector: (state: {
-      user: { reminderTime: string; dailyReminderEnabled: boolean };
-      updateUser: jest.Mock;
-      middayCheckInEnabled: boolean;
-      eveningWindDownEnabled: boolean;
-      setMiddayCheckInEnabled: jest.Mock;
-      setEveningWindDownEnabled: jest.Mock;
-      middayCheckInTime: string;
-      eveningWindDownTime: string;
-      devotionals: unknown[];
-    }) => unknown,
-  ) => selector({
+let mockStore: { getState: () => any; setState: (next: object) => void };
+
+jest.mock('@/lib/store', () => {
+  const { create } = jest.requireActual('zustand');
+  const useUnfoldStore = create((set: (next: any) => void) => ({
     user: { reminderTime: '8:00 AM', dailyReminderEnabled: false },
-    updateUser: mockUpdateUser,
+    updateUser: (updates: object) => {
+      mockUpdateUser(updates);
+      set((state: any) => ({ user: { ...state.user, ...updates } }));
+    },
     middayCheckInEnabled: false,
     eveningWindDownEnabled: false,
-    setMiddayCheckInEnabled: jest.fn(),
-    setEveningWindDownEnabled: jest.fn(),
+    setMiddayCheckInEnabled: (middayCheckInEnabled: boolean) => set({ middayCheckInEnabled }),
+    setEveningWindDownEnabled: (eveningWindDownEnabled: boolean) => set({ eveningWindDownEnabled }),
     middayCheckInTime: '12:00 PM',
     eveningWindDownTime: '8:00 PM',
     devotionals: [],
-  }),
-}));
+  }));
+  return { useUnfoldStore };
+});
 
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
   usePremiumAccessPolicy: () => 'granted',
@@ -127,7 +127,6 @@ describe('G11 RemindersSection toggle', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     resetNotificationAskBaseline();
-    mockAreNotificationsEnabled.mockResolvedValue(false);
     mockCommitDailyReminderSetting.mockResolvedValue(true);
   });
 
@@ -155,7 +154,7 @@ describe('G11 RemindersSection toggle', () => {
 
     expect(mockCommitDailyReminderSetting).toHaveBeenCalled();
     expect(mockSyncTrialEndingNotification).toHaveBeenCalledTimes(1);
-    tree!.unmount();
+    await act(async () => tree!.unmount());
   });
 });
 
@@ -173,5 +172,171 @@ describe('RemindersSection with VoiceOver', () => {
     const row = tree.root.findAll((n: any) => n.props.onPress && String(n.props.accessibilityLabel).startsWith(`${label}, `))[0];
     expect(row.props.accessibilityHint).toBe('Opens the schedule');
     await act(async () => tree.unmount());
+  });
+});
+
+describe('RemindersSection when the phone does not allow notifications', () => {
+  let tree: any;
+  const control = (label: string) => tree.root.findAll((n: any) => n.props.accessibilityLabel === label && typeof n.props.onValueChange === 'function')[0];
+  const note = () => tree.root.findAll((n: any) => n.props.testID === 'notifications-off').length > 0;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    mockStore = jest.requireMock('@/lib/store').useUnfoldStore;
+    mockStore.setState({ user: { reminderTime: '8:00 AM', dailyReminderEnabled: false }, middayCheckInEnabled: false, eveningWindDownEnabled: false });
+    mockGetPermissionsAsync.mockResolvedValue({ status: 'denied' });
+    mockCommitDailyReminderSetting.mockImplementation(async (enabled: boolean, _time: string, save: (updates: object) => void) => {
+      if (enabled) return false;
+      save({ dailyReminderEnabled: false });
+      return true;
+    });
+    await act(async () => {
+      tree = renderer.create(<RemindersSection />);
+    });
+  });
+  afterEach(async () => {
+    await act(async () => tree.unmount());
+  });
+
+  it('keeps the wish and says what stands in its way', async () => {
+    expect(note()).toBe(false);
+    await act(async () => control('Daily reminder').props.onValueChange(true));
+    expect(mockStore.getState().user).toEqual({ reminderTime: '8:00 AM', dailyReminderEnabled: true });
+    expect(control('Daily reminder').props.value).toBe(true);
+    expect(note()).toBe(true);
+  });
+
+  it.each(['Daily reminder', 'Midday', 'Evening'])('still lets the reader turn %s off', async (label) => {
+    await act(async () => control(label).props.onValueChange(true));
+    expect(control(label).props.value).toBe(true);
+    await act(async () => control(label).props.onValueChange(false));
+    expect(control(label).props.value).toBe(false);
+    expect(note()).toBe(false);
+  });
+
+  const press = (label: string) => act(async () => {
+    tree.root.findAll((n: any) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0].props.onPress({ nativeEvent: {} });
+  });
+
+  it('opens Settings once the phone has refused, and does not ask again', async () => {
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await act(async () => control('Midday').props.onValueChange(true));
+    await press('Open Settings');
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(mockRequest).not.toHaveBeenCalled();
+  });
+
+  it('asks once for a phone that was never asked, and leaves when the answer is yes', async () => {
+    mockGetPermissionsAsync.mockResolvedValue({ status: 'undetermined' });
+    await act(async () => tree.unmount());
+    mockStore.setState({ user: { reminderTime: '8:00 AM', dailyReminderEnabled: true } });
+    await act(async () => { tree = renderer.create(<RemindersSection />); });
+    expect(note()).toBe(true);
+    mockRequest.mockImplementation(async () => { mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' }); return true; });
+    await press('Allow notifications');
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+    expect(note()).toBe(false);
+  });
+
+  it('asks when a check-in is turned on for the first time, not when it is turned off', async () => {
+    mockGetPermissionsAsync.mockResolvedValue({ status: 'undetermined' });
+    await act(async () => tree.unmount());
+    await act(async () => { tree = renderer.create(<RemindersSection />); });
+    mockRequest.mockResolvedValue(false);
+    await act(async () => control('Midday').props.onValueChange(true));
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+    await act(async () => control('Midday').props.onValueChange(false));
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+  });
+
+  // A change of time can take over the write while the phone is still answering.
+  it.each([true, false])('keeps a daily choice of %s that lost its write to a newer time', async (choice) => {
+    mockGetPermissionsAsync.mockResolvedValue({ status: 'granted' });
+    await act(async () => mockStore.setState({ user: { reminderTime: '8:00 AM', dailyReminderEnabled: !choice } }));
+    mockCommitDailyReminderSetting.mockImplementation(async () => {
+      mockStore.setState({ user: { ...mockStore.getState().user, reminderTime: '9:15 AM' } });
+      return false;
+    });
+    await act(async () => control('Daily reminder').props.onValueChange(choice));
+    expect(mockStore.getState().user).toEqual({ reminderTime: '9:15 AM', dailyReminderEnabled: choice });
+  });
+
+  describe('what VoiceOver is told', () => {
+    const OFF = 'Notifications are off for Unfold, so reminders can’t reach you.';
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const reopen = async (status: string, state: object = {}) => {
+      await act(async () => tree.unmount());
+      mockGetPermissionsAsync.mockResolvedValue({ status });
+      mockStore.setState(state);
+      await act(async () => { tree = renderer.create(<RemindersSection />); });
+    };
+
+    it('is silent when the page opens with the note', async () => {
+      await reopen('denied', { middayCheckInEnabled: true });
+      expect(note()).toBe(true);
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it.each(['Daily reminder', 'Midday'])('says once why %s cannot arrive', async (label) => {
+      await act(async () => control(label).props.onValueChange(true));
+      expect(announce.mock.calls).toEqual([[OFF]]);
+    });
+
+    /** Holds the phone's question open until it is answered. */
+    const holdQuestion = () => {
+      let settle: (allowed: boolean) => void = () => undefined;
+      const open = () => new Promise<boolean>((resolve) => { settle = resolve; });
+      mockRequest.mockImplementation(open);
+      mockCommitDailyReminderSetting.mockImplementation(open);
+      return async (status: 'granted' | 'denied') => {
+        mockGetPermissionsAsync.mockResolvedValue({ status });
+        await act(async () => settle(status === 'granted'));
+      };
+    };
+    const turnOn = (label: string) => act(async () => { void control(label).props.onValueChange(true); });
+
+    it.each([
+      ['Daily reminder', 'granted', []],
+      ['Midday', 'granted', []],
+      ['Daily reminder', 'denied', [[OFF]]],
+      ['Midday', 'denied', [[OFF]]],
+    ] as const)('waits for the answer: %s, %s', async (label, status, told) => {
+      await reopen('undetermined');
+      const answer = holdQuestion();
+      await turnOn(label);
+      expect(note()).toBe(false);
+      expect(announce).not.toHaveBeenCalled();
+      await answer(status);
+      expect(announce.mock.calls).toEqual(told);
+    });
+
+    it('says the new words after the note itself asked', async () => {
+      await reopen('undetermined', { middayCheckInEnabled: true });
+      const answer = holdQuestion();
+      await press('Allow notifications');
+      expect(announce).not.toHaveBeenCalled();
+      await answer('denied');
+      expect(announce.mock.calls).toEqual([[OFF]]);
+    });
+
+    it('leaves the telling to the page in front', async () => {
+      mockFocused = false;
+      await reopen('denied');
+      await act(async () => mockStore.setState({ middayCheckInEnabled: true }));
+      expect(note()).toBe(true);
+      mockFocused = true;
+      await act(async () => tree.update(<RemindersSection />));
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it('keeps the note in place while another reminder is switched on', async () => {
+      await reopen('denied', { middayCheckInEnabled: true });
+      const answer = holdQuestion();
+      await turnOn('Daily reminder');
+      expect(note()).toBe(true);
+      await answer('denied');
+      expect(note()).toBe(true);
+      expect(announce).not.toHaveBeenCalled();
+    });
   });
 });
