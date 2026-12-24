@@ -35,17 +35,17 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 ## Rules for light
 
 1. One gold button on a screen. It is the next step.
-2. A lamp means done: a finished day, or a kept verse. Nothing else gets one. A day to come is only a rim.
+2. A lamp means done: a finished day, or a kept verse. Nothing else gets one. A day to come is a rim with no light in it.
 3. A glow is brightest where the finger is or where the sun is, and it fades by itself.
 4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today, and the sky goes back to it with the ring of light after Amen.
 5. With reduced motion everything still changes, in a short fade. Nothing travels.
 
 ## The sun is one character
 
-It is never drawn twice, and it is never swapped for another without being seen to become it.
+The reader sees one sun all day. Where two are drawn, the page's and the sky's, or the sky's and the lamp's, the one becomes the other in the same place, at the same size.
 
 1. It starts the day white, at today's place in the week.
-2. When the reader keeps a verse, a spark leaves the verse and the sun turns gold as it lands. Let the verse go, and the sun is white again. This is the app's signature moment, so nothing else on that screen moves with it.
+2. When the reader keeps a verse, a spark leaves the verse and the sun turns gold as it lands. Let the verse go, and the sun is white again. This is the app's signature moment, so nothing competes with it. On the open Duo the kept words also come to the left page, quietly.
 3. It stays gold through the reading, the question and the prayer.
 4. At Amen it goes into today's lamp at its own size, and the lamp draws in around it.
 5. Today's lamp stays the largest light in the week, with some of the sun still about it.
@@ -55,18 +55,18 @@ It is never drawn twice, and it is never swapped for another without being seen 
 
 Night turns to morning once, in the middle of the reading, on all three screens and in both themes.
 
-- One soft edge comes up the whole page, through plum and rose (`SUNRISE`), and the sun rides just behind it.
+- One soft edge comes up the whole page, through plum and rose (`SUNRISE`), and the sun comes with it: just behind it on a phone, just ahead of it on the Duo (`NIGHT.ride`).
 - The words already read make way first, so the sun comes up through a clear page (`NIGHT.quiets`). They wake in the morning's ink once it is by (`NIGHT.wakes`).
 - The promise comes only when the light is up. It is the first thing to read in the new day.
-- A screen reader and reduced motion keep every word on the page throughout.
+- With a screen reader every word stays within reach throughout. With reduced motion the words already read stay where they are and change their ink.
 
 ## The hours
 
-The sky has four: dawn, noon, dusk and the deep of the night (21:00 to 4:00), which is moonlit and not gold. In the evening the ink turns light when the sky is dark, whatever the theme.
+The sky has four: dawn, noon, dusk and the deep of the night (21:00 to 4:00), which is moonlit and not gold. From 19:00 the ink is light because the sky is dark, unless the reader has picked a theme.
 
 ## The week has one place
 
-Its path stands at the same height on Today and on the finish (`PATH.top`), so the lamp that was lit is still there when the reader comes back. A long verse moves aside for it, not the other way round.
+Its path stands at the same height on Today and on the finish (`PATH.top`), so the lamp that was lit is still there when the reader comes back. Only when a tall title or a long verse needs the room does the whole path move up, all of it together.
 
 ## Three screens, one page
 
@@ -78,7 +78,7 @@ Its path stands at the same height on Today and on the finish (`PATH.top`), so t
 
 The words, their order and the reader's place are the same on all three. Only the measures in `PAGE` differ.
 
-On the open Duo the right page always holds what to read or do. The left page holds the sky, and at most one line that has been read already.
+On the open Duo the right page always holds what to read or do. The left page holds the sky, and at most one line: the line of the night as it is told, then words the reader has kept or read.
 
 A question is asked before its answer has a place: the words arrive, then the field and its button (`ASK`).
 

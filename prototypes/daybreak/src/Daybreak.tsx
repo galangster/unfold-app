@@ -263,6 +263,8 @@ export function Daybreak() {
   useAnimatedReaction(() => [y.value, marks.value.prayer, placeUI.value, dusk.value] as const, ([now, , where], was) => {
     if (where !== 'day' || !was || edge.value > 0 || away.value > 0) return;
     if (now === was[0] && where === was[2] && now === 0) return;
+    // Back from the finish, the way home has already sent the sun and the hour, each in its own time.
+    if (was[2] === 'fin' && now === 0) return;
     if (now < 0 || was[0] < 0) {
       // Pulled down, the sun comes with the hand and the day dims a little. Let go, it rises again.
       const at0 = rest(f, after1.value ? 'after' : 'day');
@@ -583,7 +585,7 @@ export function Daybreak() {
       scheduleOnUI(() => { 'worklet'; scrollTo(scroller, 0, 0, false); y.value = 0; stay.value = 1; placeUI.value = 'day'; });
       dayOn.value = 1;
       sky.to({ ...rest(f, 'after'), gold: mine === undefined ? 0 : 1, rise: 1, bloom: still ? 0 : HOME.bloom }, SHIFT.settle);
-      // The hour comes back as slowly as after Amen, however soon the reader leaves.
+      // The hour comes back as slowly as after Amen, even when the reader leaves at once.
       sky.to({ hr: hour.sky }, AMEN.settle);
       show(0, 2.6);
     });
