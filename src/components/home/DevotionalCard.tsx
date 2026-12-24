@@ -1,4 +1,5 @@
 import { Arrive } from '@/lib/arrive';
+import { FeelingDoor } from '@/components/FeelingDoor';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
 /**
@@ -193,6 +194,7 @@ function FirstTimeEmptyState({ onCreateNew }: { onCreateNew: () => void }) {
           onPress={onCreateNew}
           style={[styles.emptyCta, { shadowColor: colors.accent }]}
         />
+        <FeelingDoor style={styles.emptyDoor} />
       </Animated.View>
     </View>
   );
@@ -310,6 +312,7 @@ function ReturningEmptyState({
           storedPick={storedPick}
         />
       </View>
+      <FeelingDoor style={styles.emptyDoor} />
     </View>
   );
 }
@@ -1080,6 +1083,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['12'],
     ...Glow.strong,
   },
+
+  emptyDoor: { marginTop: Spacing['3'] },
 
   heroFollowCard: {
     width: '100%',

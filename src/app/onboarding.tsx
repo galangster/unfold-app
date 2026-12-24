@@ -41,6 +41,7 @@ import { Chip } from '@/components/ui/Chip';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
+import { addFeeling, getFeeling, isPickedWord, sayFeeling } from '@/constants/feelings';
 import { FontSize, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
@@ -607,11 +608,13 @@ export default function OnboardingScreen() {
 function OnboardingFlow() {
   const router = useRouter();
   const guardedBack = useGuardedBack();
-  const { startAt, flow } = useLocalSearchParams<{
+  const { startAt, flow, feeling } = useLocalSearchParams<{
     startAt?: string | string[];
     flow?: string | string[];
+    feeling?: string | string[];
   }>();
   const requestedStartStepId = Array.isArray(startAt) ? startAt[0] : startAt;
+  const pickedFeeling = getFeeling(Array.isArray(feeling) ? feeling[0] : feeling);
   const isNewSeriesFlow = (Array.isArray(flow) ? flow[0] : flow) === 'newSeries';
   const colors = useOnboardingDarkColors();
   const isDark = true;
@@ -680,7 +683,8 @@ function OnboardingFlow() {
   // Draft answers win over the defaults: they are what this person actually said.
   // A returning reader here is starting a new series: profile answers this flow
   // never asks again carry over (saving writes them back), while the series'
-  // own answers start blank. The life question keeps only this intake's unsent answer.
+  // own answers start blank. The life question keeps this intake's unsent answer,
+  // or opens on the word the reader picked on the feelings page.
   const [data, setData] = useState<OnboardingData>(() => ({
     name: existingUser?.name || '',
     bibleTranslation: existingUser?.bibleTranslation || 'BSB',
@@ -693,7 +697,9 @@ function OnboardingFlow() {
     selectedThemes: [],
     selectedType: undefined,
     selectedStudySubject: undefined,
-    currentSituation: existingUser?.hasCompletedOnboarding ? useUnfoldStore.getState().newSeriesLifeDraft ?? '' : '',
+    currentSituation: existingUser?.hasCompletedOnboarding
+      ? useUnfoldStore.getState().newSeriesLifeDraft ?? (pickedFeeling ? sayFeeling(pickedFeeling) : '')
+      : '',
     diagnosticAnswers: [],
     spiritualSeeking: '',
     upcomingEvent: { label: '', date: '' },
@@ -1405,6 +1411,14 @@ function OnboardingFlow() {
     const companionName = resolveCompanionNameToPersist(companionNameInputRef.current) || undefined;
     // A blank or skipped life answer keeps the saved context.
     const wroteSituation = hasLifeContextAnswer(data.currentSituation);
+    // A word from the feelings page that was left as it came is not a new account
+    // of the reader's life, so it joins the saved one instead of replacing it.
+    const saved = existingUser?.currentSituation ?? '';
+    const joined = isPickedWord(data.currentSituation)
+      ? addFeeling(saved, data.currentSituation)
+      : data.currentSituation;
+    // With no room left for the word, their own writing stays.
+    const situation = canSaveLifeContext(joined) ? joined : saved;
     const lifeDraftState = useUnfoldStore.getState();
     if (lifeDraftState.lifeContextDraft === data.currentSituation) lifeDraftState.setLifeContextDraft(null);
     // Submitting the intake ends its unsent answer; the next new series opens blank.
@@ -1416,7 +1430,7 @@ function OnboardingFlow() {
         aboutMe: data.aboutMe,
         companionName,
         companionPersonality: companionPersonalityRef.current,
-        currentSituation: wroteSituation ? data.currentSituation : existingUser.currentSituation ?? '',
+        currentSituation: wroteSituation ? situation : existingUser.currentSituation ?? '',
         emotionalState: '',
         faithImpact: '',
         spiritualSeeking: hopeOf(data),
