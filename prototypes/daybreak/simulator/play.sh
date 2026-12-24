@@ -39,12 +39,18 @@ play() { # name, device, look, flow, screen to film
   xcrun simctl io "$id" recordVideo ${5:+--display=$5} --codec h264 --force "shots/$1.mov" & film=$!
   maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || { failed=1; keep_report "$1"; }
   kill -INT $film; wait $film
+  # A film straight from the simulator is over a gigabyte.
+  avconvert --source "shots/$1.mov" --output "shots/$1.m4v" --preset PresetAppleM4V720pHD --replace > /dev/null && rm "shots/$1.mov"
+  find "shots/$1-log" -name device-simulator.log -delete
   xcrun simctl spawn "$id" log show --last 6m --style compact --predicate 'process == "Daybreak" AND messageType == error' 2>/dev/null | tail -60 > "shots/$1-errors.txt"
   xcrun simctl shutdown "$id"
 }
 play phone-light 'iPhone 18 Pro' light story.yaml
 play phone-dark 'iPhone 18 Pro' dark story.yaml
-play duo-light 'iPhone Duo' light story.yaml 3
+# It starts closed, so the film is of the outside.
+play duo-light 'iPhone Duo' light story.yaml 1
+# What this Xcode can do to the hinge, for a walk on the open screen.
+xcrun simctl help 2>&1 | grep -iE 'post|hinge|fold|display' > shots/hinge.txt; xcrun simctl help ui >> shots/hinge.txt 2>&1
 mv ./*.png shots/ 2>/dev/null
 ls shots
 exit $failed
