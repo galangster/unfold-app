@@ -1,3 +1,4 @@
+import { referenceToRoute } from '../bible-constants';
 import { isPictureWhole, planSky, skyGeometry, SKY_FIGURES, skyFigureFor } from '../sky-figures';
 
 describe('the picture a series draws', () => {
@@ -37,4 +38,8 @@ it('calls the picture whole only when every day of the series was read', () => {
   expect(isPictureWhole(3, [1, 3])).toBe(false);
   expect(isPictureWhole(3)).toBe(false);
   expect(isPictureWhole(0, [])).toBe(false);
+});
+
+it.each(SKY_FIGURES.map((figure) => [figure.key, figure.reference]))('opens in the Bible: %s, %s', (_key, reference) => {
+  expect(referenceToRoute(reference)?.verse).toBeGreaterThan(0);
 });

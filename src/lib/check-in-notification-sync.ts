@@ -13,7 +13,7 @@
  */
 
 import { useUnfoldStore } from '@/lib/store';
-import { getTodayCarryLine, getTodayCompanionNudge } from '@/lib/home-devotional-state';
+import { getTodayCarryLine, getTodayCompanionNudge, getTodayReadKey } from '@/lib/home-devotional-state';
 import { getEveningActClaim, getMiddayActClaim } from '@/lib/act-reminder';
 import { readActReminderLastWrite, readActReminderWriteFailed } from '@/lib/act-reminder-write';
 import { getEffectivePremiumAccessPolicy } from '@/lib/premium-state';
@@ -62,6 +62,7 @@ export function readCheckInFingerprintInputs(): CheckInFingerprintInputs {
     hasCompletedOnboarding: !!state.user?.hasCompletedOnboarding,
     todayCarryLine: getTodayCarryLine(state.devotionals, state.currentDevotionalId) ?? '',
     todayCompanionNudge: getTodayCompanionNudge(state.devotionals, state.currentDevotionalId) ?? '',
+    todayReadKey: getTodayReadKey(state.devotionals, state.currentDevotionalId),
     todayMiddayActClaim: getMiddayActClaim(state, now, actWriteFailed)?.toISOString() ?? '',
     todayEveningActClaim: getEveningActClaim(state, now, actWriteFailed, readActReminderLastWrite())?.toISOString() ?? '',
     notificationPermissionEpoch: ui.notificationPermissionEpoch,

@@ -230,7 +230,7 @@ describe('a read on a day with no carry line rewrites today’s midday banner (V
   const opened = new Date(2026, 9, 16, 7, 0);
   const finished = new Date(2026, 9, 16, 7, 10);
   /** One series on Day 1, which has a nudge and no carry line. Finishing it moves currentDay on. */
-  const series = (readAt?: Date) => ({
+  const series = (readAt?: Date, companionNudge: string | undefined = NUDGE) => ({
     id: 'dev-1',
     title: 'Series',
     totalDays: 7,
@@ -245,7 +245,7 @@ describe('a read on a day with no carry line rewrites today’s midday banner (V
       bodyText: '',
       isRead: readAt !== undefined,
       readAt: readAt?.toISOString(),
-      companionNudge: NUDGE,
+      companionNudge,
     }],
   });
   /** The body written for today's midday occurrence. */
@@ -289,8 +289,18 @@ describe('a read on a day with no carry line rewrites today’s midday banner (V
     mockScheduleNotificationAsync.mockClear();
     jest.setSystemTime(finished);
     mockState.store.devotionals = [series(finished)];
-    // The day has no carry line, so the nudge alone tells the sync the banner changed.
     await expect(runCheckInNotificationSync('fingerprint')).resolves.toMatchObject({ kind: 'synced' });
     expect(todaysBanner()).toContain('whose name you carry');
+  });
+
+  it('writes today’s banner again after a read that brings neither a nudge nor a carry line', async () => {
+    mockState.store.devotionals = [series(undefined, '')];
+    await expect(runCheckInNotificationSync('hydration')).resolves.toMatchObject({ kind: 'synced' });
+
+    mockScheduleNotificationAsync.mockClear();
+    jest.setSystemTime(finished);
+    mockState.store.devotionals = [series(finished, '')];
+    await expect(runCheckInNotificationSync('fingerprint')).resolves.toMatchObject({ kind: 'synced' });
+    expect(todaysBanner()).toBeDefined();
   });
 });

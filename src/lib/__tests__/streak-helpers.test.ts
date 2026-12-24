@@ -582,7 +582,7 @@ describe('applyStreakRead', () => {
 });
 
 it('stops for a week, two weeks, a month and on, and for no other day', () => {
-  expect([1, 2, 7, 8, 14, 21, 30, 60, 100, 365, 366].filter(isStreakMilestone)).toEqual([7, 14, 30, 60, 100, 365]);
+  expect([1, 2, 7, 8, 14, 21, 30, 60, 90, 100, 365, 366].filter(isStreakMilestone)).toEqual([7, 14, 30, 60, 90, 100, 365]);
 });
 
 describe('the milestone a finished reading leaves for Today', () => {

@@ -34,6 +34,8 @@ const SCREENS: Record<string, string | null> = {
   '(tabs)/(today)/my-content': 'saved.open',
   '(tabs)/(today)/past-devotionals': 'series.library',
   '(tabs)/(today)/series-detail': 'series.library',
+  '(tabs)/(today)/your-sky': 'sky.open',
+  '(tabs)/(you)/your-sky': 'sky.open',
   '(tabs)/(you)/index': 'you.open',
   '(tabs)/(you)/checkin-schedule': 'reminder.midday',
   '(tabs)/(you)/gifts': 'gift.open',

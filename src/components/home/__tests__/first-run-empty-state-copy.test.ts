@@ -37,5 +37,7 @@ describe('first-run Today empty state copy (#24)', () => {
     expect(block).toContain('accessibilityLabel="Start a new devotional series"');
     // Exactly one primary CTA in the first-run state.
     expect(block.match(/<Button\b|accessibilityRole="button"/g)).toHaveLength(1);
+    // The one quiet line under it (DESIGN.md, Light).
+    expect(block.match(/<FeelingDoor\b/g)).toHaveLength(1);
   });
 });

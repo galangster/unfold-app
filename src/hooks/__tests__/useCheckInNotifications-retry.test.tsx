@@ -22,6 +22,7 @@ const mockStoreState = {
   currentDevotionalId: null as string | null,
 };
 
+let mockReadKey = '';
 let emitAppState: ((next: AppStateStatus) => void) | null = null;
 
 jest.mock('@/lib/store', () => ({
@@ -46,6 +47,7 @@ jest.mock('@/lib/premium-state', () => ({
 jest.mock('@/lib/home-devotional-state', () => ({
   getTodayCarryLine: () => '',
   getTodayCompanionNudge: () => null,
+  getTodayReadKey: () => mockReadKey,
   getCurrentDevotional: () => undefined,
   getDaysReadToday: () => [],
 }));
@@ -101,6 +103,7 @@ describe('useCheckInNotifications incomplete-write retry', () => {
     resetCheckInNotificationSyncForTests();
     jest.useFakeTimers();
     emitAppState = null;
+    mockReadKey = '';
     mockStoreState.middayCheckInEnabled = true;
     mockStoreState.eveningWindDownEnabled = true;
     mockScheduleMidday.mockReset();
@@ -178,6 +181,15 @@ describe('useCheckInNotifications incomplete-write retry', () => {
 
     expect(mockScheduleMidday.mock.calls.length).toBe(middayAfterMount + 1);
     expect(mockScheduleEvening.mock.calls.length).toBe(eveningAfterMount + 2);
+  });
+
+  it('writes the check-ins again once today’s reading is finished', async () => {
+    await mountHook();
+    mockReadKey = 'dev-1:1';
+    await flushFingerprint();
+
+    expect(mockScheduleMidday).toHaveBeenCalledTimes(2);
+    expect(mockScheduleEvening).toHaveBeenCalledTimes(2);
   });
 
   it('skips a successful same-day foreground once the queue is complete', async () => {

@@ -266,7 +266,7 @@ describe('G5 onboarding completion draft retirement', () => {
     });
 
     await act(async () => {
-      findByLabel(tree!, 'Morning, 8:00 AM')[0].props.onPress();
+      findByLabel(tree!, 'Create my series')[0].props.onPress();
     });
     await act(async () => {
       await new Promise<void>((resolve) => {
@@ -349,8 +349,8 @@ describe('new series from Today', () => {
     jest.useRealTimers();
   });
 
-  async function openAt(startAt: string) {
-    mockOnboardingSearchParams = { startAt, flow: 'newSeries' };
+  async function openAt(startAt: string, params: Record<string, string> = {}) {
+    mockOnboardingSearchParams = { startAt, flow: 'newSeries', ...params };
     await act(async () => {
       tree = renderer.create(
         <QueryClientProvider client={client}>
@@ -503,6 +503,27 @@ describe('new series from Today', () => {
 
     expect(lifeQuestionField().props.defaultValue).toBe('Half an answer');
     expect(mockStoreState.lifeContextDraft).toBe(SHARE_AN_UPDATE_DRAFT);
+  });
+
+  it('adds a word from the feelings page to the saved life context', async () => {
+    await openAt('devotionalLength', { feeling: 'weary' });
+    await tap({ label: '7 days' });
+
+    expect(mockStoreState.user?.currentSituation).toBe(`${PREVIOUS_SITUATION}\n\nI’m feeling weary.`);
+  });
+
+  it('keeps the saved life context when a picked word came back as unsent text, or finds no room', async () => {
+    mockStoreState.newSeriesLifeDraft = 'I’m feeling anxious.';
+    await openAt('devotionalLength');
+    await tap({ label: '7 days' });
+    expect(mockStoreState.user?.currentSituation).toBe(`${PREVIOUS_SITUATION}\n\nI’m feeling anxious.`);
+
+    await act(async () => tree.unmount());
+    const full = 'a'.repeat(5990);
+    mockStoreState.user = { ...mockStoreState.user, currentSituation: full };
+    await openAt('devotionalLength', { feeling: 'weary' });
+    await tap({ label: '7 days' });
+    expect(mockStoreState.user?.currentSituation).toBe(full);
   });
 
   it('keeps the profile answers a new series does not ask again', async () => {

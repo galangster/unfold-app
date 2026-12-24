@@ -116,6 +116,7 @@ jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => jest.fn() }))
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => 'denied' }));
 
 import { StreakBox } from '../StreakBox';
+import { StreakSky } from '../light/StreakSky';
 import StreakSettingsScreen from '../../app/streak-settings';
 import { hasReadDevotionalToday } from '@/lib/home-devotional-state';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
@@ -303,6 +304,37 @@ describe('streak copy after the onboarding devotional', () => {
     expect(settings).toContain('Start again with one reading.');
     expect(settings).toContain('5 days');
     expect(settings).not.toContain('0');
+  });
+
+  it('leads with the days kept and what is ahead, and with a way to today’s reading until it is done', () => {
+    useUnfoldStore.setState({ streakCurrent: 12, streakLongest: 12, streakLastReadDate: new Date(2026, 0, 5).toISOString() });
+    const before = renderStreakSettings();
+    expect(before).toEqual(expect.arrayContaining(['12 days', '18 days to Shine', 'Go to Today']));
+
+    useUnfoldStore.setState({ streakLastReadDate: new Date().toISOString() });
+    expect(renderStreakSettings()).not.toContain('Go to Today');
+  });
+
+  it('looks to the next hundred past the last level', () => {
+    useUnfoldStore.setState({ streakCurrent: 120, streakLongest: 120, streakLastReadDate: new Date().toISOString() });
+    expect(renderStreakSettings()).toContain('80 days to day 200');
+  });
+
+  it('gives the ring what it draws, and reads the whole scene out as one sentence', () => {
+    useUnfoldStore.setState({ streakCurrent: 12, streakLongest: 12, streakLastReadDate: new Date(2026, 0, 5).toISOString() });
+    let tree!: ReturnType<typeof renderer.create>;
+    act(() => { tree = renderer.create(<StreakSettingsScreen />); });
+    expect(tree.root.findByType(StreakSky).props).toMatchObject({ days: 12, toward: 30, waits: true });
+    expect(tree.root.findAllByProps({ accessibilityLabel: '12 days in a row. Glow. 18 days to Shine. Not read yet today' }).length).toBeGreaterThan(0);
+    act(() => useUnfoldStore.setState({ streakLastReadDate: new Date().toISOString() }));
+    expect(tree.root.findByType(StreakSky).props.waits).toBe(false);
+    act(() => tree.unmount());
+  });
+
+  it('says the streak starts tomorrow when today’s reading was in another series', () => {
+    readFirstDevotionalInOnboarding();
+    useUnfoldStore.setState({ currentDevotionalId: null });
+    expect(renderStreakSettings()).toContain(STARTS_TOMORROW);
   });
 
   it('offers no start button once today is read', () => {

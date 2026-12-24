@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { PressFade } from '@/components/ui/PressFade';
-import Slider from '@react-native-community/slider';
+import { Slider } from '@/components/ui/Slider';
 import { SkipBackIcon, SkipForwardIcon, PauseIcon, PlayIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
@@ -44,9 +44,6 @@ export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) 
             if (seekGeneration.current === generation) setDraft(null);
           });
         }}
-        minimumTrackTintColor={colors.accent}
-        maximumTrackTintColor={colors.borderStrong}
-        thumbTintColor={colors.accent}
         style={styles.slider}
       />
       <View style={styles.times}>
@@ -71,7 +68,7 @@ export function AmbientPlaybackControls({ onToggle }: { onToggle: () => void }) 
 const styles = StyleSheet.create({
   player: { paddingBottom: Spacing[4], marginBottom: Spacing[4], borderBottomWidth: Stroke.hair },
   title: { ...Type.line.title.lg, textAlign: 'center', marginBottom: Spacing[3] },
-  slider: { width: '100%', height: Size.touch },
+  slider: { width: '100%' },
   times: { flexDirection: 'row', justifyContent: 'space-between' },
   time: { ...Type.line.text.footnote, fontVariant: ['tabular-nums'] },
   buttons: { flexDirection: 'row', justifyContent: 'center', gap: Spacing[7], marginTop: Spacing[2] },

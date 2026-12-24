@@ -64,7 +64,7 @@ beforeEach(async () => {
 
 it('keeps today title, progress, and continue beneath the hardcover', async () => {
   const view = render(
-    <ActiveSeriesBookHero page={page} book={book} colors={Colors} isDark onContinue={jest.fn()} />,
+    <ActiveSeriesBookHero page={page} book={book} read={0.5} colors={Colors} isDark onContinue={jest.fn()} />,
   );
   expect(view.getByTestId('series-book-cover')).toHaveTextContent('Ordinary Hours');
   expect(view.getByText('Day 5 of 7')).toBeTruthy();
@@ -80,7 +80,7 @@ it('keeps today title, progress, and continue beneath the hardcover', async () =
 it.each(['book-continue-reading', 'active-series-cover'])('opens from %s without another tap', async (target) => {
   const open = jest.fn();
   const view = render(
-    <ActiveSeriesBookHero page={page} book={book} colors={Colors} isDark onContinue={open} />,
+    <ActiveSeriesBookHero page={page} book={book} read={0.5} colors={Colors} isDark onContinue={open} />,
   );
   await act(async () => fireEvent.press(view.getByTestId(target)));
   expect(open).toHaveBeenCalledTimes(1);
@@ -88,7 +88,7 @@ it.each(['book-continue-reading', 'active-series-cover'])('opens from %s without
 
 it('offers a subtle first-use hint', async () => {
   const view = render(
-    <ActiveSeriesBookHero page={page} book={book} colors={Colors} isDark onContinue={jest.fn()} />,
+    <ActiveSeriesBookHero page={page} book={book} read={0.5} colors={Colors} isDark onContinue={jest.fn()} />,
   );
   const hint = await view.findByText('Swipe left to open');
   // It is about the book, so it comes straight after it and before the words and the button.
@@ -103,7 +103,7 @@ it('does not offer cover or continue while no day can open', async () => {
   const view = render(
     <ActiveSeriesBookHero
       page={{ ...page, canOpen: false, action: null }}
-      book={book}
+      book={book} read={0.5}
       colors={Colors}
       isDark
       onContinue={open}
@@ -116,7 +116,7 @@ it('does not offer cover or continue while no day can open', async () => {
 
 it('keeps the paper page out of the open corners of the book', async () => {
   const view = render(
-    <ActiveSeriesBookHero page={page} book={book} colors={Colors} isDark onContinue={jest.fn()} />,
+    <ActiveSeriesBookHero page={page} book={book} read={0.5} colors={Colors} isDark onContinue={jest.fn()} />,
   );
   const hidden = { includeHiddenElements: true };
   const clip = StyleSheet.flatten(view.getByTestId('book-interior-clip', hidden).props.style);

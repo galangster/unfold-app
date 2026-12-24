@@ -33,7 +33,8 @@ export function UndoToast({
   const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
 
-  useAutoHide(visible, duration, onDismiss);
+  // Deleting again while the toast is up changes its words: the time to undo starts over.
+  useAutoHide(visible, duration, onDismiss, message);
 
   if (!visible) return null;
 
@@ -66,7 +67,7 @@ export function UndoToast({
         <Text style={[styles.undoText, { color: colors.accent }]}>Undo</Text>
       </PressFade>
       <View pointerEvents="none" style={styles.foot}>
-        <TimeLeft duration={duration} color={colors.accent} />
+        <TimeLeft key={message} duration={duration} color={colors.accent} />
       </View>
     </Animated.View>
   );
