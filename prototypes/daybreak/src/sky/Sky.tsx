@@ -105,6 +105,8 @@ type Uniforms = { R: number[]; px: number; T: number; rise: number; night: numbe
 /** Open, the reading's page is the sky itself, lit behind the words. Where it starts and is whole, its papers as red, green and blue from 0 to 1, and how much there is of each. */
 export type Leaf = { from: number; to: number; night: number[]; day: number[]; by: SharedValue<{ night: number; day: number }> };
 const NONE = [0, 0, 0];
+/** The two heights are never the same, which a shader can't be trusted with. */
+const NO_FOOT = [0, 0, 1];
 
 type Props = {
   sky: SkyHandle;
@@ -123,7 +125,7 @@ export function Sky({ sky, width, height, band, leaf, covered }: Props) {
   const to = band?.to ?? 1;
   const amount = band?.amount;
   const foot = band?.foot;
-  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, disc: 1, sun: [0, height * 2], fade: [band ? 1 : 0, from, to], foot: NONE, leaf: [0, 1, 0, 0], leafn: NONE, leafd: NONE, wave: [0, 0, 0, 0] });
+  const uniforms = useSharedValue<Uniforms>({ R: [width * SHARE, height * SHARE], px: SHARE, T: 40, rise: 0, night: 0, bloom: 0, hr: 0, veil: 1, disc: 1, sun: [0, height * 2], fade: [band ? 1 : 0, from, to], foot: NO_FOOT, leaf: [0, 1, 0, 0], leafn: NONE, leafd: NONE, wave: [0, 0, 0, 0] });
   useAnimatedReaction(() => {
     // A band nobody can see isn't drawn.
     if ((amount && amount.value === 0) || covered?.value) return null;
@@ -134,7 +136,7 @@ export function Sky({ sky, width, height, band, leaf, covered }: Props) {
     return {
       R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
       hr: s.hr, veil: s.veil, disc: s.disc, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
-      foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NONE,
+      foot: foot ? [1, height - foot.edge.value - foot.tall, height - foot.edge.value - foot.tall * 0.2] : NO_FOOT,
       leaf: leaf ? [leaf.from, leaf.to, leaf.by.value.night, leaf.by.value.day] : [0, 1, 0, 0], leafn: leaf?.night ?? NONE, leafd: leaf?.day ?? NONE,
       wave: [g.x, g.y, g.p * WAVE.reach, g.p >= 1 ? 0 : WAVE.light * (1 - g.p * g.p) * Math.min(1, g.p * 8)],
     };

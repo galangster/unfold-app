@@ -81,3 +81,5 @@ export const BESIDE: readonly { at: number; text: string; from: string }[] = [
   { at: 7, text: SHORT[7]!, from: 'Psalm 27:8' },
   { at: 13, text: SHORT[13]!, from: 'Psalm 27:14' },
 ];
+/** Once the morning has come it is the promise, beside the last lines, the question and the prayer. */
+export const PROMISE = { text: 'The LORD is good to those who wait for Him.', from: 'Lamentations 3:25' };

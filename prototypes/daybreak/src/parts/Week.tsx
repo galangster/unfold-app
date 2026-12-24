@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { feel } from '../feel';
 import { spot, type Frame } from '../layout';
-import { AMEN, FADE, IN_OUT, OUT, REDUCED } from '../motion';
+import { AMEN, FADE, IN_OUT, REDUCED } from '../motion';
 import { RADIUS } from '../space';
 import { GLOW, type Theme } from '../theme';
 
@@ -25,7 +25,7 @@ const STEP = 4;
 /** On the finish, today's lamp is larger than the others by this much. */
 const TODAY = 0.38;
 /** And as the sun goes into it, it is this much larger again. */
-const KINDLED = 1.7;
+const KINDLED = 1.3;
 
 /** The week as the sun's own way over the sky. The sun stands at today, a lamp is left at each day behind it, and the days to come wait ahead. */
 export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, still, count, today, finished, high, shift, shown }, ref) {
@@ -34,8 +34,9 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   useImperativeHandle(ref, () => ({
     kindle: () => {
       feel.kindle();
+      // The lamp is there before the sun has gone into it, so the one turns into the other.
       lit.value = withTiming(1, { duration: still ? REDUCED : FADE.short });
-      if (!still) flash.value = withSequence(withTiming(1, { duration: AMEN.kindle.up, easing: OUT }), withDelay(AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
+      if (!still) flash.value = withSequence(withTiming(1, { duration: AMEN.kindle.up, easing: IN_OUT }), withDelay(AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
     },
     finish: () => { lit.value = 1; flash.value = 0; },
   }), [flash, lit, still]);
