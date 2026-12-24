@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { F } from '../theme';
+import { face } from '../type';
 
 /** For trying the prototype on a phone: hold "Wednesday" to see how smooth it runs. */
 export function Meter({ color, top }: { color: string; top: number }) {
@@ -17,5 +17,5 @@ export function Meter({ color, top }: { color: string; top: number }) {
     scheduleOnRN(setText, `${Math.round((next.n * 1000) / next.ms)} a second, slowest ${Math.round(next.worst)} ms`);
     seen.value = { n: 0, ms: 0, worst: 0 };
   });
-  return <Text style={{ position: 'absolute', top, left: 24, fontFamily: F.uiMedium, fontSize: 13, color }}>{text}</Text>;
+  return <Text style={{ position: 'absolute', top, left: 24, ...face('uiMedium', 13), color }}>{text}</Text>;
 }

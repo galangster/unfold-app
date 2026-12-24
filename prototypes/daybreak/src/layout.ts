@@ -49,8 +49,10 @@ export function sunAt(f: Frame, m: Marks, y: number, after = false): { x: number
   const sx = f.W / 393;
   const sy = f.H / 852;
   const stops: [number, number, number][] = [
-    [0, day.x, day.y], [m.psalm - 20, 66 * sx, 84], [m.gap - 640 * sy, 300 * sx, 84], [m.gap - 30, day.x, 196 * sy], [m.gap + 120, day.x, 178 * sy],
-    [m.body - 60, 72 * sx, 84], [m.ask - 620 * sy, 322 * sx, 84], [m.ask - 60, day.x, 176 * sy], [m.ask + 170 * sy, day.x, 300 * sy], [m.prayer - 20, day.x, f.H + 14],
+    [0, day.x, day.y], [m.psalm - 20, 66 * sx, 84], [m.gap - 640 * sy, 300 * sx, 84], [m.gap - 30, day.x, 196 * sy], [m.gap + 130 * sy, 72 * sx, 84],
+    [m.body - 60, 72 * sx, 84], [m.ask - 620 * sy, 322 * sx, 84], [m.ask - 60, day.x, 176 * sy], 
+    // It never crosses the words: it leaves to the side, sets there, and waits under the Amen.
+    [m.ask + 110 * sy, f.W + 80, 110], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, day.x, f.H + 14],
   ];
   stops.sort((a, b) => a[0] - b[0]);
   let i = 1;

@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { feel } from '../feel';
 import { OUT, PRESS } from '../motion';
-import { F, type Theme } from '../theme';
+import type { Theme } from '../theme';
+import { face } from '../type';
 
 type Props = { label: string; hint?: string; name?: string; onPress: () => void; theme: Theme; gold?: boolean; style?: StyleProp<ViewStyle>; disabled?: boolean; still?: boolean; onHold?: (down: boolean) => void };
 
@@ -47,7 +48,7 @@ const styles = StyleSheet.create({
   face: { position: 'absolute', left: 0, right: 0, top: 1, bottom: 0, borderRadius: 999, overflow: 'hidden' },
   shine: { flex: 1 },
   touch: { position: 'absolute', left: 0, top: 0, width: 2, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,252,238,.5)', boxShadow: '0 0 34px 26px rgba(255,250,230,.6)' },
-  goldText: { fontFamily: F.uiBold, fontSize: 17 },
+  goldText: face('uiBold', 17),
   quiet: { minHeight: 44, minWidth: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  quietText: { fontFamily: F.uiMedium, fontSize: 17 },
+  quietText: face('uiMedium', 17),
 });

@@ -5,6 +5,7 @@ import { scheduleOnUI } from 'react-native-worklets';
 import { REDUCED, WORDS } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
 import type { Theme } from '../theme';
+import { face, type Role } from '../type';
 import { scripture } from './Scripture';
 
 // The same shapes as OUT and IN_OUT in motion.ts, written out so each word costs nothing.
@@ -18,10 +19,10 @@ export type WordsHandle = {
   finish: () => void;
   hide: () => void;
 };
-type Props = { text: string; size: number; font: string; color: string; theme: Theme; sky: SkyHandle; still: boolean; shown?: boolean; leading?: number; heading?: boolean; align?: 'center' | 'left'; style?: ViewStyle };
+type Props = { text: string; size: number; role?: Role; color: string; theme: Theme; sky: SkyHandle; still: boolean; shown?: boolean; leading?: number; heading?: boolean; align?: 'center' | 'left'; style?: ViewStyle };
 
 export const Words = forwardRef<WordsHandle, Props>(function Words(p, ref) {
-  const { text, size, font, color, theme, sky, still, leading = 1.08, heading, align = 'center' } = p;
+  const { text, size, role = 'title', color, theme, sky, still, leading, heading, align = 'center' } = p;
   const words = useMemo(() => text.split(/\s+/), [text]);
   const box = useAnimatedRef<Animated.View>();
   const [first] = useState(p.shown ? 1e6 : -1);
@@ -67,7 +68,7 @@ export const Words = forwardRef<WordsHandle, Props>(function Words(p, ref) {
     want.current = null;
     go?.();
   };
-  const type: TextStyle = { fontFamily: font, fontSize: size, lineHeight: Math.round(size * leading), color, letterSpacing: font.startsWith('PP') ? -0.012 * size : 0 };
+  const type: TextStyle = { ...face(role, size, leading), color };
   return (
     <Animated.View ref={box} accessible accessibilityRole={heading ? 'header' : 'text'} accessibilityLabel={text}
       style={[styles.row, { justifyContent: align === 'center' ? 'center' : 'flex-start' }, p.style]}>

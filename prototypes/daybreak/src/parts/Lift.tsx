@@ -6,7 +6,8 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { feel } from '../feel';
 import { LIFT, REDUCED } from '../motion';
-import { F, type Theme } from '../theme';
+import type { Theme } from '../theme';
+import { face } from '../type';
 
 /** How far the page's lower edge has risen, in points. Everything a sheet does is read from this one number. */
 export type LiftHandle = { edge: SharedValue<number>; full: SharedValue<number>; held: SharedValue<boolean>; open: () => void; close: () => void; settle: (to: number, v: number) => void };
@@ -99,7 +100,7 @@ export function Size({ value, min, max, onChange, theme }: { value: number; min:
   const lit = useAnimatedStyle(() => ({ width: 14 + at.value * (width.value - 28) }));
   return (
     <View style={styles.size}>
-      <Text accessible={false} style={{ fontFamily: F.read, fontSize: 17, color: theme.ink }}>A</Text>
+      <Text accessible={false} style={{ ...face('read', 17), color: theme.ink }}>A</Text>
       <GestureDetector gesture={pan}>
         <View accessible accessibilityRole="adjustable" accessibilityLabel="Text size" accessibilityValue={{ min, max, now: value }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === 'increment' ? 1 : -1)} onLayout={(e) => { width.value = e.nativeEvent.layout.width; }} style={styles.track}>
@@ -108,7 +109,7 @@ export function Size({ value, min, max, onChange, theme }: { value: number; min:
           <Animated.View style={[styles.knob, { backgroundColor: theme.lamp[0] }, knob]} />
         </View>
       </GestureDetector>
-      <Text accessible={false} style={{ fontFamily: F.read, fontSize: 32, color: theme.ink }}>A</Text>
+      <Text accessible={false} style={{ ...face('read', 32), color: theme.ink }}>A</Text>
     </View>
   );
 }

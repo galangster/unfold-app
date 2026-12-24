@@ -11,3 +11,5 @@ One stretch of the new design as real app code: opening the app, Today, the psal
 In a browser: `npx expo start --web`, with `?right=84` at 466 x 678 or 951 x 669 for the Duo, and `setHinge(90)` in the console.
 - `modules/swell`: a small native module for vibration that swells with the light. `src/feel.ts` holds every one of them. Only a real iPhone can show it.
 - Pull Today down: the sun comes with your hand.
+- `src/type.ts`: every typeface, with the numbers that go with it. No screen names a font.
+- What the reader writes comes back above the prayer, and the last verse they kept comes back at the finish and on Today.

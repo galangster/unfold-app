@@ -16,6 +16,24 @@ export const PSALM: readonly string[] = [
   "Wait patiently for the LORD; be strong and courageous. Wait patiently for the LORD!"
 ];
 
+/** A few words of each verse to carry out of the reading, in the verse's own order and wording. */
+export const SHORT: readonly string[] = [
+  'The LORD is my light and my salvation.',
+  'My enemies and foes stumbled and fell.',
+  'My heart will not fear.',
+  'One thing I have asked of the LORD.',
+  'He will set me high upon a rock.',
+  'I will sing and make music to the LORD.',
+  'Hear, O LORD, my voice when I call.',
+  'Your face, O LORD, I will seek.',
+  'You have been my helper.',
+  'The LORD will receive me.',
+  'Teach me Your way, O LORD.',
+  'Do not hand me over to the will of my foes.',
+  'I am certain to see the goodness of the LORD.',
+  'Wait patiently for the LORD.',
+];
+
 export type Block = { text: string } | { verse: string; from: string };
 export const BODY: readonly Block[] = [
   {
@@ -39,8 +57,8 @@ export const BODY: readonly Block[] = [
 
 export const DAY = {
   weekday: 'Wednesday', title: 'A Quiet Yes', passage: 'Psalm 27', again: 'Read again', begin: 'Read Day 3', skip: 'Skip',
-  line: 'Waiting is rarely empty.', question: 'Where are you waiting right now?', placeholder: 'Write a line', on: 'Go on to the prayer',
-  prayer: 'Lord, teach me to wait with You.', amen: 'Amen', done: 'Day 3 is finished.', keep: 'Wait patiently for the LORD.', back: 'Back to Today',
+  line: 'Waiting is rarely empty.', question: 'Where are you waiting right now?', placeholder: 'Write a line', on: 'Go on to the prayer', pray: 'Pray with this',
+  prayer: 'Lord, teach me to wait with You.', amen: 'Amen', done: 'Day 3 is finished.', keep: 14, back: 'Back to Today',
   number: 3, of: 7, book: 'Strength for the Waiting', week: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
 };
 /** What the open Duo's sky page shows while the reader is at a verse. */

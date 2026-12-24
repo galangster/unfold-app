@@ -35,6 +35,8 @@ export const LEAVE = { weekday: [90, 0.1], title: [250, 0.3], passage: [210, 0.2
 
 export const READ = { begin: 1150, skip: 1300, pray: 1100, word: { per: 1.9 } };
 export const KEEP = { msPerPoint: 0.62, least: 120, off: 180, mark: 320 };
+/** The reader's own words, arriving above the prayer, and the kept verse's place in the book. Past `lines` they trail off, so the prayer and Amen stay in view. */
+export const OWN = { lines: 4, ms: 900, rise: 14, fromAt: 1100, fromMs: 500 };
 export const PRESS = { in: 90, out: 420, scale: 0.955, spring: { mass: 1, stiffness: 420, damping: 26 }, hold: 0.16 };
 
 export const AMEN = {
@@ -68,4 +70,4 @@ export const REDUCED = 120;
 /** A sheet: the page's lower edge rises. Seconds to come and go, the share of a throw that counts, how much it gives past its rest. */
 export const LIFT = { come: 0.5, go: 0.3, throw: 0.18, stretch: 0.2, corner: 38, shift: 0.22, sun: 0.3, sunHeld: 0.12, knob: { mass: 1, stiffness: 420, damping: 30 } };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
-export const TOOLS = { away: 240, back: 320, pause: 700 };
+export const TOOLS = { away: 240, back: 320, pause: 700, room: 44 };

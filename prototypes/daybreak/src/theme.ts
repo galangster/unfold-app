@@ -17,11 +17,3 @@ export const DARK: Theme = {
 };
 /** The phone's own setting, until the reader picks one. */
 export const useTheme = (picked: boolean | null): Theme => { const phone = useColorScheme() === 'dark'; return (picked ?? phone) ? DARK : LIGHT; };
-
-export const F = {
-  title: 'PPEditorialNew-Light',
-  read: 'SourceSerifPro_400Regular',
-  ui: 'Inter_400Regular',
-  uiMedium: 'Inter_500Medium',
-  uiBold: 'Inter_600SemiBold',
-};

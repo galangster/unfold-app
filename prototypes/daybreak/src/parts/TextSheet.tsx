@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { DARK, F, LIGHT, type Theme } from '../theme';
+import { DARK, LIGHT, type Theme } from '../theme';
+import { face } from '../type';
 import { Size, Under, type LiftHandle } from './Lift';
 
 export const TEXT = { min: 18, max: 30, start: 22, height: 214 };
@@ -14,7 +15,7 @@ export function TextSheet({ lift, open, wide, theme, size, onSize, onDark }: { l
           return (
             <Pressable key={String(t.dark)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t.dark ? 'Dark' : 'Light'} onPress={() => onDark(t.dark)}
               style={[styles.swatch, { backgroundColor: t.paper, borderColor: on ? theme.ink : theme.line, borderWidth: on ? 2 : 1 }]}>
-              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.read, fontSize: 24, color: t.ink }}>Aa</Text>
+              <Text maxFontSizeMultiplier={1.2} style={{ ...face('read', 24), color: t.ink }}>Aa</Text>
             </Pressable>
           );
         })}
