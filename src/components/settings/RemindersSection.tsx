@@ -31,51 +31,41 @@ import { Touch } from '@/lib/haptics';
 
 /**
  * Name and time open the page for that reminder; the switch beside them turns it
- * on or off. Without Premium a check-in row opens the plans, and the daily
- * reminder keeps its time and its switch.
+ * on or off. Without Premium a check-in row opens the plans. The daily reminder
+ * is everyone's, its time included.
  */
-function ReminderRow({ icon, label, time, access, first = false, enabled, onOpen, onToggle }: {
+function ReminderRow({ icon, label, time, locked = false, first = false, enabled, onOpen, onToggle }: {
   icon: typeof CaretRightIcon;
   label: string;
   time: string;
-  /** `fixed` shows the time without a way to change it. */
-  access: 'open' | 'fixed' | 'premium';
+  /** Comes with Premium, and this reader has none. */
+  locked?: boolean;
   first?: boolean;
   enabled: boolean;
   onOpen: () => void;
   onToggle: (next: boolean) => void;
 }) {
   const { colors } = useTheme();
-  const locked = access === 'premium';
-  const words = (
-    <>
-      <SettingsIcon icon={icon} />
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-        <View style={styles.time}>
-          <Text style={[styles.detail, { color: colors.textMuted }]}>{locked ? 'Premium' : time}</Text>
-          {access === 'open' && <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />}
-        </View>
-      </View>
-    </>
-  );
   return (
     <View style={[styles.row, !first && styles.divided, { borderTopColor: colors.border }]}>
-      {access === 'fixed' ? (
-        <View style={[styles.open, { flex: 1 }]}>{words}</View>
-      ) : (
-        <GesturePressFade
-          onPress={onOpen}
-          accessibilityRole="button"
-          accessibilityLabel={`${label}, ${locked ? 'Premium' : time}`}
-          accessibilityHint={locked ? 'Opens the premium plans' : 'Opens the schedule'}
-          containerStyle={{ flex: 1 }}
-          style={styles.open}
-        >
-          {words}
-          {locked && <Text style={[styles.value, { color: colors.accent }]}>Upgrade</Text>}
-        </GesturePressFade>
-      )}
+      <GesturePressFade
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${locked ? 'Premium' : time}`}
+        accessibilityHint={locked ? 'Opens the premium plans' : 'Opens the schedule'}
+        containerStyle={{ flex: 1 }}
+        style={styles.open}
+      >
+        <SettingsIcon icon={icon} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+          <View style={styles.time}>
+            <Text style={[styles.detail, { color: colors.textMuted }]}>{locked ? 'Premium' : time}</Text>
+            {!locked && <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />}
+          </View>
+        </View>
+        {locked && <Text style={[styles.value, { color: colors.accent }]}>Upgrade</Text>}
+      </GesturePressFade>
       {!locked && <Toggle accessibilityLabel={label} value={enabled} onValueChange={onToggle} />}
     </View>
   );
@@ -127,7 +117,7 @@ export function RemindersSection() {
 
   const openSchedule = (type: ReminderKind) => () => {
     Touch.tap();
-    if (!checkInGranted) {
+    if (type !== 'daily' && !checkInGranted) {
       router.push('/paywall');
       return;
     }
@@ -144,7 +134,6 @@ export function RemindersSection() {
           icon={BellIcon}
           label="Daily reminder"
           time={formatReminderTime(user?.reminderTime ?? '8:00 AM')}
-          access={checkInGranted ? 'open' : 'fixed'}
           enabled={on.daily}
           onOpen={openSchedule('daily')}
           onToggle={toggle('daily')}
@@ -153,7 +142,7 @@ export function RemindersSection() {
           icon={SunIcon}
           label="Midday"
           time={formatReminderTime(middayCheckInTime)}
-          access={checkInGranted ? 'open' : 'premium'}
+          locked={!checkInGranted}
           enabled={on.midday}
           onOpen={openSchedule('midday')}
           onToggle={toggle('midday')}
@@ -162,7 +151,7 @@ export function RemindersSection() {
           icon={MoonIcon}
           label="Evening"
           time={formatReminderTime(eveningWindDownTime)}
-          access={checkInGranted ? 'open' : 'premium'}
+          locked={!checkInGranted}
           enabled={on.evening}
           onOpen={openSchedule('evening')}
           onToggle={toggle('evening')}

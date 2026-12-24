@@ -42,9 +42,11 @@ jest.mock('@/lib/auto-trial-telemetry', () => ({
 }));
 
 let mockFocused = true;
+let mockPolicy = 'granted';
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockFocused,
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useSegments: () => [],
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
 }));
@@ -107,7 +109,7 @@ jest.mock('@/lib/store', () => {
 });
 
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
-  usePremiumAccessPolicy: () => 'granted',
+  usePremiumAccessPolicy: () => mockPolicy,
 }));
 
 jest.mock('@/lib/reminder-time-suggestion', () => ({
@@ -171,6 +173,27 @@ describe('RemindersSection with VoiceOver', () => {
 
     const row = tree.root.findAll((n: any) => n.props.onPress && String(n.props.accessibilityLabel).startsWith(`${label}, `))[0];
     expect(row.props.accessibilityHint).toBe('Opens the schedule');
+    await act(async () => tree.unmount());
+  });
+});
+
+describe('RemindersSection without Premium', () => {
+  afterEach(() => { mockPolicy = 'granted'; });
+
+  it.each(['denied', 'unknown'])('opens the daily reminder, and the plans for the check-ins (%s)', async (policy) => {
+    mockPush.mockClear();
+    mockPolicy = policy;
+    let tree: any;
+    await act(async () => { tree = renderer.create(<RemindersSection />); });
+    const open = (label: string) => act(async () => {
+      tree.root.findAll((n: any) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0].props.onPress({ nativeEvent: {} });
+    });
+    await open('Daily reminder, 8:00 AM');
+    expect(mockPush.mock.calls).toEqual([[{ pathname: '/(tabs)/(you)/checkin-schedule', params: { type: 'daily' } }]]);
+    mockPush.mockClear();
+    await open('Midday, Premium');
+    await open('Evening, Premium');
+    expect(mockPush.mock.calls).toEqual([['/paywall'], ['/paywall']]);
     await act(async () => tree.unmount());
   });
 });

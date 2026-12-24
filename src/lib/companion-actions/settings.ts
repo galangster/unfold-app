@@ -135,7 +135,7 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
     icon: 'bell',
     title: 'Set my daily reminder',
     example: 'Remind me every day at 7 am',
-    run: async (args, { isPremium }) => {
+    run: async (args) => {
       const before = { on: user()?.dailyReminderEnabled ?? Boolean(user()?.reminderTime), time: user()?.reminderTime ?? '8:00 AM' };
       const title = 'Daily reminder';
       if (isOff(args)) {
@@ -148,11 +148,9 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
       }
       const wanted = args.time ? said(args.time) : null;
       if (!wanted && args.on !== true) {
-        if (!isPremium) return choose('reminder.daily', title, 'I can nudge you each morning.', [{ label: 'Turn it on', value: before.time }], 'time');
         return choose('reminder.daily', title, 'When should I find you?', ['6:00 AM', '8:00 AM', '12:00 PM', '9:00 PM'].map((time) => ({ label: time, value: time })), 'time');
       }
       const time = wanted ?? before.time;
-      if (time !== before.time && !isPremium && !args.undo) return premium(title, 'Choosing the time comes with Premium.');
       if (!await commitDailyReminderSetting(true, time, update)) {
         return notificationsOff(title);
       }
