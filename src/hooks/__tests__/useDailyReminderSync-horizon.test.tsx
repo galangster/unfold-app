@@ -189,4 +189,26 @@ describe('useDailyReminderSync horizon', () => {
 
     expect(mockStoreState.user.localDailyReminderScheduled).toBe(false);
   });
+
+  it('writes again when the time goes away and comes back while a write is under way', async () => {
+    seed({ lastRead: at(7, 6, 15), daySixOnDevice: true, pushRegistered: false });
+    await mountAt(at(7, 6, 30));
+    const move = async (reminderTime: string) => {
+      mockStoreState.user = { ...mockStoreState.user, reminderTime };
+      await act(async () => { tree!.update(<Harness />); });
+    };
+    let finish!: (write: MorningsWrite) => void;
+    mockScheduleDailyReminderMornings.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    await move('8:15 AM');
+    await act(async () => { jest.advanceTimersByTime(800); });
+    expect(mockScheduleDailyReminderMornings).toHaveBeenCalledTimes(2);
+
+    // The reader's change takes over the write that already cleared the phone.
+    mockOperation += 1;
+    await move('8:00 AM');
+    await act(async () => { finish({ complete: false, holdsFirstMorning: false }); });
+    await act(async () => { jest.advanceTimersByTime(800); });
+
+    expect(mockScheduleDailyReminderMornings).toHaveBeenCalledTimes(3);
+  });
 });

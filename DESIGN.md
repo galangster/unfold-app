@@ -271,6 +271,7 @@ One light runs through the app. It sits behind a page (`PageLight`), gathers whe
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
 - Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`).
 - `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
+- `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours.
 
 ## Motion
 
@@ -333,7 +334,7 @@ Source: `src/components/ui`.
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label |
 | `PressFade` | A touchable that only fades, for full-width rows, tabs and the number grids: a wide row that shrinks pulls away from its edges |
 | `GesturePressFade` | `PressFade` on You and in Settings, where the gesture library has to own the press or it is lost |
-| `OptionRow` | One choice in a list inside a card or sheet, such as a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
+| `OptionRow` | One choice in a list inside a card or sheet, such as a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.

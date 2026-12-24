@@ -152,6 +152,7 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://(tabs)/(you)/settings?from=home', '/settings');
     expectAllowed('unfold://(tabs)/(you)/checkin-schedule?type=evening', '/checkin-schedule');
     expectAllowed('unfold://checkin-schedule?type=midday', '/checkin-schedule');
+    expectAllowed('unfold://checkin-schedule?type=daily', '/checkin-schedule');
     expectAllowed(
       'unfold://share-card?text=For%20God%20so%20loved%20the%20world&reference=John%203%3A16&translation=BSB&type=verse',
       '/share-card',

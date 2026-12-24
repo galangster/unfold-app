@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BellIcon, BookOpenTextIcon, ChatCircleIcon, CreditCardIcon, TextAaIcon } from '@/components/icons';
 import { Page } from '@/constants/spacing';
+import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
-import { areNotificationsEnabled } from '@/lib/notifications';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { SettingsRow } from './SettingsRow';
@@ -29,15 +28,10 @@ export function SettingsDoors() {
   const evening = useUnfoldStore((s) => s.eveningWindDownEnabled);
   const granted = usePremiumAccessPolicy() === 'granted';
   const hasPremiumGroup = granted || Platform.OS === 'ios';
-  const [notificationsAllowed, setNotificationsAllowed] = useState(false);
+  const { permission } = useNotificationPermission();
+  // Until the phone answers, the row says what the reader chose.
+  const reachable = permission === null || permission === 'granted';
   const wantsDaily = Boolean(user?.reminderTime) && (user?.dailyReminderEnabled ?? true);
-
-  // Asked again when the choice changes, because that is when permission can change too.
-  useEffect(() => {
-    let current = true;
-    void areNotificationsEnabled().then((allowed) => { if (current) setNotificationsAllowed(allowed); });
-    return () => { current = false; };
-  }, [wantsDaily]);
 
   const open = (section?: SettingsSection) => () => {
     void Touch.select();
@@ -61,7 +55,11 @@ export function SettingsDoors() {
         <SettingsRow
           icon={BellIcon}
           label="Reminders"
-          detail={remindersSummary({ daily: wantsDaily && notificationsAllowed, midday: granted && midday, evening: granted && evening })}
+          detail={remindersSummary({
+            daily: reachable && wantsDaily,
+            midday: reachable && granted && midday,
+            evening: reachable && granted && evening,
+          })}
           onPress={open('reminders')}
         />
         <SettingsRow icon={TextAaIcon} label="Look and sound" onPress={open('appearance')} />

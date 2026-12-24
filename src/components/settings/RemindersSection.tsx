@@ -1,22 +1,17 @@
-import { Arrive } from '@/lib/arrive';
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Toggle } from '@/components/ui/Toggle';
 import { GesturePressFade } from '@/components/ui/GesturePressFade';
+import { Toggle } from '@/components/ui/Toggle';
+import { Type } from '@/constants/typography';
 import { useRouter } from 'expo-router';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { suggestReminderTime } from '@/lib/reminder-time-suggestion';
 import { logEvent } from '@/lib/analytics';
-import { onNotificationPermissionMaybeChanged } from '@/lib/notification-ask';
-import {
-  commitDailyReminderSetting,
-  areNotificationsEnabled,
-  beginDailyReminderOperation,
-} from '@/lib/notifications';
+import { beginDailyReminderOperation } from '@/lib/notifications';
+import type { ReminderKind } from '@/lib/next-reminder';
 import { formatReminderTime } from '@/lib/format-reminder-time';
 // NOTE: scheduleMiddayCheckIn / scheduleEveningWindDown / cancelMiddayCheckIn /
 // cancelEveningWindDown are NOT imported here anymore. Check-in notification
@@ -25,65 +20,63 @@ import { formatReminderTime } from '@/lib/format-reminder-time';
 // single-owner hook reacts to those changes through its fingerprint watcher.
 // See ~/vault/standards/one-owner-per-os-resource.md
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
-import { BellIcon, CaretRightIcon, ClockIcon, MoonIcon, SunIcon } from '@/components/icons';
+import { BellIcon, CaretRightIcon, MoonIcon, SunIcon } from '@/components/icons';
 import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Corner } from '@/constants/radius';
-import { OptionRow } from '@/components/ui/OptionRow';
+import { useReminderSwitches } from '@/hooks/useReminderSwitches';
+import { NotificationsOffNote } from './NotificationsOffNote';
 import { Touch } from '@/lib/haptics';
-import { Type } from '@/constants/typography';
 
-const REMINDER_TIMES = [
-  { value: '6:00 AM', label: 'Early morning' },
-  { value: '8:00 AM', label: 'Morning' },
-  { value: '12:00 PM', label: 'Midday' },
-  { value: '6:00 PM', label: 'Evening' },
-  { value: '9:00 PM', label: 'Night' },
-];
-
-function ReminderSwitch({ label, value, onChange }: { label: string; value: boolean; onChange: (next: boolean) => void }) {
-  return (
-    <Toggle
-      accessibilityLabel={label}
-      value={value}
-      onValueChange={onChange}
-    />
-  );
-}
-
-/** Name and time open the schedule; the switch beside them turns it on or off. Without premium the whole row opens the plans. */
-function ScheduleRow({ icon, label, time, granted, enabled, onOpen, onToggle }: {
+/**
+ * Name and time open the page for that reminder; the switch beside them turns it
+ * on or off. Without Premium a check-in row opens the plans, and the daily
+ * reminder keeps its time and its switch.
+ */
+function ReminderRow({ icon, label, time, access, first = false, enabled, onOpen, onToggle }: {
   icon: typeof CaretRightIcon;
   label: string;
   time: string;
-  granted: boolean;
+  /** `fixed` shows the time without a way to change it. */
+  access: 'open' | 'fixed' | 'premium';
+  first?: boolean;
   enabled: boolean;
   onOpen: () => void;
   onToggle: (next: boolean) => void;
 }) {
   const { colors } = useTheme();
-  return (
-    <View style={[styles.row, styles.divided, { borderTopColor: colors.border }]}>
-      <GesturePressFade
-        onPress={onOpen}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}, ${granted ? time : 'Premium'}`}
-        accessibilityHint={granted ? 'Opens the schedule' : 'Opens the premium plans'}
-        containerStyle={{ flex: 1 }}
-        style={styles.open}
-      >
-        <SettingsIcon icon={icon} />
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-          <View style={styles.time}>
-            <Text style={[styles.detail, { color: colors.textMuted }]}>{granted ? time : 'Premium'}</Text>
-            {granted && <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />}
-          </View>
+  const locked = access === 'premium';
+  const words = (
+    <>
+      <SettingsIcon icon={icon} />
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+        <View style={styles.time}>
+          <Text style={[styles.detail, { color: colors.textMuted }]}>{locked ? 'Premium' : time}</Text>
+          {access === 'open' && <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.base} />}
         </View>
-        {!granted && <Text style={[styles.value, { color: colors.accent }]}>Upgrade</Text>}
-      </GesturePressFade>
-      {granted && <ReminderSwitch label={label} value={enabled} onChange={onToggle} />}
+      </View>
+    </>
+  );
+  return (
+    <View style={[styles.row, !first && styles.divided, { borderTopColor: colors.border }]}>
+      {access === 'fixed' ? (
+        <View style={[styles.open, { flex: 1 }]}>{words}</View>
+      ) : (
+        <GesturePressFade
+          onPress={onOpen}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}, ${locked ? 'Premium' : time}`}
+          accessibilityHint={locked ? 'Opens the premium plans' : 'Opens the schedule'}
+          containerStyle={{ flex: 1 }}
+          style={styles.open}
+        >
+          {words}
+          {locked && <Text style={[styles.value, { color: colors.accent }]}>Upgrade</Text>}
+        </GesturePressFade>
+      )}
+      {!locked && <Toggle accessibilityLabel={label} value={enabled} onValueChange={onToggle} />}
     </View>
   );
 }
@@ -91,25 +84,20 @@ function ScheduleRow({ icon, label, time, granted, enabled, onOpen, onToggle }: 
 export function RemindersSection() {
   const router = useRouter();
   const { colors } = useTheme();
-  const reducedMotion = useReducedMotion();
   const user = useUnfoldStore((s) => s.user);
   const updateUser = useUnfoldStore((s) => s.updateUser);
-  const middayCheckInEnabled = useUnfoldStore((s) => s.middayCheckInEnabled);
-  const eveningWindDownEnabled = useUnfoldStore((s) => s.eveningWindDownEnabled);
-  const setMiddayCheckInEnabled = useUnfoldStore((s) => s.setMiddayCheckInEnabled);
-  const setEveningWindDownEnabled = useUnfoldStore((s) => s.setEveningWindDownEnabled);
   // Tri-state premium policy for the check-in rows. We route to paywall when
   // not `granted` — `unknown` is treated the same as `denied` in UI so we
   // never flash a churn upsell at cold start before RevenueCat has reported.
   // The row renders a neutral "Premium" affordance for both states.
   const checkInPolicy = usePremiumAccessPolicy();
   const checkInGranted = checkInPolicy === 'granted';
-  const isPremium = checkInGranted;
   const middayCheckInTime = useUnfoldStore((s) => s.middayCheckInTime);
   const eveningWindDownTime = useUnfoldStore((s) => s.eveningWindDownTime);
 
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-  const [showTimeSelector, setShowTimeSelector] = useState(false);
+  const { on, toggle, permission, reread } = useReminderSwitches();
+  const notificationsEnabled = permission === 'granted' && on.daily;
+  const wantsAny = on.daily || (checkInGranted && (on.midday || on.evening));
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const suggestion = useMemo(
     () =>
@@ -125,6 +113,8 @@ export function RemindersSection() {
   const handleAcceptSuggestion = () => {
     if (!suggestion) return;
     Touch.success();
+    // This write owns the reminder from here, so an older one still in flight can't undo it.
+    beginDailyReminderOperation();
     updateUser({ reminderTime: suggestion.suggested, dailyReminderEnabled: true });
     logEvent('reminder_time_suggestion', { action: 'accepted', sampleSize: suggestion.sampleSize });
   };
@@ -135,88 +125,13 @@ export function RemindersSection() {
     logEvent('reminder_time_suggestion', { action: 'dismissed', sampleSize: suggestion.sampleSize });
   };
 
-  // Check notification status on mount
-  useEffect(() => {
-    const checkNotifications = async () => {
-      const enabled = await areNotificationsEnabled();
-      const dailyReminderIntentEnabled = user?.dailyReminderEnabled ?? Boolean(user?.reminderTime);
-      setNotificationsEnabled(enabled && !!user?.reminderTime && dailyReminderIntentEnabled);
-    };
-    checkNotifications();
-  }, [user?.dailyReminderEnabled, user?.reminderTime]);
-
-  const handleToggleNotifications = async (value: boolean) => {
-    Touch.tap();
-    const time = user?.reminderTime ?? '8:00 AM';
-    const applied = await commitDailyReminderSetting(value, time, updateUser);
-    if (value) {
-      void onNotificationPermissionMaybeChanged();
-    }
-    if (applied) {
-      setNotificationsEnabled(value);
-      // Midday / evening check-in scheduling is owned by
-      // `useCheckInNotifications` — it will detect any permission change
-      // on the next foreground reconcile (or immediately, via its
-      // fingerprint watcher, if policy / enabled flags change here).
-    }
-  };
-
-  // These handlers only mutate store state. `useCheckInNotifications` owns
-  // the OS notification queue and reacts to fingerprint changes — never call
-  // schedule/cancel directly from here.
-  const handleToggleMiddayCheckIn = (value: boolean) => {
-    // Tri-state gate: non-granted taps route to paywall instead of toggling.
-    if (!checkInGranted) {
-      Touch.press();
-      router.push('/paywall');
-      return;
-    }
-    Touch.tap();
-    setMiddayCheckInEnabled(value);
-  };
-
-  const handleToggleEveningWindDown = (value: boolean) => {
-    if (!checkInGranted) {
-      Touch.press();
-      router.push('/paywall');
-      return;
-    }
-    Touch.tap();
-    setEveningWindDownEnabled(value);
-  };
-
-  // Row-level tap handlers: route the entire row to paywall when not premium,
-  // otherwise navigate to the schedule picker. Premium upsell is a tap on
-  // the whole row — not just a tiny toggle at the right edge — so the
-  // affordance is discoverable.
-  const handleOpenMiddaySchedule = () => {
+  const openSchedule = (type: ReminderKind) => () => {
     Touch.tap();
     if (!checkInGranted) {
       router.push('/paywall');
       return;
     }
-    router.push({ pathname: '/(tabs)/(you)/checkin-schedule', params: { type: 'midday' } });
-  };
-
-  const handleOpenEveningSchedule = () => {
-    Touch.tap();
-    if (!checkInGranted) {
-      router.push('/paywall');
-      return;
-    }
-    router.push({ pathname: '/(tabs)/(you)/checkin-schedule', params: { type: 'evening' } });
-  };
-
-  const handleSelectTime = async (time: string) => {
-    Touch.tap();
-    // useDailyReminderSync picks this up via the fingerprint and reschedules.
-    // Do not call scheduleDailyReminder here — that created a dual scheduling
-    // authority that raced with the centralized sync hook.
-    // Mark this write as the current daily owner so an older settings persist
-    // or in-flight 8:00 schedule cannot overwrite it before the 750ms debounce.
-    beginDailyReminderOperation();
-    updateUser({ reminderTime: time, dailyReminderEnabled: true });
-    setShowTimeSelector(false);
+    router.push({ pathname: '/(tabs)/(you)/checkin-schedule', params: { type } });
   };
 
   return (
@@ -224,47 +139,37 @@ export function RemindersSection() {
       <SettingsSectionHeader label="Reminders" />
 
       <View style={getSettingsCardStyle(colors)}>
-        <View style={styles.row}>
-          <SettingsIcon icon={BellIcon} />
-          <Text style={[styles.label, { flex: 1, color: colors.text }]}>Daily reminder</Text>
-          <ReminderSwitch label="Daily reminder" value={notificationsEnabled} onChange={handleToggleNotifications} />
-        </View>
-
-        {notificationsEnabled && isPremium && (
-          <GesturePressFade
-            onPress={() => setShowTimeSelector(!showTimeSelector)}
-            accessibilityRole="button"
-            accessibilityLabel="Reminder time"
-            accessibilityValue={{ text: formatReminderTime(user?.reminderTime ?? '8:00 AM') }}
-            style={[styles.row, styles.divided, { borderTopColor: colors.border }]}
-          >
-            <SettingsIcon icon={ClockIcon} />
-            <Text style={[styles.label, { flex: 1, color: colors.text }]}>Reminder time</Text>
-            <Text style={[styles.value, { color: colors.textMuted }]}>
-              {formatReminderTime(user?.reminderTime ?? '8:00 AM')}
-            </Text>
-          </GesturePressFade>
-        )}
-
-        <ScheduleRow
+        <ReminderRow
+          first
+          icon={BellIcon}
+          label="Daily reminder"
+          time={formatReminderTime(user?.reminderTime ?? '8:00 AM')}
+          access={checkInGranted ? 'open' : 'fixed'}
+          enabled={on.daily}
+          onOpen={openSchedule('daily')}
+          onToggle={toggle('daily')}
+        />
+        <ReminderRow
           icon={SunIcon}
           label="Midday"
           time={formatReminderTime(middayCheckInTime)}
-          granted={checkInGranted}
-          enabled={middayCheckInEnabled}
-          onOpen={handleOpenMiddaySchedule}
-          onToggle={handleToggleMiddayCheckIn}
+          access={checkInGranted ? 'open' : 'premium'}
+          enabled={on.midday}
+          onOpen={openSchedule('midday')}
+          onToggle={toggle('midday')}
         />
-        <ScheduleRow
+        <ReminderRow
           icon={MoonIcon}
           label="Evening"
           time={formatReminderTime(eveningWindDownTime)}
-          granted={checkInGranted}
-          enabled={eveningWindDownEnabled}
-          onOpen={handleOpenEveningSchedule}
-          onToggle={handleToggleEveningWindDown}
+          access={checkInGranted ? 'open' : 'premium'}
+          enabled={on.evening}
+          onOpen={openSchedule('evening')}
+          onToggle={toggle('evening')}
         />
       </View>
+
+      <NotificationsOffNote shown={wantsAny} permission={permission} onAnswered={reread} />
 
       {suggestion && (
         <View
@@ -301,27 +206,6 @@ export function RemindersSection() {
             />
           </View>
         </View>
-      )}
-
-      {/* Time options (outside the card for cleaner expand) */}
-      {showTimeSelector && (
-        <Animated.View
-          entering={reducedMotion ? undefined : Arrive.soft()}
-          accessibilityRole="radiogroup"
-          style={{ marginTop: -Spacing['4'], marginBottom: Spacing['6'] }}
-        >
-          {REMINDER_TIMES.map((time, index) => (
-            <OptionRow
-              key={time.value}
-              label={time.label}
-              detail={formatReminderTime(time.value)}
-              accessibilityLabel={formatReminderTime(time.value)}
-              selected={user?.reminderTime === time.value}
-              last={index === REMINDER_TIMES.length - 1}
-              onPress={() => handleSelectTime(time.value)}
-            />
-          ))}
-        </Animated.View>
       )}
     </>
   );

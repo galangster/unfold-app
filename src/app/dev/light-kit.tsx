@@ -4,6 +4,7 @@ import { Redirect, Stack } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BookOpenIcon, SparkleIcon } from '@/components/icons';
 import { Horizon } from '@/components/light/Horizon';
+import { HourSky } from '@/components/light/HourSky';
 import { Kindled } from '@/components/light/Kindled';
 import { PageLight } from '@/components/light/PageLight';
 import { RisingSun } from '@/components/light/RisingSun';
@@ -48,6 +49,7 @@ export default function LightKit() {
   const [option, setOption] = useState('short');
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('today');
   const [streak, setStreak] = useState(6);
+  const [hour, setHour] = useState(7 * 60);
   const [lit, setLit] = useState(false);
   const [text, setText] = useState('');
   const [sun, setSun] = useState<{ x: number; y: number } | null>(null);
@@ -102,6 +104,9 @@ export default function LightKit() {
             <StreakSky key={`year-${take}`} days={365} />
           </View>
           <Horizon day={5} total={7} />
+        </Piece>
+        <Piece title="An hour of the day">
+          <HourSky minutes={hour} label="Hour" valueText={`${Math.floor(hour / 60)}:${String(hour % 60).padStart(2, '0')}`} onChange={() => undefined} onCommit={setHour} />
         </Piece>
         <Piece title="Nothing here yet">
           <EmptyState compact icon={SparkleIcon} title="Your first note will live here" message="Write something as you read." />
