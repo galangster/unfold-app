@@ -1,7 +1,8 @@
 import { enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { devotionalLifecycleSyncFields } from './devotional-lifecycle';
 import { normalizeJournalMode, normalizeSoapResponses } from './journal-entry-state';
-import { asArray, asNumber, asRecord, asString } from './sync-row-values';
+import { asArray, asBoolean, asNumber, asRecord, asString } from './sync-row-values';
+import { readWritingSyncBase, setWritingSyncBase } from './writing-sync-base';
 import type {
   BibleHighlight,
   BibleReadingPosition,
@@ -98,6 +99,57 @@ export function journalEntryFromSyncData(id: string, data: unknown, updatedAt: s
 }
 
 /**
+ * Queues a piece of writing, remembering the row it started from while
+ * nothing else is queued for it. A merge with another device's copy needs
+ * that row. A change queued by a version that kept none leaves it unknown.
+ */
+function enqueueWriting(
+  table: 'journal_entries' | 'notes',
+  id: string,
+  previous: { data: Record<string, unknown>; clock: string | null } | null,
+  data: Record<string, unknown>,
+  clientUpdatedAt: string,
+): void {
+  const queued = peekSyncOutbox().some((change) => change.table === table && change.id === id && !change.deleted);
+  if (!queued) setWritingSyncBase(table, id, previous);
+  enqueueSyncChanges([buildPersonalDataSyncChange(table, id, data, clientUpdatedAt)]);
+}
+
+/** `previous` is the entry before this change, or undefined when the change created it. */
+export function enqueueJournalEntry(previous: JournalEntry | undefined, next: JournalEntry): void {
+  enqueueWriting(
+    'journal_entries',
+    next.id,
+    previous ? { data: journalEntrySyncData(previous), clock: previous.updatedAt ?? null } : null,
+    journalEntrySyncData(next),
+    next.updatedAt ?? next.createdAt,
+  );
+}
+
+/** `previous` is the note before this change, or undefined when the change created it. */
+export function enqueueNote(previous: Note | undefined, next: Note): void {
+  enqueueWriting(
+    'notes',
+    next.id,
+    previous ? { data: noteSyncData(previous), clock: previous.updatedAt } : null,
+    noteSyncData(next),
+    next.updatedAt,
+  );
+}
+
+/** The entry this device and the server last agreed on, when it is known. */
+export function journalEntryBase(id: string): JournalEntry | null {
+  const base = readWritingSyncBase('journal_entries', id);
+  return base?.data ? journalEntryFromSyncData(id, base.data, base.clock ?? '') : null;
+}
+
+/** The note this device and the server last agreed on, when it is known. */
+export function noteBase(id: string): Note | null {
+  const base = readWritingSyncBase('notes', id);
+  return base?.data ? noteFromSyncData(id, base.data, base.clock ?? '') : null;
+}
+
+/**
  * Journal entries as their live changes still queued here say they are. A
  * write reaches the outbox at once and the store's disk a moment later, so
  * after a crash in between, the queued copy is newer than the row on this
@@ -109,6 +161,15 @@ export function queuedJournalEntries(): JournalEntry[] {
     const entry = journalEntryFromSyncData(change.id, change.data, change.clientUpdatedAt);
     return entry ? [entry] : [];
   });
+}
+
+/** Notes as their live changes still queued here say they are, for the same reason. */
+export function queuedNotes(): Note[] {
+  return peekSyncOutbox().flatMap((change) => (
+    change.table === 'notes' && !change.deleted
+      ? [noteFromSyncData(change.id, change.data, change.clientUpdatedAt)]
+      : []
+  ));
 }
 
 export function devotionalSyncData(devotional: Devotional): Record<string, unknown> {
@@ -193,10 +254,33 @@ export function checkInSyncData(checkIn: CheckIn): Record<string, unknown> {
   });
 }
 
+/** The note a sync row holds: the inverse of noteSyncData, for a pulled row and for a queued change. */
+export function noteFromSyncData(id: string, data: unknown, updatedAt: string): Note {
+  const row = asRecord(data);
+  return {
+    id,
+    title: asString(row.title) ?? '',
+    content: asString(row.content) ?? '',
+    createdAt: asString(row.createdAt) ?? updatedAt,
+    updatedAt,
+    category: (asString(row.category) ?? 'general') as Note['category'],
+    tags: asArray<string>(row.tags),
+    isFavorite: asBoolean(row.isFavorite) ?? false,
+    scriptureRefs: asArray(row.scriptureRefs) as Note['scriptureRefs'],
+    devotionalId: asString(row.devotionalId),
+    dayNumber: asNumber(row.dayNumber),
+    bibleBookId: asNumber(row.bibleBookId),
+    bibleChapter: asNumber(row.bibleChapter),
+    folderId: asString(row.folderId),
+  };
+}
+
 export function noteSyncData(note: Note): Record<string, unknown> {
   return compact({
     title: note.title,
     content: note.content,
+    // As for a journal entry: for a restore from the outbox.
+    createdAt: note.createdAt,
     category: note.category,
     tags: note.tags,
     isFavorite: note.isFavorite,

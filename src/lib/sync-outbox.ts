@@ -47,6 +47,10 @@ import {
   captureSyncSession,
   isSyncSessionCurrent,
 } from '@/lib/sync-session-fence';
+import {
+  forgetWritingSyncBases, isWritingTable, mayPushWriting, noteSentWriting, settleAcceptedWriting,
+  type LookAtOtherDevices,
+} from './writing-sync-base';
 
 // Re-export the type so consumers can import from one place
 export type { SyncPushChange };
@@ -56,6 +60,8 @@ export const OUTBOX_KEY = RECOVERY_OUTBOX_KEY;
 const MAX_PUSH_CHANGES = 500;
 const MAX_PUSH_BODY_BYTES = 5 * 1024 * 1024;
 const PUSH_TIMEOUT_MS = 15_000;
+/** How long a push of writing waits to hear what other devices wrote. */
+const PULL_FIRST_TIMEOUT_MS = 8_000;
 const SLOW_PUSH_SHRINK = 8;
 const QUICK_PUSH_GROWTH = 4;
 
@@ -111,6 +117,7 @@ export function removeSyncChangesForRecords(records: Array<{ table: SyncTable; i
   const current = readOutbox();
   const remaining = current.filter((change) => !keys.has(`${change.table}:${change.id}`));
   if (remaining.length !== current.length) writeOutbox(remaining);
+  forgetWritingSyncBases(records);
 }
 
 /**
@@ -163,9 +170,9 @@ export function enqueueSyncChanges(changes: SyncPushChange[]): void {
 }
 
 function canSettleJournalChanges(changes: readonly SyncPushChange[]): boolean {
-  if (!changes.some((change) => change.table === 'journal_entries')) return true;
+  if (!changes.some((change) => isWritingTable(change.table))) return true;
   try {
-    // The store imports this module. Resolve it only when a journal is about to leave the queue.
+    // The store imports this module. Resolve it only when writing is about to leave the queue.
     // Failed hydration/checkpointing keeps its durable recovery copy queued until a healthy boot.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { useUnfoldStore } = require('./store') as typeof import('./store');
@@ -240,6 +247,28 @@ function applyConflictResults(results: SyncPushResult[]): void {
     pull.applyServerConflictRecords(conflicts);
   } catch {
     // Best effort: the outbox entry is already resolved either way.
+  }
+}
+
+const isLiveWriting = (change: SyncPushChange) => isWritingTable(change.table) && !change.deleted;
+
+/** Asks for other devices' writing, so it is merged instead of replaced. */
+async function pullOtherDevicesWriting(): Promise<LookAtOtherDevices> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // As above: a static import here would be a cycle.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const pull = require('./full-sync-pull') as typeof import('./full-sync-pull');
+    return await Promise.race([
+      pull.pullBeforePushingWriting(),
+      new Promise<LookAtOtherDevices>((resolve) => {
+        timer = setTimeout(() => resolve('unreached'), PULL_FIRST_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    return 'unreached';
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -354,104 +383,125 @@ export function drainSyncOutbox(): Promise<void> {
   });
   let operation = startOperation();
 
-  const promise = (async () => {
-    try {
-      operation.assertCurrent();
-      const initial = readOutbox();
-      const capturedRevision = enqueueRevision;
-      if (initial.length === 0 || !canSettleJournalChanges(initial)) return;
-      const headers = await operation.wait(getAuthHeaders());
+  /** Sends these in batches. False when it stopped early. */
+  const push = async (initial: SyncPushChange[]): Promise<boolean> => {
+    if (initial.length === 0) return true;
+    const headers = await operation.wait(getAuthHeaders());
 
-      const envelope = createSyncPushBodyEnvelope();
-      let offset = 0;
-      let completed = true;
-      let retriedSmaller = false;
-      while (offset < initial.length) {
-        if (!isSyncSessionCurrent(session)) {
+    const envelope = createSyncPushBodyEnvelope();
+    let offset = 0;
+    let completed = true;
+    let retriedSmaller = false;
+    while (offset < initial.length) {
+      if (!isSyncSessionCurrent(session)) {
+        completed = false;
+        break;
+      }
+
+      const liveByKey = new Map(
+        readOutbox().map((entry) => [`${entry.table}:${entry.id}`, entry] as const),
+      );
+      const { batch, next, body } = takeTransportBatch(initial, offset, liveByKey, envelope);
+      if (batch.length === 0) {
+        offset = next;
+        continue;
+      }
+
+      const sentAt = Date.now();
+      operation.setDeadlineAt(sentAt + PUSH_TIMEOUT_MS);
+      operation.assertCurrent();
+
+      let payload: { results?: unknown[] } | null;
+      noteSentWriting(batch);
+      try {
+        const response = await operation.wait(authenticatedFetch(`${PRIMARY_BACKEND_URL}/api/sync/push`, {
+          method: 'POST',
+          headers,
+          body,
+          signal: operation.signal,
+        }));
+
+        if (!response.ok) {
           completed = false;
           break;
         }
 
-        const liveByKey = new Map(
-          readOutbox().map((entry) => [`${entry.table}:${entry.id}`, entry] as const),
-        );
-        const { batch, next, body } = takeTransportBatch(initial, offset, liveByKey, envelope);
-        if (batch.length === 0) {
-          offset = next;
-          continue;
-        }
+        payload = (await operation.wait(response.json().catch(() => null))) as typeof payload;
+      } catch (error) {
+        if (error !== timeoutError || batch.length === 1) throw error;
+        pushChangeLimit = Math.ceil(batch.length / SLOW_PUSH_SHRINK);
+        // One smaller try now, so a short visit still makes progress. The
+        // smaller limit stays for the next drain when this one fails too.
+        if (retriedSmaller) throw error;
+        retriedSmaller = true;
+        operation.dispose();
+        operation = startOperation();
+        continue;
+      }
+      offset = next;
+      if (Date.now() - sentAt < PUSH_TIMEOUT_MS / QUICK_PUSH_GROWTH) {
+        pushChangeLimit = Math.min(MAX_PUSH_CHANGES, pushChangeLimit * QUICK_PUSH_GROWTH);
+      }
 
-        const sentAt = Date.now();
-        operation.setDeadlineAt(sentAt + PUSH_TIMEOUT_MS);
-        operation.assertCurrent();
+      operation.assertCurrent();
 
-        let payload: { results?: unknown[] } | null;
-        try {
-          const response = await operation.wait(authenticatedFetch(`${PRIMARY_BACKEND_URL}/api/sync/push`, {
-            method: 'POST',
-            headers,
-            body,
-            signal: operation.signal,
-          }));
+      const resolving = resolvingAcknowledgementPairs(batch, payload?.results ?? []);
+      if (!canSettleJournalChanges(resolving.map((pair) => pair.change))) return false;
+      operation.assertCurrent();
+      const resolvingByKey = new Map(
+        resolving.map((pair) => [`${pair.change.table}:${pair.change.id}`, pair] as const),
+      );
+      const remaining = readOutbox().filter((entry) => {
+        const pair = resolvingByKey.get(`${entry.table}:${entry.id}`);
+        return !pair || !syncSnapshotsEqual(entry, pair.change);
+      });
+      // A lost series delete is queued again, stamped past the server's
+      // clock, for the next drain. Its live row is never applied: the
+      // requeued delete keeps it out of conflictsToApply below.
+      for (const pair of resolving.filter(isLostSeriesDelete)) {
+        if (remaining.some((entry) => entry.table === pair.change.table && entry.id === pair.change.id)) continue;
+        const retriedAt = new Date(Math.max(serverRowClock(pair.result), Date.now()) + 1).toISOString();
+        remaining.push({ ...pair.change, clientUpdatedAt: retriedAt });
+        // Remembered at the retry's own clock: a server write that lands
+        // while the retry is out is older than it, so its row cannot
+        // restore the series once the retry leaves the outbox.
+        rememberLostSeriesDelete(pair.change.id, retriedAt);
+      }
+      writeOutbox(remaining);
+      for (const { change, result } of resolving) {
+        if (result.status !== 'accepted') continue;
+        settleAcceptedWriting(change, remaining.some((entry) => (
+          entry.table === change.table && entry.id === change.id
+        )));
+      }
+      const conflictsToApply = resolving
+        .filter((pair) => isValidConflictResult(pair.result))
+        .filter((pair) => !remaining.some((entry) => (
+          entry.table === pair.change.table && entry.id === pair.change.id
+        )))
+        .map((pair) => pair.result);
+      applyConflictResults(conflictsToApply);
+      operation.assertCurrent();
+      for (const pair of resolving) {
+        for (const listener of acknowledgementListeners) listener(pair, session);
+      }
+    }
+    return completed;
+  };
 
-          if (!response.ok) {
-            completed = false;
-            break;
-          }
-
-          payload = (await operation.wait(response.json().catch(() => null))) as typeof payload;
-        } catch (error) {
-          if (error !== timeoutError || batch.length === 1) throw error;
-          pushChangeLimit = Math.ceil(batch.length / SLOW_PUSH_SHRINK);
-          // One smaller try now, so a short visit still makes progress. The
-          // smaller limit stays for the next drain when this one fails too.
-          if (retriedSmaller) throw error;
-          retriedSmaller = true;
-          operation.dispose();
-          operation = startOperation();
-          continue;
-        }
-        offset = next;
-        if (Date.now() - sentAt < PUSH_TIMEOUT_MS / QUICK_PUSH_GROWTH) {
-          pushChangeLimit = Math.min(MAX_PUSH_CHANGES, pushChangeLimit * QUICK_PUSH_GROWTH);
-        }
-
-        operation.assertCurrent();
-
-        const resolving = resolvingAcknowledgementPairs(batch, payload?.results ?? []);
-        if (!canSettleJournalChanges(resolving.map((pair) => pair.change))) return;
-        operation.assertCurrent();
-        const resolvingByKey = new Map(
-          resolving.map((pair) => [`${pair.change.table}:${pair.change.id}`, pair] as const),
-        );
-        const remaining = readOutbox().filter((entry) => {
-          const pair = resolvingByKey.get(`${entry.table}:${entry.id}`);
-          return !pair || !syncSnapshotsEqual(entry, pair.change);
-        });
-        // A lost series delete is queued again, stamped past the server's
-        // clock, for the next drain. Its live row is never applied: the
-        // requeued delete keeps it out of conflictsToApply below.
-        for (const pair of resolving.filter(isLostSeriesDelete)) {
-          if (remaining.some((entry) => entry.table === pair.change.table && entry.id === pair.change.id)) continue;
-          const retriedAt = new Date(Math.max(serverRowClock(pair.result), Date.now()) + 1).toISOString();
-          remaining.push({ ...pair.change, clientUpdatedAt: retriedAt });
-          // Remembered at the retry's own clock: a server write that lands
-          // while the retry is out is older than it, so its row cannot
-          // restore the series once the retry leaves the outbox.
-          rememberLostSeriesDelete(pair.change.id, retriedAt);
-        }
-        writeOutbox(remaining);
-        const conflictsToApply = resolving
-          .filter((pair) => isValidConflictResult(pair.result))
-          .filter((pair) => !remaining.some((entry) => (
-            entry.table === pair.change.table && entry.id === pair.change.id
-          )))
-          .map((pair) => pair.result);
-        applyConflictResults(conflictsToApply);
-        operation.assertCurrent();
-        for (const pair of resolving) {
-          for (const listener of acknowledgementListeners) listener(pair, session);
-        }
+  const promise = (async () => {
+    try {
+      operation.assertCurrent();
+      const queued = readOutbox();
+      const capturedRevision = enqueueRevision;
+      if (queued.length === 0 || !canSettleJournalChanges(queued)) return;
+      // Everything else goes first: a finished day must not wait for the look
+      // at what other devices wrote.
+      let completed = await push(queued.filter((change) => !isLiveWriting(change)));
+      if (completed && queued.some(isLiveWriting)) {
+        operation.setDeadlineAt(Date.now() + PUSH_TIMEOUT_MS);
+        const look = await operation.wait(pullOtherDevicesWriting());
+        if (mayPushWriting(look)) completed = await push(readOutbox().filter(isLiveWriting));
       }
       if (completed && isSyncSessionCurrent(session)) {
         pushChangeLimit = MAX_PUSH_CHANGES;

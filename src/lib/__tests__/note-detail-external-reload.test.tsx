@@ -99,7 +99,7 @@ jest.mock('unfold-editor', () => {
   const { View } = require('react-native');
   const UnfoldEditor = ReactActual.forwardRef(function UnfoldEditorMock(props: any, ref: any) {
     ReactActual.useImperativeHandle(ref, () => ({
-      getHtml: () => new Promise(() => {}),
+      getHtml: () => (globalThis as any).__getHtml(),
       focus: async () => {},
       blur: (globalThis as any).__blurEditor,
       getSelectionState: async () => ({
@@ -244,6 +244,8 @@ describe('note-detail: an external version of the open note', () => {
     (globalThis as any).__blurEditor.mockClear();
     useUnfoldStore.getState().reset();
     useUnfoldStore.setState({ notes: [NOTE] });
+    (globalThis as any).__noteParams = { noteId: 'note-1' };
+    (globalThis as any).__getHtml = () => new Promise(() => {});
   });
 
   afterEach(() => {
@@ -263,18 +265,164 @@ describe('note-detail: an external version of the open note', () => {
     act(() => tree.unmount());
   });
 
-  it('does not reload while a local edit is pending, and the edit still saves', () => {
+  it('keeps the edit being typed, and what the other device wrote as a note of its own', async () => {
     let tree: any;
     act(() => { tree = renderer.create(<NoteDetailScreen />); });
 
     act(() => {
       editorNode(tree).props.onChangeHtml({ nativeEvent: { html: '<p>typing on A</p>' } });
     });
-    act(() => { landServerVersion('<p>DEVICE B VERSION</p>'); });
+    await act(async () => { landServerVersion('<p>DEVICE B VERSION</p>'); });
     expect(editorMounts()).toHaveLength(1);
 
     act(() => { jest.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS + 10); });
-    expect(useUnfoldStore.getState().notes[0].content).toBe('<p>typing on A</p>');
+    const { notes } = useUnfoldStore.getState();
+    expect(notes).toHaveLength(2);
+    expect(notes.find((note) => note.id === NOTE.id)?.content).toBe('<p>typing on A</p>');
+    expect(notes.find((note) => note.id !== NOTE.id)).toMatchObject({
+      title: 'Shared note (other copy)', content: '<p>DEVICE B VERSION</p>',
+    });
+    expect(editorMounts()).toHaveLength(1);
+    act(() => tree.unmount());
+  });
+
+  const back = (tree: any) => tree.root.findAll(
+    (node: any) => node.props.accessibilityLabel === 'Go back' && typeof node.type !== 'string',
+  )[0].props.onPress();
+  const type = (tree: any, html: string) => act(() => {
+    editorNode(tree).props.onChangeHtml({ nativeEvent: { html } });
+  });
+  const landAt = (id: string, content: string) => act(() => {
+    useUnfoldStore.setState((state) => ({
+      notes: state.notes.map((note) => (note.id === id ? { ...note, content, updatedAt: '2099-01-01T00:00:00.000Z' } : note)),
+    }));
+  });
+
+  it('follows another device in a note begun on this screen', () => {
+    (globalThis as any).__noteParams = {};
+    useUnfoldStore.setState({ notes: [] });
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    type(tree, '<p>one</p>');
+    const [{ id, content }] = useUnfoldStore.getState().notes;
+    expect(content).toBe('<p>one</p>'); // saved from the first words
+
+    landAt(id, '<p>one</p><p>from the phone</p>');
+    expect(editorMounts().at(-1)).toBe('<p>one</p><p>from the phone</p>');
+    act(() => tree.unmount());
+    expect(useUnfoldStore.getState().notes).toHaveLength(1);
+  });
+
+  it('waits for typing the editor has not sent yet, then keeps both', async () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => { editorNode(tree).props.onEditorSelectionChange({ nativeEvent: { start: 3, end: 3 } }); });
+    landAt(NOTE.id, '<p>DEVICE B VERSION</p>');
+    expect(editorMounts()).toHaveLength(1);
+    type(tree, '<p>DEVICE A typed on</p>');
+    act(() => { jest.advanceTimersByTime(5000); });
+    expect(useUnfoldStore.getState().notes.map((note) => note.content).sort())
+      .toEqual(['<p>DEVICE A typed on</p>', '<p>DEVICE B VERSION</p>']);
+    act(() => tree.unmount());
+  });
+
+  it('shows the other version once the reader is only looking', () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => { editorNode(tree).props.onEditorSelectionChange({ nativeEvent: { start: 3, end: 3 } }); });
+    landAt(NOTE.id, '<p>DEVICE B VERSION</p>');
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(editorMounts().at(-1)).toBe('<p>DEVICE B VERSION</p>');
+    act(() => tree.unmount());
+  });
+
+  it('keeps a version that lands while the editor answers on the way out', async () => {
+    let answer = (_html: string) => {};
+    (globalThis as any).__getHtml = () => new Promise<string>((resolve) => { answer = resolve; });
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => { titleInput(tree).props.onChangeText('Renamed here'); });
+    let leaving: Promise<void> = Promise.resolve();
+    act(() => { leaving = back(tree); });
+    landAt(NOTE.id, '<p>DEVICE B VERSION</p>');
+    await act(async () => { answer(NOTE.content); await leaving; });
+    expect(useUnfoldStore.getState().notes).toMatchObject([{ title: 'Renamed here', content: '<p>DEVICE B VERSION</p>' }]);
+    act(() => tree.unmount());
+  });
+
+  it('leaves an unread change alone: opening and closing a note saves nothing', async () => {
+    (globalThis as any).__getHtml = async () => NOTE.content;
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    await act(async () => { await back(tree); });
+    expect(useUnfoldStore.getState().notes[0]).toBe(NOTE);
+    act(() => tree.unmount());
+  });
+
+  it('saves a note the reader emptied, and leaves when the editor cannot answer', async () => {
+    (globalThis as any).__getHtml = async () => { throw new Error('Synthetic bridge failure'); };
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => { titleInput(tree).props.onChangeText(''); });
+    type(tree, '<p></p>');
+    await act(async () => { await back(tree); });
+    expect(useUnfoldStore.getState().notes).toMatchObject([{ title: '', content: '<p></p>' }]);
+    act(() => tree.unmount());
+  });
+
+  it('does not merge over letters the editor has not sent yet', () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => { titleInput(tree).props.onChangeText('Renamed here'); });
+    landAt(NOTE.id, '<p>DEVICE B VERSION</p>');
+    act(() => { jest.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS - 50); });
+    act(() => { editorNode(tree).props.onEditorSelectionChange({ nativeEvent: { start: 3, end: 3 } }); });
+    act(() => { jest.advanceTimersByTime(100); });
+    expect(editorMounts()).toHaveLength(1);
+    type(tree, '<p>DEVICE A typed on</p>');
+    act(() => { jest.advanceTimersByTime(5000); });
+    expect(useUnfoldStore.getState().notes.map((note) => note.content).sort())
+      .toEqual(['<p>DEVICE A typed on</p>', '<p>DEVICE B VERSION</p>']);
+    act(() => tree.unmount());
+  });
+
+  it('leaves a note deleted elsewhere deleted when nothing was written since', async () => {
+    (globalThis as any).__getHtml = async () => '<p>my edit</p>';
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    type(tree, '<p>my edit</p>');
+    act(() => { jest.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS + 200); });
+    act(() => { useUnfoldStore.setState({ notes: [] }); });
+    expect(editorNode(tree)).toBeTruthy();
+    await act(async () => { await back(tree); });
+    expect(useUnfoldStore.getState().notes).toEqual([]);
+    act(() => tree.unmount());
+  });
+
+  it('keeps the verses another device added when only the title changed here', () => {
+    const ref = { bookId: 'john', bookName: 'John', chapter: 3, verseStart: 16 } as never;
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => { titleInput(tree).props.onChangeText('Renamed here'); });
+    act(() => {
+      useUnfoldStore.setState((state) => ({
+        notes: state.notes.map((note) => ({ ...note, content: '<p>John 3:16</p>', scriptureRefs: [ref], updatedAt: T1 })),
+      }));
+    });
+    act(() => { jest.advanceTimersByTime(3000); });
+    expect(useUnfoldStore.getState().notes).toMatchObject([
+      { title: 'Renamed here', content: '<p>John 3:16</p>', scriptureRefs: [ref] },
+    ]);
+    act(() => tree.unmount());
+  });
+
+  it('keeps words being typed when another device deletes the note', () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    type(tree, '<p>still writing</p>');
+    act(() => { useUnfoldStore.setState({ notes: [] }); });
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(useUnfoldStore.getState().notes).toMatchObject([{ content: '<p>still writing</p>' }]);
     expect(editorMounts()).toHaveLength(1);
     act(() => tree.unmount());
   });

@@ -591,6 +591,17 @@ function postedLifecycles() {
     .map((change) => ({ id: change.id, archivedAt: change.data.archivedAt, archivedStateAt: change.data.archivedStateAt }));
 }
 
+/** What was pushed. A push of writing asks for other devices' writing first; that request carries no changes. */
+function postedChanges(): { id: string; data: { archivedAt?: unknown } }[] {
+  return (globalThis.fetch as jest.Mock).mock.calls
+    .filter((call) => String(call[0]).endsWith('/api/sync/push'))
+    .flatMap((call) => JSON.parse(call[1].body).changes);
+}
+
+function nothingToPull(): Response {
+  return { ok: true, json: async () => ({ changes: {}, timestamp: new Date().toISOString() }) } as Response;
+}
+
 async function flushEffects(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
@@ -658,6 +669,7 @@ describe('reader swipe cancellation', () => {
     jest.requireMock('../mmkv-storage').mmkvStorage.removeItem('confirmed-series-resume-v1');
     mockPullDevotionalContent.mockImplementation(async () => ({ ...emptyPull(), devotional: mockAcceptedResume }));
     globalThis.fetch = jest.fn(async (_url, init) => {
+      if (String(_url).endsWith('/api/sync/pull')) return nothingToPull();
       const { changes } = JSON.parse(init!.body as string);
       // A verified activation also sends the pause of the previous series.
       const resumed = changes.find((change: { table: string; data: { archivedAt?: unknown } }) => (
@@ -1134,7 +1146,7 @@ describe('reader swipe cancellation', () => {
     enqueueSyncChanges([{ table: 'notes', id: 'ordinary-note', deleted: false,
       clientUpdatedAt: new Date().toISOString(), data: { title: 'Retained note', content: 'Synthetic writing' } }]);
     await drainSyncOutbox(); // Reconnect/Today focus; there is no new confirmation.
-    const requests = (globalThis.fetch as jest.Mock).mock.calls.flatMap((call) => JSON.parse(call[1].body).changes);
+    const requests = postedChanges();
     const observed = {
       localActive: useUnfoldStore.getState().currentDevotionalId,
       readOnly: routeParams.readOnly,
@@ -1182,8 +1194,8 @@ describe('reader swipe cancellation', () => {
       expect(mockSubmitGenerationJob).not.toHaveBeenCalled();
       if (exit !== 'unmount') act(() => tree!.unmount());
       await drainSyncOutbox();
-      const posted = (globalThis.fetch as jest.Mock).mock.calls.flatMap((call) => JSON.parse(call[1].body).changes);
-      expect(posted).toEqual(queued);
+      // Writing goes last, after a look at what other devices wrote.
+      expect(postedChanges()).toEqual([...queued].reverse());
       expect(peekSyncOutbox()).toEqual([]);
     }, 30_000,
   );

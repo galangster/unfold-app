@@ -36,12 +36,15 @@ jest.mock('@/lib/api-config', () => ({
   })),
 }));
 
+jest.mock('../store', () => ({ useUnfoldStore: { persist: { hasHydrated: () => true } } }));
+
 jest.mock('../full-sync-pull', () => {
   const hooks = { onApply() {} };
   return {
     applyServerConflictRecords: jest.fn(() => {
       hooks.onApply();
     }),
+    pullBeforePushingWriting: jest.fn(async () => 'seen'),
     __conflictHooks: hooks,
   };
 });

@@ -130,8 +130,14 @@ function restoredUndoSyncRecords(
 export function applyUndoActionsWithSync(
   state: { notes: Note[]; folders: NoteFolder[] },
   actions: JournalUndoAction[],
-  clientUpdatedAt = new Date().toISOString(),
+  now = new Date().toISOString(),
 ): { notes: Note[]; folders: NoteFolder[] } {
+  // A note dated ahead of this phone's clock was deleted just past its own
+  // clock. The restore goes past that delete, or a sync would take it back.
+  const clientUpdatedAt = actions.reduce((latest, action) => {
+    const pastDelete = action.type === 'note' ? Date.parse(action.note.updatedAt) + 2 : Number.NaN;
+    return pastDelete > Date.parse(latest) ? new Date(pastDelete).toISOString() : latest;
+  }, now);
   const restored = stampRestoredUndoEntities(
     applyUndoActions(state, actions),
     actions,
