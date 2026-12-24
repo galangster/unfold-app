@@ -61,6 +61,8 @@ export function SkyFinish({
   const screenReader = useScreenReaderEnabled();
   const clock = useSharedValue(0);
   const cover = useSharedValue(reducedMotion ? 1 : 0);
+  /** After a tap to the end, everything still to come comes up together. */
+  const here = useSharedValue(reducedMotion ? 1 : 0);
   const [spoken, setSpoken] = useState(reducedMotion);
   // The buttons can be pressed from the moment they can be seen.
   const [ready, setReady] = useState(reducedMotion);
@@ -94,6 +96,10 @@ export function SkyFinish({
     if (!reducedMotion) cover.value = withTiming(1, { duration: Narrative.linger, easing: Ease.loop });
   }, [cover, reducedMotion]);
 
+  useEffect(() => {
+    if (skipped) here.value = withTiming(1, { duration: Narrative.linger, easing: Ease.loop });
+  }, [here, skipped]);
+
   const skip = () => { if (!settled) setSkipped(true); };
 
   useEffect(() => {
@@ -109,7 +115,7 @@ export function SkyFinish({
     return () => clearTimeout(timer);
   }, [skipped, spoken]);
 
-  // Nothing in the sky keeps moving once the star, or the whole picture, is in its place.
+  // The sky holds still once the sun has reached its place, or the whole picture is lit.
   useEffect(() => {
     if (settled) return;
     const timer = setTimeout(() => setSettled(true), skipped ? Duration.slow : whole ? Daybreak.pictured : Daybreak.lands);
@@ -138,14 +144,14 @@ export function SkyFinish({
 
   const coverStyle = useAnimatedStyle(() => ({ opacity: cover.value, backgroundColor: colors.background }));
   const wordsStyle = useAnimatedStyle(() => ({
-    opacity: calmly(share(clock.value, Daybreak.words, Daybreak.words + WORDS_ARRIVE)),
+    opacity: Math.max(here.value, calmly(share(clock.value, Daybreak.words, Daybreak.words + WORDS_ARRIVE))),
   }));
   const actionsStyle = useAnimatedStyle(() => ({
-    opacity: calmly(share(clock.value, ACTIONS_FROM, ACTIONS_FROM + WORDS_ARRIVE)),
+    opacity: Math.max(here.value, calmly(share(clock.value, ACTIONS_FROM, ACTIONS_FROM + WORDS_ARRIVE))),
   }));
   // What comes next waits until the star is in its place.
   const nextStyle = useAnimatedStyle(() => ({
-    opacity: calmly(share(clock.value, Daybreak.lands, Daybreak.over)),
+    opacity: Math.max(here.value, calmly(share(clock.value, Daybreak.lands, Daybreak.over))),
   }));
   const small = [styles.small, { color: colors.textMuted }];
 

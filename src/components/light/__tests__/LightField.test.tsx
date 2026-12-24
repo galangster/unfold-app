@@ -8,6 +8,8 @@ jest.mock('@shopify/react-native-skia', () => ({
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { accent: '#C8A55C', background: '#0A0A0A' } }) }));
 let mockSeen = true;
+const mockReport = jest.fn();
+jest.mock('@/lib/bug-logger', () => ({ logBugError: (...all: unknown[]) => mockReport(...all) }));
 jest.mock('../useLightSeen', () => ({ useLightSeen: () => mockSeen }));
 jest.mock('react-native-reanimated', () => {
   const { useRef } = require('react');
@@ -23,13 +25,13 @@ jest.mock('react-native-reanimated', () => {
 });
 
 const { LightField } = jest.requireActual('../LightField') as typeof import('../LightField');
-const { useFlow } = jest.requireActual('../useFlow') as typeof import('../useFlow');
+const { inSteps, useFlow } = jest.requireActual('../useFlow') as typeof import('../useFlow');
 const { FIELD_KIT, lineEffect } = jest.requireActual('../light-lines') as typeof import('../light-lines');
 const { withTiming } = jest.requireMock('react-native-reanimated');
 
 const SOURCE = `${FIELD_KIT}uniform float u_pull;\nhalf4 main(float2 p) { return lay(p, 0.0, u_pull); }`;
 function Scene({ still = false }: { still?: boolean }) {
-  return <LightField effect={lineEffect(SOURCE)} width={300} height={200} seconds={useFlow(still)} uniforms={{ value: { u_pull: 0.5 } }} />;
+  return <LightField effect={lineEffect('scene', SOURCE)} width={300} height={200} seconds={useFlow(still)} uniforms={{ value: { u_pull: 0.5 } }} />;
 }
 const draw = (element: React.ReactElement) => {
   let tree!: renderer.ReactTestRenderer;
@@ -65,11 +67,26 @@ it('rests out of sight and goes on when it is seen again', () => {
 it('makes a shader once, and leaves the page without one where it cannot be made', () => {
   const make = Skia.RuntimeEffect.Make as jest.Mock;
   make.mockClear();
-  expect(lineEffect('once')).toBe(lineEffect('once'));
+  expect(lineEffect('a', 'once')).toBe(lineEffect('a', 'once'));
   expect(make).toHaveBeenCalledTimes(1);
   make.mockImplementationOnce(() => { throw new Error('no'); });
-  expect(lineEffect('broken')).toBeNull();
-  expect(lineEffect('broken')).toBeNull();
+  expect(lineEffect('b', 'broken')).toBeNull();
+  expect(lineEffect('b', 'broken')).toBeNull();
   expect(make).toHaveBeenCalledTimes(2);
+  expect(mockReport).toHaveBeenCalledTimes(1);
+  expect(mockReport.mock.calls[0][3]).toEqual({ shader: 'b' });
   expect(shaders(draw(<LightField effect={null} width={1} height={1} seconds={{ value: 0 } as never} />))).toHaveLength(0);
+});
+
+it('goes to the resting place when Reduce Motion is turned on after it opened', () => {
+  const tree = draw(<Scene />);
+  act(() => { tree.update(<Scene still />); });
+  act(() => { tree.update(<Scene still />); });
+  expect(shaders(tree)[0].props.uniforms.value.u_t).toBeCloseTo((Flow.still / 1000) * Flow.pace, 1);
+});
+
+it.each([60, 120])('shows every step once at %i frames a second, though frames come a little early or late', (rate) => {
+  const seen = Array.from({ length: rate * 8 }, (_, i) => Math.round(inSteps((i * 1000) / rate + 0.3 * Math.sin(i * 12.9), Flow.frame) / Flow.frame));
+  const steps = rate === 60 ? seen : seen.filter((_, i) => i % 2 === 1);
+  steps.slice(1).forEach((step, i) => expect(step - steps[i]).toBe(1));
 });

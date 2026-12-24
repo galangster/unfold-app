@@ -49,11 +49,11 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
   day: number;
   /** The series is finished. */
   last: boolean;
-  /** Milliseconds into the scene; the words around it follow the same clock. */
+  /** Milliseconds into the scene; the words around it follow the same clock. It stops where it is at a tap to the end. */
   clock: SharedValue<number>;
   /** The reader has seen enough: go to the end. */
   hurried: boolean;
-  /** The scene is over: the sky holds still. The wind over the land drops by itself a little later. */
+  /** The star is in its place: the sky holds still. The land's lines go on, and rest by themselves later. */
   settled: boolean;
 }) {
   const { light, mode } = useLight();
@@ -78,7 +78,6 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
       // The sun goes out where it is and the star comes up in its place, so nothing races across the sky.
       sun.value = withTiming(0, Move.settle);
       const quick = { duration: Narrative.linger, easing: Ease.loop };
-      clock.value = withTiming(end, quick);
       landed.value = withTiming(1, quick);
       answer.value = withTiming(0, quick);
       if (last) whole.value = withTiming(1, quick);
@@ -139,14 +138,15 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
     return { opacity: (0.35 + up * 0.65) * (1 - over), transform: [{ scale: (0.35 + up * 0.65) * (1 - over * 0.86) }] };
   });
   const coreStyle = useAnimatedStyle(() => {
-    const up = calmly(share(clock.value, Daybreak.rises, Daybreak.crowns));
+    // It is whole as it crosses the horizon. Under it, some lands have no ground to hide it.
+    const up = calmly(share(risen(clock.value), 0.2, 0.7));
     const over = goneOver(clock.value);
     // It gives its light to the star that comes up in the same place.
     const given = calmly(share(clock.value, Daybreak.lands, Daybreak.over));
     return { opacity: up * (1 - given), transform: [{ scale: (0.7 + up * 0.3) * (1 - over * 0.74) }] };
   });
   const flash = useAnimatedStyle(() => ({
-    opacity: calmly(share(clock.value, Daybreak.rises, Daybreak.crowns + 400)) * (1 - calmly(share(clock.value, Daybreak.crowns + 400, Daybreak.climbs + 1200))),
+    opacity: calmly(share(clock.value, Daybreak.rises, Daybreak.crowns + 400)) * (1 - calmly(share(clock.value, Daybreak.crowns + 400, Daybreak.climbs + 1200))) * sun.value,
   }));
 
   return (

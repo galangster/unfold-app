@@ -3,6 +3,7 @@ import { LANDS, landFor, type LandName } from '@/lib/day-lands';
 import { drawStone, isStone } from '@/lib/land-stone';
 import { SKY_FIGURES, planSky, skyGeometry } from '@/lib/sky-figures';
 
+jest.mock('@/lib/bug-logger', () => ({ logBugError: jest.fn() }));
 jest.mock('@shopify/react-native-skia', () => ({ Skia: {} }));
 const { landSource } = jest.requireActual('@/components/light/land-shaders') as typeof import('@/components/light/land-shaders');
 
@@ -48,11 +49,15 @@ function draw(name: LandName, page: { width: number; height: number }, told: num
   const { width, horizon, deep, clear } = space(page);
   const effect = kit.RuntimeEffect.Make(landSource(name), (error) => { throw new Error(error); })!;
   const door = isStone(name) ? drawStone(name, { width, horizon, deep, clear }).door : [0, 0, 1];
-  const uniforms = [
-    width, horizon + deep, horizon, deep, width / 2, horizon - 60, 7.5, 1 / at, 0.6, 0.3, Math.min(1, clear / 90), told, ...door,
-    1, 1, 1, 1, 0, 0, 0, 1,
-  ];
-  expect(uniforms).toHaveLength([...landSource(name).matchAll(/uniform (float\d?) u_/g)].reduce((sum, [, type]) => sum + FLOATS[type], 0));
+  const given: Record<string, readonly number[]> = {
+    u_size: [width, horizon + deep], u_horizon: [horizon], u_deep: [deep], u_sun: [width / 2, horizon - 60], u_t: [7.5], u_px: [1 / at],
+    u_lit: [0.6], u_sky: [0.3], u_tall: [Math.min(1, clear / 90)], u_told: [told], u_door: door, u_light: [1, 1, 1, 1], u_page: [0, 0, 0, 1],
+  };
+  // In the order the shader asks for them.
+  const uniforms = [...landSource(name).matchAll(/uniform (float\d?) (u_\w+);/g)].flatMap(([, type, asked]) => {
+    expect(given[asked]).toHaveLength(FLOATS[type]);
+    return given[asked];
+  });
   const [wide, tall] = [Math.ceil(width * at), Math.ceil((horizon + deep) * at)];
   const surface = kit.MakeSurface(wide, tall)!;
   const canvas = surface.getCanvas();
@@ -68,6 +73,22 @@ function draw(name: LandName, page: { width: number; height: number }, told: num
   effect.delete();
   return { pixels, wide, tall };
 }
+
+it.each(LANDS)('draws %s without a smoothstep that runs backwards', (name) => {
+  // It means nothing on some phones, and a browser draws it all the same.
+  const pairs = [...landSource(name).matchAll(/smoothstep\(([^,()]+), ([^,()]+),/g)];
+  expect(pairs.length).toBeGreaterThan(3);
+  const space: Record<string, number> = { u_horizon: 400, u_deep: 100, 'u_size.x': 393, foot: 435 };
+  const worth = (side: string) => side.split(' + ').reduce((sum, part) => sum + part.split(' * ').reduce((of, factor) => {
+    const [first, ...less] = factor.split(' - ');
+    return of * ((space[first] ?? Number(first)) - less.reduce((all, one) => all + Number(one), 0));
+  }, 1), 0);
+  for (const [whole, from, to] of pairs) {
+    const [low, high] = [worth(from), worth(to)];
+    if (Number.isNaN(low) || Number.isNaN(high)) continue;
+    expect([whole, low < high]).toEqual([whole, true]);
+  }
+});
 
 describe.each(LANDS)('%s', (name) => {
   it('can be made, and hides no star of any series while it opens or once it is there', () => {

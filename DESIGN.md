@@ -289,7 +289,7 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 
 ### Moving lines
 
-Lines that never stop flowing, behind a finished day and behind the ways to study. `LightField` draws a shader over an area, `useFlow` is its clock, and `light-lines.ts` has the hand they share (`LINE_KIT`, `FIELD_KIT`, `lineEffect`). `DayLand` shows most of it.
+Lines that never stop flowing, over the land of a finished day (`DayLand`). For the next screen that wants them, such as a way to study, `LightField` draws a shader over an area, `useFlow` is its clock, and `light-lines.ts` has the hand they share (`LINE_KIT`, `FIELD_KIT`, `lineEffect`).
 
 How they move:
 

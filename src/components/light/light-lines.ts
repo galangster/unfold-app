@@ -1,4 +1,5 @@
 import { Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
+import { logBugError } from '@/lib/bug-logger';
 
 /**
  * The hand every moving line in the app is drawn by, for the graphics chip:
@@ -44,12 +45,14 @@ half4 lay(float2 p, float glow, float line) {
 
 const made = new Map<string, SkRuntimeEffect | null>();
 
-/** Made once for each source. Null on a phone that can't make it, where the screen goes without. */
-export function lineEffect(source: string): SkRuntimeEffect | null {
+/** Made once for each source; `name` is for the report if it fails. Null on a phone that can't make it, where the screen goes without. */
+export function lineEffect(name: string, source: string): SkRuntimeEffect | null {
   const known = made.get(source);
   if (known !== undefined) return known;
   let effect: SkRuntimeEffect | null = null;
-  try { effect = Skia.RuntimeEffect.Make(source); } catch { /* nothing on the page needs it */ }
+  let reason: unknown = new Error('No shader came back');
+  try { effect = Skia.RuntimeEffect.Make(source); } catch (error) { reason = error; }
+  if (!effect) void logBugError('light-lines', reason, undefined, { shader: name });
   made.set(source, effect);
   return effect;
 }

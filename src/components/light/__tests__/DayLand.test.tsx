@@ -3,6 +3,7 @@ import { Daybreak, Flow } from '@/constants/light';
 import { LANDS } from '@/lib/day-lands';
 import { isStone } from '@/lib/land-stone';
 
+jest.mock('@/lib/bug-logger', () => ({ logBugError: jest.fn() }));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: 'Canvas', Fill: 'Fill', Group: 'Group', LinearGradient: 'LinearGradient', Path: 'Path', Rect: 'Rect', Shader: 'Shader',
   Skia: { Color: () => new Float32Array([1, 1, 1, 1]), RuntimeEffect: { Make: jest.fn((source: string) => ({ source })) } },
@@ -10,6 +11,9 @@ jest.mock('@shopify/react-native-skia', () => ({
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { accent: '#C8A55C', background: '#0A0A0A' } }) }));
 let mockSeen = true;
+/** The scene's clock and its skip, where a test sets them. */
+let mockAsked = 0;
+let mockStart: [number, number] | null = null;
 jest.mock('../useLightSeen', () => ({ useLightSeen: () => mockSeen }));
 jest.mock('react-native-reanimated', () => {
   const { useRef } = require('react');
@@ -20,7 +24,11 @@ jest.mock('react-native-reanimated', () => {
     cancelAnimation: jest.fn(),
     interpolate: (at: number, [a, b]: number[], [c, d]: number[]) => c + (d - c) * Math.min(1, Math.max(0, (at - a) / (b - a))),
     useDerivedValue: (make: () => unknown) => ({ get value() { return make(); } }),
-    useSharedValue: (start: unknown) => useRef({ value: start }).current,
+    useSharedValue: (start: unknown) => {
+      const held = useRef({ value: start }).current;
+      const order = useRef(mockStart ? mockAsked++ : -1).current;
+      return mockStart && order < 2 ? { value: mockStart[order] } : held;
+    },
     withTiming: jest.fn((to: unknown) => to),
   };
 });
@@ -57,13 +65,25 @@ it('keeps the lines of the sky off Today, and only a little light on the land', 
   expect(today.u_lit).toBeGreaterThan(0);
 });
 
-it('a tap hurries the sun to its place, and leaves the lines flowing as they were', () => {
+it('a tap brings the end up in place without playing the scene, and leaves the lines flowing', () => {
   const tree = draw(<DayLand name="lake" width={393} height={358} />);
   expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Flow.lasts, Daybreak.over]);
   withTiming.mockClear();
   act(() => { tree.update(<DayLand name="lake" width={393} height={358} hurried />); });
-  expect(withTiming.mock.calls).toEqual([[Daybreak.over, expect.objectContaining({ duration: expect.any(Number) })]]);
+  expect(withTiming.mock.calls).toEqual([[1, expect.objectContaining({ duration: expect.any(Number) })]]);
   expect(withTiming.mock.calls[0][1].duration).toBeLessThan(1000);
+});
+
+it.each([400, 1500, 3000, 5200, 8000])('never grows brighter than its start and its end after a tap at %i ms', (at) => {
+  const scene = (extra: object) => uniforms(draw(<DayLand name="lake" width={393} height={358} {...extra} />));
+  const end = scene({ still: true });
+  const part = (skip: number) => { mockStart = [at, skip]; mockAsked = 0; const got = scene({}); mockStart = null; return got; };
+  const start = part(0);
+  for (const skip of [0.1, 0.3, 0.5, 0.7, 0.9, 1]) for (const light of ['u_lit', 'u_sky', 'u_told']) {
+    expect(part(skip)[light]).toBeLessThanOrEqual(Math.max(start[light], end[light]) + 1e-6);
+  }
+  for (const value of ['u_lit', 'u_sky', 'u_told']) expect(part(1)[value]).toBeCloseTo(end[value], 5);
+  expect(part(1).u_sun).toEqual(end.u_sun);
 });
 
 it('lets the lines rest in Low Power Mode or out of sight, while the sun still comes up', () => {
@@ -72,5 +92,5 @@ it('lets the lines rest in Low Power Mode or out of sight, while the sun still c
   expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Daybreak.over]);
   mockSeen = true;
   act(() => { tree.update(<DayLand name="lake" width={393} height={358} hurried />); });
-  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Daybreak.over, Flow.lasts, Daybreak.over]);
+  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Daybreak.over, Flow.lasts, 1]);
 });

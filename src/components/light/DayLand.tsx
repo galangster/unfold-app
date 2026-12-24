@@ -10,9 +10,9 @@ import type { LandName } from '@/lib/day-lands';
 import { drawStone, isStone, type Block, type Face } from '@/lib/land-stone';
 import { useTheme } from '@/lib/theme';
 import { landEffect } from './land-shaders';
-import { calmly, goneOver, risen, share, sunHeight, sunRest } from './sunrise';
+import { between, calmly, goneOver, lightHeight, risen, share, sunRest } from './sunrise';
 import { useLight } from './useLight';
-import { useFlow } from './useFlow';
+import { inSteps, useFlow } from './useFlow';
 
 /** What the land and the lines of the sky keep once the sun is a star. */
 const AFTERGLOW = { land: 0.6, sky: 0.3 };
@@ -29,10 +29,18 @@ const LINE = 0.9;
 /** The scene's clock in whole frames, so nothing is worked out twice for one. */
 const step = (at: number) => {
   'worklet';
-  return at >= Daybreak.over ? Daybreak.over : Math.floor(at / Flow.frame) * Flow.frame;
+  return at >= Daybreak.over ? Daybreak.over : inSteps(at, Flow.frame);
 };
 
-interface Lit { now: SharedValue<number>; land: SharedValue<number>; light: string; line: string; page: string }
+/** How much light there is in the land and in the lines of the sky, that far into the scene. */
+const lightAt = (at: number) => {
+  'worklet';
+  const up = calmly(share(at, Daybreak.rises, Daybreak.climbs));
+  const gone = goneOver(at);
+  return { land: up * (1 - gone * (1 - AFTERGLOW.land)), sky: up * (1 - gone * (1 - AFTERGLOW.sky)) };
+};
+
+interface Lit { now: SharedValue<number>; skip: SharedValue<number>; land: SharedValue<number>; light: string; line: string; page: string }
 
 const Wall = memo(function Wall({ face, lit, glow }: { face: Face; lit: Lit; glow: SharedValue<number> }) {
   const colors = useMemo(
@@ -53,8 +61,8 @@ const Wall = memo(function Wall({ face, lit, glow }: { face: Face; lit: Lit; glo
 
 /** A piece of stone stands in its place from the first, dark. Then the light comes into it. */
 const Stone = memo(function Stone({ block, lit }: { block: Block; lit: Lit }) {
-  const { now, land } = lit;
-  const glow = useDerivedValue(() => calmly(share(now.value, block.at, block.at + LIGHTS)) * land.value);
+  const { now, skip, land } = lit;
+  const glow = useDerivedValue(() => between(calmly(share(now.value, block.at, block.at + LIGHTS)), 1, skip.value) * land.value);
   return (
     <Group>
       {block.parts.map((part, i) => ('face' in part
@@ -95,7 +103,8 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
   const door = stone?.door ?? NO_DOOR;
   const time = useSharedValue(still ? Daybreak.over : 0);
   const now = useDerivedValue(() => step(time.value));
-  // A tap to the end hurries the sun, never the lines.
+  /** From where the scene stood at the tap, straight to its end. */
+  const skip = useSharedValue(0);
   const flow = useFlow(still);
 
   useEffect(() => {
@@ -103,18 +112,25 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
       time.value = Daybreak.over;
       return;
     }
-    time.value = withTiming(Daybreak.over, hurried ? { duration: Narrative.linger, easing: Ease.loop } : { duration: Daybreak.over, easing: Ease.steady });
+    // The scene stops where it is and its end comes up in place: it is never played faster.
+    if (hurried) {
+      skip.value = withTiming(1, { duration: Narrative.linger, easing: Ease.loop });
+      return () => cancelAnimation(skip);
+    }
+    time.value = withTiming(Daybreak.over, { duration: Daybreak.over, easing: Ease.steady });
     return () => cancelAnimation(time);
-  }, [hurried, still, time]);
+  }, [hurried, skip, still, time]);
 
   const rest = sunRest(horizon, above);
   const strength = useDerivedValue(() => {
-    const up = calmly(share(now.value, Daybreak.rises, Daybreak.climbs));
-    const gone = goneOver(now.value);
-    return {
-      land: up * (1 - gone * (1 - AFTERGLOW.land)) * (quiet ? REMEMBERED : 1),
-      sky: quiet ? 0 : up * (1 - gone * (1 - AFTERGLOW.sky)),
-    };
+    const from = lightAt(now.value);
+    const land = between(from.land, AFTERGLOW.land, skip.value) * (quiet ? REMEMBERED : 1);
+    if (quiet) return { land, sky: 0 };
+    // While the sun is still on its way up its rings and rays go out, and come back round the place it rests.
+    const sky = now.value < Daybreak.climbs
+      ? from.sky * (1 - share(skip.value, 0, 0.5)) + AFTERGLOW.sky * share(skip.value, 0.5, 1)
+      : between(from.sky, AFTERGLOW.sky, skip.value);
+    return { land, sky };
   });
   const lands = useDerivedValue(() => strength.value.land);
   // On paper the sun is as gold as the lines, so there they are drawn deeper.
@@ -123,28 +139,30 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
     return isDark ? from : from.map((part, i) => (part + deeper[i]) / 2);
   }, [light, colors.accent, isDark]);
   const pageColor = useMemo(() => Array.from(Skia.Color(colors.background)), [colors.background]);
-  const seconds = useDerivedValue(() => (now.value < Daybreak.over || still ? flow.value : Math.floor(flow.value / AFTER) * AFTER));
+  const seconds = useDerivedValue(() => (still || (now.value < Daybreak.over && skip.value < 1) ? flow.value : inSteps(flow.value, AFTER)));
+  const fixed = useMemo(() => ({
+    u_size: [width, tall],
+    u_horizon: horizon,
+    u_deep: deep,
+    u_px: 1 / PixelRatio.get(),
+    u_tall: Math.min(1, clear / 90),
+    u_door: door,
+    u_light: lightColor,
+    u_page: pageColor,
+  }), [width, tall, horizon, deep, clear, door, lightColor, pageColor]);
   const uniforms = useDerivedValue(() => {
-    const up = risen(now.value);
     const told = share(now.value, TOLD[0], TOLD[1]);
     return {
-      u_size: [width, tall],
-      u_horizon: horizon,
-      u_deep: deep,
+      ...fixed,
       // The light stays where the sun came to rest.
-      u_sun: [width / 2, Math.min(horizon + 20, sunHeight(up, horizon, rest))],
+      u_sun: [width / 2, between(lightHeight(risen(now.value), horizon, rest), rest, skip.value)],
       u_t: seconds.value,
-      u_tall: Math.min(1, clear / 90),
-      u_told: told * told * (3 - 2 * told),
-      u_px: 1 / PixelRatio.get(),
       u_lit: strength.value.land,
       u_sky: strength.value.sky,
-      u_door: door,
-      u_light: lightColor,
-      u_page: pageColor,
+      u_told: between(told * told * (3 - 2 * told), 1, skip.value),
     };
   });
-  const lit = useMemo<Lit>(() => ({ now, land: lands, light, line: isDark ? light : colors.accent, page: colors.background }), [now, lands, light, isDark, colors.accent, colors.background]);
+  const lit = useMemo<Lit>(() => ({ now, skip, land: lands, light, line: isDark ? light : colors.accent, page: colors.background }), [now, skip, lands, light, isDark, colors.accent, colors.background]);
 
   if (!effect) return null;
   // A little longer than the sky, or the light behind it shows through the last row of pixels.

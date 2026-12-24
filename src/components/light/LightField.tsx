@@ -5,7 +5,7 @@ import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { useLight } from './useLight';
 
-/** A color the way a shader takes it. */
+/** A color the way a shader takes it, for the ones a scene adds itself. */
 export const channels = (color: string) => Array.from(Skia.Color(color)).slice(0, 3);
 
 type Uniforms = Record<string, number | number[]>;
@@ -33,7 +33,7 @@ export const LightField = memo(function LightField({ effect, width, height, seco
     u_page: channels(colors.background),
     u_paper: isDark ? 0 : 1,
   }), [colors.accent, colors.background, height, isDark, light, width]);
-  const all = useDerivedValue(() => ({ ...fixed, ...uniforms?.value, u_t: seconds.value }), [fixed, uniforms]);
+  const all = useDerivedValue(() => ({ ...fixed, ...uniforms?.value, u_t: seconds.value }));
   if (!effect) return null;
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.field, { width, height }]} testID="light-field">

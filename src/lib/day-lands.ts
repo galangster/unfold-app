@@ -5,7 +5,7 @@ import { pickFromBag } from '@/lib/variation-bag';
  * reader is not told which: it is there for whoever knows it. `land-shaders`
  * draws them, and `land-stone` builds what in them is made of stone.
  */
-export const LAND_PASSAGES = {
+const LAND_PASSAGES = {
   /** "I lift up my eyes to the hills." */
   hills: 'Psalm 121:1',
   /** "He leads me beside quiet waters." */

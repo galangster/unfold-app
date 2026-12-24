@@ -14,6 +14,7 @@ let mockReduced = false;
 let mockScreenReader = false;
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
 jest.mock('@/hooks/useScreenReaderEnabled', () => ({ useScreenReaderEnabled: () => mockScreenReader }));
+jest.mock('@/components/EmberSystem', () => ({ EmberSystem: 'EmberSystem' }));
 jest.mock('@/hooks/useSideRail', () => ({ useTabBarContentHeight: () => 56 }));
 jest.mock('@/components/ui/Button', () => ({
   Button: ({ label, onPress }: { label: string; onPress: () => void }) => {

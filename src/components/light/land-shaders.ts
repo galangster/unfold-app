@@ -107,7 +107,7 @@ half4 main(float2 p) {
   float3 col = u_light.rgb;
   if (deep > 0.0) {
     // Still water: one long swell after another, wider apart as they come near.
-    float glow = exp(-deep / 34.0) * smoothstep(u_deep, u_deep * 0.4, deep) * exp(-x * x * 9.0) * 0.20 * u_lit;
+    float glow = exp(-deep / 34.0) * (1.0 - smoothstep(u_deep * 0.4, u_deep, deep)) * exp(-x * x * 9.0) * 0.20 * u_lit;
     float s = glow;
     for (int k = 1; k < 13; k++) {
       float i = float(k); float n = i / 12.0;
@@ -675,4 +675,4 @@ half4 main(float2 p) {
 export const landSource = (name: LandName) => COMMON + LANDS[name];
 
 /** Null where the phone can't make it: the sun then comes up over the plain horizon. */
-export const landEffect = (name: LandName) => lineEffect(landSource(name));
+export const landEffect = (name: LandName) => lineEffect(name, landSource(name));
