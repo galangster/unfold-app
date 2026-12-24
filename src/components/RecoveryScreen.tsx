@@ -13,19 +13,11 @@
  * recovery, namespace) and never imply the data is gone. The person needs to
  * unlock their phone and reopen Unfold, nothing more.
  *
- * Visual language matches ErrorBoundary's fallback (same logo, icon medallion,
- * title/message rhythm and button) so the two calm full-screen states read as
- * one family.
+ * It shares RecoveryPage and RecoveryButton with ErrorBoundary's fallback.
  */
-import { StyleSheet, View, ScrollView } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
 import type { ColorTheme } from '@/constants/colors';
-import { Tracking } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
-import { Radius } from '@/constants/radius';
 import { RecoveryButton } from '@/components/RecoveryButton';
-import { Spacing, Measure } from '@/constants/spacing';
-
+import { RecoveryMessage, RecoveryPage } from '@/components/RecoveryPage';
 
 export interface RecoveryScreenProps {
   /** Theme colours, same shape the rest of the app renders against. */
@@ -44,77 +36,20 @@ export interface RecoveryScreenProps {
 export function RecoveryScreen({ colors, variant = 'locked', onRetry }: RecoveryScreenProps) {
   const isReady = variant === 'ready';
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={styles.container}
-      testID="storage-locked-screen"
-    >
-      <View style={styles.content}>
-        <Text style={[styles.logo, { color: colors.accent }]}>Unfold</Text>
-        <View style={[styles.iconContainer, { backgroundColor: colors.inputBackground }]}>
-          <Text style={[styles.icon, { color: colors.textMuted }]}>✦</Text>
-        </View>
-        <Text style={[styles.title, { color: colors.text }]}>
-          {isReady ? 'Try again now' : 'Your reading is safe'}
-        </Text>
-        <Text style={[styles.message, { color: colors.textMuted }]}>
-          {isReady
-            ? 'Close Unfold and open it again.'
-            : 'Your phone was locked when Unfold opened. Everything is still here.'}
-        </Text>
-        {!isReady && (
-          <Text style={[styles.message, { color: colors.textMuted }]}>
-            Unlock it and open Unfold again.
-          </Text>
-        )}
-        {!isReady && (
-        <RecoveryButton primary label="Try again" onPress={onRetry} colors={colors} testID="storage-locked-retry" />
-        )}
-      </View>
-    </ScrollView>
+    <RecoveryPage colors={colors} title={isReady ? 'Try again now' : 'Your reading is safe'} testID="storage-locked-screen">
+      <RecoveryMessage color={colors.textMuted}>
+        {isReady
+          ? 'Close Unfold and open it again.'
+          : 'Your phone was locked when Unfold opened. Everything is still here.'}
+      </RecoveryMessage>
+      {isReady ? null : (
+        <>
+          <RecoveryMessage color={colors.textMuted}>Unlock it and open Unfold again.</RecoveryMessage>
+          <RecoveryButton primary label="Try again" onPress={onRetry} colors={colors} testID="storage-locked-retry" />
+        </>
+      )}
+    </RecoveryPage>
   );
 }
-
-// Mirrors ErrorBoundary's fallback styles so both full-screen calm states share
-// one visual language.
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: Spacing['6'],
-  },
-  content: {
-    width: '100%',
-    maxWidth: Measure.note,
-    alignItems: 'center',
-  },
-  logo: {
-    ...Type.line.title.xl,
-    marginBottom: Spacing['8'],
-    letterSpacing: Tracking.label,
-  },
-  iconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.full,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: Spacing['6'],
-  },
-  icon: {
-    ...Type.line.text.headline,
-  },
-  title: {
-    ...Type.block.strong.xl,
-    marginBottom: Spacing['3'],
-    textAlign: 'center',
-  },
-  message: {
-    ...Type.block.text.subhead,
-    textAlign: 'center',
-    marginBottom: Spacing['4'],
-  },
-});
 
 export default RecoveryScreen;

@@ -79,9 +79,9 @@ describe('reading.tsx server-side generation migration', () => {
     expect(readingSource).toContain('hydrated-missing-devotional-from-sync-pull');
     // A hydrated series takes an empty Today only when no live series outranks it.
     expect(readingSource).toContain('canPulledSeriesTakeEmptyToday(devotionalId, useUnfoldStore.getState().devotionals, pulled.canonicalSeries)');
-    // While hydrating, the reader shows a serif-toned loading skeleton (PR4 #24).
+    // While hydrating, the reader shows the shape of the reading.
     // After hydration finishes empty, the fallback names the miss and how to leave.
-    expect(readingSource).toContain('<ReaderLoadingSkeleton colors={colors} />');
+    expect(readingSource).toContain('<ReadingToCome />');
     expect(readingSource).toContain('This series isn’t on this phone');
     expect(readingSource).toContain('Today');
     expect(readingSource).toContain("router.navigate('/(tabs)/(today)')");

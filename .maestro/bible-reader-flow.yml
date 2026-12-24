@@ -2,7 +2,7 @@
 #
 # VERIFIES:
 #   1. The Bible tab lands on the reader (the Bible index auto-forwards).
-#   2. The chapter-title header button opens the book/chapter navigator and the
+#   2. The books-and-chapters header button opens the book/chapter navigator and the
 #      navigator's reference search jumps to an exact chapter.
 #   3. Tapping a verse opens the verse context bar.
 #   4. Applying the free (yellow) highlight closes the context bar and writes a
@@ -27,7 +27,7 @@ appId: com.unfoldapp.ios
 
 # Jump to a known chapter so the rest of the flow is position-independent.
 - tapOn:
-    id: "reader-chapter-title"
+    id: "reader-open-navigator"
 - assertVisible:
     id: "bible-navigator"
 - tapOn:
@@ -41,15 +41,13 @@ appId: com.unfoldapp.ios
 - assertVisible:
     id: "bible-verse-1"
 
-# Verse tap opens the context bar (Explain / Highlight / Note / Share).
+# Verse tap opens the context bar (the colors, then Explain / Note / Copy / Compare / Share).
 - tapOn:
     id: "bible-verse-1"
 - assertVisible:
     id: "bible-verse-action-highlight"
 
 # Highlight with the free colour.
-- tapOn:
-    id: "bible-verse-action-highlight"
 - assertVisible:
     id: "bible-highlight-color-yellow"
 - tapOn:

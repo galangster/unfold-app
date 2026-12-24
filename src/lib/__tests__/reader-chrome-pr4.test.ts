@@ -18,24 +18,12 @@ function readSource(relativePath: string): string {
 describe('Reader loading skeleton (#24)', () => {
   const source = readSource('src/app/(tabs)/(today)/reading.tsx');
 
-  it('renders a serif-toned reader skeleton while the series hydrates', () => {
-    expect(source).toContain('function ReaderLoadingSkeleton');
-    expect(source).toContain('function ReaderSkeletonBlock');
+  it('shows the shape of the reading while the series hydrates', () => {
     // Wired into the hydrating branch, replacing the bare "Loading series…" spinner.
-    expect(source).toContain('<ReaderLoadingSkeleton colors={colors} />');
+    // How its light moves, and rests, is tested with the other light parts.
+    expect(source).toContain('<ReadingToCome />');
+    expect(source).toContain('<LinesToCome lines={READING_TO_COME} />');
     expect(source).not.toContain("'Loading series…'");
-  });
-
-  it('matches the reader type rhythm (title → reference → body blocks)', () => {
-    // An accent-toned reference block + neutral title/body blocks.
-    expect(source).toContain('alpha(colors.accent, Tint.fill)');
-    expect(source).toContain('alpha(colors.text, Tint.faint)');
-  });
-
-  it('is reduce-motion aware — static poster, no shimmer when reduced', () => {
-    expect(source).toContain('const reducedMotion = useReducedMotion();');
-    expect(source).toMatch(/useSharedValue\(reducedMotion \? 0\.5 : 0\.35\)/);
-    expect(source).toMatch(/if \(reducedMotion\) return;/);
   });
 
   it('exposes the skeleton to assistive tech as a progress indicator', () => {

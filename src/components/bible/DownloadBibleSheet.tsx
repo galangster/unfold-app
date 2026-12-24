@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/Button';
 import { Type } from '@/constants/typography';
 import { Tint } from '@/constants/tint';
 
-const GENERIC_DOWNLOAD_ERROR = 'The download didn’t finish. Try again.';
+/** The title already says that the download didn’t finish. */
+const GENERIC_DOWNLOAD_ERROR = 'Try again in a moment.';
 
 /**
  * Map a raw download error (a thrown Error's message, straight from the
@@ -33,10 +34,6 @@ export function mapBibleDownloadError(rawError: string | null): string {
     message.includes('timeout')
   ) {
     return "You’re offline";
-  }
-
-  if (message.includes('status 5') || message.includes('status 4')) {
-    return "That didn’t work";
   }
 
   if (

@@ -7,6 +7,7 @@ import { BookOpenIcon, SparkleIcon } from '@/components/icons';
 import { DaySky } from '@/components/light/DaySky';
 import { HourSky } from '@/components/light/HourSky';
 import { Kindled } from '@/components/light/Kindled';
+import { LinesToCome } from '@/components/light/LinesToCome';
 import { PageLight } from '@/components/light/PageLight';
 import { RisingSun } from '@/components/light/RisingSun';
 import { RollingNumber } from '@/components/light/RollingNumber';
@@ -108,6 +109,20 @@ export default function LightKit() {
         </Piece>
         <Piece title="An hour of the day">
           <HourSky minutes={hour} label="Hour" valueText={`${Math.floor(hour / 60)}:${String(hour % 60).padStart(2, '0')}`} onChange={() => undefined} onCommit={setHour} />
+        </Piece>
+        <Piece title="Words on their way">
+          <View testID="kit-lines">
+            <LinesToCome
+              lines={[
+                { width: '86%', height: 30, gap: Spacing['3'] },
+                { width: '58%', height: 30, gap: Spacing['7'] },
+                { width: 132, height: 16, gap: Spacing['4'], accent: true },
+                { width: '100%', height: 15, gap: Spacing['3'] },
+                { width: '94%', height: 15, gap: Spacing['3'] },
+                { width: '70%', height: 15 },
+              ]}
+            />
+          </View>
         </Piece>
         <Piece title="Nothing here yet">
           <EmptyState compact icon={SparkleIcon} title="Your first note will live here" message="Write something as you read." />

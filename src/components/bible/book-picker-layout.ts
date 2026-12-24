@@ -2,7 +2,7 @@ export const BOOK_PICKER_GRID_GAP = 6;
 export const BOOK_PICKER_THREE_COLUMN_MIN_WIDTH = 340;
 export const BOOK_PICKER_TWO_COLUMN_MIN_WIDTH = 280;
 export const BOOK_PICKER_ENLARGED_FONT_SCALE = 1.18;
-export const BOOK_PICKER_SINGLE_COLUMN_FONT_SCALE = 2.5;
+export const BOOK_PICKER_SINGLE_COLUMN_FONT_SCALE = 1.9;
 
 export type BookPickerColumnCount = 1 | 2 | 3;
 

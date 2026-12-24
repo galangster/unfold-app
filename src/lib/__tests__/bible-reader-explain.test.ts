@@ -67,12 +67,8 @@ describe('Bible reader Explain action', () => {
     expect(source).toContain("import { buildSelectedPassageForExplanation }");
     expect(source).toContain('const handleExplain = useCallback');
     expect(source).toContain('<ScriptureExplainSheet');
-    expect(source).toMatch(/styles\.contextIconLabel, \{ color: colors\.textMuted \}\]\}>Explain<\/Text>/);
-
-    const explainIndex = source.indexOf('>Explain</Text>');
-    const highlightIndex = source.indexOf('>Highlight</Text>');
-    expect(explainIndex).toBeGreaterThan(-1);
-    expect(highlightIndex).toBeGreaterThan(explainIndex);
+    expect(source).toContain('onExplain={handleExplain}');
+    expect(readSource('components/bible/VerseActions.tsx')).toMatch(/const actions = \[\s*\{ label: 'Explain'/);
 
     expect(source).not.toContain('logEvent(');
     expect(source).not.toContain('AnalyticsEvents.SCRIPTURE_EXPLAIN');

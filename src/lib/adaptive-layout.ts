@@ -277,18 +277,9 @@ export function companionDrawerClosedTranslate(drawerWidth: number): number {
   return -finitePositive(drawerWidth, ADAPTIVE_DRAWER_MAX_WIDTH);
 }
 
-export function chapterSwipeMetrics(windowWidth: number): {
-  distanceThreshold: number;
-  dragMax: number;
-  arrowRevealDistance: number;
-} {
-  const width = finitePositive(windowWidth, 390);
-  const dragMax = width * 0.15;
-  return {
-    distanceThreshold: width * 0.1,
-    dragMax,
-    arrowRevealDistance: dragMax * 0.6,
-  };
+/** How far a Bible page has to be dragged before letting go turns it. */
+export function chapterSwipeMetrics(pageWidth: number): { distanceThreshold: number } {
+  return { distanceThreshold: finitePositive(pageWidth, 390) * 0.2 };
 }
 
 export function swipeDismissTranslate(windowWidth: number, direction: number): number {

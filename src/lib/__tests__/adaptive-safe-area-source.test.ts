@@ -35,12 +35,12 @@ describe('primary screens apply left and right safe-area edges', () => {
     expect(layout).toContain('tabBar={(props: any) => (');
   });
 
-  it('swipes Bible chapters from the bounded reader width', () => {
+  it('swipes Bible chapters and keeps the words inside the reading width', () => {
     const reader = src('app/(tabs)/(bible)/reader.tsx');
-    expect(reader).toContain('chapterSwipeMetrics(adaptiveLayout.readableMaxWidth)');
+    expect(src('components/bible/ChapterPager.tsx')).toContain('chapterSwipeMetrics(width)');
+    expect(reader).toContain('adaptiveFrameStyle(readableMaxWidth)');
     expect(reader).toContain('paddingLeft: insets.left');
     expect(reader).toContain('paddingRight: insets.right');
-    expect(reader).toMatch(/<View\b[^>]*style=\{\[readerFrameStyle, styles\.versesContent\]\}/);
-    expect(reader).toContain('versesContent: { paddingHorizontal: Spacing[\'8\'] }');
+    expect(src('components/bible/ChapterPage.tsx')).toContain('style={[frameStyle, styles.column]}');
   });
 });
