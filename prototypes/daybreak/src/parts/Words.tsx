@@ -4,7 +4,7 @@ import Animated, { Easing, interpolateColor, measure, useAnimatedRef, useAnimate
 import { scheduleOnUI } from 'react-native-worklets';
 import { REDUCED, WORDS } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
-import type { Theme } from '../theme';
+import { lightOf, type Theme } from '../theme';
 import { face, type Role } from '../type';
 import { scripture } from './Scripture';
 
@@ -68,7 +68,7 @@ export const Words = forwardRef<WordsHandle, Props>(function Words(p, ref) {
         if (laid.current.filter(Boolean).length === words.length) go();
         else want.current = go;
       },
-      leave: () => { gone.value = withTiming(1e4, { duration: still ? 1 : 1e4, easing: Easing.linear }); },
+      leave: () => { gone.value = withTiming(WORDS.long, { duration: still ? 1 : WORDS.long, easing: Easing.linear }); },
       finish: () => { want.current = null; gone.value = 0; clock.value = 1e6; },
       hide: () => { gone.value = 0; clock.value = -1; },
     };
@@ -89,14 +89,14 @@ export const Words = forwardRef<WordsHandle, Props>(function Words(p, ref) {
     <Animated.View ref={box} accessible accessibilityRole={heading ? 'header' : 'text'} accessibilityLabel={text}
       style={[styles.row, { justifyContent: align === 'center' ? 'center' : 'flex-start' }, measured ? { maxWidth: measured } : null, p.style]}>
       {words.map((w, i) => (
-        <Word key={i} cap={cap} i={i} word={i < words.length - 1 ? w + ' ' : w} type={type} glow={theme.glow} clock={clock} gone={gone} delays={delays} still={still} onPlace={place} />
+        <Word key={i} cap={cap} i={i} word={i < words.length - 1 ? w + ' ' : w} type={type} from={lightOf(theme, 0)} to={lightOf(theme, 0.95)} clock={clock} gone={gone} delays={delays} still={still} onPlace={place} />
       ))}
     </Animated.View>
   );
 });
 
-type WordProps = { cap: number; i: number; word: string; type: TextStyle; glow: string; clock: SharedValue<number>; gone: SharedValue<number>; delays: SharedValue<number[]>; still: boolean; onPlace: (i: number, x: number, y: number, w: number) => void };
-function Word({ cap, i, word, type, glow, clock, gone, delays, still, onPlace }: WordProps) {
+type WordProps = { cap: number; i: number; word: string; type: TextStyle; from: string; to: string; clock: SharedValue<number>; gone: SharedValue<number>; delays: SharedValue<number[]>; still: boolean; onPlace: (i: number, x: number, y: number, w: number) => void };
+function Word({ cap, i, word, type, from, to, clock, gone, delays, still, onPlace }: WordProps) {
   const style = useAnimatedStyle(() => {
     const p = Math.max(0, Math.min(1, (clock.value - (delays.value[i] ?? 0)) / WORDS.ms));
     const e = clock.value < 0 ? 0 : still ? p : ease(p);
@@ -105,7 +105,7 @@ function Word({ cap, i, word, type, glow, clock, gone, delays, still, onPlace }:
     return {
       opacity: e * (1 - q),
       transform: [{ translateY: still ? 0 : (1 - e) * WORDS.lift - q * WORDS.leaveLift }],
-      textShadowColor: interpolateColor(light, [0, 1], [`rgba(${glow},0)`, `rgba(${glow},0.95)`]),
+      textShadowColor: interpolateColor(light, [0, 1], [from, to]),
     };
   });
   return (

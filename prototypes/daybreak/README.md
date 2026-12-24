@@ -6,7 +6,9 @@ One stretch of the new design as real app code: opening the app, Today, the psal
 - `src/sky/shader.ts` is made from the design page's sky: `node scripts/sync-sky.mjs path/to/sky.js`.
 - `src/layout.ts`: phone, closed Duo and open Duo, chosen by window shape and safe areas. The page of words stays mounted through a fold.
 - `src/hinge.ts`: the hinge angle moves light only, never layout.
-- Hold "Wednesday" on Today to see frames a second.
+- Hold the greeting on Today to see the first morning. On the web, add `#first`.
+- Hold the empty sky under the greeting to see frames a second.
+- `DESIGN.md`: the design system. `npm run check` keeps to it.
 
 In a browser: `npx expo start --web`, with `?right=84` at 466 x 678 or 951 x 669 for the Duo, and `setHinge(90)` in the console.
 - `modules/swell`: a small native module for vibration that swells with the light. `src/feel.ts` holds every one of them. Only a real iPhone can show it.

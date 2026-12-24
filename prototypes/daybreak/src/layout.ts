@@ -31,6 +31,17 @@ export function useFrame(): Frame {
 /** Where each part of the reading starts, down the scroll. `dawn` is measured from `body`. */
 export type Marks = { psalm: number; gap: number; body: number; dawn: number; ask: number; prayer: number; end: number; gapH: number; askH: number };
 
+/** Before anything is measured, each part is far below the last. */
+export const firstMarks = (H: number): Marks => ({ psalm: H, gap: H * 3, body: H * 4, dawn: H, ask: H * 5, prayer: H * 6, end: H * 7, gapH: 0, askH: 0 });
+
+/** Where words sit on each kind of screen. `verse` leaves room at the left for the numbers. The rest is the clear space above and below the parts of a day. */
+export const PAGE = {
+  phone: { verse: { paddingLeft: 44, paddingRight: 24 }, read: { paddingLeft: 24, paddingRight: 24 }, hero: { top: 12, bottom: 122 }, psalm: 124, night: 90, ask: 150, prayer: 64, prayerGap: 80 },
+  duo: { verse: { paddingLeft: 46, paddingRight: 28 }, read: { paddingLeft: 46, paddingRight: 28 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 24 },
+  gap: { paddingTop: 150, paddingBottom: 70 },
+  finish: { phone: 52, closed: 28, open: 40 },
+} as const;
+
 /** The way the sun goes over the week, per screen: where it starts and ends, its height on Today and on the finish, and how far it falls at each end. In shares of the screen. */
 const PATH = {
   phone: { day: 300 / 852, fin: 214 / 852, fall: 96 / 852, side: 46 },

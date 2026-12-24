@@ -62,7 +62,7 @@ export const DAY = {
   line: 'Waiting is rarely empty.', question: 'Where are you waiting right now?', placeholder: 'Write a line', on: 'Go on to the prayer', pray: 'Pray with this',
   prayer: 'Lord, teach me to wait with You.', amen: 'Amen', done: 'Day 3 is finished.', keep: 14, back: 'Back to Today',
   music: 'Music and quiet time', next: 'Next piece', play: 'Play', pause: 'Pause',
-  number: 3, of: 7, book: 'Strength for the Waiting', week: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  number: 3, of: 7, book: 'Strength for the Waiting',
 };
 /** The first morning. Scripture: the Berean Standard Bible. */
 export const FIRST = { verse: 'In the morning, O LORD, You hear my voice.', from: 'Psalm 5:3', begin: 'Begin' };

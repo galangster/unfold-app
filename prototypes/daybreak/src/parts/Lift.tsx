@@ -6,7 +6,8 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { feel } from '../feel';
 import { LIFT, REDUCED } from '../motion';
-import type { Theme } from '../theme';
+import { RADIUS, SPACE, TOUCH } from '../space';
+import { GLOW, UNDER, type Theme } from '../theme';
 
 const DOTS = PixelRatio.get();
 /** The page only ever rests on whole pixels, so its layers never show a seam. */
@@ -86,8 +87,8 @@ export function Under({ lift, open, theme, height, children, label, wide, veil, 
       <Animated.View accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} pointerEvents={open ? 'auto' : 'none'} accessibilityLabel={label} onAccessibilityEscape={lift.close} style={[styles.under, box]}>
         {/* Over open sky there is no paper to show an edge, so what lies under is a shade apart. */}
         {night ? <LinearGradient pointerEvents="none" colors={[theme.paper0, theme.paper]} locations={[0, 0.14]} style={[StyleSheet.absoluteFill, { right: -(veil ?? 0) }]} />
-          : veil !== undefined ? <View pointerEvents="none" style={[styles.veil, { right: -veil, backgroundColor: theme.dark ? 'rgba(18,14,21,.34)' : 'rgba(255,253,248,.46)' }]} /> : theme.dark && wide ? <LinearGradient pointerEvents="none" colors={['rgba(10,10,10,0)', 'rgba(10,8,8,.38)']} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}
-        <Animated.View style={[{ height, paddingHorizontal: 26, paddingTop: 34 }, words]}>{children}</Animated.View>
+          : veil !== undefined ? <View pointerEvents="none" style={[styles.veil, { right: -veil, backgroundColor: theme.veil }]} /> : theme.dark && wide ? <LinearGradient pointerEvents="none" colors={UNDER} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}
+        <Animated.View style={[{ height, paddingHorizontal: SPACE[6], paddingTop: SPACE[8] }, words]}>{children}</Animated.View>
       </Animated.View>
     </GestureDetector>
   );
@@ -132,10 +133,10 @@ export function Size({ value, min, max, onChange, theme, label, says, ends }: { 
 
 const styles = StyleSheet.create({
   under: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  handle: { position: 'absolute', bottom: 10, alignSelf: 'center', width: 36, height: 5, borderRadius: 3 },
+  handle: { position: 'absolute', bottom: 10, alignSelf: 'center', width: 36, height: 5, borderRadius: RADIUS.full },
   veil: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderTopLeftRadius: LIFT.corner, borderTopRightRadius: LIFT.corner, borderCurve: 'continuous' },
-  size: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 56 },
-  track: { flex: 1, height: 56, justifyContent: 'center' },
-  line: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: 2 },
-  knob: { width: 28, height: 28, borderRadius: 14, boxShadow: '0 0 0 1px rgba(150,90,10,.25), 0 0 18px 4px rgba(255,190,80,.7)' },
+  size: { flexDirection: 'row', alignItems: 'center', gap: SPACE[4], height: TOUCH.tool },
+  track: { flex: 1, height: TOUCH.tool, justifyContent: 'center' },
+  line: { position: 'absolute', left: 0, right: 0, height: 4, borderRadius: RADIUS.full },
+  knob: { width: 28, height: 28, borderRadius: RADIUS.full, boxShadow: GLOW.knob },
 });

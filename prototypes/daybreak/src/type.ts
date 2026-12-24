@@ -15,6 +15,18 @@ export type Role = keyof typeof FACE;
 
 export const FILES = Object.fromEntries(Object.values(FACE).map((f) => [f.family, f.file]));
 
+/** Every size of text, by what it is for. The reader's own text size runs from `least` to `most`, and the pages follow it. */
+export const SIZE = {
+  title: { small: 26, heading: 34, verseLong: 34, verseMid: 38, verse: 44, line: { phone: 50, duo: 44 }, ask: { phone: 44, duo: 38 }, first: { phone: 46, duo: 42 }, hero: { phone: 70, duo: 62 } },
+  read: { passage: 20, answer: 22, tool: 24 },
+  ui: { small: 13, label: 15, button: 17 },
+  reader: { least: 18, start: 22, most: 30 },
+} as const;
+/** The divine name's small capitals, as a share of the words around them. */
+export const SMALL_CAPS = 0.78;
+/** Lines closer together as the words get larger. `read` is for paragraphs. */
+export const LEADING = { tight: 1.12, verse: 1.17, passage: 1.42, read: 1.62 } as const;
+
 /** The style for a role at a size. `leading` is a multiple of the size. */
 export function face(role: Role, size: number, leading: number = FACE[role].leading): TextStyle {
   const f = FACE[role];

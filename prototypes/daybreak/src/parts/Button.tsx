@@ -5,13 +5,14 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, wi
 import { feel } from '../feel';
 import { OUT, PRESS } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
-import type { Theme } from '../theme';
-import { face } from '../type';
+import { RADIUS, SPACE, TOUCH } from '../space';
+import { GLOW, SPARK, type Theme } from '../theme';
+import { face, SIZE } from '../type';
 
-type Props = { label: string; hint?: string; name?: string; onPress: () => void; theme: Theme; gold?: boolean; style?: StyleProp<ViewStyle>; disabled?: boolean; still?: boolean; pill?: boolean; narrow?: boolean; onHold?: (down: boolean) => void; /** Gold catches the sun: the sky, and the button's middle across the screen. */ sky?: SkyHandle; mid?: number };
+type Props = { label: string; hint?: string; name?: string; onPress: () => void; theme: Theme; gold?: boolean; style?: StyleProp<ViewStyle>; disabled?: boolean; still?: boolean; pill?: boolean; narrow?: boolean; onHold?: (down: boolean) => void; /** Gold catches the sun: the sky, and the button's middle across the screen. */ sky?: SkyHandle; mid?: number; /** Whether it has come into view. */ here?: boolean };
 
 /** Presses on a spring, so a quick second touch carries on from where the first left it. On gold, light gathers where the finger is and leaves as a ring, and a glint keeps to the side the sun is on. */
-export function Button({ label, name, hint, onPress, theme, gold, style, disabled, still, pill, narrow, onHold, sky, mid = 0 }: Props) {
+export function Button({ label, name, hint, onPress, theme, gold, style, disabled, still, pill, narrow, onHold, sky, mid = 0, here = true }: Props) {
   const down = useSharedValue(0);
   const glow = useSharedValue(0);
   const at = useSharedValue({ x: 100, y: 27 });
@@ -20,13 +21,13 @@ export function Button({ label, name, hint, onPress, theme, gold, style, disable
   const ring = useSharedValue(1);
   const breath = useSharedValue(0);
   // Gold draws one breath when it comes, and then is still.
-  useEffect(() => { if (gold && !still) breath.value = withDelay(PRESS.breath, withSequence(withTiming(1, { duration: PRESS.breath }), withTiming(0, { duration: PRESS.breath * 1.6 }))); }, [breath, gold, still]);
+  useEffect(() => { if (gold && here && !still) breath.value = withDelay(PRESS.breath, withSequence(withTiming(1, { duration: PRESS.breath }), withTiming(0, { duration: PRESS.breath * 1.6 }))); }, [breath, gold, here, still]);
   const leaving = useAnimatedStyle(() => ({ opacity: (1 - ring.value) * 0.9, transform: [{ scaleX: 1 + 0.16 * ring.value }, { scaleY: 1 + 0.5 * ring.value }] }));
   const warm = useAnimatedStyle(() => ({ opacity: Math.max(breath.value * 0.8, glow.value) }));
   const glint = useAnimatedStyle(() => ({ transform: [{ translateX: sky ? Math.max(-76, Math.min(76, (sky.drawn.value.x - mid) * 0.5)) : 0 }] }));
   return (
     <Animated.View style={[s, style]}>
-      {gold ? <><Animated.View pointerEvents="none" style={[styles.halo, { boxShadow: `0 0 44px 10px rgba(${theme.glow},.62)` }, warm]} /><Animated.View pointerEvents="none" style={[styles.halo, styles.ring, { borderColor: theme.lamp[0] }, leaving]} /></> : null}
+      {gold ? <><Animated.View pointerEvents="none" style={[styles.halo, { boxShadow: GLOW.button(theme) }, warm]} /><Animated.View pointerEvents="none" style={[styles.halo, styles.ring, { borderColor: theme.lamp[0] }, leaving]} /></> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={name ?? label} accessibilityHint={hint} disabled={disabled} onPress={onPress} hitSlop={4}
         onPressIn={(e) => {
           at.value = { x: e.nativeEvent.locationX ?? 100, y: e.nativeEvent.locationY ?? 27 };
@@ -56,15 +57,15 @@ export function Button({ label, name, hint, onPress, theme, gold, style, disable
 }
 
 const styles = StyleSheet.create({
-  gold: { minHeight: 54, minWidth: 200, borderRadius: 999, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center' },
-  face: { position: 'absolute', left: 0, right: 0, top: 1, bottom: 0, borderRadius: 999, overflow: 'hidden' },
+  gold: { minHeight: TOUCH.button, minWidth: 200, borderRadius: RADIUS.full, paddingHorizontal: SPACE[7], alignItems: 'center', justifyContent: 'center' },
+  face: { position: 'absolute', left: 0, right: 0, top: 1, bottom: 0, borderRadius: RADIUS.full, overflow: 'hidden' },
   shine: { flex: 1 },
-  halo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 999 },
+  halo: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: RADIUS.full },
   ring: { borderWidth: 2 },
-  glint: { position: 'absolute', alignSelf: 'center', top: -14, width: 74, height: 20, borderRadius: 10, backgroundColor: 'rgba(255,253,240,.55)', boxShadow: '0 0 18px 10px rgba(255,253,240,.5)' },
-  touch: { position: 'absolute', left: 0, top: 0, width: 2, height: 2, borderRadius: 1, backgroundColor: 'rgba(255,252,238,.5)', boxShadow: '0 0 34px 26px rgba(255,250,230,.6)' },
-  goldText: face('uiBold', 17),
-  quiet: { minHeight: 44, minWidth: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 22 },
-  quietText: face('uiMedium', 17),
+  glint: { position: 'absolute', alignSelf: 'center', top: -14, width: 74, height: 20, borderRadius: RADIUS.full, backgroundColor: SPARK.glint, boxShadow: GLOW.glint },
+  touch: { position: 'absolute', left: 0, top: 0, width: 2, height: 2, borderRadius: RADIUS.full, backgroundColor: SPARK.touch, boxShadow: GLOW.touch },
+  goldText: face('uiBold', SIZE.ui.button),
+  quiet: { minHeight: TOUCH.least, minWidth: TOUCH.least, paddingHorizontal: SPACE[4], alignItems: 'center', justifyContent: 'center' },
+  pill: { borderWidth: 1, borderRadius: RADIUS.full, paddingHorizontal: SPACE[6] },
+  quietText: face('uiMedium', SIZE.ui.button),
 });

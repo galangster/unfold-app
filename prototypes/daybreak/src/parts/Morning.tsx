@@ -5,11 +5,12 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } fro
 import { scheduleOnRN } from 'react-native-worklets';
 import { FIRST } from '../content';
 import { feel } from '../feel';
-import type { Frame } from '../layout';
-import { FIRST_LIGHT as TIME, IN_OUT, OUT, REDUCED } from '../motion';
+import { PAGE, type Frame } from '../layout';
+import { FADE, FIRST_LIGHT as TIME, IN_OUT, OUT, REDUCED } from '../motion';
 import type { SkyHandle } from '../sky/Sky';
+import { SPACE } from '../space';
 import type { Theme } from '../theme';
-import { face } from '../type';
+import { face, LEADING, SIZE } from '../type';
 import { Button } from './Button';
 import { Words, type WordsHandle } from './Words';
 
@@ -22,13 +23,22 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
   const held = useSharedValue(false);
   const risen = useRef(false);
   const W = f.page.w;
+  const shape = f.kind === 'phone' ? 'phone' : 'duo';
   const mid = f.page.x + W / 2;
   const low = f.H * TIME.low;
   useEffect(() => {
     if (!on) return;
+    risen.current = false;
     words.current?.light({ delay: still ? 0 : TIME.wordsAt, per: TIME.per, sun: { x: mid, y: low } });
-    more.value = withDelay(still ? 0 : TIME.moreAt, withTiming(1, { duration: still ? REDUCED : 800, easing: OUT }));
+    more.value = withDelay(still ? 0 : TIME.moreAt, withTiming(1, { duration: still ? REDUCED : FADE.slow, easing: OUT }));
   }, [on]); // eslint-disable-line
+  // A fold moves the page, and the sun waits under its middle.
+  const was = useRef({ mid, low });
+  useEffect(() => {
+    if (was.current.mid === mid && was.current.low === low) return;
+    was.current = { mid, low };
+    if (on && !held.value) sky.to({ x: mid, y: low }, TIME.follow);
+  }, [held, low, mid, on, sky]);
   // The light under the edge comes and goes like a breath, so the sky is seen to be waiting.
   useEffect(() => {
     if (!on || still) return;
@@ -62,10 +72,10 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
   const moreS = useAnimatedStyle(() => ({ opacity: more.value }));
   return (
     <GestureDetector gesture={pan}>
-      <View pointerEvents={on ? 'auto' : 'none'} style={[styles.all, { paddingLeft: f.page.x, paddingRight: f.W - f.page.x - W, paddingBottom: f.kind === 'phone' ? 122 : 62 }]}>
+      <View pointerEvents={on ? 'auto' : 'none'} style={[styles.all, { paddingLeft: f.page.x, paddingRight: f.W - f.page.x - W, paddingBottom: PAGE[shape].hero.bottom }]}>
         <View style={styles.middle}>
-          <Words ref={words} text={FIRST.verse} size={f.kind === 'phone' ? 46 : 42} leading={1.12} color={night.ink} heading within={W - 56} theme={night} sky={sky} still={still} />
-          <Animated.Text maxFontSizeMultiplier={1.4} style={[styles.from, { color: night.accent }, moreS]}>{FIRST.from}</Animated.Text>
+          <Words ref={words} text={FIRST.verse} size={SIZE.title.first[shape]} leading={LEADING.tight} color={night.ink} heading within={W - 56} theme={night} sky={sky} still={still} />
+          <Animated.Text maxFontSizeMultiplier={1.4} style={[styles.from, { color: night.ink }, moreS]}>{FIRST.from}</Animated.Text>
         </View>
         <Animated.View style={moreS}><Button gold label={FIRST.begin} onPress={() => rise.current()} still={still} theme={night} sky={sky} mid={mid} /></Animated.View>
       </View>
@@ -75,6 +85,6 @@ export function Morning({ f, sky, at, night, still, on, onRise }: Props) {
 
 const styles = StyleSheet.create({
   all: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' },
-  middle: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingTop: 40 },
-  from: { ...face('uiMedium', 14), marginTop: 16 },
+  middle: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', paddingTop: SPACE[10] },
+  from: { ...face('uiMedium', SIZE.ui.label), marginTop: SPACE[4] },
 });

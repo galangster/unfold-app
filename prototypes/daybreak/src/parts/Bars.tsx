@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
-import { IN_OUT, MUSIC } from '../motion';
+import { FADE, IN_OUT, MUSIC } from '../motion';
+import { RADIUS, SPACE } from '../space';
 
 const TALL = 22;
 const REST = [0.42, 0.86, 0.6];
@@ -16,10 +17,10 @@ function Bar({ i, on, color }: { i: number; on: boolean; color: string }) {
   const k = useSharedValue(0);
   useEffect(() => {
     cancelAnimation(k);
-    k.value = on ? withDelay(i * 140, withRepeat(withTiming(1, { duration: MUSIC.beat + i * 130, easing: IN_OUT }), -1, true)) : withTiming(0, { duration: 260 });
+    k.value = on ? withDelay(i * MUSIC.each, withRepeat(withTiming(1, { duration: MUSIC.beat + i * MUSIC.more, easing: IN_OUT }), -1, true)) : withTiming(0, { duration: FADE.short });
   }, [i, k, on]);
   const s = useAnimatedStyle(() => ({ transform: [{ scaleY: REST[i]! + (REACH[i]! - REST[i]!) * k.value }] }));
   return <Animated.View style={[styles.bar, { backgroundColor: color }, s]} />;
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: 4, height: TALL }, bar: { width: 3.5, height: TALL, borderRadius: 2 } });
+const styles = StyleSheet.create({ row: { flexDirection: 'row', alignItems: 'center', gap: SPACE[1], height: TALL }, bar: { width: 3.5, height: TALL, borderRadius: RADIUS.full } });

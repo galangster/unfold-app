@@ -4,8 +4,9 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { feel } from '../feel';
 import { spot, type Frame } from '../layout';
-import { AMEN, OUT, REDUCED } from '../motion';
-import { LAMP_GLOW, type Theme } from '../theme';
+import { AMEN, FADE, OUT, REDUCED } from '../motion';
+import { RADIUS } from '../space';
+import { GLOW, type Theme } from '../theme';
 
 export type WeekHandle = { /** Today's lamp is lit where the sun stands. */ kindle: () => void; finish: () => void; clear: () => void };
 type Props = {
@@ -29,7 +30,7 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   useImperativeHandle(ref, () => ({
     kindle: () => {
       feel.kindle();
-      lit.value = withTiming(1, { duration: still ? REDUCED : 260 });
+      lit.value = withTiming(1, { duration: still ? REDUCED : FADE.short });
       if (!still) flash.value = withSequence(withTiming(1, { duration: AMEN.kindle * 0.3, easing: OUT }), withTiming(0, { duration: AMEN.kindle, easing: OUT }));
     },
     finish: () => { lit.value = 1; flash.value = 0; },
@@ -47,11 +48,11 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
         const at = spot(f, day, 'day');
         if (i % STEP) return <View key={i} style={[styles.step, { left: at.x - 1, top: at.y - 1, backgroundColor: theme.path, opacity: day < today ? 0.9 : 0.5 }]} />;
         const place = { left: at.x - LAMP / 2, top: at.y - LAMP / 2 };
-        if (day < today) return <View key={i} style={[styles.lamp, place, { boxShadow: LAMP_GLOW }]}><LinearGradient colors={theme.lamp} style={styles.face} /></View>;
-        if (day > today) return <View key={i} style={[styles.lamp, place, styles.ahead, { backgroundColor: theme.path }]} />;
+        if (day < today) return <View key={i} style={[styles.lamp, place, { boxShadow: GLOW.lamp }]}><LinearGradient colors={theme.lamp} style={styles.face} /></View>;
+        if (day > today) return <View key={i} style={[styles.lamp, place, styles.ahead, { backgroundColor: theme.path, boxShadow: GLOW.ahead }]} />;
         return (
-          <Animated.View key={i} style={[styles.lamp, place, { boxShadow: LAMP_GLOW }, now]}>
-            <Animated.View style={[StyleSheet.absoluteFill, styles.lamp, { boxShadow: '0 0 40px 16px rgba(255,205,100,.85)' }, halo]} />
+          <Animated.View key={i} style={[styles.lamp, place, { boxShadow: GLOW.lamp }, now]}>
+            <Animated.View style={[StyleSheet.absoluteFill, styles.lamp, { boxShadow: GLOW.kindled }, halo]} />
             <LinearGradient colors={theme.lamp} style={styles.face} />
           </Animated.View>
         );
@@ -61,8 +62,8 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
 });
 
 const styles = StyleSheet.create({
-  step: { position: 'absolute', width: 2, height: 2, borderRadius: 1 },
-  lamp: { position: 'absolute', width: LAMP, height: LAMP, borderRadius: LAMP / 2 },
-  face: { flex: 1, borderRadius: LAMP / 2 },
+  step: { position: 'absolute', width: 2, height: 2, borderRadius: RADIUS.full },
+  lamp: { position: 'absolute', width: LAMP, height: LAMP, borderRadius: RADIUS.full },
+  face: { flex: 1, borderRadius: RADIUS.full },
   ahead: { transform: [{ scale: 0.5 }] },
 });

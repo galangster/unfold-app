@@ -5,8 +5,10 @@
   "main": "index",
   "scripts": {
     "start": "expo start",
+    "check": "npm run typecheck && npm test && npm run design",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "node scripts/design.mjs --test",
+    "design": "node scripts/design.mjs",
     "postinstall": "node scripts/patch-hinge.mjs"
   },
   "dependencies": {

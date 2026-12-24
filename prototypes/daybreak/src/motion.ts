@@ -8,6 +8,9 @@ export const GLIDE = Easing.inOut(Easing.cubic);
 /** 0 before `a`, 1 after `b`, and eased between. */
 export const ramp = (a: number, b: number, x: number) => { 'worklet'; const p = Math.max(0, Math.min(1, (x - a) / (b - a))); return p * p * (3 - 2 * p); };
 
+/** Things that only appear or go. The larger the thing, the longer it takes. */
+export const FADE = { quick: 200, short: 300, long: 500, slow: 700 };
+
 export const SKY = {
   /** The spring's rate is this divided by the seconds asked for. */
   rate: 6.6,
@@ -17,6 +20,7 @@ export const SKY = {
 };
 
 export const OPEN = {
+  first: 60,
   wait: 120,
   rise: 2.1,
   bloom: 0.22,
@@ -34,7 +38,7 @@ export const OPEN = {
 export const FIRST_LIGHT = { low: 1.04, reach: 0.05, bloom: 0.2, breath: 2600, wordsAt: 500, moreAt: 2300, per: 2.4, leave: 420, pull: 0.42, share: 0.42, rise: 0.3, follow: 0.16, enough: 0.18, throw: 700, back: 1.6, gone: 1000 };
 
 /** Light reaches the words: the nearest to the sun first. `per` is ms for each point of distance. */
-export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, leaveMs: 520, leaveEach: 28, leaveLift: 26 };
+export const WORDS = { ms: 900, per: 2.6, each: 14, lift: 5, glowUntil: 0.55, leaveMs: 520, leaveEach: 28, leaveLift: 26, /** Longer than any line takes. */ long: 1e4 };
 
 /** Today steps out of the way before the page and the sun come through: gone after so many points, moving at this share of the scroll. */
 export const LEAVE = { weekday: [90, 0.1], title: [250, 0.3], passage: [210, 0.22], button: [150, 0.12] } as const;
@@ -80,14 +84,14 @@ export const REDUCED = 120;
 /** A sheet: the page's lower edge rises. Seconds to come and go, the share of a throw that counts, how much it gives past its rest. */
 export const LIFT = { come: 0.5, go: 0.3, throw: 0.18, stretch: 0.2, corner: 38, shift: 0.22, sun: 0.3, knob: { mass: 1, stiffness: 420, damping: 30 } };
 /** Quiet with the prayer: the sun comes up for as long as it lasts, and rests in the clear above Amen. Milliseconds, and seconds for the sky. */
-export const QUIET = { min: 1, max: 10, start: 3, tick: 250, down: 2.4, follow: 1.4, bloom: 0.16, hush: 900, show: 350, shown: 4500, amen: 1400, leave: 90 };
-export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000, beat: 620, sure: 500 };
+export const QUIET = { min: 1, max: 10, start: 3, tick: 250, down: 2.4, follow: 1.4, bloom: 0.16, hush: 900, show: 350, shown: 4500, amen: 1400, leave: 90, wrap: 160, settled: 400 };
+export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000, beat: 620, more: 130, each: 140, sure: 500 };
 /**
  * Night falls as the psalm ends, over this much of the scroll. The sun comes up at the words marked `dawn`, once they are this far up the screen,
  * and goes back down only when they are well out of view. Milliseconds for the page, seconds for the sky.
  * `sunset` is how unhurried the sun is on the way back down, as a share of its rising. */
-export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 1500, down: 900, sun: 1.9, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 420, dim: 0.34 };
+export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 1500, down: 900, sun: 1.9, slow: 2280, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 420, dim: 0.34 };
 /** The answer grows with what is written, up to a point, then scrolls. The line under it starts at `idle` of the width and reaches out by `letter` for each one written. */
-export const FIELD = { least: 55, most: 232, idle: 0.34, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 } };
+export const FIELD = { least: 55, most: 232, idle: 0.34, ready: 0.16, letter: 0.02, spring: { mass: 1, stiffness: 170, damping: 24 }, glow: 420 };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
 export const TOOLS = { away: 240, back: 320, pause: 700, room: 44 };

@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { FIELD, OUT, REDUCED } from '../motion';
-import type { Theme } from '../theme';
-import { face } from '../type';
+import { RADIUS, SPACE } from '../space';
+import { lightOf, type Theme } from '../theme';
+import { face, LEADING, SIZE } from '../type';
 
 /** The line under the words shows the field is in use. Browsers draw a ring of their own that phones never do. */
 const NO_RING = process.env.EXPO_OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
@@ -18,11 +19,11 @@ export function Field({ value, onChange, label, placeholder, theme, still }: { v
   useEffect(() => {
     const to = Math.min(1, FIELD.idle + (on ? FIELD.ready : 0) + value.length * FIELD.letter);
     reach.value = still ? withTiming(to, { duration: REDUCED }) : withSpring(to, FIELD.spring);
-    glow.value = withTiming(on ? 1 : value ? 0.45 : 0, { duration: still ? REDUCED : 420, easing: OUT });
+    glow.value = withTiming(on ? 1 : value ? 0.45 : 0, { duration: still ? REDUCED : FIELD.glow, easing: OUT });
   }, [glow, on, reach, still, value]);
   const line = useAnimatedStyle(() => ({ transform: [{ scaleX: reach.value }] }));
   const lit = useAnimatedStyle(() => ({ opacity: glow.value }));
-  const none = `rgba(${theme.glow},0)`;
+  const none = lightOf(theme, 0);
   return (
     <View style={styles.all}>
       {/* The same words, unseen, tell the field how tall to be. A field's own report of its height differs between platforms. */}
@@ -32,7 +33,7 @@ export function Field({ value, onChange, label, placeholder, theme, still }: { v
       <Animated.View pointerEvents="none" style={[styles.line, line]}>
         <LinearGradient colors={[theme.paper0, theme.soft, theme.paper0]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.rest} />
         <Animated.View style={[StyleSheet.absoluteFill, lit]}>
-          <LinearGradient colors={[none, `rgba(${theme.glow},.55)`, none]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.halo} />
+          <LinearGradient colors={[none, lightOf(theme, 0.55), none]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.halo} />
           <LinearGradient colors={[none, theme.lamp[1], theme.lamp[0], theme.lamp[1], none]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.bright} />
         </Animated.View>
       </Animated.View>
@@ -42,10 +43,10 @@ export function Field({ value, onChange, label, placeholder, theme, still }: { v
 
 const styles = StyleSheet.create({
   all: { alignSelf: 'stretch' },
-  words: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12, ...face('read', 22, 1.4), textAlign: 'center', textAlignVertical: 'bottom' },
+  words: { paddingHorizontal: SPACE[3], paddingTop: SPACE[3], paddingBottom: SPACE[3], ...face('read', SIZE.read.answer, LEADING.passage), textAlign: 'center', textAlignVertical: 'bottom' },
   measure: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   line: { height: 12, justifyContent: 'center' },
   rest: { height: 1.5 },
-  bright: { position: 'absolute', left: 0, right: 0, top: 4.5, height: 3, borderRadius: 1.5 },
-  halo: { position: 'absolute', left: '8%', right: '8%', top: 0, height: 12, borderRadius: 6 },
+  bright: { position: 'absolute', left: 0, right: 0, top: 4.5, height: 3, borderRadius: RADIUS.full },
+  halo: { position: 'absolute', left: '8%', right: '8%', top: 0, height: 12, borderRadius: RADIUS.full },
 });
