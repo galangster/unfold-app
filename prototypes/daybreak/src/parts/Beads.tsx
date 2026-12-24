@@ -84,7 +84,8 @@ function Bead({ i, state, theme, clock, lit, flash }: { i: number; state: 'done'
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 10 },
+  // Under the words, so the light passes behind them and never covers one.
+  row: { flexDirection: 'row', gap: 10, zIndex: -1 },
   bead: { width: 15, height: 15 },
   round: { borderRadius: 7.5 },
   spark: { position: 'absolute', left: 0, top: 0, width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFF7DC', boxShadow: '0 0 10px #ffd978, 0 0 22px #ffcf6a' },

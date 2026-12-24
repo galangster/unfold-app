@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -8,6 +8,10 @@ import { feel } from '../feel';
 import { LIFT, REDUCED } from '../motion';
 import type { Theme } from '../theme';
 import { face } from '../type';
+
+const DOTS = PixelRatio.get();
+/** The page only ever rests on whole pixels, so its layers never show a seam. */
+const whole = (v: number) => { 'worklet'; return Math.round(v * DOTS) / DOTS; };
 
 /** How far the page's lower edge has risen, in points. Everything a sheet does is read from this one number. */
 export type LiftHandle = { edge: SharedValue<number>; full: SharedValue<number>; held: SharedValue<boolean>; open: () => void; close: () => void; settle: (to: number, v: number) => void };
@@ -40,9 +44,9 @@ export function Page({ lift, H, open, children }: { lift: LiftHandle; H: number;
   const { edge, full } = lift;
   const outer = useAnimatedStyle(() => {
     const r = LIFT.corner * Math.max(0, Math.min(1, edge.value / 60));
-    return { transform: [{ translateY: -edge.value }], borderBottomLeftRadius: r, borderBottomRightRadius: r };
+    return { transform: [{ translateY: -whole(edge.value) }], borderBottomLeftRadius: r, borderBottomRightRadius: r };
   });
-  const inner = useAnimatedStyle(() => ({ transform: [{ translateY: edge.value - LIFT.shift * Math.min(edge.value, full.value) }] }));
+  const inner = useAnimatedStyle(() => ({ transform: [{ translateY: whole(edge.value) - whole(LIFT.shift * Math.min(edge.value, full.value)) }] }));
   return (
     <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: H, overflow: 'hidden', borderCurve: 'continuous' }, outer]}>
       <Animated.View style={[{ height: H }, inner]}>{children}</Animated.View>

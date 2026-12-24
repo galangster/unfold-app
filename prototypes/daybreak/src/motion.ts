@@ -55,7 +55,8 @@ export const AMEN = {
   line: { delay: 520, per: 1.2 },
   beadsAt: 620,
   beadEach: 40,
-  backAt: 1700,
+  /** The way back waits until the day's bead is lit. */
+  backAt: 2450,
   sparkAt: 1580,
   spark: 680,
   kindle: 760,
