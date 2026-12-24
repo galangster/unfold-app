@@ -12,9 +12,9 @@ import { alpha } from '@/components/ui/utils/alpha';
 import { MarkGlow } from '@/components/light/MarkGlow';
 import { Button } from '@/components/ui/Button';
 import type { WarningCircleIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Radius } from '@/constants/radius';
-import { IconSize, Spacing, IconWeight, Page, Size } from '@/constants/spacing';
+import { IconSize, Spacing, IconWeight, Page, Size, Measure } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Tint } from '@/constants/tint';
 
@@ -65,18 +65,14 @@ const styles = StyleSheet.create({
   },
   iconCompact: { width: Size.field, height: Size.field, marginBottom: Spacing['3'] },
   title: {
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
-    lineHeight: Leading[30],
+    ...Type.block.title['2xl'],
     textAlign: 'center',
   },
-  titleCompact: { fontSize: FontSize.lg, lineHeight: Leading[24] },
+  titleCompact: { ...Type.block.title.lg },
   message: {
-    fontFamily: FontFamily.ui,
-    fontSize: FontSize.subhead,
-    lineHeight: Leading[22],
+    ...Type.block.text.subhead,
     textAlign: 'center',
-    maxWidth: 320,
+    maxWidth: Measure.note,
     marginTop: Spacing['2'],
   },
   action: { marginTop: Spacing['6'] },

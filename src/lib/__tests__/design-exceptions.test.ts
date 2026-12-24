@@ -50,10 +50,18 @@ describe('exceptions to the design system', () => {
   // with the files. The list of files still to move only gets shorter.
   it('are these settings and no others', () => {
     const config = jest.requireActual('../../../eslint.config.js') as { files?: string[]; ignores?: string[]; rules?: Record<string, unknown> }[];
+    // Each list of skipped files is shown once and named by its place.
+    const lists: string[] = [];
+    const listed = (names?: string[]) => {
+      if (!names) return 'none';
+      const text = names.join('\n');
+      if (!lists.includes(text)) lists.push(text);
+      return `list ${lists.indexOf(text)}`;
+    };
     const settings = config.flatMap(({ files: only, ignores, rules }) => {
       const ours = Object.entries(rules ?? {}).filter(([name]) => name.startsWith('unfold/'));
-      return ours.length || (ignores && !rules) ? [{ files: only, ignores, rules: Object.fromEntries(ours) }] : [];
+      return ours.length || (ignores && !rules) ? [{ files: only?.join(', ') ?? 'every file', skips: listed(ignores), rules: JSON.stringify(Object.fromEntries(ours)) }] : [];
     });
-    expect(settings).toMatchSnapshot();
+    expect({ settings, lists }).toMatchSnapshot();
   });
 });

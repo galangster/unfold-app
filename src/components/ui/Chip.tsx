@@ -18,7 +18,8 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { IconSize, PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { PressScale } from './PressScale';
@@ -63,10 +64,10 @@ const SIZE_CONFIG = {
     height: Size.medium,
     paddingHorizontal: Spacing[5],
     paddingVertical: Spacing['2.5'],
-    fontSize: FontSize.sm,
+    text: 'sm',
     iconSize: IconSize.md,
     badgeSize: 20,
-    badgeFontSize: FontSize.xs,
+    badgeText: 'xs',
     colorDotSize: 8,
   },
   /** Meets the 44 point touch area on its own. */
@@ -74,30 +75,30 @@ const SIZE_CONFIG = {
     height: Size.touch,
     paddingHorizontal: Spacing['3.5'],
     paddingVertical: Spacing['3'],
-    fontSize: FontSize.sm,
+    text: 'sm',
     iconSize: IconSize.sm,
     badgeSize: 18,
-    badgeFontSize: FontSize.micro,
+    badgeText: 'micro',
     colorDotSize: 8,
   },
   md: {
     height: Size.small,
     paddingHorizontal: Spacing['3.5'], // 14
     paddingVertical: Spacing['1.5'],   // 6
-    fontSize: FontSize.footnote,
+    text: 'footnote',
     iconSize: IconSize.sm,
     badgeSize: 18,
-    badgeFontSize: FontSize.micro,
+    badgeText: 'micro',
     colorDotSize: 8,
   },
   sm: {
     height: undefined, // intrinsic
     paddingHorizontal: Spacing['2'],   // 8
     paddingVertical: Spacing[1],
-    fontSize: FontSize.xs,
+    text: 'xs',
     iconSize: IconSize.xs,
     badgeSize: 16,
-    badgeFontSize: FontSize.micro,
+    badgeText: 'micro',
     colorDotSize: 6,
   },
 } as const;
@@ -199,25 +200,24 @@ export function Chip({
     }
   };
 
-  const getFontFamily = () => {
+  const getFace = () => {
     switch (variant) {
       case 'filter':
-        return selected ? FontFamily.uiSemiBold : FontFamily.ui;
+        return selected ? 'strong' : 'text';
       case 'answer':
-        return selected ? FontFamily.uiMedium : FontFamily.ui;
+        return selected ? 'medium' : 'text';
       case 'suggestion':
-        return FontFamily.body;
+        return 'text';
       case 'reference':
-        return FontFamily.uiMedium;
+        return 'medium';
       default:
-        return FontFamily.ui;
+        return 'text';
     }
   };
 
   const variantStyles = getVariantStyles();
   const chooses = variant === 'filter' || variant === 'answer';
   const textColor = getTextColor();
-  const fontFamily = getFontFamily();
 
   // --- Icon sizing ---------------------------------------------------------
 
@@ -291,8 +291,7 @@ export function Chip({
         style={[
           styles.label,
           {
-            fontFamily,
-            fontSize: config.fontSize,
+            ...Type.line[getFace()][config.text],
             color: textColor,
             letterSpacing: variant === 'reference' ? Tracking.wide : 0,
           },
@@ -320,9 +319,8 @@ export function Chip({
         >
           <Text
             style={[
-              styles.badgeText,
               {
-                fontSize: config.badgeFontSize,
+                ...Type.line.medium[config.badgeText],
                 color: colors.background,
               },
             ]}
@@ -363,10 +361,6 @@ const styles = StyleSheet.create({
   },
   count: {
     marginLeft: Spacing['1.5'],
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.micro,
-  },
-  badgeText: {
-    fontFamily: FontFamily.uiMedium,
+    ...Type.line.medium.micro,
   },
 });

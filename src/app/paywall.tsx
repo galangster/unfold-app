@@ -1,12 +1,11 @@
 import { Arrive } from '@/lib/arrive';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useWindowDimensions, View, ActivityIndicator, Linking, ScrollView, Platform, Pressable } from 'react-native';
+import { useWindowDimensions, View, Linking, ScrollView, Platform } from 'react-native';
 import { ADAPTIVE_READABLE_MEASURE } from '@/lib/adaptive-layout';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
-import { TouchableOpacity } from 'react-native-gesture-handler';
 import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
@@ -21,9 +20,9 @@ import type { ExclusionZone } from '@/lib/ember-system';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { FontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Layer, Reach } from '@/constants/spacing';
 import { Delay, Duration, Ease, beat, stagger } from '@/constants/animations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -82,11 +81,13 @@ import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
 import { Glowing } from '@/constants/light';
-import { Typography } from '@/constants/typography';
+import { Type, Typography, TextCap } from '@/constants/typography';
 import { Breathing } from '@/components/light/Breathing';
 import { LightPool } from '@/components/light/LightPool';
 import { PageLight } from '@/components/light/PageLight';
 import { useLight } from '@/components/light/useLight';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
+import { Spinner } from '@/components/ui/Spinner';
 
 type PlanChoice = 'yearly' | 'monthly';
 
@@ -801,35 +802,34 @@ export default function PaywallScreen() {
 
       <SheetHandle
         pointerEvents="none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 }}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: Layer.bar }}
       />
 
       {/* Close (X) — sticky at the sheet's true top-right corner, OUTSIDE the
           scroll + fade mask so it never scrolls, fades, or sits below the
           status-bar inset. Previously it lived inside the scroll header padded
           by insets.top, which floated it ~80pt below the sheet's top edge. */}
-      <Pressable
-        cssInterop={false}
+      <PressScale
         onPress={handleClose}
         disabled={exitDisabled}
         accessibilityLabel="Close"
         accessibilityRole="button"
         accessibilityState={{ disabled: exitDisabled }}
-        hitSlop={8}
-        style={({ pressed }) => ({
+        hitSlop={Reach.close}
+        style={{
           position: 'absolute',
-          top: 12,
+          top: Spacing['3'],
           right: Spacing['5'] + insets.right,
-          zIndex: 11,
+          zIndex: Layer.onBar,
           width: Size.touch,
           height: Size.touch,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: isPurchasing ? DISABLED_OPACITY : pressed ? PressOpacity.default : 1,
-        })}
+          opacity: isPurchasing ? DISABLED_OPACITY : 1,
+        }}
       >
         <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-      </Pressable>
+      </PressScale>
 
       {/* ─── Scrollable content ─── */}
       {/* Fade mask at the scroll boundaries: rows soften into the background at
@@ -881,7 +881,7 @@ export default function PaywallScreen() {
           <Animated.View entering={reducedMotion ? undefined : Arrive.tell(Delay.md)}>
             <Text
               accessibilityRole="header"
-              maxFontSizeMultiplier={1.3}
+              maxFontSizeMultiplier={TextCap.body}
               style={{
                 ...Typography.displayLg,
                 color: colors.text,
@@ -891,13 +891,11 @@ export default function PaywallScreen() {
               {heroTitle}
             </Text>
             <Text
-              maxFontSizeMultiplier={1.4}
+              maxFontSizeMultiplier={TextCap.control}
               style={{
-                fontFamily: FontFamily.body,
-                fontSize: FontSize.subhead,
+                ...Type.block.text.subhead,
                 color: colors.textMuted,
                 marginTop: Spacing['1.5'],
-                lineHeight: Leading[22],
                 textAlign: 'center',
               }}
             >
@@ -914,12 +912,12 @@ export default function PaywallScreen() {
                   <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.firm), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
                     <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   </View>
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
+                  <Text style={{ ...Type.line.strong.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
+                  <Text style={{ ...Type.line.text.xs, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
                 </View>
                 {/* Connector */}
                 <View style={{ flex: 0.25, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
-                  <View style={{ height: 1, backgroundColor: colors.border }} />
+                  <View style={{ height: Stroke.line, backgroundColor: colors.border }} />
                 </View>
                 {/* Reminder */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
@@ -927,13 +925,13 @@ export default function PaywallScreen() {
                     <BellIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                   </View>
                   {trialTimeline.reminderDay != null ? (
-                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.reminderDay}</Text>
+                    <Text style={{ ...Type.line.strong.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.reminderDay}</Text>
                   ) : null}
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>We’ll remind{'\n'}you</Text>
+                  <Text style={{ ...Type.line.text.xs, color: colors.textMuted, textAlign: 'center' }}>We’ll remind{'\n'}you</Text>
                 </View>
                 {/* Connector */}
                 <View style={{ flex: 0.25, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
-                  <View style={{ height: 1, backgroundColor: colors.border }} />
+                  <View style={{ height: Stroke.line, backgroundColor: colors.border }} />
                 </View>
                 {/* Charge */}
                 <View style={{ alignItems: 'center', flex: 1 }}>
@@ -941,9 +939,9 @@ export default function PaywallScreen() {
                     <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
                   </View>
                   {trialTimeline.chargeDay != null ? (
-                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.chargeDay}</Text>
+                    <Text style={{ ...Type.line.strong.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.chargeDay}</Text>
                   ) : null}
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>First charge{'\n'}Cancel anytime</Text>
+                  <Text style={{ ...Type.line.text.xs, color: colors.textMuted, textAlign: 'center' }}>First charge{'\n'}Cancel anytime</Text>
                 </View>
               </View>
             </Animated.View>
@@ -979,23 +977,19 @@ export default function PaywallScreen() {
                         sentence is never cut on a payment screen. The multiplier
                         caps keep large Dynamic Type bounded without truncating. */}
                     <Text
-                      maxFontSizeMultiplier={1.3}
+                      maxFontSizeMultiplier={TextCap.body}
                       style={{
-                        fontFamily: FontFamily.uiMedium,
-                        fontSize: FontSize.subhead,
+                        ...Type.block.medium.subhead,
                         color: colors.text,
-                        lineHeight: Leading[22],
                       }}
                     >
                       {benefit.title}
                     </Text>
                     <Text
-                      maxFontSizeMultiplier={1.4}
+                      maxFontSizeMultiplier={TextCap.control}
                       style={{
-                        fontFamily: FontFamily.ui,
-                        fontSize: FontSize.footnote,
+                        ...Type.block.text.footnote,
                         color: colors.textMuted,
-                        lineHeight: Leading[18],
                         marginTop: Spacing['0.5'],
                       }}
                     >
@@ -1011,12 +1005,12 @@ export default function PaywallScreen() {
           <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)} style={{ marginTop: Spacing['8'] }}>
             {/* Column headers */}
             <View style={{ flexDirection: 'row', marginBottom: Spacing['2.5'], paddingLeft: Spacing[1] }}>
-              <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
+              <Text style={{ flex: 1, ...Type.line.text.xs, color: colors.textMuted }}>
               </Text>
-              <Text style={{ width: FREE_COLUMN_WIDTH, fontFamily: FontFamily.uiMedium, fontSize: FontSize.micro, color: colors.textMuted, textAlign: 'center' }}>
+              <Text style={{ width: FREE_COLUMN_WIDTH, ...Type.line.medium.micro, color: colors.textMuted, textAlign: 'center' }}>
                 Free
               </Text>
-              <Text style={{ width: 100, fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: colors.accent, textAlign: 'center' }}>
+              <Text style={{ width: 100, ...Type.line.strong.micro, color: colors.accent, textAlign: 'center' }}>
                 Premium
               </Text>
             </View>
@@ -1035,7 +1029,7 @@ export default function PaywallScreen() {
                   borderColor: colors.border,
                 }}
               >
-                <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.text }}>
+                <Text style={{ flex: 1, ...Type.line.text.footnote, color: colors.text }}>
                   {row.label}
                 </Text>
                 <View
@@ -1048,7 +1042,7 @@ export default function PaywallScreen() {
                       ? <CheckIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.small} />
                       : <XCircleIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.base} />
                   ) : (
-                    <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>
+                    <Text style={{ ...Type.line.text.xs, color: colors.textMuted, textAlign: 'center' }}>
                       {row.free}
                     </Text>
                   )}
@@ -1061,7 +1055,7 @@ export default function PaywallScreen() {
                   {typeof row.premium === 'boolean' ? (
                     <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
                   ) : (
-                    <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.xs, color: colors.accent, textAlign: 'center' }}>
+                    <Text style={{ ...Type.line.medium.xs, color: colors.accent, textAlign: 'center' }}>
                       {row.premium}
                     </Text>
                   )}
@@ -1111,8 +1105,7 @@ export default function PaywallScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing[2] }}>
               <Text
                 style={{
-                  fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.ui,
-                  fontSize: FontSize.subhead,
+                  ...Type.line.text.subhead, fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.ui,
                   color: selectedPlan === 'yearly' ? colors.accent : colors.textMuted,
                 }}
               >
@@ -1133,7 +1126,7 @@ export default function PaywallScreen() {
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.micro, color: selectedPlan === 'yearly' ? colors.background : colors.textMuted }}>
+                  <Text style={{ ...Type.line.strong.micro, color: selectedPlan === 'yearly' ? colors.background : colors.textMuted }}>
                     Save {savingsPercent}%
                   </Text>
                 </View>
@@ -1147,8 +1140,7 @@ export default function PaywallScreen() {
               {yearlyPrice ? (
                 <Text
                   style={{
-                    fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.ui,
-                    fontSize: FontSize.subhead,
+                    ...Type.line.text.subhead, fontFamily: selectedPlan === 'yearly' ? FontFamily.uiSemiBold : FontFamily.ui,
                     color: selectedPlan === 'yearly' ? colors.accent : colors.textMuted,
                   }}
                 >
@@ -1158,8 +1150,7 @@ export default function PaywallScreen() {
               {perMonthFromYearly ? (
                 <Text
                   style={{
-                    fontFamily: FontFamily.ui,
-                    fontSize: FontSize.xs,
+                    ...Type.line.text.xs,
                     color: colors.textMuted,
                     marginTop: Spacing.px,
                   }}
@@ -1194,8 +1185,7 @@ export default function PaywallScreen() {
           >
             <Text
               style={{
-                fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.ui,
-                fontSize: FontSize.subhead,
+                ...Type.line.text.subhead, fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.ui,
                 color: selectedPlan === 'monthly' ? colors.accent : colors.textMuted,
               }}
             >
@@ -1204,8 +1194,7 @@ export default function PaywallScreen() {
             {monthlyPrice ? (
               <Text
                 style={{
-                  fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.ui,
-                  fontSize: FontSize.subhead,
+                  ...Type.line.text.subhead, fontFamily: selectedPlan === 'monthly' ? FontFamily.uiSemiBold : FontFamily.ui,
                   color: selectedPlan === 'monthly' ? colors.accent : colors.textMuted,
                 }}
               >
@@ -1221,10 +1210,9 @@ export default function PaywallScreen() {
             No clamp: the renewal terms must wrap, never truncate mid-sentence on
             a payment screen. Multiplier cap keeps large Dynamic Type bounded. */}
         <Text
-          maxFontSizeMultiplier={1.4}
+          maxFontSizeMultiplier={TextCap.control}
           style={{
-            fontFamily: FontFamily.ui,
-            fontSize: FontSize.xs,
+            ...Type.line.text.xs,
             color: colors.textMuted,
             textAlign: 'center',
             marginBottom: Spacing[3],
@@ -1238,10 +1226,10 @@ export default function PaywallScreen() {
         {plansFailed ? (
           <View style={{ gap: Spacing[3], marginBottom: Spacing[1] }}>
             <View accessibilityLiveRegion="polite" style={{ gap: Spacing[1] }}>
-              <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.subhead, color: colors.text, textAlign: 'center' }}>
+              <Text style={{ ...Type.line.strong.subhead, color: colors.text, textAlign: 'center' }}>
                 Subscription plans unavailable
               </Text>
-              <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[20], color: colors.textMuted, textAlign: 'center' }}>
+              <Text style={{ ...Type.read.text.footnote, color: colors.textMuted, textAlign: 'center' }}>
                 We couldn’t get the prices. Check your connection, then try again.
               </Text>
             </View>
@@ -1285,10 +1273,10 @@ export default function PaywallScreen() {
 
         {entitlementPendingMessage ? (
           <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }} accessibilityLiveRegion="polite">
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.text, textAlign: 'center' }}>
+            <Text style={{ ...Type.line.text.footnote, color: colors.text, textAlign: 'center' }}>
               {PAYWALL_ENTITLEMENT_PENDING_CUE}
             </Text>
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, lineHeight: Leading[18], color: colors.textMuted, textAlign: 'center' }}>
+            <Text style={{ ...Type.block.text.footnote, color: colors.textMuted, textAlign: 'center' }}>
               {entitlementPendingMessage}
             </Text>
           </View>
@@ -1297,7 +1285,7 @@ export default function PaywallScreen() {
         {/* Error */}
         {subscribeError && !entitlementPendingMessage && !plansFailed ? (
           <View style={{ alignItems: 'center', marginTop: Spacing['1.5'], gap: Spacing[1] }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ fontFamily: FontFamily.ui, fontSize: FontSize.footnote, color: colors.error, textAlign: 'center' }}>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ ...Type.line.text.footnote, color: colors.error, textAlign: 'center' }}>
               {subscribeError}
             </Text>
             {/* This loads the prices again. After a failed purchase or restore the
@@ -1318,62 +1306,58 @@ export default function PaywallScreen() {
 
         {/* Restore + Skip + Legal row */}
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: Spacing['2.5'], gap: Spacing[2] }}>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <GesturePressFade
             onPress={handleRestore}
             disabled={isPurchasing}
             accessibilityState={{ disabled: isPurchasing }}
             accessibilityLabel="Restore purchases"
             accessibilityRole="button"
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            hitSlop={{ top: Reach.far, bottom: Reach.far, left: Reach.close, right: Reach.close }}
             style={{ padding: Spacing['1.5'] }}
           >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
+            <Text style={{ ...Type.line.text.xs, color: colors.textMuted }}>
               Restore
             </Text>
-          </TouchableOpacity>
-          <Text style={{ fontFamily: FontFamily.ui, color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
+          </GesturePressFade>
+          <Text style={{ ...Type.line.text.xs, color: colors.textSubtle }}>{'\u00B7'}</Text>
           {isFromOnboarding && (
             <>
-              <TouchableOpacity
+              <GesturePressFade
                 accessibilityRole="button"
-                activeOpacity={PressOpacity.default}
                 onPress={handleClose}
                 disabled={exitDisabled}
                 accessibilityState={{ disabled: exitDisabled }}
-                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                hitSlop={{ top: Reach.far, bottom: Reach.far, left: Reach.close, right: Reach.close }}
                 style={{ padding: Spacing['1.5'] }}
               >
-                <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
+                <Text style={{ ...Type.line.text.xs, color: colors.textMuted }}>
                   Maybe later
                 </Text>
-              </TouchableOpacity>
-              <Text style={{ fontFamily: FontFamily.ui, color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
+              </GesturePressFade>
+              <Text style={{ ...Type.line.text.xs, color: colors.textSubtle }}>{'\u00B7'}</Text>
             </>
           )}
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          <GesturePressFade
             onPress={() => Linking.openURL(LEGAL_LINKS.terms)}
             accessibilityRole="link"
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            hitSlop={{ top: Reach.far, bottom: Reach.far, left: Reach.close, right: Reach.close }}
             style={{ padding: Spacing['1.5'] }}
           >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
+            <Text style={{ ...Type.line.text.xs, color: colors.textMuted }}>
               Terms
             </Text>
-          </TouchableOpacity>
-          <Text style={{ fontFamily: FontFamily.ui, color: colors.textSubtle, fontSize: FontSize.xs }}>{'\u00B7'}</Text>
-          <TouchableOpacity
-            activeOpacity={PressOpacity.default}
+          </GesturePressFade>
+          <Text style={{ ...Type.line.text.xs, color: colors.textSubtle }}>{'\u00B7'}</Text>
+          <GesturePressFade
             onPress={() => Linking.openURL(LEGAL_LINKS.privacy)}
             accessibilityRole="link"
-            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            hitSlop={{ top: Reach.far, bottom: Reach.far, left: Reach.close, right: Reach.close }}
             style={{ padding: Spacing['1.5'] }}
           >
-            <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
+            <Text style={{ ...Type.line.text.xs, color: colors.textMuted }}>
               Privacy
             </Text>
-          </TouchableOpacity>
+          </GesturePressFade>
         </View>
       </View>
 
@@ -1399,11 +1383,10 @@ export default function PaywallScreen() {
               alignItems: 'center',
             }}
           >
-            <ActivityIndicator size="large" color={colors.accent} />
+            <Spinner size="large" />
             <Text
               style={{
-                fontFamily: FontFamily.ui,
-                fontSize: FontSize.subhead,
+                ...Type.line.text.subhead,
                 color: colors.text,
                 marginTop: Spacing[4],
               }}

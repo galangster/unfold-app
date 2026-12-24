@@ -1148,7 +1148,7 @@ function Recap() {
   }));
 
   const bg = CARD_BACKGROUNDS[page] ?? CARD_BACKGROUNDS[0];
-  const cardDuration = turnsItself ? CARD_DURATIONS[page] ?? 6000 : 0;
+  const cardDuration = turnsItself ? CARD_DURATIONS[page] ?? CARD_DURATIONS[0] : 0;
   const emberColor = useMemo(() => CARD_ACCENTS[page] ?? DarkColors.accent, [page]);
   const cardSurface = (
   <Animated.View
