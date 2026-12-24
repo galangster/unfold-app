@@ -1,6 +1,6 @@
 import React from 'react';
-import { DarkColors, ACCENT_THEMES } from '@/constants/colors';
-import { AlwaysDarkTheme, ThemeProvider, useTheme } from '../theme';
+import { DarkColors, LightColors, ACCENT_THEMES } from '@/constants/colors';
+import { AlwaysDarkTheme, FixedTheme, ThemeProvider, useTheme } from '../theme';
 
 const renderer = require('react-test-renderer');
 const { act } = renderer;
@@ -41,4 +41,24 @@ it('gives dark colors to everything inside for a light-mode reader', () => {
   expect(inside?.colors.text).toBe(DarkColors.text);
   expect(inside?.colors.background).toBe(DarkColors.background);
   expect(inside?.colors.accent).toBe(ACCENT_THEMES.find((theme) => theme.id === 'ocean')?.dark);
+});
+
+// The morning half of a psalm is light even while the page around it is dark.
+it('gives light colors to everything inside a light part of a dark page', () => {
+  let inside: Seen | undefined;
+  act(() => {
+    renderer.create(
+      <ThemeProvider>
+        <FixedTheme scheme="dark">
+          <FixedTheme scheme="light">
+            <Probe onRender={(theme) => { inside = theme; }} />
+          </FixedTheme>
+        </FixedTheme>
+      </ThemeProvider>,
+    );
+  });
+
+  expect(inside?.isDark).toBe(false);
+  expect(inside?.colors.text).toBe(LightColors.text);
+  expect(inside?.colors.accent).toBe(ACCENT_THEMES.find((theme) => theme.id === 'ocean')?.light);
 });

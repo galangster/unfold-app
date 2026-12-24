@@ -122,6 +122,17 @@ describe('DevotionalContent facing page and prayer session', () => {
     expect(onStayWithPassage).toHaveBeenCalledTimes(1);
   });
 
+  it('offers the day’s study method in place of staying with the passage', async () => {
+    const onOpen = jest.fn();
+    const tree = await render(
+      <DevotionalContent day={day()} fontSize="medium" onStayWithPassage={jest.fn()} methodEntry={{ label: 'Rest in this passage', onOpen }} />,
+    );
+    expect(tree.root.findAllByProps({ accessibilityHint: 'Opens this passage on its own, full screen' })).toHaveLength(0);
+    const [button] = tree.root.findAllByProps({ label: 'Rest in this passage' });
+    act(() => button.props.onPress());
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
   it('does not offer the passage session for a day without Scripture text', async () => {
     const tree = await render(
       <DevotionalContent day={day({ scriptureText: undefined })} fontSize="medium" onStayWithPassage={jest.fn()} />,

@@ -122,12 +122,35 @@ export const Daybreak = {
   pictured: 7600,
 } as const;
 
+/** Lines that never stop moving: `useFlow`, `LightField`, the land of a finished day. */
+export const Flow = {
+  /** They run this long and then hold still, so a page left open can rest (ms). */
+  lasts: 240000,
+  /** Where they stand when nothing may move (ms). */
+  still: 10700,
+  /** They go at this much of the pace they are drawn for. */
+  pace: 0.7,
+  /** Sixty times a second is as smooth as they get, and a screen can ask for twice that (ms). */
+  frame: 1000 / 60,
+} as const;
+
 /** A night sky. */
 export const Night = {
   /** The one star that falls, once, after the rest are out (ms). */
   falls: { delay: 5200, duration: 900 },
   /** Stars that sit behind words keep this much of their light. */
   behindWords: 0.3,
+} as const;
+
+/** What a finger does in a way to study (components/methods). */
+export const Study = {
+  /** A thumb held until the light opens, and what happens if it lifts early. */
+  hold: { duration: 3200, easing: Ease.steady },
+  slip: { duration: 900, easing: Ease.out },
+  /** A string let go comes back to rest. */
+  settles: { duration: 1900, easing: Ease.loop },
+  /** The clock its slow swell is drawn from. */
+  swell: { duration: 6000, easing: Ease.steady },
 } as const;
 
 /** The ring of light around the field being written in (points). */

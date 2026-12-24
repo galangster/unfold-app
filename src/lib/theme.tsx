@@ -90,27 +90,33 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 }
 
 /**
- * Dark colors for everything inside, whatever the reader's own theme. Use it
- * around a screen that is dark by design, so shared components on it match.
+ * One theme for everything inside, whatever the reader's own is, with their
+ * accent. For a page that is dark or light by design, so the shared components
+ * on it match.
  */
-export function AlwaysDarkTheme({ children }: { children: ReactNode }) {
+export function FixedTheme({ scheme, children }: { scheme: 'dark' | 'light'; children: ReactNode }) {
   const parent = useTheme();
   const persistedAccentThemeId = useUnfoldStore((s) => s.user?.accentTheme);
   const premiumPolicy = usePremiumAccessPolicy();
   const accentThemeId = resolveEffectiveAccentThemeId(persistedAccentThemeId, premiumPolicy);
 
   const value = useMemo(() => {
-    const accent = ACCENT_THEMES.find((t) => t.id === accentThemeId)?.dark ?? DarkColors.accent;
+    const isDark = scheme === 'dark';
+    const base = isDark ? DarkColors : LightColors;
+    const baseNav = isDark ? DarkNavigationTheme : LightNavigationTheme;
+    const accent = ACCENT_THEMES.find((t) => t.id === accentThemeId)?.[scheme] ?? base.accent;
     return {
-      colors: createThemedColors(DarkColors, accent),
-      navigationTheme: {
-        ...DarkNavigationTheme,
-        colors: { ...DarkNavigationTheme.colors, notification: accent },
-      },
-      isDark: true,
+      colors: createThemedColors(base, accent),
+      navigationTheme: { ...baseNav, colors: { ...baseNav.colors, notification: accent } },
+      isDark,
       themeMode: parent.themeMode,
     };
-  }, [accentThemeId, parent.themeMode]);
+  }, [accentThemeId, parent.themeMode, scheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/** Dark colors for everything inside: a screen that is dark by design. */
+export function AlwaysDarkTheme({ children }: { children: ReactNode }) {
+  return <FixedTheme scheme="dark">{children}</FixedTheme>;
 }

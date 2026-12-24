@@ -88,6 +88,8 @@ import { localDayKey } from '@/lib/home-devotional-state';
 import { getPausedSeriesContinuationDay, type PausedSeriesRecoveryContext } from '@/lib/paused-series-recovery';
 import { createPausedSeriesResume, type PausedSeriesResume } from '@/lib/paused-series-resume';
 import { useGeneratedDayWatch } from '@/hooks/useGeneratedDayWatch';
+import { useMethodExperience } from '@/hooks/useMethodExperience';
+import { METHOD_NAMES } from '@/lib/method-experience';
 import { useReadBudgetBlocked } from '@/hooks/useReadBudgetBlocked';
 import { getServerOwnedSeriesTotalDays } from '@/lib/devotional-series-boundary';
 import { isTransientGenerationError, toFriendlyRemainingDaysGenerationError } from '@/lib/generation-errors';
@@ -929,6 +931,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   }, [router, effectiveDevotionalId, viewingDay]);
   const handleStayWithPrayer = useCallback(() => openStay('prayer'), [openStay]);
   const handleStayWithPassage = useCallback(() => openStay('passage'), [openStay]);
+  const { experience: methodExperience } = useMethodExperience(currentDayData, isQaToolsEnabled());
+  const methodEntry = useMemo(() => (methodExperience && effectiveDevotionalId ? {
+    label: METHOD_NAMES[methodExperience.method].invite,
+    onOpen: () => {
+      Touch.tap();
+      router.push({ pathname: '/method', params: { devotionalId: effectiveDevotionalId, dayNumber: String(viewingDay) } });
+    },
+  } : undefined), [effectiveDevotionalId, methodExperience, router, viewingDay]);
 
   const handleActOutcome = useCallback((outcome: 'done' | 'skipped') => {
     if (!effectiveDevotionalId) return;
@@ -3077,6 +3087,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 // At every width, so closing the device keeps it.
                 onStayWithPrayer={handleStayWithPrayer}
                 onStayWithPassage={handleStayWithPassage}
+                methodEntry={methodEntry}
                 oneThing={oneThing}
                 actComesBack={actComesBack}
                 hardDay={hardDay}
