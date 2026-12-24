@@ -6,6 +6,7 @@ import { labelReference } from '../bible-translations';
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: jest.requireActual('@/constants/colors').DarkColors }),
 }));
+jest.mock('react-native-gesture-handler', () => ({ TouchableOpacity: jest.requireActual('react-native').TouchableOpacity }));
 jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => jest.fn() }));
 
 describe('Bible translations', () => {

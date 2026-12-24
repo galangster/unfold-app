@@ -2,7 +2,7 @@ import type { BibleTranslation } from '@/lib/bible-db';
 import { scriptureWords } from '@/lib/scripture-words';
 
 const TRANSLATIONS: readonly BibleTranslation[] = ['BSB', 'KJV'];
-/** Fewer words than this could stand in any translation. */
+/** Fewer words in a row than this could stand in any translation. */
 const ENOUGH_WORDS = 3;
 
 /** Only the words, so quote marks, capitals and dashes make no difference. */
@@ -22,7 +22,7 @@ export async function quotedTranslation(
 ): Promise<BibleTranslation | null> {
   // An ellipsis leaves words out, so each part is looked for on its own.
   const parts = quotation.split(/…|\.{3}/).map(wordsOnly).filter((part) => part.trim());
-  if (parts.join('').trim().split(/\s+/).length < ENOUGH_WORDS) return null;
+  if (!parts.some((part) => part.trim().split(' ').length >= ENOUGH_WORDS)) return null;
   for (const translation of [preferred, ...TRANSLATIONS.filter((item) => item !== preferred)]) {
     const passage = await scriptureWords(reference, translation, { localOnly: true, maxVerses: Infinity }).catch(() => null);
     if (!passage) continue;

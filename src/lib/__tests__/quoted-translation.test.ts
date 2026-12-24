@@ -28,6 +28,7 @@ describe('quotedTranslation', () => {
   it('names nothing for other words, a word or two, or a Bible that is not here', async () => {
     await expect(find('God is my shepherd and guide')).resolves.toBeNull();
     await expect(find('my shepherd')).resolves.toBeNull();
+    await expect(find('shepherd… green… waters')).resolves.toBeNull();
     mockWords.mockResolvedValue(null);
     await expect(find('The LORD is my shepherd')).resolves.toBeNull();
     mockWords.mockRejectedValue(new Error('db closed'));
@@ -42,7 +43,7 @@ describe('quotationBeside', () => {
   });
 
   it('leaves the reference to a writer who names the Bible', () => {
-    for (const after of [', KJV).', ' (NIV)', ', King James Version']) {
+    for (const after of [', KJV).', ' (NIV)', ' kjv)', ' (NASB95)', ', King James Version']) {
       expect(quotationBeside('“The LORD is my shepherd” (', after)).toBeNull();
     }
     expect(quotationBeside('In the KJV, “The LORD is my shepherd” (', ')')).toBeNull();

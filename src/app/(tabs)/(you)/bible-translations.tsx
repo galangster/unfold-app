@@ -2,7 +2,7 @@ import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { AppText as Text } from '@/components/ui/AppText';
-import { PressFade } from '@/components/ui/PressFade';
+import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Page, Size, Spacing } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
@@ -30,14 +30,14 @@ export default function BibleTranslationsScreen() {
                 <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>{`${name} (${id})`}</Text>
                 <Text selectable style={[styles.notice, { color: colors.textMuted }]}>{notice}</Text>
                 {link ? (
-                  <PressFade
+                  <GesturePressFade
                     onPress={() => { void Linking.openURL(link.url); }}
                     accessibilityRole="link"
                     accessibilityLabel={link.label}
                     style={styles.link}
                   >
                     <Text style={[styles.linkLabel, { color: colors.accent }]}>{link.label}</Text>
-                  </PressFade>
+                  </GesturePressFade>
                 ) : null}
               </View>
             ))}
