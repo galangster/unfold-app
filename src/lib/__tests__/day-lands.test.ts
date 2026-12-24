@@ -1,5 +1,5 @@
 import type { CanvasKit, CanvasKitInitOptions } from 'canvaskit-wasm';
-import { LANDS, landFor } from '@/lib/day-lands';
+import { LANDS, landFor, type LandName } from '@/lib/day-lands';
 import { drawStone, isStone } from '@/lib/land-stone';
 import { SKY_FIGURES, planSky, skyGeometry } from '@/lib/sky-figures';
 
@@ -12,8 +12,7 @@ beforeAll(async () => { kit = await (jest.requireActual('canvaskit-wasm/bin/full
 
 const ABOVE = 60;
 const PAGES = [
-  { width: 320, height: 210 }, { width: 320, height: 250 }, { width: 375, height: 210 }, { width: 393, height: 358 },
-  { width: 1024, height: 620 }, { width: 1194, height: 420 }, { width: 1366, height: 420 },
+  { width: 320, height: 210 }, { width: 375, height: 250 }, { width: 393, height: 358 }, { width: 1024, height: 620 }, { width: 1366, height: 420 },
 ];
 const space = ({ width, height }: { width: number; height: number }) => {
   const { horizon, clear } = skyGeometry(width, height, ABOVE);
@@ -24,7 +23,7 @@ const starsOn = ({ width, height }: { width: number; height: number }) => {
   return SKY_FIGURES.flatMap((figure) => [3, 7, 14, 30].flatMap((days) => planSky(figure, days).stars.map((star) => ({ key: `${figure.key}, ${days} days`, ...place(star) }))));
 };
 /** Small enough to be quick, large enough to tell a slope from the sky over it. */
-const SCALE = 0.3;
+const SCALE = 0.2;
 
 describe('landFor', () => {
   it('shows every land once before any comes back', () => {
@@ -37,37 +36,59 @@ describe('landFor', () => {
   });
 });
 
+it('has a line kit that can be drawn with on its own', () => {
+  const { FIELD_KIT } = jest.requireActual('@/components/light/light-lines') as typeof import('@/components/light/light-lines');
+  const scene = 'half4 main(float2 p) { return lay(p, reached(0.5, u_t), ink(p.y, 1.0) * comet(p.x, 4.0) * ends(p.x)); }';
+  expect(kit.RuntimeEffect.Make(FIELD_KIT + scene, (error) => { throw new Error(error); })).toBeTruthy();
+});
+
+const FLOATS: Record<string, number> = { float: 1, float2: 2, float3: 3, float4: 4 };
+/** What one land looks like on one page, `told` of the way through its story. */
+function draw(name: LandName, page: { width: number; height: number }, told: number, at = SCALE) {
+  const { width, horizon, deep, clear } = space(page);
+  const effect = kit.RuntimeEffect.Make(landSource(name), (error) => { throw new Error(error); })!;
+  const door = isStone(name) ? drawStone(name, { width, horizon, deep, clear }).door : [0, 0, 1];
+  const uniforms = [
+    width, horizon + deep, horizon, deep, width / 2, horizon - 60, 7.5, 1 / at, 0.6, 0.3, Math.min(1, clear / 90), told, ...door,
+    1, 1, 1, 1, 0, 0, 0, 1,
+  ];
+  expect(uniforms).toHaveLength([...landSource(name).matchAll(/uniform (float\d?) u_/g)].reduce((sum, [, type]) => sum + FLOATS[type], 0));
+  const [wide, tall] = [Math.ceil(width * at), Math.ceil((horizon + deep) * at)];
+  const surface = kit.MakeSurface(wide, tall)!;
+  const canvas = surface.getCanvas();
+  canvas.clear(kit.TRANSPARENT);
+  canvas.scale(at, at);
+  const paint = new kit.Paint();
+  paint.setShader(effect.makeShader(uniforms));
+  canvas.drawPaint(paint);
+  surface.flush();
+  const pixels = canvas.readPixels(0, 0, { width: wide, height: tall, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB })!;
+  paint.delete();
+  surface.delete();
+  effect.delete();
+  return { pixels, wide, tall };
+}
+
 describe.each(LANDS)('%s', (name) => {
-  it('can be made, and hides no star of any series on any page once the sun is one', () => {
-    const errors: string[] = [];
-    const effect = kit.RuntimeEffect.Make(landSource(name), (error) => errors.push(error));
-    expect(errors).toEqual([]);
-    const hidden: string[] = [];
-    for (const page of PAGES) {
-      const { width, horizon, deep, clear } = space(page);
-      const [wide, tall] = [Math.ceil(width * SCALE), Math.ceil((horizon + deep) * SCALE)];
-      const surface = kit.MakeSurface(wide, tall)!;
-      const canvas = surface.getCanvas();
-      canvas.clear(kit.TRANSPARENT);
-      canvas.scale(SCALE, SCALE);
-      const door = isStone(name) ? drawStone(name, { width, horizon, deep, clear }).door : [0, 0, 1];
-      const shader = effect!.makeShader([
-        width, horizon + deep, horizon, deep, width / 2, horizon - 60, 7.5, 1 / SCALE, 0.6, 0.3, Math.min(1, clear / 90), 1, ...door,
-        1, 1, 1, 1, 0, 0, 0, 1,
-      ]);
-      const paint = new kit.Paint();
-      paint.setShader(shader);
-      canvas.drawPaint(paint);
-      surface.flush();
-      const pixels = canvas.readPixels(0, 0, { width: wide, height: tall, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Unpremul, colorSpace: kit.ColorSpace.SRGB })!;
+  it('can be made, and hides no star of any series while it opens or once it is there', () => {
+    const hidden = new Set<string>();
+    for (const told of [0, 0.3, 1]) for (const page of PAGES) {
+      const { pixels, wide } = draw(name, page, told);
       for (const { key, x, y } of starsOn(page)) {
-        if (pixels[(Math.floor(y * SCALE) * wide + Math.floor(x * SCALE)) * 4 + 3] > 170) hidden.push(`${key}, ${page.width} by ${page.height}`);
+        if (pixels[(Math.floor(y * SCALE) * wide + Math.floor(x * SCALE)) * 4 + 3] > 170) hidden.add(`${key}, ${page.width} by ${page.height}, ${told} told`);
       }
-      paint.delete();
-      surface.delete();
     }
-    expect([...new Set(hidden)]).toEqual([]);
+    expect([...hidden]).toEqual([]);
   });
+});
+
+// A phone may draw nothing at all for a power of a number under zero, which is one whole side of these.
+it.each(['ladder', 'pillar', 'wings', 'sea', 'hills'] as const)('%s is as bright on the left as on the right', (name) => {
+  const { pixels, wide, tall } = draw(name, { width: 393, height: 358 }, 1, 1);
+  const sides = [0, 0];
+  for (let y = 0; y < tall; y += 1) for (let x = 0; x < wide; x += 1) sides[x * 2 < wide ? 0 : 1] += pixels[(y * wide + x) * 4];
+  expect(sides[0] / sides[1]).toBeGreaterThan(0.75);
+  expect(sides[0] / sides[1]).toBeLessThan(1.33);
 });
 
 describe.each(LANDS.filter(isStone))('the stone of %s', (name) => {

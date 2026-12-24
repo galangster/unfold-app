@@ -15,7 +15,6 @@ let mockScreenReader = false;
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
 jest.mock('@/hooks/useScreenReaderEnabled', () => ({ useScreenReaderEnabled: () => mockScreenReader }));
 jest.mock('@/hooks/useSideRail', () => ({ useTabBarContentHeight: () => 56 }));
-jest.mock('@/components/EmberSystem', () => ({ EmberSystem: 'EmberSystem' }));
 jest.mock('@/components/ui/Button', () => ({
   Button: ({ label, onPress }: { label: string; onPress: () => void }) => {
     const { Text } = require('react-native');
@@ -80,12 +79,12 @@ it('tells what the stars drew once a series is finished', () => {
   expect(scene()).toMatchObject({ day: 2, last: true });
 });
 
-it('stops the sparks when the star is in its place', () => {
-  const screen = day();
+it('settles when the star is in its place', () => {
+  day();
   act(() => { jest.advanceTimersByTime(Daybreak.words); });
-  expect(screen.UNSAFE_getByType('EmberSystem' as never).props.active).toBe(true);
+  expect(scene().settled).toBe(false);
   act(() => { jest.advanceTimersByTime(Daybreak.lands - Daybreak.words); });
-  expect(screen.UNSAFE_getByType('EmberSystem' as never).props.active).toBe(false);
+  expect(scene().settled).toBe(true);
 });
 
 it('leaves by a button that can be seen, and only once', () => {
@@ -134,7 +133,6 @@ it('is over from the start under Reduce Motion', () => {
   mockReduced = true;
   const screen = day();
   expect(scene().settled).toBe(true);
-  expect(screen.UNSAFE_getByType('EmberSystem' as never).props.active).toBe(false);
   fireEvent.press(screen.getByText('Return to Today'));
   expect(primary).toHaveBeenCalledTimes(1);
 });

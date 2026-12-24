@@ -1,10 +1,10 @@
-import { Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
 import type { LandName } from '@/lib/day-lands';
+import { LINE_KIT, lineEffect } from './light-lines';
 
 /**
  * The lands a day's sun comes up over, drawn by the graphics chip. Every line is
  * worked out anew for every pixel and frame, so it is always whole, always one
- * width, and can keep moving at no cost to the rest of the app. A land leaves
+ * width, and can keep moving without a drawing being made for it. A land leaves
  * the pixels it has nothing for at once, which is most of the page.
  */
 const COMMON = `
@@ -22,13 +22,9 @@ uniform float3 u_door;     // the middle, foot and half width of the first arch
 layout(color) uniform float4 u_light;
 layout(color) uniform float4 u_page;
 
-float ink(float d, float w) { return clamp((w * 0.5 + u_px * 0.5 - d) / u_px, 0.0, 1.0); }
-// A brighter stretch running along a line: sharp in front, long behind.
-float comet(float s, float tail) {
-  float p = fract(s);
-  return pow(p, tail) * smoothstep(1.0, 0.965, p);
-}
-float edges(float x) { return smoothstep(0.0, 0.16, x) * smoothstep(1.0, 0.84, x); }
+${LINE_KIT}
+// How much of the day's light has come to a place in this land.
+float come(float at) { return reached(at, u_told); }
 `;
 
 const LANDS: Record<LandName, string> = {
@@ -61,28 +57,30 @@ half4 main(float2 p) {
     if (p.y < f - 14.0) { continue; }
     float slope = crest.y * 2.0 / u_size.x;
     float n = 1.0 / sqrt(1.0 + slope * slope);
+    // The furthest is lit first.
+    float lit = u_lit * come(d);
     float under = (p.y - f) * n;
     float body = clamp(under / u_px + 0.5, 0.0, 1.0);
     // The slope: lightest along its crest, gone at its foot.
     float fall = exp(-max(under, 0.0) / mix(26.0, 44.0, d));
-    float tone = fall * mix(0.34, 0.15, d) * (0.25 + near * 0.95) * u_lit;
+    float tone = fall * mix(0.34, 0.15, d) * (0.25 + near * 0.95) * lit;
     float3 slopeColor = mix(u_page.rgb, u_light.rgb, tone);
     col = mix(col, slopeColor, body); a = mix(a, 1.0, body);
     if (under > 36.0) { continue; }
     // Crest, and the lines that follow it down.
     float run = comet(p.x / u_size.x * 0.62 * (mod(i, 2.0) < 1.0 ? 1.0 : -1.0) - u_t * mix(0.055, 0.10, d) + i * 0.37, 5.0);
-    float shine = (mix(0.30, 0.42, d) * (0.35 + near) + run * 1.05) * u_lit;
+    float shine = (mix(0.30, 0.42, d) * (0.35 + near) + run * 1.05) * lit;
     float l = ink(abs(under), mix(0.8, 1.25, d)) * shine;
-    l += exp(-under * under / 14.0) * run * 0.22 * u_lit;
+    l += exp(-under * under / 14.0) * run * 0.22 * lit;
     for (int j = 1; j < 3; j++) {
       float o = float(j) * mix(6.0, 9.5, d) + float(j * j) * 0.8;
       float g = comet(p.x / u_size.x * 0.62 * (mod(i, 2.0) < 1.0 ? 1.0 : -1.0) - u_t * mix(0.055, 0.10, d) + i * 0.37 - float(j) * 0.045, 7.0);
-      l += ink(abs(under - o), 0.7) * (0.11 * (0.3 + near) + g * 0.42) * (1.0 - float(j) * 0.24) * u_lit;
+      l += ink(abs(under - o), 0.7) * (0.11 * (0.3 + near) + g * 0.42) * (1.0 - float(j) * 0.24) * lit;
     }
     l = clamp(l, 0.0, 1.0); col = mix(col, u_light.rgb, l); a = mix(a, 1.0, l);
   }
   // The nearest slope goes into the page before the words begin.
-  float stays = smoothstep(u_horizon + u_deep, u_horizon + u_deep * 0.3, p.y);
+  float stays = (1.0 - smoothstep(u_horizon + u_deep * 0.3, u_horizon + u_deep, p.y));
   col = mix(u_page.rgb * a, col, stays);
   return half4(half3(col), half(a));
 }
@@ -123,11 +121,11 @@ half4 main(float2 p) {
       float sun = exp(-x * x / (wide * wide));
       float run2 = comet(p.x / u_size.x * 0.55 * (mod(i, 2.0) < 1.0 ? 1.0 : -1.0) - u_t * 0.06 + i * 0.381, 6.0);
       float fade = 1.0 - smoothstep(0.5, 1.0, n);
-      s += (ink(dd, mix(0.7, 1.2, n) + sun * 0.9) * (0.13 + sun * 0.85 + run2 * 0.75) + exp(-dd * dd / 9.0) * (sun * 0.22 + run2 * 0.12)) * fade * u_lit * edges(p.x / u_size.x);
+      s += (ink(dd, mix(0.7, 1.2, n) + sun * 0.9) * (0.13 + sun * 0.85 + run2 * 0.75) + exp(-dd * dd / 9.0) * (sun * 0.22 + run2 * 0.12)) * fade * u_lit * ends(p.x / u_size.x);
     }
     a = 1.0; col = mix(u_page.rgb, u_light.rgb, clamp(s, 0.0, 1.0));
   }
-  float shore = ink(abs(deep), 1.0) * edges(p.x / u_size.x) * (0.35 + 0.65 * exp(-abs(mid) / 90.0)) * u_lit;
+  float shore = ink(abs(deep), 1.0) * ends(p.x / u_size.x) * (0.35 + 0.65 * exp(-abs(mid) / 90.0)) * u_lit;
   col = mix(col, u_light.rgb, shore); a = max(a, shore);
   return half4(half3(col * a), half(a));
 }
@@ -147,25 +145,24 @@ half4 main(float2 p) {
   float run = comet(s * 0.30 * dir - u_t * 0.075 + id * 0.381, 4.0);
   float far = smoothstep(u_door.z, u_door.z + 26.0, r) * exp(-r / (u_size.x * 0.40));
   float l = ink(d, 1.0) * (0.30 + run * 1.8) * far + exp(-d * d / 10.0) * run * far * 0.4;
-  l *= u_sky * smoothstep(u_horizon + u_deep, u_horizon - 20.0, p.y);
+  l *= u_sky * (1.0 - smoothstep(u_horizon - 20.0, u_horizon + u_deep, p.y));
   float a = clamp(l, 0.0, 1.0);
   return half4(half3(u_light.rgb * a), half(a));
 }
 `,
   sea: `
-// The sea stands up on either side, drawn out toward a point under the sun.
+// The sea stands on either side, drawn out toward a point under the sun. The walls never move: the light comes along them.
 half4 main(float2 p) {
   float mid = p.x - u_size.x * 0.5;
   float dir = mid < 0.0 ? -1.0 : 1.0;
   float dx = max(abs(mid), 0.5);
   float base = u_horizon + 4.0;
-  float open = mix(0.12, 1.0, u_told);
   // How near the wall is here, and how high up it.
   float near = dx / (u_size.x * 0.5);
   float z = log(near + 0.012);
   float up = (base - p.y) / dx;
   float swell = (0.034 * sin(z * 3.4 + u_t * 0.8 + dir) + 0.014 * sin(z * 7.0 + u_t * 1.2 + dir * 2.0)) * smoothstep(0.0, 0.35, near);
-  float top = 0.60 / open + swell * 1.6;
+  float top = 0.60 + swell * 1.6;
   float foot = -0.23;
   float px = u_px / dx;
   float inside = clamp((top - up) / px + 0.5, 0.0, 1.0) * clamp((up - foot) / px + 0.5, 0.0, 1.0);
@@ -174,27 +171,29 @@ half4 main(float2 p) {
   float m = tall * lines + sin(z * 4.0 + u_t * 0.75 + tall * 5.0 + dir) * 0.55 * (1.0 - tall) * tall * 4.0;
   float id = floor(m + 0.5);
   float step_ = (top - foot) * dx / lines;
-  float d = abs(m - id) * step_ * 0.93;
+  float lean = 1.0 / sqrt(1.0 + up * up);
+  float d = abs(m - id) * step_ * lean;
   float room = smoothstep(2.2, 6.5, step_);
   float run = comet(z * 0.24 * (mod(id, 2.0) < 1.0 ? 1.0 : -1.0) - u_t * 0.085 + id * 0.381 + dir * 0.2, 4.0);
   float sun = exp(-dx * dx / (u_size.x * u_size.x * 0.10));
   float l = ink(d, mix(0.7, 1.15, near)) * (0.16 + 0.34 * sun + run * 0.95) * room + exp(-d * d / 10.0) * run * 0.2 * room;
-  float crest = ink(abs(up - top) * dx * 0.86, 1.3) * (0.55 + 0.45 * sun);
-  l = max(l, crest) * u_lit;
-  float tone = (0.05 + 0.30 * sun * (1.0 - tall * 0.5) + 0.12 * pow(tall, 4.0)) * u_lit;
-  float3 col = mix(u_page.rgb, u_light.rgb, tone);
-  col = mix(col, u_light.rgb, clamp(l, 0.0, 1.0));
+  float crest = ink(abs(up - top) * dx * lean, 1.3) * (0.55 + 0.45 * sun);
+  float lit = u_lit * come(min(near, 1.0));
+  l = max(l, crest) * lit;
+  float tone = (0.05 + 0.30 * sun * (1.0 - tall * 0.5) + 0.12 * pow(tall, 4.0)) * lit;
+  l = clamp(l, 0.0, 1.0);
+  float3 col = mix(mix(u_page.rgb, u_light.rgb, tone), u_light.rgb, l) * inside;
   float a = inside;
   // Dry ground between them, with the light lying along it.
   if (p.y > base) {
     float down = (p.y - base) / u_deep;
     float lane = exp(-mid * mid / pow(12.0 + down * 60.0, 2.0)) * (0.42 - 0.2 * down) * u_lit;
     float3 ground = mix(u_page.rgb, u_light.rgb, lane);
-    col = mix(ground, col, inside); a = 1.0;
+    col = col + ground * (1.0 - a); a = 1.0;
   }
-  float stays = smoothstep(u_horizon + u_deep, u_horizon + u_deep * 0.25, p.y);
-  col = mix(u_page.rgb, col, stays);
-  return half4(half3(col * a), half(a));
+  float stays = (1.0 - smoothstep(u_horizon + u_deep * 0.25, u_horizon + u_deep, p.y));
+  col = mix(u_page.rgb * a, col, stays);
+  return half4(half3(col), half(a));
 }
 `,
   ladder: `
@@ -210,13 +209,13 @@ half4 main(float2 p) {
   float id = floor(m + 0.5);
   float l = 0.0;
   if (abs(id) <= 10.0) {
-    float d = abs(m - id) * spread / lines / sqrt(1.0 + pow(v * u_door.z * 10.4 * h / u_door.y, 2.0));
+    float lean = v * u_door.z * 10.4 * h / u_door.y;
+    float d = abs(m - id) * spread / lines / sqrt(1.0 + lean * lean);
     // Every other one comes down.
     float goes = mod(id + 20.0, 2.0) < 1.0 ? -1.0 : 1.0;
     float run = comet(goes * (u_t * 0.10 - h * 0.9) + id * 0.381, 5.0);
     float far = exp(-abs(id) * 0.20);
     l = (ink(d, 1.0) * (0.16 + run * 1.5) + exp(-d * d / 9.0) * run * 0.5) * far;
-    // A light at the head of each.
   }
   float a = clamp(l * u_sky * smoothstep(0.0, 0.08, h) * (1.0 - h * 0.75), 0.0, 1.0);
   return half4(half3(u_light.rgb * a), half(a));
@@ -234,7 +233,7 @@ half4 main(float2 p) {
   if (abs(mid) > (waist * 1.06 + 0.02) * u_size.x && p.y < u_horizon - 76.0) { return half4(0.0); }
   for (int k = 0; k < 14; k++) {
     float i = float(k);
-    float turn = i * 0.4488 + h * (4.6 - h * 1.6) - u_t * 0.36;
+    float turn = i * 0.4488 + h * (4.6 - h * 1.6) - u_t * 0.26;
     float w = waist * (1.0 + 0.05 * sin(h * 6.0 - u_t * 0.6));
     float x = cos(turn) * w * u_size.x;
     if (abs(mid - x) > 22.0) { continue; }
@@ -246,7 +245,7 @@ half4 main(float2 p) {
   }
   l *= smoothstep(-0.005, 0.03, h) * mix(1.0, 0.22, smoothstep(0.35, 1.0, h));
   float core = exp(-mid * mid / pow(waist * u_size.x * 0.8, 2.0)) * 0.20 * smoothstep(0.0, 0.05, h) * exp(-h * 1.6);
-  float a = clamp((l + core) * mix(u_sky, u_lit, exp(-max(h, 0.0) * 4.5)), 0.0, 1.0);
+  float a = clamp((l + core) * mix(u_sky, u_lit, exp(-max(h, 0.0) * 4.5)) * come(clamp(h * 0.8, 0.0, 1.0)), 0.0, 1.0);
   float3 col = u_light.rgb * a;
   if (p.y < u_horizon - 26.0) { return half4(half3(col), half(a)); }
   // The ground it goes over, still lit where it stands.
@@ -266,7 +265,7 @@ half4 main(float2 p) {
     s = clamp(s, 0.0, 1.0);
     col = mix(col, u_light.rgb, s); a = mix(a, 1.0, s);
   }
-  float stays = smoothstep(u_horizon + u_deep, u_horizon + u_deep * 0.35, p.y);
+  float stays = (1.0 - smoothstep(u_horizon + u_deep * 0.35, u_horizon + u_deep, p.y));
   col = mix(u_page.rgb * a, col, stays);
   return half4(half3(col), half(a));
 }
@@ -286,13 +285,13 @@ half4 main(float2 p) {
     float at = (id + 0.25 + 0.5 * float(k) + (draw(n) - 0.5) * 0.2) * gap;
     float d = abs(r - at);
     float s = fract(turn * -1.0 + draw(n + 31.0) - u_t * 0.0085);
-    // Two stars to an arc's circle, drawn out a little further as the night goes on.
+    // Two stars to an arc's circle. They come out one by one, and draw out a little further as the night goes on.
     float part = fract(s * 2.0);
     float which = n * 2.0 + floor(s * 2.0);
-    float reach = mix(0.10, 0.55, draw(which + 7.0)) * u_told;
+    float reach = mix(0.10, 0.55, draw(which + 7.0)) * mix(0.8, 1.0, u_told);
     float tail = 1.0 - (1.0 - part) / max(reach, 0.001);
     float along = clamp(tail, 0.0, 1.0);
-    float bright = mix(0.22, 1.0, pow(draw(which + 3.0), 3.0));
+    float bright = mix(0.22, 1.0, pow(draw(which + 3.0), 3.0)) * come(draw(which + 5.0));
     float head = min(part, 1.0 - part) * 3.14159 * at;
     shade += ink(d, 0.9) * along * along * bright * 0.75;
     shade += exp(-(d * d + head * head) / 2.2) * bright * 1.1 + exp(-(d * d + head * head) / 22.0) * bright * 0.30;
@@ -314,19 +313,18 @@ half4 main(float2 p) {
     float s = clamp(ink(abs(under), 1.0) * (0.22 + 0.3 * near + run * 0.8) * u_lit, 0.0, 1.0);
     col = mix(col, u_light.rgb, s); a = mix(a, 1.0, s);
   }
-  float stays = smoothstep(u_horizon + u_deep, u_horizon + u_deep * 0.3, p.y);
+  float stays = (1.0 - smoothstep(u_horizon + u_deep * 0.3, u_horizon + u_deep, p.y));
   col = mix(u_page.rgb * a, col, stays);
   return half4(half3(col), half(a));
 }
 `,
   tree: `
-// One tree, drawn from the water up: every line is a root, then trunk, then branch.
+// One tree, lit from the water up: every line is a root, then trunk, then branch.
 half4 main(float2 p) {
   float mid = p.x - u_size.x * 0.5;
   float water = u_horizon + u_deep * 0.30;
   float unit = u_size.x / 393.0;
   if (water - p.y > 98.0 * unit) { return half4(0.0); }
-  float grow = u_told;
   float l = 0.0;
   float h = water - p.y;
   float dir = mid < 0.0 ? -1.0 : 1.0;
@@ -349,14 +347,14 @@ half4 main(float2 p) {
     float bend2 = 1.0 - sqrt(max(0.0, 1.0 - pow(min(1.0, dv), 2.2)));
     float slope = min(24.0, abs((wide - trunk) * (bend2 - bend) / (0.02 * high)));
     float d = abs(abs(mid) - x) / sqrt(1.0 + slope * slope);
-    float drawn = smoothstep(grow * 1.25, grow * 1.25 - 0.12, u);
+    float drawn = (1.0 - smoothstep(u_told * 1.7 - 0.7, u_told * 1.7, u));
     float on = step(0.0, h) * step(h, high) * step(abs(mid), wide + sway + 0.5) * drawn;
     float run = comet(u * 0.55 - u_t * 0.13 + n * 2.7 + dir * 0.21, 4.0);
     l += (ink(d, mix(0.7, 0.9, u)) * (mix(0.16, 0.46, min(1.0, u * 2.5)) + run * 0.8) + exp(-d * d / 10.0) * run * 0.26) * on;
     // The leaf, or the fruit, at the end of it.
     float2 tip = float2(abs(mid) - (wide + sway), h - high);
     float dd = dot(tip, tip);
-    float ripe = smoothstep(0.86, 1.0, grow) * (0.65 + 0.35 * sin(u_t * 0.9 + n * 9.0 + dir));
+    float ripe = smoothstep(0.50 + n * 0.15, 0.85 + n * 0.15, u_told) * (0.65 + 0.35 * sin(u_t * 0.9 + n * 9.0 + dir));
     l += (clamp((1.7 - sqrt(dd)) / u_px + 0.5, 0.0, 1.0) * 0.95 + exp(-dd / 26.0) * 0.42) * ripe;
   }
   l = l * u_lit;
@@ -373,7 +371,7 @@ half4 main(float2 p) {
       float run = comet(p.x / u_size.x * 0.55 - u_t * 0.09 + i * 0.381, 5.0);
       s += (ink(dd, 0.8 + sun * 0.7) * (0.14 + sun * 0.55 + run * 0.85) + exp(-dd * dd / 9.0) * run * 0.14) * (1.0 - smoothstep(0.5, 1.0, n));
     }
-    a = 1.0; col = mix(u_page.rgb, u_light.rgb, clamp(s * edges(p.x / u_size.x) * u_lit, 0.0, 1.0));
+    a = 1.0; col = mix(u_page.rgb, u_light.rgb, clamp(s * ends(p.x / u_size.x) * u_lit, 0.0, 1.0));
   }
   return half4(half3(col * a), half(a));
 }
@@ -412,7 +410,7 @@ half4 main(float2 p) {
     float n = float(k) / 5.0;
     float own = fract(float(k) * 0.618 + (side > 0.0 ? 0.37 : 0.0));
     float foot = u_horizon + u_deep;
-    float tall = (62.0 + n * 58.0 + own * 16.0) * unit * mix(0.6, 1.0, u_tall) * mix(0.35, 1.0, clamp(u_told * 1.5 - n * 0.4, 0.0, 1.0)) + u_deep * 0.5;
+    float tall = (62.0 + n * 58.0 + own * 16.0) * unit * mix(0.6, 1.0, u_tall) + u_deep * 0.5;
     float h = foot - p.y;
     float u = h / tall;
     if (u > 1.16 || u < 0.0) { continue; }
@@ -422,7 +420,7 @@ half4 main(float2 p) {
     float along = lean * u * u;
     float slope = 2.0 * lean * u / tall;
     float dx = (mid - from - along) / sqrt(1.0 + slope * slope);
-    float lit = (0.42 + 0.30 * own + 0.28 * smoothstep(0.2, 1.4, gust)) * smoothstep(0.02, 0.30, u);
+    float lit = (0.42 + 0.30 * own + 0.28 * smoothstep(0.2, 1.4, gust)) * smoothstep(0.02, 0.30, u) * come(n * 0.6 + u * 0.3);
     float stalk = ink(abs(dx), 1.0) * step(u, 0.98) * 0.62;
     // The ear: grains in pairs, each leaning out and up, smaller toward the tip.
     float size = 5.4 * unit;
@@ -445,7 +443,7 @@ half4 main(float2 p) {
     float mine = max(stalk, ear) * lit;
     ears = max(ears, mine);
   }
-  ears *= smoothstep(u_horizon + u_deep, u_horizon + u_deep * 0.35, p.y);
+  ears *= (1.0 - smoothstep(u_horizon + u_deep * 0.35, u_horizon + u_deep, p.y));
   ears = clamp(ears * u_lit * 1.15, 0.0, 1.0);
   col = mix(col, u_light.rgb, ears); a = mix(a, 1.0, ears);
   return half4(half3(col), half(a));
@@ -456,10 +454,10 @@ half4 main(float2 p) {
 float sea(float x, float i, float wild) {
   float n = i / 8.0;
   float t = u_t;
-  float rough = sin(x * 5.2 + i * 1.9 + t * 1.5) + 0.62 * sin(x * 9.4 - i * 2.7 - t * 2.1) + 0.30 * sin(x * 17.0 + i * 4.1 + t * 3.0);
+  float rough = sin(x * 3.1 + i * 1.1 + t * 0.75) + 0.45 * sin(x * 5.6 - i * 1.6 - t * 0.95);
   float calm = sin(x * (5.0 - n * 2.0) + i * 0.7 + t * 0.5) * mix(0.5, 2.2, n);
   float base = mix(-12.0, u_deep * 0.80, pow(n, 1.15));
-  return u_horizon + base - (0.55 + abs(rough) * 0.62) * rough * mix(8.0, 13.0, n) * wild - calm - wild * 16.0 * (1.0 - n);
+  return u_horizon + base - rough * mix(9.0, 14.0, n) * wild * u_tall - calm - wild * 8.0 * u_tall * (1.0 - n);
 }
 half4 main(float2 p) {
   float x = (p.x / u_size.x - 0.5) * 2.0;
@@ -504,13 +502,13 @@ half4 main(float2 p) {
       col = mix(col, u_light.rgb, mast); a = mix(a, 1.0, mast);
     }
   }
-  float stays = smoothstep(u_horizon + u_deep, u_horizon + u_deep * 0.3, p.y);
+  float stays = (1.0 - smoothstep(u_horizon + u_deep * 0.3, u_horizon + u_deep, p.y));
   col = mix(u_page.rgb * a, col, stays);
   return half4(half3(col), half(a));
 }
 `,
   wings: `
-// Two wings, a feather behind a feather, opening as the sun comes up between them.
+// Two open wings, a feather behind a feather. The light runs out along them, and they breathe.
 half4 main(float2 p) {
   float mid = p.x - u_size.x * 0.5;
   float dir = mid < 0.0 ? -1.0 : 1.0;
@@ -522,27 +520,27 @@ half4 main(float2 p) {
   for (int k = 0; k < 13; k++) {
     float n = float(k) / 12.0;
     // Each feather is an arc of its own circle, from the shoulder out.
-    float open = mix(0.10, 1.0, smoothstep(n * 0.35, 0.65 + n * 0.35, u_told));
-    float lift = mix(0.47, 0.02, n) * open + beat * 0.7 * (1.0 - n * 0.5);
+    float lift = mix(0.47, 0.02, n) + beat * 0.7 * (1.0 - n * 0.5);
     float c = cos(lift); float s = sin(lift);
     float2 f = float2(q.x * c + q.y * s, -q.x * s + q.y * c);
     float reach = mix(226.0, 132.0, n);
     float u = f.x / reach;
     if (u < 0.0 || u > 1.0 || f.y < -24.0 || f.y > 44.0) { continue; }
+    float lit = u_lit * come(u);
     float bow = 24.0 * sin(clamp(u, 0.0, 1.0) * 3.14159 * 0.62) * mix(1.0, 0.6, n);
     float broad = 13.0 * sqrt(clamp(u * 1.7, 0.0, 1.0)) * sqrt(clamp(1.0 - pow(clamp(u, 0.0, 1.0), 7.0), 0.0, 1.0));
     float edge = f.y - bow;
     float in_ = max(edge - broad * 0.35, -edge - broad);
     float body = clamp(-in_ * unit / u_px + 0.5, 0.0, 1.0) * step(0.0, u) * step(u, 1.0);
-    float tone = (0.05 + 0.30 * exp(-abs(edge - broad * 0.35) / 5.0)) * mix(1.0, 0.75, n) * (0.35 + 0.65 * exp(-u * 1.2)) * u_lit;
+    float tone = (0.05 + 0.30 * exp(-abs(edge - broad * 0.35) / 5.0)) * mix(1.0, 0.75, n) * (0.35 + 0.65 * exp(-u * 1.2)) * lit;
     col = mix(col, mix(u_page.rgb, u_light.rgb, tone), body); a = mix(a, 1.0, body);
     float run = comet(u * 0.5 - u_t * 0.11 + n * 4.7 + dir * 0.13, 5.0);
-    float top = ink(abs(edge - broad * 0.35) * unit, 1.0) * (0.30 + run * 0.95) + exp(-pow(edge - broad * 0.35, 2.0) / 9.0) * run * 0.2;
+    float top = ink(abs(edge - broad * 0.35) * unit, 1.0) * (0.30 + run * 0.95) + exp(-(edge - broad * 0.35) * (edge - broad * 0.35) / 9.0) * run * 0.2;
     float shaft = ink(abs(edge + broad * 0.2) * unit, 0.6) * 0.20;
-    float l = clamp((top + shaft) * step(0.0, u) * smoothstep(1.0, 0.97, u) * u_lit, 0.0, 1.0);
+    float l = clamp((top + shaft) * step(0.0, u) * (1.0 - smoothstep(0.97, 1.0, u)) * lit, 0.0, 1.0);
     col = mix(col, u_light.rgb, l); a = mix(a, 1.0, l);
   }
-  float stays = smoothstep(u_horizon + u_deep, u_horizon + u_deep * 0.2, p.y);
+  float stays = (1.0 - smoothstep(u_horizon + u_deep * 0.2, u_horizon + u_deep, p.y));
   col *= stays; a *= stays;
   float ground = smoothstep(u_horizon, u_horizon + u_deep * 0.9, p.y);
   col = col + u_page.rgb * ground * (1.0 - a); a = a + ground * (1.0 - a);
@@ -551,8 +549,15 @@ half4 main(float2 p) {
 `,
   river: `
 // A river that comes down out of the light, wider as it comes near.
+// A line that leans is nearer than it is straight across.
+float across(float slope) { return 1.0 / sqrt(1.0 + slope * slope); }
+// Where the middle of it is, and half its width, that far down.
+float2 course(float n) {
+  float near = pow(n, 1.35);
+  return float2(sin(0.42 / (near + 0.045) + 2.74) * 118.0 * sqrt(near + 0.002) * smoothstep(0.0, 0.10, n), 3.0 + 92.0 * near);
+}
 half4 main(float2 p) {
-  float top = u_horizon - 34.0;
+  float top = u_horizon - 34.0 * u_tall;
   float length_ = u_horizon + u_deep - top;
   float down = p.y - top;
   if (down < 0.0) { return half4(0.0); }
@@ -561,18 +566,17 @@ half4 main(float2 p) {
   float near = pow(n, 1.35);
   float far = 1.0 / (near + 0.045);
   float mid = p.x - u_size.x * 0.5;
-  float bend = sin(far * 0.42 + 2.74) * 118.0 * sqrt(near + 0.002) * smoothstep(0.0, 0.10, n);
-  float half_ = 3.0 + 92.0 * near;
+  float2 here = course(n); float2 next = (course(n + 0.004) - here) / (0.004 * length_);
+  float bend = here.x; float half_ = here.y;
   float v = (mid - bend) / half_;
-  float3 land = mix(u_page.rgb, u_light.rgb, exp(-n * 5.0) * exp(-pow(mid / (u_size.x * 0.32), 2.0)) * 0.30 * u_lit);
+  float3 land = mix(u_page.rgb, u_light.rgb, exp(-n * 5.0) * exp(-mid * mid / (u_size.x * u_size.x * 0.1024)) * 0.30 * u_lit);
   float s = 0.0;
-  // The land's own lines, straight across and far apart.
-  float inside = clamp((1.0 - abs(v)) * half_ / u_px * 0.6 + 0.5, 0.0, 1.0);
+  float inside = clamp((1.0 - abs(v)) * half_ * across(next.x + v * next.y) / u_px + 0.5, 0.0, 1.0);
   float3 col = mix(land, mix(u_page.rgb, u_light.rgb, (0.12 + 0.55 * exp(-n * 3.2)) * u_lit), inside);
   for (int k = 0; k < 9; k++) {
     float i = float(k); float at = i / 4.0 - 1.0;
     float wave = sin(far * 1.9 + u_t * 1.1 + i * 0.9) * 0.05 * (1.0 - at * at);
-    float d = abs(v - at - wave) * half_ * 0.78;
+    float d = abs(v - at - wave) * half_ * across(next.x + at * next.y);
     float bank = i < 0.5 || i > 7.5 ? 1.0 : 0.0;
     float run = comet(far * 0.085 + u_t * 0.16 + i * 0.381, 3.0);
     float room = max(bank, smoothstep(6.0, 22.0, half_));
@@ -582,31 +586,29 @@ half4 main(float2 p) {
   for (int k = 1; k < 5; k++) {
     float i = float(k);
     float out_ = 1.0 + i * 0.62 + i * i * 0.10;
-    float d = abs(abs(v) - out_) * half_ * 0.72;
+    float d = abs(abs(v) - out_) * half_ * across(next.x + (v < 0.0 ? -out_ : out_) * next.y);
     float run = comet(far * 0.06 + u_t * 0.07 + i * 0.27 + (v < 0.0 ? 0.5 : 0.0), 5.0);
     s += (ink(d, 0.8) * (0.20 + run * 0.7)) * (1.0 - i * 0.17) * smoothstep(3.0, 12.0, half_);
   }
   float x = p.x / u_size.x;
-  col = mix(col, u_light.rgb, clamp(s * edges(x) * u_lit, 0.0, 1.0));
-  float shore = ink(abs(down), 1.0) * edges(x) * (0.25 + 0.75 * exp(-abs(mid) / 80.0)) * u_lit;
+  col = mix(col, u_light.rgb, clamp(s * ends(x) * u_lit, 0.0, 1.0));
+  float shore = ink(abs(down), 1.0) * ends(x) * (0.25 + 0.75 * exp(-abs(mid) / 80.0)) * u_lit;
   col = mix(col, u_light.rgb, shore);
-  col = mix(u_page.rgb, col, smoothstep(1.0, 0.62, n));
+  col = mix(u_page.rgb, col, (1.0 - smoothstep(0.62, 1.0, n)));
   float a = clamp(down / u_px + 0.5, 0.0, 1.0);
   return half4(half3(col * a), half(a));
 }
 `,
   veil: `
-// A curtain, torn from the top to the bottom, with the light coming through.
+// A curtain, torn from the top to the bottom. The light comes down through it.
 half4 main(float2 p) {
   float mid = p.x - u_size.x * 0.5;
   float dir = mid < 0.0 ? -1.0 : 1.0;
   float foot = u_horizon + u_deep * 0.42;
   float h = clamp(p.y / foot, 0.0, 1.0);
   float half_ = u_size.x * 0.5;
-  // It gives way at the top first.
-  float torn = smoothstep(h * 0.55, h * 0.55 + 0.45, u_told);
-  float hang = 0.5 - 0.5 * cos(h * 3.14159);
-  float gap = torn * half_ * (0.66 + 0.20 * pow(1.0 - h, 2.0) - 0.10 * sin(h * 3.0)) + sin(h * 5.0 - u_t * 0.6 + dir) * 3.0 * torn;
+  float torn = come(h);
+  float gap = half_ * (0.66 + 0.20 * pow(1.0 - h, 2.0) - 0.10 * sin(h * 3.0)) + sin(h * 5.0 - u_t * 0.6 + dir) * 3.0;
   float cloth = (abs(mid) - gap) / max(half_ + 8.0 - gap, 1.0);
   float width = max(half_ + 8.0 - gap, 1.0);
   float folds = 11.0;
@@ -623,8 +625,8 @@ half4 main(float2 p) {
   float l = ink(d, 0.9) * (0.13 + light_ * 0.35 + run * 0.75) + exp(-d * d / 9.0) * run * 0.16;
   float hem = ink(abs(abs(mid) - gap), 1.3) * (0.35 + 0.65 * torn);
   l = max(l, hem) * mix(u_sky, u_lit, 0.35);
-  float ends = smoothstep(foot, foot - 26.0, p.y) * smoothstep(0.0, 0.16, h);
-  float a = clamp(tone + l, 0.0, 1.0) * inside * ends;
+  float hung = (1.0 - smoothstep(foot - 26.0, foot, p.y)) * smoothstep(0.0, 0.16, h);
+  float a = clamp(tone + l, 0.0, 1.0) * inside * hung;
   float3 col = u_light.rgb * a;
   // The threshold, and what falls across it.
   if (p.y > u_horizon) {
@@ -636,9 +638,9 @@ half4 main(float2 p) {
       float dd = abs(down - f) * u_deep;
       float wide = 60.0 + n * 90.0;
       float runs = comet(p.x / u_size.x * 0.6 - u_t * 0.07 + i * 0.381, 5.0);
-      s += ink(dd, 0.9) * (exp(-mid * mid / (wide * wide)) * 0.6 * torn + runs * 0.6 * edges(p.x / u_size.x) + 0.08) * (1.0 - n * 0.8);
+      s += ink(dd, 0.9) * (exp(-mid * mid / (wide * wide)) * 0.6 * torn + runs * 0.6 * ends(p.x / u_size.x) + 0.08) * (1.0 - n * 0.8);
     }
-    s = clamp((s + exp(-down * 2.6) * exp(-mid * mid / 9000.0) * 0.30 * torn) * u_lit, 0.0, 1.0) * smoothstep(1.0, 0.4, down);
+    s = clamp((s + exp(-down * 2.6) * exp(-mid * mid / 9000.0) * 0.30 * torn) * u_lit, 0.0, 1.0) * (1.0 - smoothstep(0.4, 1.0, down));
     float ground = smoothstep(0.0, 0.10, down);
     col = mix(col, u_page.rgb, ground * 0.75); a = mix(a, 1.0, ground * 0.75);
     col = mix(col, u_light.rgb, s); a = mix(a, 1.0, s);
@@ -660,8 +662,10 @@ half4 main(float2 p) {
   float d = abs(m - id) * 6.2831853 / lines * r;
   float run = comet(r / u_size.x * 0.75 - u_t * mix(0.10, 0.17, who) + who * 7.0, 4.0);
   float far = smoothstep(34.0, 80.0, r) * exp(-r / (u_size.x * 0.42)) * mix(1.0, 1.4, who);
-  float l = (ink(d, 0.9) * (0.13 + run * 1.7) + exp(-d * d / 8.0) * run * 0.35) * far * u_sky;
-  l *= smoothstep(u_horizon + u_deep * 0.6, u_horizon - 10.0, p.y);
+  float l = (ink(d, 0.9) * (0.13 + run * 1.7) + exp(-d * d / 8.0) * run * 0.35) * far;
+  // They leave with the sun, or they would stand round an empty place.
+  l *= u_sky * smoothstep(0.32, 0.9, u_sky);
+  l *= (1.0 - smoothstep(u_horizon - 10.0, u_horizon + u_deep * 0.6, p.y));
   float a = clamp(l, 0.0, 1.0);
   return half4(half3(u_light.rgb * a), half(a));
 }
@@ -670,13 +674,5 @@ half4 main(float2 p) {
 
 export const landSource = (name: LandName) => COMMON + LANDS[name];
 
-const made = new Map<LandName, SkRuntimeEffect | null>();
 /** Null where the phone can't make it: the sun then comes up over the plain horizon. */
-export function landEffect(name: LandName): SkRuntimeEffect | null {
-  if (!made.has(name)) {
-    let effect: SkRuntimeEffect | null = null;
-    try { effect = Skia.RuntimeEffect.Make(landSource(name)); } catch { /* the plain horizon stays */ }
-    made.set(name, effect);
-  }
-  return made.get(name) ?? null;
-}
+export const landEffect = (name: LandName) => lineEffect(landSource(name));

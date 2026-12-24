@@ -20,24 +20,23 @@ export interface Face {
   within?: string;
 }
 
-export interface Edge { d: string; glow: number }
+interface Edge { d: string; glow: number }
 
-/** What comes up out of the mist together. */
+/** What the light comes into together. */
 export interface Block {
-  /** When it sets off (ms), and from how far down. */
+  /** When the light sets off into it (ms). */
   at: number;
-  deep: number;
   /** In the order they are drawn: each edge lies on the faces before it. */
   parts: ({ face: Face } | { edge: Edge })[];
 }
 
-export interface Stone {
+interface Stone {
   blocks: Block[];
   /** Where the light comes out of it: the middle, the foot and half the width. */
   door: readonly [number, number, number];
 }
 
-export interface StoneSpace {
+interface StoneSpace {
   width: number;
   /** Where the page meets the sky. */
   horizon: number;
@@ -120,7 +119,6 @@ function city({ width, horizon, deep, clear }: StoneSpace): Stone {
 
   const tower = (x: number, y: number, w: number, z: number, sets: number, lit: number, roofed: boolean): Block => ({
     at: sets,
-    deep: 12 * s,
     parts: [
       ...box(x - w, x + w, y - w, y + w, LOW, z, lit),
       ...arch('left', y + w, x, w * 0.42, z - w * 3.1, w * 1.7, lit),
@@ -137,8 +135,7 @@ function city({ width, horizon, deep, clear }: StoneSpace): Stone {
 
   const W = 1.75;
   const house: Block = {
-    at: 300,
-    deep: 10 * s,
+    at: 500,
     parts: [
       ...box(-W, W, -W, W, LOW, 4.2),
       ...arch('left', W, 0, 0.78, 0, 3),
@@ -153,18 +150,17 @@ function city({ width, horizon, deep, clear }: StoneSpace): Stone {
     const from = W + k * 0.62;
     const z = -0.42 * (k + 1);
     return {
-      at: 900 + k * 130,
-      deep: 5 * s,
+      at: 1100 + k * 190,
       parts: [...box(from, from + 0.62, -0.9, 0.9, LOW - 3, z, 1, landing), ...box(-0.9, 0.9, from, from + 0.62, LOW - 3, z, 1, landing)],
     };
   });
 
   return {
     blocks: [
-      tower(...out(-7.6, 6.9), 1, 8.2, 420, 0.7, true),
-      tower(...out(7.3, -6.6), 0.95, 5.4, 560, 0.7, true),
-      tower(...out(-4.4, 5.2), 1.15, 1.9, 700, 0.86, false),
-      tower(...out(5, -4.4), 1.15, 0.6, 820, 0.86, false),
+      tower(...out(-7.6, 6.9), 1, 8.2, 1900, 0.7, true),
+      tower(...out(7.3, -6.6), 0.95, 5.4, 2100, 0.7, true),
+      tower(...out(-4.4, 5.2), 1.15, 1.9, 1300, 0.86, false),
+      tower(...out(5, -4.4), 1.15, 0.6, 1500, 0.86, false),
       house,
       ...steps,
     ],
@@ -182,21 +178,19 @@ function ladder({ width, horizon, deep, clear }: StoneSpace): Stone {
   const STEP = 1.05;
   const tiers = Array.from({ length: TIERS }, (_, k): Block => {
     const w = TOP + (TIERS - 1 - k) * STEP;
-    return { at: 300 + k * 170, deep: (5 + k * 1.5) * s, parts: box(-w, w, -w, w, k === 0 ? LOW : k, k + 1, 0.78 + k * 0.07) };
+    return { at: 500 + k * 450, parts: box(-w, w, -w, w, k === 0 ? LOW : k, k + 1, 0.78 + k * 0.07) };
   });
   const stairs = Array.from({ length: 10 }, (_, k): Block => {
     const from = TOP + k * STEP * 0.4;
     const z = TIERS - (k + 1) * 0.4;
     const top = at(TOP, 0, TIERS)[1];
     return {
-      at: 1900 - k * 110,
-      deep: 3 * s,
+      at: 2200 - k * 190,
       parts: [...box(from, from + STEP * 0.4, -0.62, 0.62, LOW, z, 1.15, top), ...box(-0.62, 0.62, from, from + STEP * 0.4, LOW, z, 1.15, top)],
     };
   });
   const gate: Block = {
-    at: 1000,
-    deep: 9 * s,
+    at: 2300,
     parts: [
       ...box(-0.72, 0.72, -0.72, 0.72, TIERS, TIERS + 1.75, 1.1),
       ...arch('left', 0.72, 0, 0.36, TIERS, 1.35),
@@ -218,12 +212,12 @@ function path({ width, horizon, deep, clear }: StoneSpace): Stone {
     const s = (11.5 - along * 8) * unit * low;
     const aside = (1 - along) ** 1.6 * -118 * unit * low;
     const { box } = mason({ width: width + aside * 2, foot: horizon + deep * 0.62 - rise * along ** 0.94, s, mist: horizon + deep * 1.8 });
-    return { at: 500 + i * 230, deep: 2.6 * s, parts: box(-1.2, 1.2, -1.2, 1.2, -0.55, 0, 0.5 + along * 0.9) };
+    return { at: 500 + i * 280, parts: box(-1.2, 1.2, -1.2, 1.2, -0.55, 0, 0.5 + along * 0.9) };
   });
   return { blocks: blocks.reverse(), door: [width / 2, horizon, 1] };
 }
 
 const BUILT = { city, ladder, path };
-export type StoneName = keyof typeof BUILT;
+type StoneName = keyof typeof BUILT;
 export const isStone = (name: string): name is StoneName => name in BUILT;
 export const drawStone = (name: StoneName, space: StoneSpace): Stone => BUILT[name](space);

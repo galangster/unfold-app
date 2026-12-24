@@ -102,26 +102,39 @@ export const Beats = {
   days: 1100,
 } as const;
 
-/** The end of a day's reading, over the sky on Today (ms from its start). */
+/**
+ * The end of a day's reading, over the sky on Today (ms from its start). It is
+ * as slow as a breath: everything stands in its place and light comes into it.
+ */
 export const Daybreak = {
   /** The sun leaves the horizon. */
-  rises: 350,
-  /** It sends out its rings, and the page is brightest. */
-  crowns: 1250,
+  rises: 300,
+  /** It is whole, and the page is brightest. */
+  crowns: 2400,
   /** The day's words come up under it. */
-  words: 1500,
+  words: 2600,
   /** It leaves for its place among the stars. */
-  climbs: 3500,
+  climbs: 4600,
   /** It is a star, and the line to it is drawn. */
-  lands: 4800,
+  lands: 7400,
   /** How long the other stars take to brighten in answer. */
-  answers: 380,
+  answers: 1000,
   /** The other stars have answered. */
-  over: 6000,
+  over: 9000,
   /** The last star of a series: the whole picture is lit by now. */
-  pictured: 7600,
-  /** The land's lines flow for as long as anyone looks. A page left open stops by itself. */
-  flows: 180000,
+  pictured: 10800,
+} as const;
+
+/** Lines that never stop moving: `useFlow`, `LightField`, the land of a finished day. */
+export const Flow = {
+  /** They run this long and then hold still, so a page left open can rest (ms). */
+  lasts: 240000,
+  /** Where they stand when nothing may move (ms). */
+  still: 10700,
+  /** They go at this much of the pace they are drawn for. */
+  pace: 0.7,
+  /** Sixty times a second is as smooth as they get, and a screen can ask for twice that (ms). */
+  frame: 1000 / 60,
 } as const;
 
 /** A night sky. */

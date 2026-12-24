@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import Animated, {
-  cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
+  cancelAnimation, useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
 } from 'react-native-reanimated';
-import { Ease, Narrative } from '@/constants/animations';
+import { Ease, Move, Narrative } from '@/constants/animations';
 import { Daybreak, Glowing } from '@/constants/light';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
@@ -14,6 +14,7 @@ import type { LandName } from '@/lib/day-lands';
 import { DayLand } from './DayLand';
 import { DaySky } from './DaySky';
 import { landEffect } from './land-shaders';
+import { calmly, goneOver, risen, share, sunHeight, sunRest } from './sunrise';
 import { LightPool } from './LightPool';
 import { useLight } from './useLight';
 
@@ -22,29 +23,11 @@ const CORE = 190;
 const HEART = 84;
 /** How far over the horizon the light falls, both ways. */
 const SPILL = 420;
-/** Quick to leave, long to settle. */
-const reachOut = (at: number) => {
-  'worklet';
-  return 1 - (1 - at) ** 4;
-};
-/** Leaves and arrives at rest. */
-const travel = (at: number) => {
-  'worklet';
-  return at * at * at * (at * (at * 6 - 15) + 10);
-};
 
-const share = (at: number, from: number, to: number) => {
-  'worklet';
-  return interpolate(at, [from, to], [0, 1], 'clamp');
-};
-
-/** What the hand feels: a pulse that quickens under the rise, the sun, then the star. */
-const PULSES: readonly { at: number; feel: 'tap' | 'soft' | 'press' | 'success' }[] = [
+/** What the hand feels: the sun leaving, the sun whole, then the star. */
+const PULSES: readonly { at: number; feel: 'soft' | 'success' }[] = [
   { at: Daybreak.rises, feel: 'soft' },
-  { at: Daybreak.rises + 340, feel: 'soft' },
-  { at: Daybreak.rises + 590, feel: 'tap' },
-  { at: Daybreak.rises + 770, feel: 'tap' },
-  { at: Daybreak.crowns, feel: 'press' },
+  { at: Daybreak.crowns, feel: 'soft' },
   { at: Daybreak.lands, feel: 'success' },
 ];
 
@@ -80,6 +63,7 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
   const landed = useSharedValue(reducedMotion ? 1 : 0);
   const answer = useSharedValue(0);
   const whole = useSharedValue(reducedMotion && last ? 1 : 0);
+  const sun = useSharedValue(1);
   const felt = useRef(false);
 
   useEffect(() => {
@@ -91,7 +75,9 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
       return;
     }
     if (hurried) {
-      const quick = { duration: Narrative.settle, easing: Ease.out };
+      // The sun goes out where it is and the star comes up in its place, so nothing races across the sky.
+      sun.value = withTiming(0, Move.settle);
+      const quick = { duration: Narrative.linger, easing: Ease.loop };
       clock.value = withTiming(end, quick);
       landed.value = withTiming(1, quick);
       answer.value = withTiming(0, quick);
@@ -101,8 +87,8 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
     clock.value = 0;
     clock.value = withTiming(end, { duration: end, easing: Ease.steady });
     const timers = [setTimeout(() => {
-      landed.value = withTiming(1, { duration: Daybreak.over - Daybreak.lands, easing: Ease.out });
-      answer.value = withTiming(1, { duration: Daybreak.answers, easing: Ease.out }, (done) => {
+      landed.value = withTiming(1, { duration: Daybreak.over - Daybreak.lands, easing: Ease.loop });
+      answer.value = withTiming(1, { duration: Daybreak.answers, easing: Ease.loop }, (done) => {
         if (done) answer.value = withTiming(0, { duration: Daybreak.answers * 3, easing: Ease.loop });
       });
       if (last) whole.value = withTiming(1, { duration: Daybreak.pictured - Daybreak.lands, easing: Ease.loop });
@@ -119,8 +105,9 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
       cancelAnimation(landed);
       cancelAnimation(answer);
       cancelAnimation(whole);
+      cancelAnimation(sun);
     };
-  }, [answer, clock, end, hurried, landed, last, reducedMotion, whole]);
+  }, [answer, clock, end, hurried, landed, last, reducedMotion, sun, whole]);
 
   // Skipping still ends on the touch that says it is done.
   useEffect(() => {
@@ -132,33 +119,34 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
   const { horizon, place } = skyGeometry(frame.width, frame.height, frame.y);
   const plan = planSky(figure, kept.length);
   const star = plan.stars[day] ? place(plan.stars[day]) : { x: frame.width / 2, y: frame.y };
-  const rest = { x: frame.width / 2, y: frame.y + (horizon - frame.y) * 0.5 };
+  const rest = { x: frame.width / 2, y: sunRest(horizon, frame.y) };
   const halo = frame.width * 2.4;
 
   const moving = useAnimatedStyle(() => {
-    const up = reachOut(share(clock.value, Daybreak.rises, Daybreak.climbs - 300));
-    const over = travel(share(clock.value, Daybreak.climbs, Daybreak.lands));
-    // It leaves upward and falls into place, the way a thrown thing does.
-    const lift = Math.sin(over * Math.PI) * -36;
+    const up = risen(clock.value);
+    const over = goneOver(clock.value);
     return {
+      opacity: sun.value,
       transform: [
         { translateX: rest.x + (star.x - rest.x) * over },
-        { translateY: horizon + 90 + (rest.y - horizon - 90) * up + (star.y - rest.y) * over + lift },
+        { translateY: sunHeight(up, horizon, rest.y) + (star.y - rest.y) * over },
       ],
     };
   });
   const haloStyle = useAnimatedStyle(() => {
-    const up = reachOut(share(clock.value, Daybreak.rises, Daybreak.climbs - 300));
-    const over = travel(share(clock.value, Daybreak.climbs, Daybreak.lands));
-    return { opacity: (0.35 + up * 0.65) * (1 - over * 0.9) * (clock.value >= Daybreak.lands ? 0 : 1), transform: [{ scale: (0.35 + up * 0.65) * (1 - over * 0.86) }] };
+    const up = risen(clock.value);
+    const over = goneOver(clock.value);
+    return { opacity: (0.35 + up * 0.65) * (1 - over), transform: [{ scale: (0.35 + up * 0.65) * (1 - over * 0.86) }] };
   });
   const coreStyle = useAnimatedStyle(() => {
-    const up = share(clock.value, Daybreak.rises, Daybreak.crowns);
-    const over = travel(share(clock.value, Daybreak.climbs, Daybreak.lands));
-    return { opacity: up * (1 - share(clock.value, Daybreak.lands, Daybreak.lands + 200)), transform: [{ scale: (0.5 + up * 0.5) * (1 - over * 0.74) }] };
+    const up = calmly(share(clock.value, Daybreak.rises, Daybreak.crowns));
+    const over = goneOver(clock.value);
+    // It gives its light to the star that comes up in the same place.
+    const given = calmly(share(clock.value, Daybreak.lands, Daybreak.over));
+    return { opacity: up * (1 - given), transform: [{ scale: (0.7 + up * 0.3) * (1 - over * 0.74) }] };
   });
   const flash = useAnimatedStyle(() => ({
-    opacity: interpolate(clock.value, [Daybreak.crowns - 500, Daybreak.crowns, Daybreak.climbs], [0, 1, 0], 'clamp'),
+    opacity: calmly(share(clock.value, Daybreak.rises, Daybreak.crowns + 400)) * (1 - calmly(share(clock.value, Daybreak.crowns + 400, Daybreak.climbs + 1200))),
   }));
 
   return (

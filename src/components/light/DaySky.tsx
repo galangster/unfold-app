@@ -1,7 +1,7 @@
 import { memo, useId, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { FALLOFF, Glowing } from '@/constants/light';
 import { Radius } from '@/constants/radius';
 import { Stroke } from '@/constants/spacing';
@@ -54,12 +54,13 @@ function Reach({ from, to, color, at }: { from: SkyPlace; to: SkyPlace; color: s
   return <Animated.View style={[styles.reach, { left: from.x, top: from.y, width: long, backgroundColor: color }, drawn]} />;
 }
 
+/** A star that comes up in its place, with one faint ring of light. */
 function Landing({ star, color, at }: { star: SkyPlace; color: string; at: SharedValue<number> }) {
   const arriving = useAnimatedStyle(() => ({
-    opacity: Math.min(1, at.value * 3),
-    transform: [{ scale: interpolate(at.value, [0, 0.35, 1], [0.4, 1.7, 1]) }],
+    opacity: at.value,
+    transform: [{ scale: 0.8 + at.value * 0.2 }],
   }));
-  const ring = useAnimatedStyle(() => ({ opacity: 0.7 * (1 - at.value), transform: [{ scale: 0.1 + at.value * 0.9 }] }));
+  const ring = useAnimatedStyle(() => ({ opacity: 1.6 * at.value * (1 - at.value), transform: [{ scale: 0.4 + at.value * 0.6 }] }));
   return (
     <View style={[styles.star, { left: star.x - RING / 2, top: star.y - RING / 2 }]}>
       <Animated.View style={[styles.ring, { borderColor: color }, ring]} />

@@ -1,5 +1,5 @@
 import renderer, { act } from 'react-test-renderer';
-import { Daybreak } from '@/constants/light';
+import { Daybreak, Flow } from '@/constants/light';
 import { LANDS } from '@/lib/day-lands';
 import { isStone } from '@/lib/land-stone';
 
@@ -9,6 +9,8 @@ jest.mock('@shopify/react-native-skia', () => ({
   vec: (x: number, y: number) => ({ x, y }),
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { accent: '#C8A55C', background: '#0A0A0A' } }) }));
+let mockSeen = true;
+jest.mock('../useLightSeen', () => ({ useLightSeen: () => mockSeen }));
 jest.mock('react-native-reanimated', () => {
   const { useRef } = require('react');
   const curve = () => (t: number) => t;
@@ -35,7 +37,7 @@ const draw = (element: React.ReactElement) => {
 const all = (tree: renderer.ReactTestRenderer, type: string) => tree.root.findAll((node) => (node.type as unknown) === type);
 const uniforms = (tree: renderer.ReactTestRenderer) => all(tree, 'Shader')[0].props.uniforms.value;
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => { mockSeen = true; jest.clearAllMocks(); });
 
 it.each(LANDS)('draws %s at rest without moving anything, and gives it all it asks for', (name) => {
   const tree = draw(<DayLand name={name} width={393} height={358} still />);
@@ -57,9 +59,18 @@ it('keeps the lines of the sky off Today, and only a little light on the land', 
 
 it('a tap hurries the sun to its place, and leaves the lines flowing as they were', () => {
   const tree = draw(<DayLand name="lake" width={393} height={358} />);
-  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Daybreak.over, Daybreak.flows]);
+  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Flow.lasts, Daybreak.over]);
   withTiming.mockClear();
   act(() => { tree.update(<DayLand name="lake" width={393} height={358} hurried />); });
   expect(withTiming.mock.calls).toEqual([[Daybreak.over, expect.objectContaining({ duration: expect.any(Number) })]]);
   expect(withTiming.mock.calls[0][1].duration).toBeLessThan(1000);
+});
+
+it('lets the lines rest in Low Power Mode or out of sight, while the sun still comes up', () => {
+  mockSeen = false;
+  const tree = draw(<DayLand name="lake" width={393} height={358} />);
+  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Daybreak.over]);
+  mockSeen = true;
+  act(() => { tree.update(<DayLand name="lake" width={393} height={358} hurried />); });
+  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Daybreak.over, Flow.lasts, Daybreak.over]);
 });
