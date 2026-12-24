@@ -37,10 +37,9 @@ import todayWindLeavesSource from '../../../assets/rive/today-wind-leaves.riv';
 // ---------------------------------------------------------------------------
 // AmbientArtCanvas
 // ---------------------------------------------------------------------------
-// Thin Today-state adapter over the single completed-day ambient slot. Once the
-// reader completes a day, Today chooses one stable option for that completed
-// devotional/day/date: the native EmberSystem look or an approved Rive loop.
-// Everything pre-completion stays quiet.
+// Thin Today-state adapter over the single ambient slot. From the day after a
+// series is finished, Today chooses one approved Rive loop for that series and
+// day (see hasTodayScene). Everything before that is the series' own sky.
 // ---------------------------------------------------------------------------
 
 // Maps each Rive ambience option to its bundled `.riv` source. `ember` is the

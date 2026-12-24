@@ -22,16 +22,14 @@ import Animated, {
   cancelAnimation,
   type SharedValue,
 } from 'react-native-reanimated';
-import { ArrowRightIcon } from '@/components/icons';
 
 import { Tracking } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, Stroke, Page, Layer, Measure } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke, Page, Measure } from '@/constants/spacing';
 import { Duration, Ease, Delay, beat, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
-import { HERO_GROUND } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { RecommendedSeriesCard } from './RecommendedSeriesCard';
 import { InlineReflectComposer } from './InlineReflectComposer';
@@ -49,10 +47,9 @@ import { Unveil } from '@/components/light/Unveil';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { lineToCarry } from '@/lib/reading-ending';
 import { titleWithPeriod } from '@/lib/display-title';
-import { skyFigureFor } from '@/lib/sky-figures';
+import { isPictureWhole, skyFigureFor } from '@/lib/sky-figures';
 import { publishSkyFrame, skyHeight } from '@/lib/today-sky-frame';
-import { TextCap, Type, Typography } from '@/constants/typography';
-import { GenerationPulse } from '@/components/generating/GenerationPulse';
+import { TextCap, Type } from '@/constants/typography';
 import { PressScale } from '@/components/ui/PressScale';
 import { shouldAnnounceReadingReady } from '@/lib/meaningful-motion';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
@@ -85,17 +82,16 @@ interface Props {
   pageHeight?: number;
   /** The days of this series that have been read, for its sky. */
   readDays?: readonly number[];
+  /** How many days this series has. */
+  totalDays?: number;
 }
 
 // ─── Character reveal for "Unfold" title (empty state) ──────────
 
 const REVEAL_EASE = Ease.out;
 
-const HERO_TEXT_CAP = { maxWidth: `${HERO_GROUND.textMaxWidthPct}%` } as const;
-
-function heroCopyCap(active: boolean) {
-  return active ? HERO_TEXT_CAP : undefined;
-}
+/** What the stars show, for VoiceOver. */
+const keptLabel = (read: number, total: number) => `${read} of ${total} ${total === 1 ? 'day' : 'days'} complete.`;
 
 const RevealChar = React.memo(function RevealChar({ char, animDelay }: { char: string; animDelay: number }) {
   const { colors } = useTheme();
@@ -159,10 +155,9 @@ function shuffleRevealOrder(length: number): number[] {
 
 // ─── Empty state ────────────────────────────────────────────────
 
-function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: () => void; ambienceVisible: boolean }) {
+function FirstTimeEmptyState({ onCreateNew }: { onCreateNew: () => void }) {
   const { colors } = useTheme();
   const { entering } = useAccessibleAnimation();
-  const textCap = heroCopyCap(ambienceVisible);
 
   const titleChars = useMemo(() => 'Unfold'.split(''), []);
   const charOrder = useMemo(() => shuffleRevealOrder(titleChars.length), [titleChars.length]);
@@ -175,21 +170,19 @@ function FirstTimeEmptyState({ onCreateNew, ambienceVisible }: { onCreateNew: ()
 
   return (
     <View style={styles.emptyContainer}>
-      <HeroGround active={ambienceVisible}>
-        {/* Character-by-character "Unfold" reveal */}
-        <View accessible accessibilityLabel="Unfold" accessibilityRole="header" style={styles.emptyTitleRow}>
-          {titleChars.map((char, i) => (
-            <RevealChar key={`c-${i}`} char={char} animDelay={charDelays[i]} />
-          ))}
-        </View>
+      {/* Character-by-character "Unfold" reveal */}
+      <View accessible accessibilityLabel="Unfold" accessibilityRole="header" style={styles.emptyTitleRow}>
+        {titleChars.map((char, i) => (
+          <RevealChar key={`c-${i}`} char={char} animDelay={charDelays[i]} />
+        ))}
+      </View>
 
-        <AnimatedText
-          entering={entering(Arrive.soft(titleEndTime))}
-          style={[styles.emptySubtitle, { color: colors.accent }, textCap]}
-        >
-          Tell us what you’re walking{'\n'}through, and we’ll shape a study{'\n'}around it.
-        </AnimatedText>
-      </HeroGround>
+      <AnimatedText
+        entering={entering(Arrive.soft(titleEndTime))}
+        style={[styles.emptySubtitle, { color: colors.accent }]}
+      >
+        Tell us what you’re walking{'\n'}through, and we’ll shape a study{'\n'}around it.
+      </AnimatedText>
 
       <Animated.View entering={entering(Arrive.soft(titleEndTime + beat(2)))}>
         <Button
@@ -212,13 +205,13 @@ function EmptyState({
   isReturningUser,
   gateCreation,
   storedPick,
-  ambienceVisible,
+  room,
 }: {
   onCreateNew: () => void;
   isReturningUser?: boolean;
   gateCreation?: () => boolean;
   storedPick?: NextPick | null;
-  ambienceVisible: boolean;
+  room: SkyRoom;
 }) {
   if (isReturningUser) {
     return (
@@ -226,44 +219,72 @@ function EmptyState({
         onCreateNew={onCreateNew}
         gateCreation={gateCreation}
         storedPick={storedPick}
-        ambienceVisible={ambienceVisible}
+        room={room}
       />
     );
   }
-  return <FirstTimeEmptyState onCreateNew={onCreateNew} ambienceVisible={ambienceVisible} />;
+  return <FirstTimeEmptyState onCreateNew={onCreateNew} />;
 }
 
 // ─── Returning user empty state ─────────────────────────────────
 
-function ReturningEmptyStateFallback({ onCreateNew, ambienceVisible }: { onCreateNew: () => void; ambienceVisible: boolean }) {
+/** What a scene needs from the card: the room it has and the sky of its series. */
+interface SkyRoom {
+  width: number;
+  sceneHeight: number;
+  seriesKey: string;
+  readDays?: readonly number[];
+}
+
+/** Every state without a reading to open: the same sky, one title, one quiet line and what can be done. */
+function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = false, overArt = false, title, line, children }: {
+  room: SkyRoom;
+  /** Days in the series. Without a series the sky has no stars yet. */
+  total?: number;
+  daysRead?: number;
+  next?: number;
+  dawn: 'waits' | 'rests';
+  /** Every day was read, so the stars have become their picture. */
+  whole?: boolean;
+  overArt?: boolean;
+  title: string;
+  line: string;
+  children?: React.ReactNode;
+}) {
   const { colors } = useTheme();
-  const { entering } = useAccessibleAnimation();
-  const textCap = heroCopyCap(ambienceVisible);
-
   return (
-    <Animated.View
-      entering={entering(Arrive.soft(Delay.sm))}
-      style={styles.heroStateBlock}
-    >
-      <HeroGround active={ambienceVisible}>
-        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Begin the next quiet chapter.</Text>
-        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>Start a new series for the season you’re in now.</Text>
-      </HeroGround>
-
-      <View style={styles.heroCtaStack}>
-        <Button
-          variant="primary"
-          size="lg"
-          fullWidth
-          haptic={false}
-          label="Start a new series"
-          icon={<ArrowRightIcon />}
-          iconPosition="right"
-          onPress={onCreateNew}
-          accessibilityLabel="Start a new series"
+    <>
+      {overArt ? <View style={{ height: room.sceneHeight }} /> : (
+        <HeroSky
+          width={room.width}
+          height={room.sceneHeight}
+          seriesKey={room.seriesKey}
+          total={total}
+          readDays={total > 0 ? room.readDays : undefined}
+          daysCompleted={daysRead}
+          next={next}
+          dawn={dawn}
+          whole={whole}
+          label={keptLabel(daysRead, total)}
+          progress={total > 0 ? (daysRead / total) * 100 : 0}
         />
-      </View>
-    </Animated.View>
+      )}
+      <HeroGround active={overArt} centered>
+        <View style={styles.heroWords}>
+          <Text accessibilityRole="header" style={[styles.quietTitle, { color: colors.text }]}>{title}</Text>
+          <Text style={[styles.quietLine, { color: colors.textMuted }]}>{line}</Text>
+          {children ? <View style={styles.heroActions}>{children}</View> : null}
+        </View>
+      </HeroGround>
+    </>
+  );
+}
+
+function ReturningEmptyStateFallback({ onCreateNew, room }: { onCreateNew: () => void; room: SkyRoom }) {
+  return (
+    <QuietScene room={room} dawn="waits" title="Begin the next quiet chapter." line="For the season you’re in now.">
+      <Button size="lg" lit fullWidth haptic={false} label="Start a new series" onPress={onCreateNew} />
+    </QuietScene>
   );
 }
 
@@ -271,16 +292,16 @@ function ReturningEmptyState({
   onCreateNew,
   gateCreation,
   storedPick,
-  ambienceVisible,
+  room,
 }: {
   onCreateNew: () => void;
   gateCreation?: () => boolean;
   storedPick?: NextPick | null;
-  ambienceVisible: boolean;
+  room: SkyRoom;
 }) {
   return (
     <View>
-      <ReturningEmptyStateFallback onCreateNew={onCreateNew} ambienceVisible={ambienceVisible} />
+      <ReturningEmptyStateFallback onCreateNew={onCreateNew} room={room} />
       <View style={styles.heroFollowCard}>
         <RecommendedSeriesCard
           variant="empty"
@@ -300,51 +321,17 @@ function ReturningEmptyState({
  * writing" (Jordan, 1.1.0). Same card shell as the returning empty state so
  * the failure reads as a state of the same surface, not an alert.
  */
-function FirstSeriesFailedState({
-  state,
-  ambienceVisible,
-}: {
+function FirstSeriesFailedState({ state, room }: {
   state: Extract<DevotionalCardState, { type: 'first-series-failed' }>;
-  ambienceVisible: boolean;
+  room: SkyRoom;
 }) {
-  const { colors } = useTheme();
-  const { entering } = useAccessibleAnimation();
-  const textCap = heroCopyCap(ambienceVisible);
-
   return (
-    <Animated.View
-      entering={entering(Arrive.soft(Delay.sm))}
-      testID="home-first-series-failed"
-      style={styles.heroStateBlock}
-    >
-      <HeroGround active={ambienceVisible}>
-        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Day 1 didn’t finish.</Text>
-        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>{state.message}</Text>
-      </HeroGround>
-
-      <View style={styles.heroCtaStack}>
-        <Button
-          variant="soft"
-          size="lg"
-          fullWidth
-          haptic={false}
-          label="Try again"
-          icon={<ArrowRightIcon />}
-          iconPosition="right"
-          onPress={state.onTryAgain}
-          accessibilityLabel="Try again"
-        />
-
-        <Button
-          variant="ghost"
-          quiet
-          haptic={false}
-          label="Not now"
-          onPress={state.onDismiss}
-          style={styles.failedDismiss}
-        />
-      </View>
-    </Animated.View>
+    <View testID="home-first-series-failed">
+      <QuietScene room={room} dawn="rests" title="Day 1 didn’t finish." line={state.message}>
+        <Button variant="soft" size="lg" fullWidth haptic={false} label="Try again" onPress={state.onTryAgain} />
+        <Button variant="ghost" quiet fullWidth haptic={false} label="Not now" onPress={state.onDismiss} />
+      </QuietScene>
+    </View>
   );
 }
 
@@ -374,46 +361,16 @@ function NonblockingInitialResume({
   );
 }
 
-function PendingInitialResumeState({
-  state,
-  ambienceVisible,
-}: {
+function PendingInitialResumeState({ state, room }: {
   state: Extract<DevotionalCardState, { type: 'pending-initial-resume' }>;
-  ambienceVisible: boolean;
+  room: SkyRoom;
 }) {
-  const { colors } = useTheme();
-  const { entering } = useAccessibleAnimation();
-  const textCap = heroCopyCap(ambienceVisible);
-
   return (
-    <Animated.View
-      entering={entering(Arrive.soft(Delay.sm))}
-      testID="home-pending-initial-resume"
-      style={styles.heroStateBlock}
-    >
-      <HeroGround active={ambienceVisible}>
-        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>
-          {PENDING_INITIAL_RESUME_TITLE}
-        </Text>
-        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>
-          {PENDING_INITIAL_RESUME_BODY}
-        </Text>
-      </HeroGround>
-
-      <View style={styles.heroCtaStack}>
-        <Button
-          variant="soft"
-          size="lg"
-          fullWidth
-          haptic={false}
-          label={PENDING_INITIAL_RESUME_CTA}
-          icon={<ArrowRightIcon />}
-          iconPosition="right"
-          onPress={state.onResume}
-          accessibilityLabel={PENDING_INITIAL_RESUME_CTA}
-        />
-      </View>
-    </Animated.View>
+    <View testID="home-pending-initial-resume">
+      <QuietScene room={room} dawn="rests" title={PENDING_INITIAL_RESUME_TITLE} line={PENDING_INITIAL_RESUME_BODY}>
+        <Button variant="soft" size="lg" fullWidth haptic={false} label={PENDING_INITIAL_RESUME_CTA} onPress={state.onResume} />
+      </QuietScene>
+    </View>
   );
 }
 
@@ -453,7 +410,7 @@ function RevealReadyState({
         daysCompleted={daysRead}
         next={state.dayNumber}
         dawn="waits"
-        label={weekProgressLabel(state.weeks, daysRead, state.totalDays) ?? `${daysRead} of ${state.totalDays} days complete.`}
+        label={weekProgressLabel(state.weeks, daysRead, state.totalDays) ?? keptLabel(daysRead, state.totalDays)}
         progress={state.totalDays > 0 ? (daysRead / state.totalDays) * 100 : 0}
       />
       <View style={styles.heroWords}>
@@ -487,15 +444,13 @@ function RevealReadyState({
 
 function PreparingState({
   state,
-  ambienceVisible,
-  motionActive,
+  room,
+  total,
 }: {
   state: Extract<DevotionalCardState, { type: 'preparing' }>;
-  ambienceVisible: boolean;
-  motionActive: boolean;
+  room: SkyRoom;
+  total: number;
 }) {
-  const { colors } = useTheme();
-  const textCap = heroCopyCap(ambienceVisible);
   const isActivityActive = state.activity === 'active';
 
   const recovery = state.recovery;
@@ -546,190 +501,114 @@ function PreparingState({
         : isActivityActive
           ? 'It appears here when it’s ready.'
           : 'Check back soon.';
+  const daysRead = room.readDays?.length ?? state.dayNumber - 1;
+  // The words are one element here, so they carry what the stars show.
+  const spoken = total > 0 && daysRead > 0 ? `${title} ${keptLabel(daysRead, total)}` : title;
 
   return (
     <View
       accessible={!action}
       accessibilityRole={action ? undefined : 'text'}
-      accessibilityLabel={action ? undefined : title}
+      accessibilityLabel={action ? undefined : spoken}
       accessibilityHint={action ? undefined : subtitle}
       accessibilityState={{ busy: isActivityActive }}
       testID="home-preparing-state"
-      style={[styles.preparingContainer, styles.heroStateBlock]}
     >
-      <View style={styles.preparingContent}>
-        <HeroGround active={ambienceVisible} style={[styles.openHeroContent, styles.preparingHero]}>
-          <View style={styles.preparingPulse}>
-            <GenerationPulse color={isActivityActive ? colors.accent : colors.textMuted} size={128} active={motionActive && isActivityActive} />
-          </View>
-          <Text accessibilityRole="header" style={[styles.preparingTitle, { color: colors.text }, textCap]}>
-            {title}
-          </Text>
-          <Text style={[styles.preparingSubtitle, { color: colors.textMuted }, textCap]}>
-            {subtitle}
-          </Text>
-        </HeroGround>
-
+      {/* The light gathers while the day is being written, and the day opens on this same sky. */}
+      <QuietScene
+        room={room}
+        total={total}
+        daysRead={daysRead}
+        next={state.dayNumber}
+        dawn={isActivityActive ? 'waits' : 'rests'}
+        title={title}
+        line={subtitle}
+      >
         {action ? (
-          <View style={styles.heroCtaStack}>
-            <Button
-              variant="soft"
-              size="lg"
-              fullWidth
-              haptic={false}
-              label={action.label}
-              loading={isChecking}
-              loadingLabel={action.label}
-              onPress={() => void action.onPress()}
-              accessibilityLabel={action.label}
-              accessibilityHint={action.hint}
-            />
-          </View>
+          <Button
+            variant="soft"
+            size="lg"
+            fullWidth
+            haptic={false}
+            label={action.label}
+            loading={isChecking}
+            loadingLabel={action.label}
+            onPress={() => void action.onPress()}
+            accessibilityHint={action.hint}
+          />
         ) : null}
-      </View>
+      </QuietScene>
     </View>
   );
 }
 
 // ─── Premium paused state ───────────────────────────────────────
 
-function PremiumPausedState({
-  state,
-  ambienceVisible,
-}: {
+function PremiumPausedState({ state, room }: {
   state: Extract<DevotionalCardState, { type: 'premium-paused' }>;
-  ambienceVisible: boolean;
+  room: SkyRoom;
 }) {
-  const { colors } = useTheme();
-  const { entering } = useAccessibleAnimation();
-  const textCap = heroCopyCap(ambienceVisible);
-  const progressLabel = state.totalDays > 0
-    ? `${state.daysCompleted} of ${state.totalDays} days complete`
-    : 'Your series is saved';
-
   return (
-    <Animated.View
-      entering={entering(Arrive.soft(Delay.sm))}
-      style={styles.heroStateBlock}
+    <QuietScene
+      room={room}
+      total={state.totalDays}
+      daysRead={state.daysCompleted}
+      next={state.nextDay}
+      dawn="rests"
+      title="Your series is waiting."
+      line={`${state.seriesTitle} is paused while Premium is inactive.`}
     >
-      <HeroGround active={ambienceVisible}>
-        <Text accessibilityRole="header" style={[styles.returningTitle, { color: colors.text, textAlign: 'left' }, textCap]}>Your series is waiting.</Text>
-        <Text
-          style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
-          maxFontSizeMultiplier={TextCap.label}
-        >
-          {state.seriesTitle} · Paused
-        </Text>
-        <Text style={[styles.returningSubtitle, { color: colors.textMuted, textAlign: 'left' }, textCap]}>New personal readings pause while Premium is inactive. You can still read scripture today, or renew Premium when you’re ready.</Text>
-        <Text style={[styles.premiumPausedProgress, { color: colors.textMuted, textAlign: 'left' }]}>{progressLabel}</Text>
-      </HeroGround>
-
-      <View style={styles.heroCtaStack}>
-        <Button
-          variant="soft"
-          size="lg"
-          fullWidth
-          haptic={false}
-          label="Open Bible"
-          icon={<ArrowRightIcon />}
-          iconPosition="right"
-          onPress={state.onOpenBible}
-          accessibilityLabel="Open the Bible tab"
-        />
-
-        <Button
-          variant="ghost"
-          size="lg"
-          fullWidth
-          haptic={false}
-          label="Renew Premium"
-          onPress={state.onRenewPremium}
-          accessibilityLabel="Renew Premium"
-        />
-      </View>
-    </Animated.View>
+      <Button variant="soft" size="lg" fullWidth haptic={false} label="Open Bible" onPress={state.onOpenBible} accessibilityLabel="Open Bible tab" />
+      <Button variant="ghost" size="lg" fullWidth haptic={false} label="Renew Premium" onPress={state.onRenewPremium} />
+    </QuietScene>
   );
 }
 
 // ─── Journey complete state ─────────────────────────────────────
 
-function JourneyCompleteStateFallback({
-  seriesTitle,
-  subtitle,
-  ambienceVisible,
-}: {
-  seriesTitle: string;
-  subtitle: string;
-  ambienceVisible: boolean;
-}) {
-  const { colors } = useTheme();
-  const textCap = heroCopyCap(ambienceVisible);
-
-  return (
-    <View style={styles.heroStateBlock}>
-      <HeroGround active={ambienceVisible}>
-        <Text accessibilityRole="header" style={[styles.journeyCompleteTitle, { color: colors.text }, textCap]}>Carry the thread forward.</Text>
-        <Text
-          style={[styles.heroSeriesMeta, { color: colors.textMuted, textAlign: 'left' }]}
-          maxFontSizeMultiplier={TextCap.label}
-        >
-          {seriesTitle}
-        </Text>
-
-        <Text style={[styles.journeyCompleteSubtitle, { color: colors.textMuted }, textCap]}>
-          {subtitle}
-        </Text>
-      </HeroGround>
-    </View>
-  );
-}
-
 /** The one next step when no recommendation can show. */
 function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void }) {
-
   return (
-    <View style={styles.heroCtaStack}>
-      <Button
-        variant="soft"
-        size="lg"
-        fullWidth
-        haptic={false}
-        label="Create series"
-        icon={<ArrowRightIcon />}
-        iconPosition="right"
-        onPress={onCreateNew}
-        accessibilityLabel="Create a new devotional series"
-        accessibilityHint="Opens the new series setup"
-      />
-    </View>
+    <Button
+      size="lg"
+      lit
+      fullWidth
+      haptic={false}
+      label="Create series"
+      onPress={onCreateNew}
+      accessibilityLabel="Create a new devotional series"
+      accessibilityHint="Opens the new series setup"
+    />
   );
 }
 
-function JourneyCompleteState({
-  seriesTitle,
-  subtitle,
-  onCreateNew,
-  gateCreation,
-  storedPick,
-  ambienceVisible,
-}: {
+function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation, storedPick, ambienceVisible, room, total }: {
   seriesTitle: string;
   subtitle: string;
   onCreateNew: () => void;
   gateCreation?: () => boolean;
   storedPick?: NextPick | null;
+  /** Art stands behind the page, so the words need a ground and the sky stays clear for it. */
   ambienceVisible: boolean;
+  room: SkyRoom;
+  total: number;
 }) {
+  const pictured = !ambienceVisible && isPictureWhole(total, room.readDays);
   return (
     <View>
-      <JourneyCompleteStateFallback
-        seriesTitle={seriesTitle}
-        subtitle={subtitle}
-        ambienceVisible={ambienceVisible}
+      <QuietScene
+        room={room}
+        total={total}
+        daysRead={room.readDays?.length ?? total}
+        dawn="rests"
+        whole={pictured}
+        overArt={ambienceVisible}
+        title={ambienceVisible ? 'Carry the thread forward.' : pictured ? `Your ${total === 1 ? 'day' : 'days'} drew ${skyFigureFor(room.seriesKey).name}.` : seriesTitle}
+        line={subtitle}
       />
-      {/* The recommendation carries the next step: Begin the Next Study, with
-          one link to create a series instead. Create Series stands alone only
-          when no recommendation can show. */}
+      {/* The recommendation carries the next step, with one link to create a
+          series instead. Create series stands alone only when no
+          recommendation can show. */}
       <View style={styles.heroFollowCard}>
         <RecommendedSeriesCard
           variant="completion"
@@ -853,7 +732,7 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
         daysCompleted={daysCompleted}
         next={hasCompletedToday ? dayData.dayNumber + 1 : dayData.dayNumber}
         dawn={isAfter ? 'rests' : 'waits'}
-        label={weekProgressLabel(state.weeks, daysCompleted, totalDays) ?? `${daysCompleted} of ${totalDays} days complete.`}
+        label={weekProgressLabel(state.weeks, daysCompleted, totalDays) ?? keptLabel(daysCompleted, totalDays)}
         progress={state.progress}
       />
       <View style={styles.heroWords}>
@@ -948,7 +827,7 @@ function dayUnderTitle(dayLabel: string, framing: { short: string; label: string
 }
 
 /** The sky over the words: the same series always draws the same picture. */
-function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, next, dawn, label, progress }: {
+function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, next, dawn, whole = false, label, progress }: {
   width: number;
   height: number;
   seriesKey: string;
@@ -959,24 +838,29 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   /** The day whose place is waiting. */
   next: number;
   dawn: 'waits' | 'rests';
+  whole?: boolean;
   label: string;
   progress: number;
 }) {
   const place = useRef<View>(null);
+  const shown = useSharedValue(1);
   const kept = Array.from({ length: total }, (_, i) => (readDays ? readDays.includes(i + 1) : i < daysCompleted));
   return (
     <View
       ref={place}
       collapsable={false}
       testID="today-sky"
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(progress) }}
+      // With no series yet the sky is only a sky.
+      {...(total > 0 ? {
+        accessible: true,
+        accessibilityRole: 'progressbar' as const,
+        accessibilityLabel: label,
+        accessibilityValue: { min: 0, max: 100, now: Math.round(progress) },
+      } : null)}
       onLayout={() => place.current?.measureInWindow?.((x, y, w, h) => publishSkyFrame({ x, y, width: w, height: h }))}
       style={styles.heroSky}
     >
-      <DaySky width={width} height={height} figure={skyFigureFor(seriesKey)} kept={kept} next={next - 1} dawn={dawn} />
+      <DaySky width={width} height={height} figure={skyFigureFor(seriesKey)} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined} />
     </View>
   );
 }
@@ -1003,6 +887,7 @@ export function DevotionalCard({
   screenFocused = true,
   progressIdentity,
   readDays,
+  totalDays = 0,
   pageHeight,
 }: Props) {
   const { entering } = useAccessibleAnimation();
@@ -1014,6 +899,7 @@ export function DevotionalCard({
   const width = availableWidth ?? windowWidth;
   const seriesKey = seriesId ?? ('dayData' in state ? state.dayData.devotionalId : undefined)
     ?? ('seriesTitle' in state ? state.seriesTitle : 'empty');
+  const room: SkyRoom = { width, sceneHeight, seriesKey, readDays };
   const identityKey = progressIdentity ?? '';
   // Keep the context captured by the field's focus event until editing ends.
   const [focusedCard, setFocusedCard] = useState<{
@@ -1064,7 +950,9 @@ export function DevotionalCard({
         reservesReadySpace && !relaxHeroMinHeight && { minHeight: heroMinHeight }]}
     >
       {nonblockingResume && cardState.type !== 'pending-initial-resume' ? (
-        <NonblockingInitialResume onResume={nonblockingResume.onResume} />
+        <HeroGround active={ambienceVisible} centered>
+          <NonblockingInitialResume onResume={nonblockingResume.onResume} />
+        </HeroGround>
       ) : null}
       {cardState.type === 'empty' && (
         <EmptyState
@@ -1072,20 +960,20 @@ export function DevotionalCard({
           isReturningUser={isReturningUser}
           gateCreation={gateCreation}
           storedPick={storedPick}
-          ambienceVisible={ambienceVisible}
+          room={room}
         />
       )}
       {cardState.type === 'preparing' && (
-        <PreparingState state={cardState} ambienceVisible={ambienceVisible} motionActive={motionActive} />
+        <PreparingState state={cardState} room={room} total={totalDays} />
       )}
       {cardState.type === 'first-series-failed' && (
-        <FirstSeriesFailedState state={cardState} ambienceVisible={ambienceVisible} />
+        <FirstSeriesFailedState state={cardState} room={room} />
       )}
       {cardState.type === 'pending-initial-resume' && (
-        <PendingInitialResumeState state={cardState} ambienceVisible={ambienceVisible} />
+        <PendingInitialResumeState state={cardState} room={room} />
       )}
       {cardState.type === 'premium-paused' && (
-        <PremiumPausedState state={cardState} ambienceVisible={ambienceVisible} />
+        <PremiumPausedState state={cardState} room={room} />
       )}
       {cardState.type === 'journey-complete' && (
         <JourneyCompleteState
@@ -1095,6 +983,8 @@ export function DevotionalCard({
           gateCreation={gateCreation}
           storedPick={storedPick}
           ambienceVisible={ambienceVisible}
+          room={room}
+          total={totalDays}
         />
       )}
       {cardState.type === 'reveal-ready' && (
@@ -1140,6 +1030,8 @@ const styles = StyleSheet.create({
   heroSmall: { ...Type.block.text.sm, textAlign: 'center', marginTop: Spacing['3'] },
   heroTomorrow: { marginTop: Spacing['5'], alignItems: 'center' },
   heroTomorrowTitle: { ...Type.block.title.lg, textAlign: 'center', marginTop: Spacing['1'] },
+  quietTitle: { ...Type.block.title.headline, letterSpacing: Tracking.snug, textAlign: 'center' },
+  quietLine: { ...Type.block.text.base, textAlign: 'center', maxWidth: Measure.note, marginTop: Spacing['3'] },
   heroActions: { alignSelf: 'stretch', marginTop: Spacing['8'], gap: Spacing['1'] },
   root: {
     paddingHorizontal: Page.gutter,
@@ -1164,17 +1056,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 
-  openHeroContent: {
-    width: '100%',
-    // Wide enough that the main button ends where the card below it does on any phone.
-    maxWidth: Measure.card,
-    zIndex: Layer.over,
-    position: 'relative',
-  },
-  heroSeriesMeta: {
-    ...Typography.cardMeta,
-    marginBottom: Spacing['2'],
-  },
   heroComposerBlock: {
     alignSelf: 'stretch',
     marginTop: Spacing['1'],
@@ -1201,89 +1082,10 @@ const styles = StyleSheet.create({
     ...Glow.strong,
   },
 
-  // Returning user empty state
-  heroStateBlock: {
-    width: '100%',
-    alignItems: 'flex-start',
-  },
-  heroCtaStack: {
-    width: '100%',
-    alignItems: 'flex-start',
-    gap: Spacing['3'],
-  },
   heroFollowCard: {
     width: '100%',
+    maxWidth: Measure.card,
+    alignSelf: 'center',
     marginTop: Spacing['5'],
   },
-  returningTitle: {
-    ...Type.block.title.headline,
-    letterSpacing: Tracking.snug,
-    textAlign: 'left',
-    marginBottom: Spacing['3'],
-  },
-  returningSubtitle: {
-    ...Type.read.text.subhead,
-    textAlign: 'left',
-    marginBottom: Spacing['7'],
-  },
-  failedDismiss: {
-    alignSelf: 'flex-start',
-    marginTop: Spacing['2'],
-    // The words line up with the text above, not the button's edge.
-    marginLeft: -Spacing['4'],
-  },
-  premiumPausedProgress: {
-    ...Typography.cardMeta,
-    marginTop: 0,
-    marginBottom: Spacing['4'],
-  },
-
-
-  // Preparing state
-  preparingContainer: {
-    overflow: 'visible',
-    position: 'relative',
-  },
-  preparingContent: {
-    width: '100%',
-    paddingTop: Spacing['3'],
-    paddingBottom: Spacing['7'],
-    paddingHorizontal: 0,
-    alignItems: 'flex-start',
-    zIndex: Layer.over,
-  },
-  preparingHero: {
-    alignItems: 'center',
-    alignSelf: 'center',
-    width: '100%',
-  },
-  preparingPulse: {
-    marginBottom: Spacing['6'],
-  },
-  preparingTitle: {
-    ...Type.block.title.headline,
-    textAlign: 'center',
-    marginBottom: Spacing['2'],
-  },
-  preparingSubtitle: {
-    ...Type.read.text.subhead,
-    textAlign: 'center',
-    marginBottom: Spacing['4'],
-    maxWidth: Measure.note,
-  },
-
-  // Journey complete
-  journeyCompleteTitle: {
-    ...Type.line.title['2xl'],
-    letterSpacing: Tracking.snug,
-    textAlign: 'left',
-    marginBottom: Spacing['2'],
-  },
-  journeyCompleteSubtitle: {
-    ...Type.read.text.subhead,
-    textAlign: 'left',
-    marginBottom: Spacing['7'],
-    paddingHorizontal: 0,
-  },
-
 });
