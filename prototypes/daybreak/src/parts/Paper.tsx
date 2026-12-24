@@ -44,11 +44,35 @@ export function Fade({ night, day, morning, bare, up, plain, locations, style }:
   return <View style={style}>{night === day ? layer(day) : <>{layer(day, dayS)}{plain ? null : layer(night, nightS)}</>}</View>;
 }
 
+/** Where a sun that comes up the page is on the screen, and how large. */
+export type Climb = { x: SharedValue<number>; y: SharedValue<number>; size: SharedValue<number>; /** How much of a kept verse's gold it carries. */ gold: SharedValue<number> };
+
+/** The plain disc is a little larger, so it goes as the gold comes, or it would show as a ring. Each has a glow of its own, from its own edge. */
+function Disc({ edge, gold, glows }: { edge: Sunrise; gold: SharedValue<number>; glows?: boolean }) {
+  const goldS = useAnimatedStyle(() => ({ opacity: gold.value }));
+  const plainS = useAnimatedStyle(() => ({ opacity: 1 - gold.value }));
+  return (
+    <>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: edge.disc }, glows && { boxShadow: edge.glow }, plainS]} />
+      <Animated.View style={[styles.gold, glows && { boxShadow: `${GLOW.kindled}, ${edge.glow}` }, goldS]}><LinearGradient colors={edge.gold} style={[StyleSheet.absoluteFill, styles.round]} /></Animated.View>
+    </>
+  );
+}
+
+/** The same sun again, over the page's top, which would dim it. Its light stays on the page, under the words. `on` is how much of it there is. */
+export function Sun({ edge, morning, sun, on }: { edge: Sunrise; morning: SharedValue<number>; sun: Climb; on: SharedValue<number> }) {
+  const s = useAnimatedStyle(() => ({
+    opacity: morning.value === 1 ? 0 : on.value * (1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value)),
+    transform: [{ translateX: sun.x.value }, { translateY: sun.y.value }, { scale: sun.size.value }],
+  }));
+  return <Animated.View pointerEvents="none" style={[styles.sun, s]}><Disc edge={edge} gold={sun.gold} /></Animated.View>;
+}
+
 /**
  * A reading's page. `words` draws them in a theme. While there is a night to leave, they are there twice, and the light's edge is where the one gives way to the other.
  * `top` is where the page starts on the screen.
  */
-export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, head = 0, sun, style, words }: Turn & { /** Where the sun is on the screen, if it comes up this page. */ sun?: { x: SharedValue<number>; y: SharedValue<number>; size: SharedValue<number>; /** How much of a kept verse's gold it carries. */ gold: SharedValue<number> }; top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; /** How far down the screen the paper covers the lines gone by. While night turns to morning that paper is thin, so they are left out. */ head?: number; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
+export function Paper({ night, day, edge, morning, front, soft, top, rows, fade, past = 0, bare, head = 0, sun, style, words }: Turn & { /** The sun, if it comes up this page. */ sun?: Climb; top: SharedValue<number>; /** A line turns all at once, never half of it. */ rows: SharedValue<Rows>; /** The words change where they stand, for a screen reader, which finds nothing where a view is cut off, and for reduced motion. */ fade?: boolean; /** How far below its own words the night's paper goes. */ past?: number; bare?: boolean; /** How far down the screen the paper covers the lines gone by. While night turns to morning that paper is thin, so they are left out. */ head?: number; style?: StyleProp<ViewStyle>; words: (theme: Theme, night: boolean) => ReactNode }) {
   const dayS = useAnimatedStyle(() => ({ opacity: ramp(0.5, 1, morning.value) }));
   // Nothing here moves while the page is out of sight, or once it is morning.
   const nightS = useAnimatedStyle(() => ({ transform: [{ translateY: morning.value === 1 ? 0 : Math.max(0, front.value - top.value + soft / 2) }] }), [soft]);
@@ -70,12 +94,8 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
   const darkIn = useAnimatedStyle(() => ({ transform: [{ translateY: fade ? -TALL : -turns.value }] }), [fade]);
   const sunS = useAnimatedStyle(() => {
     if (!sun || morning.value === 1) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
-    const at = sun.y.value - top.value;
-    return { opacity: 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value), transform: [{ translateX: sun.x.value }, { translateY: at }, { scale: sun.size.value }] };
+    return { opacity: 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value), transform: [{ translateX: sun.x.value }, { translateY: sun.y.value - top.value }, { scale: sun.size.value }] };
   }, [sun]);
-  const goldS = useAnimatedStyle(() => ({ opacity: sun?.gold.value ?? 0 }), [sun]);
-  /** The plain disc is a little larger, so it goes as the gold comes, or it would show as a ring. Each has a glow of its own, from its own edge. */
-  const plainS = useAnimatedStyle(() => ({ opacity: 1 - (sun?.gold.value ?? 0) }), [sun]);
   return (
     <View>
       {bare ? null : (
@@ -84,9 +104,9 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
           <Animated.View style={[styles.above, { height: TALL + soft, top: -TALL - soft }, nightS]}>
             {/* One point longer than its place, so no seam shows where the light's edge begins. */}
             <View style={[styles.above, { top: 0, height: TALL + 1, backgroundColor: night.paper }]} />
-            <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.24, 0.5, 0.63, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
+            <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.2, 0.45, 0.65, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
           </Animated.View>
-          {sun && !fade ? <Animated.View style={[styles.sun, sunS]}><Animated.View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: edge.disc, boxShadow: edge.glow }, plainS]} /><Animated.View style={[styles.gold, { boxShadow: `${GLOW.kindled}, ${edge.glow}` }, goldS]}><LinearGradient colors={edge.gold} style={[StyleSheet.absoluteFill, styles.round]} /></Animated.View></Animated.View> : null}
+          {sun && !fade ? <Animated.View style={[styles.sun, sunS]}><Disc edge={edge} gold={sun.gold} glows /></Animated.View> : null}
         </View>
       )}
       <Animated.View style={[fade ? null : styles.clip, lit]}><Animated.View style={[style, litIn]}>{words(day, false)}</Animated.View></Animated.View>

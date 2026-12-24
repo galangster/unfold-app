@@ -20,7 +20,7 @@ import { Meter } from './parts/Meter';
 import { Morning } from './parts/Morning';
 import { useHour } from './hour';
 import { Field } from './parts/Field';
-import { Fade, LEAST, Paper, Told, type Rows } from './parts/Paper';
+import { Fade, LEAST, Paper, Sun, Told, type Rows } from './parts/Paper';
 import { Button } from './parts/Button';
 import { scripture } from './parts/Scripture';
 import { Spark, type SparkHandle } from './parts/Spark';
@@ -194,7 +194,7 @@ export function Daybreak() {
     const words = Math.min(f.H * 0.72, last ? paperTop.value + last.y + last.h + SPACE[10] : f.H);
     const out = ramp(f.H, words, sunY.value);
     // Home by its height, or by the end of the turn when the reader has gone on to the question.
-    const home = Math.max(ramp(LID.phone.solid + SPACE[10], LID.phone.solid - SPACE[5], sunY.value), ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value));
+    const home = Math.max(ramp(LID.phone.solid + SPACE[2], LID.phone.solid - SPACE[5], sunY.value), ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value));
     const there = from + (margin - from) * out;
     return { x: there + (sky.drawn.value.x - there) * home, size: 1 - (1 - NIGHT.slim) * out * (1 - home) };
   }, [f.H, f.W, f.kind, fades]);
@@ -325,6 +325,8 @@ export function Daybreak() {
   }, [duo, f.H]);
   /** Gone as soon as the page lifts for a sheet. */
   const flat = useDerivedValue(() => Math.max(0, 1 - edge.value / 80));
+  /** Only while it is on the reading's page. Before and after that the sky has it. */
+  const climbing = useDerivedValue(() => (sunY.value > paperTop.value && sunY.value < marks.value.ask - y.value ? dayOn.value * flat.value : 0));
   const atPrayer = useDerivedValue(() => ramp(marks.value.prayer - f.H * 0.3, marks.value.prayer - 30, y.value), [f.H]);
   const toolS = useAnimatedStyle(() => { const o = tools.value * dayOn.value * flat.value; return { opacity: o, pointerEvents: o > 0.5 ? 'auto' : 'none', transform: [{ translateY: still ? 0 : (1 - tools.value) * 12 }] }; });
   // Music is at hand while reading, and again at the prayer, level with Amen.
@@ -772,7 +774,7 @@ export function Daybreak() {
             <Pressable accessible={false} onLayout={(e) => { const { y: under, height } = e.nativeEvent.layout; setHero({ top: under + height, under }); }} style={styles.meter} delayLongPress={LONG} onLongPress={() => setMeter((m) => !m)} />
             {facing ? <Leaves y={y} by={LEAVE.title}><Animated.Text maxFontSizeMultiplier={1.4} style={[styles.series, { color: theme.ink }, weekday]}>{DAY.book}</Animated.Text></Leaves> : null}
             <Leaves y={y} by={LEAVE.title}><Words ref={title} text={DAY.title} size={SIZE.title.hero[facing ? 'open' : shape]} color={theme.ink} heading align={align} {...share} /></Leaves>
-            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={ahead ? 'after' : 'before'} text={ahead ? DAY.tomorrow : DAY.passage} size={ahead ? SIZE.read.passage : SIZE.read.from} role="read" color={ahead ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[ahead ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
+            <Leaves y={y} by={LEAVE.passage}><Words ref={passage} key={ahead ? 'after' : 'before'} text={ahead ? DAY.tomorrow : DAY.passage} size={ahead ? SIZE.title.small : SIZE.read.from} role={ahead ? 'title' : 'read'} color={ahead ? theme.ink : theme.accent} leading={LEADING.passage} style={{ marginTop: SPACE[ahead ? 4 : 3], marginBottom: SPACE[7] }} align={align} {...share} /></Leaves>
             <Leaves y={y} by={LEAVE.button}><Animated.View style={[styles.begin, facing && styles.start, beginS]}><Button gold={!finished} pill={finished} label={finished ? DAY.again : DAY.begin} onPress={begin} onHold={gather} still={still} theme={theme} sky={sky} mid={mid} style={finished ? { minHeight: TOUCH.button, justifyContent: 'center' } : undefined} /></Animated.View></Leaves>
           </View>
 
@@ -831,6 +833,7 @@ export function Daybreak() {
       </Animated.View>
 
       {theme.dark ? <Animated.View pointerEvents="none" style={[styles.warm, warmS]}><LinearGradient colors={WARMTH} style={styles.fill} /></Animated.View> : null}
+      {climbs && !fades ? <Sun edge={edgeOf} morning={morning} sun={climbs} on={climbing} /> : null}
       {waking ? <Morning f={f} sky={sky} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
       {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={place === 'day' && staying === 'no' ? () => { setMeter(false); seen.current.clear(); setStudio(true); } : undefined} theme={theme} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: beside(f), bottom: PAGE.tools.foot + PAGE.tools.apart } : { right: SPACE[6] + PAGE.tools.apart, bottom: PAGE.tools.foot }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={near}><Text style={{ ...face('read', SIZE.read.tool), color: near.ink }}>Aa</Text></Glass></Animated.View>

@@ -127,13 +127,13 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
   const mid = f.W / 2;
   // It waits high until the last of a page has passed, so the paper never covers it. It comes up from behind the page.
   const stops: [number, number, number][] = dawned ? [
-    [morning, f.W - NIGHT.margin, 76], [m.ask - 230 * sy, 276 * sx, 76], [m.ask - 60, mid, 176 * sy],
+    [morning, f.W - NIGHT.rest, 76], [m.ask - 230 * sy, 276 * sx, 76], [m.ask - 60, mid, 176 * sy],
     // It never crosses the words: it stands whole in the corner while a line is written, leaves to the side, sets there, and waits under the Amen.
-    [m.ask + 50 * sy, mid, 88 * sy], [m.ask + 120 * sy, f.W - NIGHT.margin, 72], [m.ask + 190 * sy, f.W - NIGHT.margin, 72], [m.ask + 240 * sy, f.W + 80, 84], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 40],
+    [m.ask + 50 * sy, mid, 88 * sy], [m.ask + 120 * sy, f.W - NIGHT.rest, 72], [m.ask + 190 * sy, f.W - NIGHT.rest, 72], [m.ask + 240 * sy, f.W + 80, 84], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 40],
   ] : [
     [0, day.x, day.y], [m.psalm - 20, 66 * sx, 76], [m.gap - f.H * NIGHT.from, 300 * sx, 76],
     // Down past the side of the page, never through what is left of it, and along under the edge of the world to where it will rise.
-    [m.gap - f.H * 0.34, f.W + 70, 150], [m.gap - f.H * NIGHT.to, f.W + 30, under], [m.gap + f.H * 0.3, 140 * sx, under], [morning, f.W - NIGHT.margin, 230],
+    [m.gap - f.H * 0.34, f.W + 70, 150], [m.gap - f.H * NIGHT.to, f.W + 30, under], [m.gap + f.H * 0.3, 140 * sx, under], [morning, f.W - NIGHT.rest, 230],
   ];
   stops.sort((a, b) => a[0] - b[0]);
   let i = 1;
