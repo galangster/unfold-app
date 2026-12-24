@@ -1,7 +1,9 @@
 /**
  * CompanionActions — the action row under a reply, or under the reader's own
  * message once they hold it.
- * Copy and native iOS share only.
+ * Copy and native iOS share on every message. The newest reply can also be
+ * asked for again, any reply can be kept in the journal, and the reader's own
+ * words can go back into the field to be said differently.
  * Staggered 80ms fade-in per Storyboard D.
  */
 import { useEffect, type ReactNode } from 'react';
@@ -20,7 +22,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { CheckIcon, CopyIcon } from '@/components/icons';
+import { ArrowClockwiseIcon, BookBookmarkIcon, CheckIcon, CopyIcon, PencilSimpleIcon } from '@/components/icons';
 import { Delay, SpringConfig, Move } from '@/constants/animations';
 import { PressOpacity, Spacing, IconWeight, Size } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
@@ -40,6 +42,12 @@ interface Props {
   content: string;
   /** The reader wrote it: the row sits under their bubble and says so. */
   own?: boolean;
+  /** Asks for another reply in place of this one. */
+  onTryAgain?: () => void;
+  /** Keeps the reply in today's journal. */
+  onKeep?: () => void;
+  /** Puts the reader's own words back in the field. */
+  onEdit?: () => void;
   motionActive?: boolean;
   reducedMotion?: boolean;
 }
@@ -191,6 +199,9 @@ function ActionButton({
 export function CompanionActions({
   content,
   own = false,
+  onTryAgain,
+  onKeep,
+  onEdit,
   motionActive = true,
   reducedMotion = false,
 }: Props) {
@@ -206,6 +217,12 @@ export function CompanionActions({
       // Share cancelled or failed
     });
   };
+
+  const extras = [
+    onKeep && { label: 'Keep in my journal', Icon: BookBookmarkIcon, onPress: onKeep },
+    onTryAgain && { label: 'Try another reply', Icon: ArrowClockwiseIcon, onPress: onTryAgain },
+    onEdit && { label: 'Edit and send again', Icon: PencilSimpleIcon, onPress: onEdit },
+  ].filter((extra) => extra !== undefined);
 
   return (
     <View style={[styles.row, own && styles.ownRow]}>
@@ -232,6 +249,18 @@ export function CompanionActions({
       >
         <NativeShareIcon color={colors.textMuted} />
       </ActionButton>
+      {extras.map(({ label, Icon, onPress }, index) => (
+        <ActionButton
+          key={label}
+          delay={Delay.sm * (index + 2)}
+          onPress={onPress}
+          accessibilityLabel={label}
+          motionActive={motionActive}
+          reducedMotion={reducedMotion}
+        >
+          <Icon size={ICON} color={colors.textMuted} weight={IconWeight.firm} />
+        </ActionButton>
+      ))}
     </View>
   );
 }

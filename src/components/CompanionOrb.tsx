@@ -8,7 +8,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { CompanionAvatar, type CompanionIdleStyle } from '@/components/companion/CompanionAvatar';
+import { CompanionAvatar, type CompanionAvatarProps, type CompanionIdleStyle } from '@/components/companion/CompanionAvatar';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import type { CompanionExpression } from '@/lib/companion-avatar-model';
 import { Move } from '@/constants/animations';
@@ -18,7 +18,8 @@ import { Touch } from '@/lib/haptics';
 
 export type { CompanionExpression };
 
-export interface CompanionOrbProps {
+export interface CompanionOrbProps
+  extends Pick<CompanionAvatarProps, 'mood' | 'form' | 'talking' | 'gaze' | 'responds' | 'greets' | 'glow' | 'tone' | 'halo'> {
   accentColor: string;
   size?: number;
   onPress?: () => void;
@@ -50,6 +51,8 @@ export function CompanionOrb({
   thinking = false,
   expression = 'gentle',
   idleStyle = 'calm',
+  isActive: _isActive,
+  ...character
 }: CompanionOrbProps) {
   const { reducedMotion } = useAccessibleAnimation();
   const tapScale = useSharedValue(1);
@@ -81,6 +84,7 @@ export function CompanionOrb({
 
   const face = (
     <CompanionAvatar
+      {...character}
       size={size}
       thinking={thinking}
       expression={expression}

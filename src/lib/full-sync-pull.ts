@@ -699,6 +699,8 @@ function mapMessage(
     feedbackReason: asString(row.feedbackReason) ?? null,
     deepLinks: asArray(row.deepLinks) as CompanionMessage['deepLinks'],
     earlierChats: current?.earlierChats,
+    // What was done is this phone's to show and undo. It is never read from a row.
+    action: current?.action,
     interrupted: remoteInterrupted === undefined ? current?.interrupted : remoteInterrupted,
     errorCopy: pulledCompanionErrorCopy(row, status, current?.errorCopy),
     updatedAt: recordUpdatedAt(record),

@@ -1,12 +1,14 @@
 /**
  * CompanionEmptyState — greeting and 4 starter cards.
- * The greeting has the open space. The cards sit just above the message field,
- * in reach of a thumb, where a reply's suggestions appear later.
+ * The greeting has the open space, under the companion's face where there is
+ * room for it. The cards sit just above the message field, in reach of a
+ * thumb, where a reply's suggestions appear later.
  * The greeting and cards fade in together, one short step apart.
  */
 import { Leave } from '@/lib/arrive';
-import { useEffect, useMemo } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { WayBackRow } from '@/components/WayBackRow';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import Animated, {
@@ -24,18 +26,21 @@ import {
   HeartIcon,
   PencilLineIcon,
   MagnifyingGlassIcon,
+  SparkleIcon,
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { Duration, Ease, Delay } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Gap, Measure } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { companionGreeting } from '@/constants/daily-copy';
 import { companionStarters, type StarterKind } from '@/lib/companion-starters';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { useWayBack } from '@/hooks/useWayBack';
 import { Touch } from '@/lib/haptics';
 
 const EASE_OUT = Ease.out;
@@ -43,9 +48,20 @@ const EASE_OUT = Ease.out;
 interface Props {
   onSelectStarter: (text: string) => void;
   todayTheme?: string | null;
+  /** How tall the companion's face is, when it may stand above the greeting. */
+  faceSize?: number;
+  /** Where the middle of that face belongs, from the top of this view. Null when there is no room. */
+  onFacePlace?: (middle: number | null) => void;
 }
 
+const PADDING = Spacing['4'];
+/** The halo rises above the face, and this keeps it off the toolbar. */
+const ABOVE_FACE = Spacing['6'];
+/** Never leave the last word on a line of its own. */
+const keepLastWords = (line: string) => line.replace(/ (\S{1,8})$/, '\u00A0$1');
+
 const STARTER_ICONS: Record<StarterKind, React.ComponentType<any>> = {
+  do: SparkleIcon,
   reading: BookOpenTextIcon,
   week: ClockCounterClockwiseIcon,
   prayers: HandsPrayingIcon,
@@ -89,7 +105,7 @@ function FadeSlideIn({
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
-export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
+export function CompanionEmptyState({ onSelectStarter, todayTheme, faceSize = 0, onFacePlace }: Props) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const userName = useUnfoldStore((s) => s.user?.name ?? null);
@@ -106,7 +122,10 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
 
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
-  const starters = useMemo(
+  // A reading that waits comes first, and takes the place of one thing to ask,
+  // so the page is as tall as on any other day.
+  const isReadingWaiting = useWayBack() !== null;
+  const allStarters = useMemo(
     () => companionStarters({
       readingTitle: todayTheme,
       devotionals: devotionals ?? [],
@@ -116,6 +135,26 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
     [todayTheme, devotionals, journalEntries, calendarNow],
   );
 
+  const starters = useMemo(() => {
+    const spare = isReadingWaiting ? allStarters.find(({ kind }) => kind !== 'hard' && kind !== 'do') : undefined;
+    return allStarters.filter((starter) => starter !== spare);
+  }, [allStarters, isReadingWaiting]);
+
+  // The face is drawn by the screen, which carries it to the toolbar and back.
+  // Here it only gets its place: over the greeting, when both fit above the
+  // cards. Large text, a small phone or the keyboard leave it in the toolbar.
+  const [heights, setHeights] = useState({ page: 0, greeting: 0, cards: 0 });
+  const measure = (part: keyof typeof heights) => ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
+    setHeights((now) => (now[part] === layout.height ? now : { ...now, [part]: layout.height }));
+  const measured = heights.page > 0 && heights.greeting > 0 && heights.cards > 0;
+  const open = heights.page - PADDING * 2 - heights.cards - Gap.between;
+  const group = faceSize + Gap.inside + heights.greeting;
+  const hasFace = faceSize > 0 && measured && open >= group + ABOVE_FACE;
+  const faceMiddle = hasFace ? PADDING + (open - group) / 2 + faceSize / 2 : null;
+  useEffect(() => {
+    if (measured) onFacePlace?.(faceMiddle);
+  }, [measured, faceMiddle, onFacePlace]);
+
   return (
     <Animated.View
       exiting={reducedMotion ? undefined : Leave.quick()}
@@ -123,11 +162,11 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
     >
       <ScrollView
         style={{ flex: 1 }}
+        onLayout={measure('page')}
         contentContainerStyle={{
           flexGrow: 1,
           paddingHorizontal: Page.gutter,
-          paddingTop: Spacing['4'],
-          paddingBottom: Spacing['4'],
+          paddingVertical: PADDING,
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -135,26 +174,28 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
       >
         {/* Greeting. With the keyboard up or large text the space closes, and
             the screen scrolls from the greeting down. */}
-        <View style={{ flexGrow: 1, justifyContent: 'center' }}>
+        <View style={{ flexGrow: 1, justifyContent: 'center', paddingTop: hasFace ? faceSize + Gap.inside : 0 }}>
           <FadeSlideIn delay={0} translateY={8}>
             <Text
               accessibilityRole="header"
+              onLayout={measure('greeting')}
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize.xl,
+                ...Type.block.title.headline,
+                letterSpacing: Tracking.tight,
                 color: colors.text,
                 textAlign: 'center',
-                maxWidth: 280,
+                maxWidth: Measure.note,
                 alignSelf: 'center',
               }}
             >
-              {greeting}
+              {keepLastWords(greeting)}
             </Text>
           </FadeSlideIn>
         </View>
 
         {/* Starter cards */}
-        <View style={{ marginTop: Spacing['6'], gap: Spacing['2.5'] }}>
+        <View onLayout={measure('cards')} style={{ marginTop: Gap.between, gap: Spacing['2.5'] }}>
+          {isReadingWaiting && <FadeSlideIn delay={FIRST_CARD_DELAY_MS}><WayBackRow /></FadeSlideIn>}
           {starters.map((starter, i) => {
             const Icon = STARTER_ICONS[starter.kind];
             return (
@@ -188,9 +229,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme }: Props) {
                   />
                   <Text
                     style={{
-                      fontFamily: FontFamily.body,
-                      fontSize: FontSize.subhead,
-                      lineHeight: Leading[22],
+                      ...Type.block.text.subhead,
                       color: colors.text,
                       flex: 1,
                     }}

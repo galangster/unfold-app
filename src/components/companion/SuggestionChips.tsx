@@ -25,7 +25,6 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { Corner } from '@/constants/radius';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Spacing, PressOpacity, Stroke } from '@/constants/spacing';
 import { Delay, Duration, Ease } from '@/constants/animations';
 import { smartQuotes } from '@/lib/smart-quotes';
@@ -34,6 +33,7 @@ import { COMPANION_TEXT_INDENT } from './CompanionMessageContent';
 import { Fixed } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Type } from '@/constants/typography';
 
 const CHIP_HIT_SLOP = { top: Spacing['1'], bottom: Spacing['1'] };
 
@@ -107,8 +107,7 @@ function AnimatedChip({
       >
         <Text
           style={{
-            fontFamily: FontFamily.body,
-            fontSize: FontSize.sm,
+            ...Type.line.text.sm,
             // Explicit so chip height stays in lockstep with the reserved
             // status slot (WR-17) — see companion-status-slot.ts.
             lineHeight: SUGGESTION_CHIP_TEXT_LINE_HEIGHT,

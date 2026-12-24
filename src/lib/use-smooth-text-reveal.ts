@@ -13,7 +13,7 @@ import { createRevealTicker } from './smooth-text-reveal';
 
 export function useSmoothTextReveal(
   fullText: string,
-  { done = false }: { done?: boolean } = {},
+  { done = false, maxLagMs }: { done?: boolean; maxLagMs?: number } = {},
 ): string {
   const reducedMotion = useReducedMotion();
   const instant = done || reducedMotion;
@@ -21,7 +21,7 @@ export function useSmoothTextReveal(
   const [revealedIndex, setRevealedIndex] = useState(() => (instant ? fullText.length : 0));
   const tickerRef = useRef<ReturnType<typeof createRevealTicker> | null>(null);
   if (!tickerRef.current) {
-    tickerRef.current = createRevealTicker(setRevealedIndex);
+    tickerRef.current = createRevealTicker(setRevealedIndex, { maxLagMs });
   }
 
   // Render-phase guard: when the tail is replaced (paragraph promotion), the

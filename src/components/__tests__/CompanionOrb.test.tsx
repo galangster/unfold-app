@@ -3,7 +3,6 @@ import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 
 const renderer = require('react-test-renderer');
-const mockSharedValues: { value: unknown }[] = [];
 
 jest.mock('react-native-reanimated', () => {
   const { View: RNView } = require('react-native');
@@ -27,7 +26,6 @@ jest.mock('react-native-reanimated', () => {
       const sharedValue = React.useRef(null) as { current: { value: unknown } | null };
       if (sharedValue.current === null) {
         sharedValue.current = { value: initial };
-        mockSharedValues.push(sharedValue.current);
       }
       return sharedValue.current;
     },
@@ -69,40 +67,13 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
 }));
 
-jest.mock('react-native-svg', () => {
-  const { View: RNView } = require('react-native');
-  const stub = (name: string) => {
-    function SvgStub(props: Record<string, unknown>) {
-      return <RNView accessibilityLabel={name} {...props} />;
-    }
-    SvgStub.displayName = name;
-    return SvgStub;
-  };
-  return {
-    __esModule: true,
-    default: stub('Svg'),
-    Svg: stub('Svg'),
-    Circle: stub('Circle'),
-    ClipPath: stub('ClipPath'),
-    Defs: stub('Defs'),
-    Ellipse: stub('Ellipse'),
-    G: stub('G'),
-    LinearGradient: stub('LinearGradient'),
-    Path: stub('Path'),
-    RadialGradient: stub('RadialGradient'),
-    Rect: stub('Rect'),
-    Stop: stub('Stop'),
-  };
-});
+jest.mock('@/components/companion/CompanionAvatar', () => ({ CompanionAvatar: 'Avatar' }));
 
 import { CompanionOrb } from '../CompanionOrb';
-const { cancelAnimation: mockCancelAnimation, withTiming: mockWithTiming } = require('react-native-reanimated');
-const { withSequence: mockWithSequence } = require('react-native-reanimated');
 
 describe('CompanionOrb', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockSharedValues.length = 0;
   });
 
   it('keeps a stable square frame for rest and thinking', () => {
@@ -178,150 +149,15 @@ describe('CompanionOrb', () => {
     );
   });
 
-  it('cancels all decorative motion when its screen loses focus', () => {
+  it('hands the character everything it is asked to be', () => {
     let tree: ReturnType<typeof renderer.create>;
     renderer.act(() => {
-      tree = renderer.create(<CompanionOrb accentColor="#C8A55C" size={48} active />);
+      tree = renderer.create(
+        <CompanionOrb accentColor="#C8A55C" size={64} mood="tender" form="star" talking active={false} />,
+      );
     });
-    mockCancelAnimation.mockClear();
-    renderer.act(() => {
-      tree!.update(<CompanionOrb accentColor="#C8A55C" size={48} active={false} />);
-    });
-    expect(mockCancelAnimation.mock.calls.length).toBeGreaterThanOrEqual(10);
-  });
-
-  it('returns vertical thinking motion to rest before an interrupted reunion', () => {
-    let tree: ReturnType<typeof renderer.create>;
-    renderer.act(() => {
-      tree = renderer.create(<CompanionOrb accentColor="#C8A55C" size={64} thinking />);
-    });
-    mockWithTiming.mockClear();
-    renderer.act(() => {
-      tree!.update(<CompanionOrb accentColor="#C8A55C" size={64} thinking={false} />);
-    });
-    expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: 240 }));
-  });
-
-  it('fades turn weight instead of rewinding its phase when thinking interrupts joy', () => {
-    let tree: ReturnType<typeof renderer.create>;
-    renderer.act(() => {
-      tree = renderer.create(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="joyful" />);
-    });
-    mockWithTiming.mockClear();
-    renderer.act(() => {
-      tree!.update(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="joyful" thinking />);
-    });
-    expect(mockWithTiming).toHaveBeenCalledWith(
-      0,
-      expect.objectContaining({ duration: 420 }),
-      expect.any(Function),
+    expect(tree!.root.findByType('Avatar').props).toEqual(
+      expect.objectContaining({ size: 64, mood: 'tender', form: 'star', talking: true, thinking: false, active: false }),
     );
-  });
-
-  it('runs the authored idle scheduler only while Companion is resting', () => {
-    let tree: ReturnType<typeof renderer.create>;
-    renderer.act(() => {
-      tree = renderer.create(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="calm" />);
-    });
-    expect(mockWithTiming).toHaveBeenCalledWith(
-      11_200,
-      expect.objectContaining({ duration: 600 }),
-    );
-
-    mockWithTiming.mockClear();
-    renderer.act(() => {
-      tree!.update(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="calm" thinking />);
-    });
-    expect(mockWithTiming).not.toHaveBeenCalledWith(
-      11_200,
-      expect.anything(),
-    );
-  });
-
-  it('finishes a rapid thinking reversal at neutral before restarting idle motion', () => {
-    const fadeCallbacks: ((finished: boolean) => void)[] = [];
-    let idleSequence = 0;
-    mockWithTiming.mockImplementation((toValue: unknown, config: { duration?: number }, callback?: (finished: boolean) => void) => {
-      if (config.duration === 420 && callback) {
-        fadeCallbacks.push(callback);
-      }
-      return toValue;
-    });
-    mockWithSequence.mockImplementation((...parts: unknown[]) => (
-      parts.length > 10 ? { idleSequence: ++idleSequence } : parts[0]
-    ));
-
-    let tree: ReturnType<typeof renderer.create>;
-    renderer.act(() => {
-      tree = renderer.create(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="joyful" />);
-    });
-    const idleTime = mockSharedValues[9];
-    const idleWeight = mockSharedValues[10];
-    expect(idleTime.value).toBe(0);
-
-    renderer.act(() => {
-      fadeCallbacks[0](true);
-    });
-    const firstCycle = idleTime.value;
-    expect(firstCycle).toEqual({ idleSequence: 1 });
-    expect(idleWeight.value).toBe(1);
-
-    renderer.act(() => {
-      tree!.update(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="joyful" thinking />);
-    });
-    const thinkingFade = fadeCallbacks.at(-1)!;
-    renderer.act(() => {
-      tree!.update(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="joyful" thinking={false} />);
-    });
-    const restartFade = fadeCallbacks.at(-1)!;
-    expect(idleSequence).toBe(2);
-    expect(idleTime.value).toBe(firstCycle);
-    expect(idleWeight.value).toBe(0);
-
-    renderer.act(() => {
-      thinkingFade(false);
-    });
-    expect(idleTime.value).toBe(firstCycle);
-    expect(idleWeight.value).toBe(0);
-
-    renderer.act(() => {
-      restartFade(true);
-    });
-    expect(idleWeight.value).toBe(1);
-  });
-
-  it('keeps the current motion table until an idle style change reaches neutral', () => {
-    const fadeCallbacks: ((finished: boolean) => void)[] = [];
-    mockWithTiming.mockImplementation((toValue: unknown, config: { duration?: number }, callback?: (finished: boolean) => void) => {
-      if (config.duration === 420 && callback) {
-        fadeCallbacks.push(callback);
-      }
-      return toValue;
-    });
-
-    let tree: ReturnType<typeof renderer.create>;
-    renderer.act(() => {
-      tree = renderer.create(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="calm" />);
-    });
-    const idleWeight = mockSharedValues[10];
-    const idleMode = mockSharedValues[11];
-    renderer.act(() => {
-      fadeCallbacks.at(-1)!(true);
-    });
-    expect(idleMode.value).toBe(0);
-    expect(idleWeight.value).toBe(1);
-
-    renderer.act(() => {
-      tree!.update(<CompanionOrb accentColor="#C8A55C" size={64} idleStyle="joyful" />);
-    });
-    const styleChangeFade = fadeCallbacks.at(-1)!;
-    expect(idleMode.value).toBe(0);
-    expect(idleWeight.value).toBe(0);
-
-    renderer.act(() => {
-      styleChangeFade(true);
-    });
-    expect(idleMode.value).toBe(1);
-    expect(idleWeight.value).toBe(1);
   });
 });

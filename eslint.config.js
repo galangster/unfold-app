@@ -130,6 +130,10 @@ const OWN_PARTS = [
     ],
     allow: ["Modal"],
   },
+  // Holding a message shows what can be done with it. A tap does nothing, so it must not dim.
+  { files: ["src/app/(tabs)/(ask)/index.tsx"], allow: ["Pressable"] },
+  // The message field: a pill that grows with what is written and shares its row with the buttons.
+  { files: ["src/components/companion/CompanionInput.tsx"], allow: ["TextInput"] },
   // Works when the theme can't load, so it cannot use a part that reads the theme.
   { files: ["src/components/RecoveryButton.tsx"], allow: ["Pressable"] },
   // The word itself lights up while the finger is on it.
@@ -173,8 +177,6 @@ const DESIGN_SYSTEM_PENDING = [
   "src/components/PremiumFeatureSheet.tsx",
   "src/components/ExclusiveOfferSheet.tsx",
   "src/components/PremiumNudgeCard.tsx",
-  "src/app/(tabs)/(ask)/index.tsx",
-  "src/components/companion/**",
   "src/app/index.tsx",
   "src/components/onboarding/ReturningReader*",
   "src/components/ui/{Button,Chip,OptionCard,OptionRow,SegmentTabs,Input,EmptyState,SheetFrame,SheetHandle}.tsx",
@@ -325,11 +327,6 @@ module.exports = defineConfig([
       "unfold/shared-parts": "off",
       "unfold/design-tokens": ["error", { skip: ["hair", "layer", "measure", "reach", "strength"] }],
     },
-  },
-  {
-    // The halo's strength is part of the drawing.
-    files: ["src/lib/companion-avatar-model.ts"],
-    rules: { "unfold/design-tokens": ["error", { skip: ["strength"] }] },
   },
   {
     // `fontSize` here is the reader's saved text setting, not a style.
