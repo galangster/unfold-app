@@ -77,6 +77,8 @@ export const AMEN = {
   verse: { delay: 120, per: 2 },
   /** "Day 3 is finished" follows the lamp it speaks of. */
   day: { delay: 1650, per: 1 },
+  /** Open, it has a page to itself, which shouldn't stand empty that long. */
+  dayOpen: { delay: 900, per: 1 },
   /** The way back waits until the day's lamp is lit. */
   backAt: 3150,
   /** The sun becomes the day's lamp. Milliseconds from the words, and seconds for the sun to go into it. */

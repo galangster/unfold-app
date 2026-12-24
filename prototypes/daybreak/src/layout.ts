@@ -128,7 +128,7 @@ export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean
   const stops: [number, number, number][] = dawned ? [
     [morning, 104 * sx, 76], [m.ask - 230 * sy, 276 * sx, 76], [m.ask - 60, mid, 176 * sy],
     // It never crosses the words: it stands whole in the corner while a line is written, leaves to the side, sets there, and waits under the Amen.
-    [m.ask + 50 * sy, mid, 88 * sy], [m.ask + 120 * sy, f.W - 52, 72], [m.ask + 160 * sy, f.W - 52, 72], [m.ask + 225 * sy, f.W + 80, 84], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 40],
+    [m.ask + 50 * sy, mid, 88 * sy], [m.ask + 120 * sy, f.W - 52, 72], [m.ask + 190 * sy, f.W - 52, 72], [m.ask + 240 * sy, f.W + 80, 84], [m.prayer - 240 * sy, f.W + 80, f.H * 0.96], [m.prayer - 20, mid, f.H + 40],
   ] : [
     [0, day.x, day.y], [m.psalm - 20, 66 * sx, 76], [m.gap - f.H * NIGHT.from, 300 * sx, 76],
     // Down past the side of the page, never through what is left of it, and along under the edge of the world to where it will rise.

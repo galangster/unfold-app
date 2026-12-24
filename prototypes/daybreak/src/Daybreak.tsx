@@ -29,7 +29,7 @@ import { Verse } from './parts/Verse';
 import { Week, type WeekHandle } from './parts/Week';
 import { Words, type WordsHandle } from './parts/Words';
 import { NO_END, Sky, useSky, type SkyHandle } from './sky/Sky';
-import { light3, morningOf, nightOf, sunriseOf, useTheme, type Theme } from './theme';
+import { light3, morningOf, nightOf, sunriseOf, useTheme, WARMTH, type Theme } from './theme';
 import { SPACE, TOUCH } from './space';
 import { face, LEADING, SIZE } from './type';
 
@@ -280,12 +280,12 @@ export function Daybreak() {
       return;
     }
     sky.toUI(sunNow(now), TIME.follow + (NIGHT.sun - TIME.follow) * slow.value);
-  }, [f, hour.sky, sky]);
+  }, [f, hour.sky, sky, theme.dark]);
   // The sun stays put while the page is lifted, and catches up if a new text size moved the words.
   useAnimatedReaction(() => edge.value, (e, was) => {
     if (was === null || e === was || away.value > 0) return;
     if (e <= 0.5 && placeUI.value === 'day') sky.toUI(sunNow(y.value), LIFT.sun + (NIGHT.sun - LIFT.sun) * slow.value);
-  }, [f, hour.sky, sky]);
+  }, [f, hour.sky, sky, theme.dark]);
   // A new text size moves every line, so the page is held at the verse, or the paragraph, being read.
   const pinned = useSharedValue({ body: false, i: 0, off: 0 });
   const pinAt = (body: boolean, i: number) => { 'worklet'; return body ? marks.value.body : marks.value.psalm + (spots.value[i] ?? 0); };
@@ -339,7 +339,7 @@ export function Daybreak() {
   finNow.current = { f, shift: finShift };
   const finSun = () => { const now = finNow.current; const to = rest(now.f, passed.current ? 'done' : 'fin'); return { ...to, y: to.y + now.shift }; };
   useEffect(() => { sky.to(place !== 'fin' ? { night: theme.dark ? 1 : 0 } : { ...finSun(), night: theme.dark ? 1 : 0 }, SHIFT.turn); }, [theme.dark, f.kind, f.W, f.H, place, sky, verseTop]); // eslint-disable-line
-  useEffect(() => { if (place === 'day' && !studio && !firstRun.current && stayRef.current === 'no') scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(Math.max(0, y.value)), SHIFT.turn); }); }, [f.kind, f.W, f.H, f.up, hour.sky]); // eslint-disable-line
+  useEffect(() => { if (place === 'day' && !studio && !firstRun.current && stayRef.current === 'no') scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(Math.max(0, y.value)), SHIFT.turn); }); }, [f.kind, f.W, f.H, f.up, hour.sky, theme.dark]); // eslint-disable-line
 
   const from = useSharedValue(1e6);
   const onScroll = useAnimatedScrollHandler({
@@ -471,7 +471,7 @@ export function Daybreak() {
     setShown(false);
     away.value = withTiming(0, { duration: still ? REDUCED : QUIET.show });
     if (sun) { sky.to({ bloom: 0 }, SHIFT.turn); scheduleOnUI(() => { 'worklet'; sky.toUI(sunNow(y.value), SHIFT.settle); }); }
-  }, [after1, away, dusk, f, marks, sky, still, y]); // eslint-disable-line
+  }, [after1, away, dusk, f, marks, sky, still, theme.dark, y]); // eslint-disable-line
   useEffect(() => { hush.value = withTiming(bare ? 1 : 0, { duration: still ? REDUCED : bare ? QUIET.hush : staying === 'up' ? QUIET.amen : QUIET.show, easing: IN_OUT }); }, [bare, hush, staying, still]);
   useEffect(() => { if (!shown || spoken || sheet || staying !== 'on') return; let t: ReturnType<typeof setTimeout>; const hide = () => { if (holds.current) t = setTimeout(hide, QUIET.shown); else setShown(false); }; t = setTimeout(hide, QUIET.shown); return () => clearTimeout(t); }, [sheet, shown, spoken, staying]);
   // Read from the clock, so a phone put to sleep comes back to the right time.
@@ -556,7 +556,7 @@ export function Daybreak() {
       dayOn.value = withTiming(0, { duration: REDUCED });
       finOn.value = 1;
       sky.to({ bloom: still ? 0 : AMEN.rest }, AMEN.settle);
-      done.current?.light({ ...AMEN.day, sun: dawn });
+      done.current?.light({ ...(facing ? AMEN.dayOpen : AMEN.day), sun: dawn });
       carry.current?.light({ ...AMEN.verse, sun: dawn });
       after(still ? 0 : AMEN.kindleAt, () => { passed.current = true; week.current?.kindle(); after(still ? 0 : AMEN.kindle.leaves, () => sky.to(finSun(), AMEN.on)); after(still ? 0 : AMEN.sendAt, () => sky.send(finSun())); });
       fromOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(OWN.fromAt, withTiming(1, { duration: OWN.fromMs, easing: OUT }));
@@ -677,6 +677,7 @@ export function Daybreak() {
     };
   }, [closed, room.psalm, roof]);
   const leaf = useMemo(() => (facing || closed ? { from: closed ? f.page.w + PAGE.light.side : f.page.x - PAGE.light.before, to: closed ? f.page.w : f.page.x - PAGE.light.before + PAGE.light.wide, night: light3(night.paper), day: light3(theme.paper), late: light3(day.paper), plum: light3(edgeOf.skyPlum), rose: light3(edgeOf.skyRose), by: lit } : undefined), [closed, f.page.w, f.page.x, day, edgeOf, facing, lit, night, theme]);
+  const warmS = useAnimatedStyle(() => ({ opacity: theme.dark ? dayOn.value * morning.value * ramp(marks.value.body - f.H * 0.95, marks.value.body - f.H * 0.6, y.value) * (1 - ramp(marks.value.ask - f.H * 0.95, marks.value.ask - f.H * 0.6, y.value)) : 0 }), [f.H, theme.dark]);
   const read = useDerivedValue(() => Math.max(lightPsalm.value, lightBody.value));
   const melt = useMemo(() => ({ from: PAGE.melt.from, to: PAGE.melt.to, amount: read, foot: { tall: PAGE.melt.foot, edge } }), [edge, read]);
   // Words are gone before the page thins into the sky above it.
@@ -822,6 +823,7 @@ export function Daybreak() {
         </Page>
       </Animated.View>
 
+      {theme.dark ? <Animated.View pointerEvents="none" style={[styles.warm, warmS]}><LinearGradient colors={WARMTH} style={styles.fill} /></Animated.View> : null}
       {waking ? <Morning f={f} sky={sky} night={night} still={still} on={place === 'first'} onRise={wake} /> : null}
       {meter ? <Meter color={theme.ink} top={f.top + 4} onStudio={place === 'day' && staying === 'no' ? () => { setMeter(false); seen.current.clear(); setStudio(true); } : undefined} theme={theme} /> : null}
       <Animated.View style={[styles.tool, duo ? { right: beside(f), bottom: PAGE.tools.foot + PAGE.tools.apart } : { right: SPACE[6] + PAGE.tools.apart, bottom: PAGE.tools.foot }, toolS]}><Glass label="Text" onPress={() => openSheet('text')} theme={near}><Text style={{ ...face('read', SIZE.read.tool), color: near.ink }}>Aa</Text></Glass></Animated.View>
@@ -839,7 +841,7 @@ export function Daybreak() {
           <Words ref={carry} key={carried} shown={place === 'fin'} text={held.text} size={Math.round(heroSize(held.text) * (f.kind === 'phone' ? Math.min(1, f.H / 780) : 1))} leading={LEADING.verse} color={theme.ink} heading within={W - 48} {...share} />
           <Animated.Text style={[styles.carried, { color: theme.accent }, fromS]}>{held.from}</Animated.Text>
           </>}
-          <Words ref={done} text={DAY.done} role="read" size={SIZE.read.passage} shown={place === 'fin'} color={theme.ink} align={align} {...share} />
+          <Words ref={done} text={DAY.done} role={facing ? 'title' : 'read'} size={facing ? SIZE.title.heading : SIZE.read.passage} shown={place === 'fin'} color={theme.ink} align={align} {...share} />
           <View style={f.kind === 'open' ? { height: 40 } : { flexGrow: 1, minHeight: 16 }} />
           <Animated.View style={backS}><Button pill label={DAY.back} onPress={home} theme={theme} /></Animated.View>
         </Pressable>
@@ -882,7 +884,7 @@ function Beside({ told, f, on, y, marks, verse, place, kept, carried, stay, away
       <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1} importantForAccessibility={held.at === -1 ? 'auto' : 'no-hide-descendants'}>
         <Words key={held.text + held.at} shown text={held.text} size={held.at === TITLE.at ? SIZE.title.hero.duo : held.at === -1 && held.text.length < BRIEF ? SIZE.title.beside.short : SIZE.title.beside.line} cap={held.at === -1 ? 1 : 1.1} leading={LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
         {/* In the dark the horizon glows behind it, where gold is too faint for words this small. */}
-        <Text style={[styles.from, { color: theme.dark ? theme.ink : theme.accent }]}>{held.from}</Text>
+        <Text maxFontSizeMultiplier={1.4} style={[styles.from, { color: theme.dark ? theme.ink : theme.accent }]}>{held.from}</Text>
       </Animated.View>
     </View>
   );
@@ -943,5 +945,6 @@ const styles = StyleSheet.create({
   head: { position: 'absolute', left: 0, right: 0, top: 0 },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   fin: { flex: 1, alignItems: 'center', paddingHorizontal: SPACE[6] },
+  warm: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' },
   low: { position: 'absolute', left: SPACE[12], right: SPACE[12] },
 });

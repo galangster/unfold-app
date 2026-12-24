@@ -37,7 +37,7 @@ Nothing is typed by hand on a screen. `npm run check` fails on a colour, glow, s
 1. One gold button on a screen. It is the next step.
 2. A lamp means done: a finished day, or a kept verse. Nothing else gets one. A day to come is a rim with no light in it.
 3. A glow is brightest where the finger is or where the sun is, and it fades by itself.
-4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today and through the psalm. After the story's morning the day moves on to that hour again as the question comes, so the prayer is prayed under the reader's own sky, with a little of the morning still in it.
+4. Night falls and morning comes only where the reading says so. The reader's own hour sets the sky on Today and through the psalm. After the story's morning the day moves on to that hour again as the question comes, so the prayer is prayed under the reader's own sky, with a little of the morning still in it. In the dark theme nearly all of the morning stays until Amen, or night would seem to come straight back.
 5. With reduced motion everything still changes, in a short fade. Nothing travels.
 
 ## The sun is one character
@@ -64,7 +64,7 @@ Night turns to morning once, in the middle of the reading, on all three screens 
 ## The hours
 
 The sky has four: dawn, noon, dusk and the deep of the night (21:00 to 4:00), which is moonlit and not gold. From 19:00 the ink is light because the sky is dark, unless the reader has picked a theme.
-- The morning in the reading is the story's own, at any hour (`morn`). As the question comes, most of it gives way to the reader's hour, and a little of it stays (`NIGHT.keeps`) until Amen.
+- The morning in the reading is the story's own, at any hour (`morn`). As the question comes, it gives way to the reader's hour in the light theme, all but a little. In the dark theme nearly all of it stays (`NIGHT.keeps`) until Amen, and its light comes up the page from below (`WARMTH`).
 
 ## The week has one place
 
