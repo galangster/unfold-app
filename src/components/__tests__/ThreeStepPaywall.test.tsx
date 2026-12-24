@@ -127,9 +127,9 @@ jest.mock('expo-video', () => ({
 }));
 
 jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
-let offerSheetProps: { onPurchaseSuccess?: (exit: { source: string; customerInfo: unknown }) => void } | null = null;
+let offerSheetProps: { visible?: boolean; onPurchaseSuccess?: (exit: { source: string; customerInfo: unknown }) => void } | null = null;
 jest.mock('@/components/ExclusiveOfferSheet', () => ({
-  ExclusiveOfferSheet: (props: { onPurchaseSuccess?: (exit: { source: string; customerInfo: unknown }) => void }) => {
+  ExclusiveOfferSheet: (props: { visible?: boolean; onPurchaseSuccess?: (exit: { source: string; customerInfo: unknown }) => void }) => {
     offerSheetProps = props;
     return null;
   },
@@ -251,6 +251,7 @@ function baseProps(overrides: Record<string, unknown> = {}) {
     onPurchaseSuccess: jest.fn(),
     onSkip: jest.fn(),
     onDecideLater: jest.fn(),
+    isCovered: false,
     ...overrides,
   };
 }
@@ -1037,6 +1038,19 @@ describe('F4 ThreeStepPaywall verified exits', () => {
       customerInfo: entitledCustomerInfo,
     });
     await act(async () => offer.tree.unmount());
+  });
+
+  it('holds the offer back while another question lies over the plans', async () => {
+    mockPurchasePackage.mockResolvedValue({ ok: false, reason: 'user_cancelled' });
+    const { tree, props } = await renderOnFinalPage({ isCovered: true });
+    await pressPrimaryCTA(tree);
+    expect(offerSheetProps?.visible).toBe(false);
+
+    await act(async () => {
+      tree.update(<ThreeStepPaywall {...({ ...props, isCovered: false } as any)} />);
+    });
+    expect(offerSheetProps?.visible).toBe(true);
+    await act(async () => tree.unmount());
   });
 
   it('does not call onPurchaseSuccess a second time', async () => {

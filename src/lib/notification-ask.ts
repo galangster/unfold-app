@@ -44,6 +44,15 @@ export async function readNotificationPermissionState(): Promise<NotificationPer
   return mapPermissionStatus(status);
 }
 
+/**
+ * Whether asking can still lead to a reminder. Android 13 reports `denied` before
+ * the first ask, so the status alone would pass over a reader nobody has asked.
+ */
+export async function canAskForNotifications(): Promise<boolean> {
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  return status !== 'denied' || canAskAgain;
+}
+
 export async function askNotificationPermissionInContext(o: {
   trigger: NotificationAskTrigger;
   registration: 'await' | 'background';
