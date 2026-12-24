@@ -3,12 +3,14 @@
 set -u
 mkdir -p shots
 failed=0
+# No step may hold up the rest. One that takes longer than this many seconds is stopped.
+within() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 xcrun simctl list devices available | tee shots/devices.txt | grep -i duo
 # The Duo has two screens, and a picture is of one of them.
 shoot() { # device id, file
-  xcrun simctl io "$1" screenshot "$2.png" 2>/dev/null && return
-  xcrun simctl io "$1" screenshot --display=3 "$2-inside.png"
-  xcrun simctl io "$1" screenshot --display=1 "$2-outside.png"
+  within 60 xcrun simctl io "$1" screenshot "$2.png" 2>/dev/null && return
+  within 60 xcrun simctl io "$1" screenshot --display=3 "$2-inside.png"
+  within 60 xcrun simctl io "$1" screenshot --display=1 "$2-outside.png"
 }
 reports=~/Library/Logs/DiagnosticReports
 # The system takes a moment to write a crash down.
@@ -21,29 +23,31 @@ play() { # name, device, look, flow, screen to film
   id=$(xcrun simctl list devices available | grep -F "    $2 (" | tail -1 | grep -oE '[0-9A-F-]{36}')
   [ -n "$id" ] || { echo "no $2"; failed=1; return; }
   xcrun simctl boot "$id" 2>/dev/null
-  xcrun simctl bootstatus "$id" -b > /dev/null
-  xcrun simctl ui "$id" appearance "$3"
-  xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 2>/dev/null
-  xcrun simctl install "$id" build/Daybreak.app
+  within 300 xcrun simctl bootstatus "$id" -b > /dev/null
+  within 60 xcrun simctl ui "$id" appearance "$3"
+  within 60 xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 2>/dev/null
+  within 180 xcrun simctl install "$id" build/Daybreak.app
   rm -f "$reports"/Daybreak*.ips
-  xcrun simctl launch --stdout="$PWD/shots/$1-out.txt" --stderr="$PWD/shots/$1-err.txt" "$id" com.unfoldapp.ios.daybreak
+  within 120 xcrun simctl launch --stdout="$PWD/shots/$1-out.txt" --stderr="$PWD/shots/$1-err.txt" "$id" com.unfoldapp.ios.daybreak
   sleep 12
   shoot "$id" "shots/$1-0-launch"
   # When it doesn't stay open there is nothing to walk through, only a report to read.
-  if ! xcrun simctl terminate "$id" com.unfoldapp.ios.daybreak 2>/dev/null; then
+  if ! within 60 xcrun simctl terminate "$id" com.unfoldapp.ios.daybreak 2>/dev/null; then
     echo "$1: the app closed by itself"; failed=1
     keep_report "$1"
-    xcrun simctl spawn "$id" log show --last 3m --style compact --predicate 'process == "Daybreak"' 2>/dev/null | tail -400 > "shots/$1-crash/log.txt"
-    xcrun simctl shutdown "$id"; return
+    within 120 xcrun simctl spawn "$id" log show --last 3m --style compact --predicate 'process == "Daybreak"' 2>/dev/null | tail -400 > "shots/$1-crash/log.txt"
+    within 120 xcrun simctl shutdown "$id"; return
   fi
   xcrun simctl io "$id" recordVideo ${5:+--display=$5} --codec h264 --force "shots/$1.mov" & film=$!
-  maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || { failed=1; keep_report "$1"; }
-  kill -INT $film; wait $film
+  within 900 maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || { echo "$1: the walk ended early ($?)"; failed=1; keep_report "$1"; }
+  kill -INT $film
+  for _ in {1..60}; do kill -0 $film 2>/dev/null || break; sleep 1; done
+  kill -9 $film 2>/dev/null; wait $film 2>/dev/null
   # A film straight from the simulator is over a gigabyte.
-  avconvert --source "shots/$1.mov" --output "shots/$1.m4v" --preset PresetAppleM4V720pHD --replace > /dev/null && rm "shots/$1.mov"
+  within 300 avconvert --source "shots/$1.mov" --output "shots/$1.m4v" --preset PresetAppleM4V720pHD --replace > /dev/null && rm "shots/$1.mov"
   find "shots/$1-log" -name device-simulator.log -delete
-  xcrun simctl spawn "$id" log show --last 6m --style compact --predicate 'process == "Daybreak" AND messageType == error' 2>/dev/null | tail -60 > "shots/$1-errors.txt"
-  xcrun simctl shutdown "$id"
+  within 120 xcrun simctl spawn "$id" log show --last 6m --style compact --predicate 'process == "Daybreak" AND messageType == error' 2>/dev/null | tail -60 > "shots/$1-errors.txt"
+  within 120 xcrun simctl shutdown "$id"
 }
 play phone-light 'iPhone 18 Pro' light story.yaml
 play phone-dark 'iPhone 18 Pro' dark story.yaml
