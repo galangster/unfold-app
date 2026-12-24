@@ -17,7 +17,7 @@ export const LEAST = 0.02;
 /** Taller than any page of a reading. */
 const TALL = 6000;
 /** The words turn a little below the middle of the light's edge, where both inks read as well as each other. */
-const TURNS = 0.07;
+const TURNS = 0.045;
 
 /** Lines of words down a page: where they start, how tall one is, and where they end. */
 export type Rows = { y: number; line: number; h: number }[];
@@ -59,7 +59,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
           <Animated.View style={[styles.above, { height: TALL + soft, top: -TALL - soft }, nightS]}>
             {/* One point longer than its place, so no seam shows where the light's edge begins. */}
             <View style={[styles.above, { top: 0, height: TALL + 1, backgroundColor: night.paper }]} />
-            <LinearGradient colors={[night.paper, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.4, 0.7, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
+            <LinearGradient colors={[night.paper, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.46, 0.6, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
           </Animated.View>
         </View>
       )}

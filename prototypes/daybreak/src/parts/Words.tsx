@@ -17,8 +17,8 @@ const ease = (p: number) => { 'worklet'; return 1 - Math.pow(1 - p, 5); };
 const easeOut = (p: number) => { 'worklet'; return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
 
 export type WordsHandle = {
-  /** Light the words, nearest the sun first. `sun` is where the sun will be; without it, where it is going now. */
-  light: (o?: { delay?: number; per?: number; sun?: { x: number; y: number } }) => void;
+  /** Light the words, nearest the sun first, or with `read` in the order they are read, this many milliseconds apart. `sun` is where the sun will be; without it, where it is going now. */
+  light: (o?: { delay?: number; per?: number; read?: number; sun?: { x: number; y: number } }) => void;
   leave: () => void;
   finish: () => void;
   hide: () => void;
@@ -52,7 +52,7 @@ export const Words = forwardRef<WordsHandle, Props>(function Words(p, ref) {
   const measured = useMemo(() => (within && widths.length === words.length ? even(widths, within) : undefined), [widths, within, words.length]);
 
   useImperativeHandle(ref, () => {
-    const run = (delay: number, per: number, sun: { x: number; y: number } | null) => {
+    const run = (delay: number, per: number, read: number, sun: { x: number; y: number } | null) => {
       'worklet';
       gone.value = 0;
       if (still) { delays.value = []; clock.value = -1; clock.value = withTiming(WORDS.ms, { duration: REDUCED, easing: Easing.linear }); return; }
@@ -60,7 +60,7 @@ export const Words = forwardRef<WordsHandle, Props>(function Words(p, ref) {
       const s = sun ?? { x: sky.store.value.to.x, y: sky.store.value.to.y };
       const far = spots.value.map((w) => Math.hypot((at?.pageX ?? 0) + w.x - s.x, (at?.pageY ?? 0) + w.y - s.y));
       const near = Math.min(...far);
-      const d = far.map((f, i) => delay + (f - near) * per + i * WORDS.each);
+      const d = far.map((f, i) => delay + (read ? i * read : (f - near) * per + i * WORDS.each));
       delays.value = d;
       const total = Math.max(...d) + WORDS.ms;
       clock.value = -1;
@@ -68,7 +68,7 @@ export const Words = forwardRef<WordsHandle, Props>(function Words(p, ref) {
     };
     return {
       light: (o = {}) => {
-        const go = () => scheduleOnUI(run, o.delay ?? 0, o.per ?? WORDS.per, o.sun ?? null);
+        const go = () => scheduleOnUI(run, o.delay ?? 0, o.per ?? WORDS.per, o.read ?? 0, o.sun ?? null);
         if (laid.current.filter(Boolean).length === words.length) go();
         else want.current = go;
       },

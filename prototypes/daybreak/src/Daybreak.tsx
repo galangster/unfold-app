@@ -209,7 +209,7 @@ export function Daybreak() {
   const dawns = useCallback((up: boolean) => {
     if (!up) { promise.current?.hide(); told.value = 0; return; }
     told.value = withDelay(still ? 0 : NIGHT.toldAt, withTiming(1, { duration: still ? REDUCED : NIGHT.told }));
-    promise.current?.light({ delay: still ? 0 : NIGHT.wordsAt, per: READ.word.per });
+    promise.current?.light({ delay: still ? 0 : NIGHT.wordsAt, ...READ.word });
     if (still) { feel.soft(); return; }
     feel.sunrise(NIGHT.sun * 0.6);
     sky.to({ bloom: NIGHT.bloom }, NIGHT.bloomIn);
@@ -525,10 +525,10 @@ export function Daybreak() {
     after(still ? 0 : AMEN.dayAt, () => {
       dayOn.value = withTiming(0, { duration: REDUCED });
       finOn.value = 1;
-      sky.to({ bloom: still ? 0 : AMEN.rest, hr: AMEN.hour }, AMEN.settle);
+      sky.to({ bloom: still ? 0 : AMEN.rest, hr: hour.sky }, AMEN.settle);
       done.current?.light({ ...AMEN.day, sun: dawn });
       carry.current?.light({ ...AMEN.verse, sun: dawn });
-      after(still ? 0 : AMEN.kindleAt, () => { passed.current = true; week.current?.kindle(); sky.to(finSun(), AMEN.on); after(AMEN.sendAt, () => sky.send(finSun())); });
+      after(still ? 0 : AMEN.kindleAt, () => { passed.current = true; week.current?.kindle(); after(still ? 0 : AMEN.kindle.leaves, () => sky.to(finSun(), AMEN.on)); after(AMEN.sendAt, () => sky.send(finSun())); });
       fromOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(OWN.fromAt, withTiming(1, { duration: OWN.fromMs, easing: OUT }));
       backOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(AMEN.backAt, withTiming(1, { duration: FADE.long, easing: OUT }));
       AccessibilityInfo.announceForAccessibility(`${DAY.done} ${held.text}`);
@@ -540,7 +540,7 @@ export function Daybreak() {
     dayOn.value = 0;
     finOn.value = 1;
     passed.current = true;
-    sky.to({ ...finSun(), bloom: AMEN.rest, hr: AMEN.hour }, SHIFT.quick);
+    sky.to({ ...finSun(), bloom: AMEN.rest, hr: hour.sky }, SHIFT.quick);
     done.current?.finish();
     carry.current?.finish();
     week.current?.finish();

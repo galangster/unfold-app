@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { feel } from '../feel';
 import { spot, type Frame } from '../layout';
-import { AMEN, FADE, IN_OUT, REDUCED } from '../motion';
+import { AMEN, IN_OUT, REDUCED } from '../motion';
 import { RADIUS } from '../space';
 import { GLOW, type Theme } from '../theme';
 
@@ -24,8 +24,8 @@ const LAMP = 13;
 const STEP = 4;
 /** On the finish, today's lamp is larger than the others by this much. */
 const TODAY = 0.38;
-/** And as the sun goes into it, it is this much larger again. */
-const KINDLED = 0.7;
+/** And as the sun goes into it, it is this much larger again: as large as the sun. */
+const KINDLED = 1.6;
 
 /** The week as the sun's own way over the sky. The sun stands at today, a lamp is left at each day behind it, and the days to come wait ahead. */
 export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, still, count, today, finished, high, shift, shown }, ref) {
@@ -34,9 +34,9 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
   useImperativeHandle(ref, () => ({
     kindle: () => {
       feel.kindle();
-      // The sun shrinks and warms until it is the lamp's size, and the one turns into the other.
-      lit.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(AMEN.kindle.meet, withTiming(1, { duration: FADE.short }));
-      if (!still) flash.value = withSequence(withDelay(AMEN.kindle.meet, withTiming(1, { duration: AMEN.kindle.up, easing: IN_OUT })), withDelay(AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
+      // The lamp comes up inside the sun, as large as it is, and the two shrink and warm as one light.
+      lit.value = still ? withTiming(1, { duration: REDUCED }) : withTiming(1, { duration: AMEN.kindle.meet });
+      if (!still) flash.value = withSequence(withTiming(1, { duration: 0 }), withDelay(AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
     },
     finish: () => { lit.value = 1; flash.value = 0; },
   }), [flash, lit, still]);

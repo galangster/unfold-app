@@ -42,11 +42,11 @@ export const UNDER = ['rgba(10,10,10,0)', 'rgba(10,8,8,.38)'] as const;
 /** The hour before dawn, in the light theme: a page and its ink under the stars. */
 const DUSK: Theme = { ...DARK, paper: '#231C38', paper0: 'rgba(35,28,56,0)', glass: 'rgba(58,56,92,.82)' };
 /** The edge of the light as it comes up the page: the night's paper, then plum, then rose, then the morning itself. */
-const SUNRISE = { plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#CF9490' };
+const SUNRISE = { plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#DBA39A' };
 /** In the dark theme it comes as embers, never brighter than the words can stand. */
 const EMBERS: typeof SUNRISE = { plum: '#33202F', rose: 'rgba(120,62,50,.78)', rose0: 'rgba(108,54,44,0)', skyPlum: '#3A2432', skyRose: '#8A4A3C' };
 /** The dark theme's morning: the page is warm, and still dark. */
-const DAWN: Theme = { ...DARK, paper: '#362129', paper0: 'rgba(54,33,41,0)' };
+const DAWN: Theme = { ...DARK, paper: '#322038', paper0: 'rgba(50,32,56,0)' };
 export type Sunrise = typeof SUNRISE;
 export const sunriseOf = (theme: Theme): Sunrise => (theme.dark ? EMBERS : SUNRISE);
 export const morningOf = (theme: Theme): Theme => (theme.dark ? DAWN : theme);
