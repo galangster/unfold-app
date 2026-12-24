@@ -27,6 +27,8 @@ const mockWaitForUnfoldPremiumEntitlement = jest.fn();
 const mockSyncTrialEndingNotification = jest.fn((..._args: unknown[]) => Promise.resolve());
 const mockIdentityListeners = new Set<(epoch: number) => void>();
 
+jest.mock('@/components/light/PageLight', () => ({ PageLight: () => null }));
+jest.mock('@/components/light/LightPool', () => ({ LightPool: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual('react-native');
   const chainable = () => {
@@ -393,6 +395,19 @@ describe('standalone PaywallScreen lifecycle', () => {
     mockGetOfferings.mockResolvedValue(offeringsWithPackages());
     mockWaitForUnfoldPremiumEntitlement.mockReturnValue(new Promise(() => {}));
     mockSyncTrialEndingNotification.mockResolvedValue(undefined);
+  });
+
+  it('offers both plans at the same width, yearly first and already picked', async () => {
+    const { tree, unmount } = await renderPaywall();
+    const plans = tree.root.findAll((node: { props: Record<string, any> }) => node.props.accessibilityRole === 'radio' && node.props.accessibilityState && node.props.onPress);
+    const labels = [...new Set(plans.map((plan: { props: Record<string, any> }) => plan.props.accessibilityLabel))] as string[];
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toMatch(/year/i);
+    const styleOf = (label: string) => plans.map((plan: { props: Record<string, any> }) => (plan.props.accessibilityLabel === label ? [plan.props.style].flat(9).find((style) => style?.flexBasis) : null)).find(Boolean);
+    expect(styleOf(labels[0])).toMatchObject({ flexGrow: 1, flexBasis: styleOf(labels[1]).flexBasis });
+    const picked = (label: string) => findByLabel(tree, label)[0].props.accessibilityState.checked;
+    expect([picked(labels[0]), picked(labels[1])]).toEqual([true, false]);
+    await unmount();
   });
 
   it('advances exactly once on a same-session entitled purchase and restore', async () => {

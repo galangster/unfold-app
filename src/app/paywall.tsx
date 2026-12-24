@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
-import { XIcon, PaletteIcon, BookOpenTextIcon, InfinityIcon, PencilLineIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, CreditCardIcon, SunHorizonIcon, BooksIcon, ChatCircleDotsIcon } from '@/components/icons';
+import { XIcon, InfinityIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, CreditCardIcon, SunHorizonIcon, BooksIcon } from '@/components/icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/lib/theme';
@@ -21,7 +21,7 @@ import type { ExclusionZone } from '@/lib/ember-system';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
-import { FontFamily, FontSize, Tracking, Leading } from '@/constants/fonts';
+import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { Delay, Duration, Ease, beat, stagger } from '@/constants/animations';
@@ -81,6 +81,12 @@ import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { Glowing } from '@/constants/light';
+import { Typography } from '@/constants/typography';
+import { Breathing } from '@/components/light/Breathing';
+import { LightPool } from '@/components/light/LightPool';
+import { PageLight } from '@/components/light/PageLight';
+import { useLight } from '@/components/light/useLight';
 
 type PlanChoice = 'yearly' | 'monthly';
 
@@ -89,13 +95,18 @@ type PlanChoice = 'yearly' | 'monthly';
 // ThreeStepPaywall.tsx hardcodes the same value; keep them in lockstep so the
 // SAVE badge behaves identically across both paywall surfaces.
 
+const HERO_MARK = 56;
+const HERO_LIGHT = 240;
+/** Room for "Yearly", its saving and its price at the usual text size. */
+const PLAN_MIN_WIDTH = 136;
+
 // Wide enough to keep the Companion limit on two lines.
 const FREE_COLUMN_WIDTH = 72;
 
-// Hard exclusion over the pricing cards, CTA, and renewal disclosure — falling
-// embers must never collide with payment copy (normalized screen rect).
+// Embers fall only around the mark at the top. Over words, and above all over
+// prices and terms, one reads as dust on the glass (normalized screen rect).
 const PAYWALL_TEXT_EXCLUSION: ReadonlyArray<ExclusionZone> = [
-  { x: 0, y: 0.52, width: 1, height: 0.48 },
+  { x: 0, y: 0.14, width: 1, height: 0.86 },
 ];
 
 // Height of the soft fade band at each scroll boundary, as a fraction of the
@@ -128,8 +139,9 @@ export default function PaywallScreen() {
   const isEarlyOnboarding = source === 'onboarding_early';
   const queryClient = useQueryClient();
   const { colors } = useTheme();
+  const { light, mode } = useLight();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
   // An open iPhone Duo or iPad keeps the offer in a centered column.
   const columnGutter = Spacing['7'] + Math.max(0, (windowWidth - insets.left - insets.right - ADAPTIVE_READABLE_MEASURE) / 2);
   const [selectedPlan, setSelectedPlan] = useState<PlanChoice>('yearly');
@@ -753,19 +765,16 @@ export default function PaywallScreen() {
       : 'Keep going.';
 
   const heroSubtitle = isFromOnboarding
-    ? 'Your story shaped a devotional just for you. Here\u2019s what premium unlocks.'
-    : 'Here\u2019s what you get with premium.';
+    ? 'Your story shaped a devotional just for you. Here\u2019s what Premium unlocks.'
+    : 'Here\u2019s what you get with Premium.';
 
-  // Concrete premium benefits — title + description, not vague labels
+  // What a table can't say. Lengths, limits, methods, prompts and themes are in
+  // the comparison under these, so none of them is told twice.
   const premiumBenefits = [
     { icon: InfinityIcon, title: 'Unlimited devotionals', desc: 'Create as many series as you want, as long as you want' },
     { icon: CircleNotchIcon, title: 'AI companion', desc: 'Learns your story and shapes tomorrow\u2019s reading' },
     { icon: SunHorizonIcon, title: 'A rhythm, morning to night', desc: 'Check-ins and reflections that adapt your next devotional to your responses' },
     { icon: BooksIcon, title: 'Thousands of resources', desc: 'Stories, commentaries, and encyclopedias curated for you' },
-    { icon: BookOpenTextIcon, title: `${ALL_METHOD_IDS.length} study methods`, desc: 'Lectio Divina, SOAP, verse mapping + guided prompts' },
-    { icon: PencilLineIcon, title: 'Longer, deeper content', desc: 'Extended devotionals and longer series' },
-    { icon: ChatCircleDotsIcon, title: 'Guided journal prompts', desc: 'Reflection questions shaped by your story and today\u2019s reading' },
-    { icon: PaletteIcon, title: 'Themes, fonts & colors', desc: 'Make the app feel like yours' },
   ];
 
   // Free vs premium comparison rows
@@ -780,6 +789,7 @@ export default function PaywallScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageLight at={{ x: 0.5, y: 0.02 }} rises />
       {/* Falling embers — native down-drift, quiet near the price/disclosure copy */}
       <EmberSystem
         variant="ambient"
@@ -851,28 +861,31 @@ export default function PaywallScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={{ paddingLeft: columnGutter + insets.left, paddingRight: columnGutter + insets.right, paddingTop: Spacing['6'] }}>
-          {/* Unfold icon row (close button is now sticky at the sheet corner) */}
-          <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: Spacing['6'] }}>
-            <ExpoImage
-              source={require('@/app/icon-paywall-light.png')}
-              style={{ width: 28, height: 28, opacity: 0.8 }}
-              contentFit="contain"
-              tintColor={colors.accent}
-              cachePolicy="memory-disk"
-            />
+          {/* Hero — the mark with the morning behind it, then the promise */}
+          <Animated.View entering={reducedMotion ? undefined : Arrive.tell()} style={{ alignItems: 'center', marginBottom: Spacing['5'] }}>
+            <View style={{ width: HERO_MARK, height: HERO_MARK }}>
+              <View pointerEvents="none" style={{ position: 'absolute', top: (HERO_MARK - HERO_LIGHT) / 2, left: (HERO_MARK - HERO_LIGHT) / 2 }}>
+                <Breathing>
+                  <LightPool width={HERO_LIGHT} color={light} strength={Glowing.mark[mode]} />
+                </Breathing>
+              </View>
+              <ExpoImage
+                source={require('@/app/icon-paywall-light.png')}
+                style={{ width: HERO_MARK, height: HERO_MARK }}
+                contentFit="contain"
+                tintColor={colors.accent}
+                cachePolicy="memory-disk"
+              />
+            </View>
           </Animated.View>
-
-          {/* Hero — title + subtitle */}
-          <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.tell(Delay.md)}>
             <Text
               accessibilityRole="header"
               maxFontSizeMultiplier={1.3}
               style={{
-                fontFamily: FontFamily.display,
-                fontSize: FontSize.headline,
+                ...Typography.displayLg,
                 color: colors.text,
-                letterSpacing: Tracking.snug,
-                lineHeight: Leading[36],
+                textAlign: 'center',
               }}
             >
               {heroTitle}
@@ -885,14 +898,59 @@ export default function PaywallScreen() {
                 color: colors.textMuted,
                 marginTop: Spacing['1.5'],
                 lineHeight: Leading[22],
+                textAlign: 'center',
               }}
             >
               {heroSubtitle}
             </Text>
           </Animated.View>
 
+          {/* ─── Trial timeline (when eligible) ─── */}
+          {isTrialEligible && (
+            <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.md)} style={{ marginTop: Spacing['8'] }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing[2] }}>
+                {/* Today */}
+                <View style={{ alignItems: 'center', flex: 1 }}>
+                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.firm), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
+                  </View>
+                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
+                </View>
+                {/* Connector */}
+                <View style={{ flex: 0.25, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
+                  <View style={{ height: 1, backgroundColor: colors.border }} />
+                </View>
+                {/* Reminder */}
+                <View style={{ alignItems: 'center', flex: 1 }}>
+                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <BellIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
+                  </View>
+                  {trialTimeline.reminderDay != null ? (
+                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.reminderDay}</Text>
+                  ) : null}
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>We’ll remind{'\n'}you</Text>
+                </View>
+                {/* Connector */}
+                <View style={{ flex: 0.25, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
+                  <View style={{ height: 1, backgroundColor: colors.border }} />
+                </View>
+                {/* Charge */}
+                <View style={{ alignItems: 'center', flex: 1 }}>
+                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
+                    <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
+                  </View>
+                  {trialTimeline.chargeDay != null ? (
+                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.chargeDay}</Text>
+                  ) : null}
+                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>First charge{'\n'}Cancel anytime</Text>
+                </View>
+              </View>
+            </Animated.View>
+          )}
+
           {/* ─── Feature benefit rows ─── */}
-          <View style={{ marginTop: Spacing['6'], gap: Spacing[5] }}>
+          <View style={{ marginTop: Spacing['8'], gap: Spacing[5] }}>
             {premiumBenefits.map((benefit, index) => {
               const Icon = benefit.icon;
               return (
@@ -950,7 +1008,7 @@ export default function PaywallScreen() {
           </View>
 
           {/* ─── Free vs Premium comparison ─── */}
-          <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)} style={{ marginTop: Spacing['7'] }}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)} style={{ marginTop: Spacing['8'] }}>
             {/* Column headers */}
             <View style={{ flexDirection: 'row', marginBottom: Spacing['2.5'], paddingLeft: Spacing[1] }}>
               <Text style={{ flex: 1, fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted }}>
@@ -1011,50 +1069,6 @@ export default function PaywallScreen() {
               </View>
             ))}
           </Animated.View>
-
-          {/* ─── Trial timeline (when eligible) ─── */}
-          {isTrialEligible && (
-            <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.md)} style={{ marginTop: Spacing['7'] }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: Spacing[2] }}>
-                {/* Today */}
-                <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.firm), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
-                    <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
-                  </View>
-                  <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Today</Text>
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>Full access{'\n'}starts now</Text>
-                </View>
-                {/* Connector */}
-                <View style={{ flex: 0.25, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
-                  <View style={{ height: 1, backgroundColor: colors.border }} />
-                </View>
-                {/* Reminder */}
-                <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
-                    <BellIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-                  </View>
-                  {trialTimeline.reminderDay != null ? (
-                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.reminderDay}</Text>
-                  ) : null}
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>We’ll remind{'\n'}you</Text>
-                </View>
-                {/* Connector */}
-                <View style={{ flex: 0.25, justifyContent: 'flex-start', paddingTop: Spacing[4] }}>
-                  <View style={{ height: 1, backgroundColor: colors.border }} />
-                </View>
-                {/* Charge */}
-                <View style={{ alignItems: 'center', flex: 1 }}>
-                  <View style={{ width: Size.small, height: Size.small, borderRadius: Radius.full, backgroundColor: alpha(colors.accent, Tint.faint), justifyContent: 'center', alignItems: 'center', marginBottom: Spacing[2] }}>
-                    <CreditCardIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-                  </View>
-                  {trialTimeline.chargeDay != null ? (
-                    <Text style={{ fontFamily: FontFamily.uiSemiBold, fontSize: FontSize.sm, color: colors.text, marginBottom: Spacing['0.5'] }}>Day {trialTimeline.chargeDay}</Text>
-                  ) : null}
-                  <Text style={{ fontFamily: FontFamily.ui, fontSize: FontSize.xs, color: colors.textMuted, textAlign: 'center' }}>First charge{'\n'}Cancel anytime</Text>
-                </View>
-              </View>
-            </Animated.View>
-          )}
         </View>
       </ScrollView>
       </MaskedView>
@@ -1069,9 +1083,9 @@ export default function PaywallScreen() {
           backgroundColor: colors.background,
         }}
       >
-        {/* Plan selection — stacked full-width cards */}
+        {/* Plan selection — side by side, or stacked once the text is too large */}
         {plansFailed ? null : (
-        <View style={{ gap: Spacing['2'], marginBottom: Spacing['2.5'] }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2.5'], marginBottom: Spacing['3'] }}>
           <PressScale
             activeOpacity={PressOpacity.none}
             onPress={() => {
@@ -1082,14 +1096,12 @@ export default function PaywallScreen() {
             accessibilityRole="radio"
             accessibilityState={{ selected: selectedPlan === 'yearly', checked: selectedPlan === 'yearly' }}
             style={{
-              flexDirection: 'row',
-              // At large text the price takes its own line instead of leaving the card.
-              flexWrap: 'wrap',
-              columnGap: Spacing[2],
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingVertical: Spacing['3.5'],
-              paddingHorizontal: Spacing[5],
+              // Side by side, and one above the other once the text is too large for that.
+              flexGrow: 1,
+              flexBasis: PLAN_MIN_WIDTH * Math.min(fontScale, 2),
+              gap: Spacing['0.5'],
+              paddingVertical: Spacing['3'],
+              paddingHorizontal: Spacing[4],
               borderRadius: Corner.cardNested,
               backgroundColor: selectedPlan === 'yearly' ? selectedAccentSurface(colors.accent) : 'transparent',
               borderWidth: selectedPlan === 'yearly' ? Stroke.ring : Stroke.strong,
@@ -1129,7 +1141,7 @@ export default function PaywallScreen() {
             </View>
             {/* Billed amount is the primary price (3.1.2c); the per-month
                 equivalent sits subordinate — smaller and muted — beneath it. */}
-            <View style={{ alignItems: 'flex-end', marginLeft: 'auto' }}>
+            <View>
               {/* No price fragments before offerings resolve: a bare "/yr" or a
                   derived "$0.00/mo" must never appear on a payment screen. */}
               {yearlyPrice ? (
@@ -1168,14 +1180,12 @@ export default function PaywallScreen() {
             accessibilityRole="radio"
             accessibilityState={{ selected: selectedPlan === 'monthly', checked: selectedPlan === 'monthly' }}
             style={{
-              flexDirection: 'row',
-              // At large text the price takes its own line instead of leaving the card.
-              flexWrap: 'wrap',
-              columnGap: Spacing[2],
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingVertical: Spacing['3.5'],
-              paddingHorizontal: Spacing[5],
+              // Side by side, and one above the other once the text is too large for that.
+              flexGrow: 1,
+              flexBasis: PLAN_MIN_WIDTH * Math.min(fontScale, 2),
+              gap: Spacing['0.5'],
+              paddingVertical: Spacing['3'],
+              paddingHorizontal: Spacing[4],
               borderRadius: Corner.cardNested,
               backgroundColor: selectedPlan === 'monthly' ? selectedAccentSurface(colors.accent) : 'transparent',
               borderWidth: selectedPlan === 'monthly' ? Stroke.ring : Stroke.strong,
@@ -1248,6 +1258,7 @@ export default function PaywallScreen() {
         ) : (
         <Button
           size="hero"
+          lit
           haptic={false}
           /* The label carries the billed amount, never the calculated per-month equivalent (3.1.2c). */
           label={!offeringsReady
