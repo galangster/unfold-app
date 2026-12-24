@@ -2,7 +2,7 @@
 appId: com.unfoldapp.ios.daybreak
 ---
 - launchApp
-- extendedWaitUntil: { visible: 'Read Day 3.*', timeout: 60000 }
+- extendedWaitUntil: { visible: 'Read Day 3.*', timeout: 180000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: ${NAME}-1-today
 - tapOn: 'Read Day 3.*'
@@ -21,13 +21,13 @@ appId: com.unfoldapp.ios.daybreak
 - takeScreenshot: ${NAME}-4-music
 - tapOn: { point: '50%,20%' }
 - waitForAnimationToEnd: { timeout: 3000 }
-- scrollUntilVisible: { element: 'Waiting is.*', direction: DOWN, speed: 60, timeout: 60000, centerElement: true }
+- scrollUntilVisible: { element: 'Waiting is.*', direction: DOWN, speed: 60, timeout: 180000, centerElement: true }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ${NAME}-5-night
 - swipe: { start: '45%,75%', end: '45%,30%', duration: 900 }
 - swipe: { start: '45%,75%', end: '45%,30%', duration: 900 }
 - takeScreenshot: ${NAME}-6-watch
-- scrollUntilVisible: { element: 'Where are you.*', direction: DOWN, speed: 60, timeout: 60000, centerElement: true }
+- scrollUntilVisible: { element: 'Where are you.*', direction: DOWN, speed: 60, timeout: 180000, centerElement: true }
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: ${NAME}-7-question
 - tapOn: { text: 'Where are you.*|Write a line', index: 1, optional: true }

@@ -84,7 +84,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
           <Animated.View style={[styles.above, { height: TALL + soft, top: -TALL - soft }, nightS]}>
             {/* One point longer than its place, so no seam shows where the light's edge begins. */}
             <View style={[styles.above, { top: 0, height: TALL + 1, backgroundColor: night.paper }]} />
-            <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.22, 0.48, 0.7, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
+            <LinearGradient colors={[night.paper, edge.first, edge.plum, edge.rose, edge.rose0]} locations={[0, 0.24, 0.5, 0.63, 1]} style={[styles.above, { bottom: 0, height: soft }]} />
           </Animated.View>
           {sun && !fade ? <Animated.View style={[styles.sun, sunS]}><Animated.View style={[StyleSheet.absoluteFill, styles.round, { backgroundColor: edge.disc, boxShadow: edge.glow }, plainS]} /><Animated.View style={[styles.gold, { boxShadow: `${GLOW.kindled}, ${edge.glow}` }, goldS]}><LinearGradient colors={edge.gold} style={[StyleSheet.absoluteFill, styles.round]} /></Animated.View></Animated.View> : null}
         </View>

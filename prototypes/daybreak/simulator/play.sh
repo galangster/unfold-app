@@ -39,7 +39,7 @@ play() { # name, device, look, flow, screen to film
     within 120 xcrun simctl shutdown "$id"; return
   fi
   xcrun simctl io "$id" recordVideo ${5:+--display=$5} --codec h264 --force "shots/$1.mov" & film=$!
-  within 900 maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || { echo "$1: the walk ended early ($?)"; failed=1; keep_report "$1"; }
+  within 1200 maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || { echo "$1: the walk ended early ($?)"; failed=1; keep_report "$1"; }
   kill -INT $film
   for _ in {1..60}; do kill -0 $film 2>/dev/null || break; sleep 1; done
   kill -9 $film 2>/dev/null; wait $film 2>/dev/null
@@ -49,10 +49,10 @@ play() { # name, device, look, flow, screen to film
   within 120 xcrun simctl spawn "$id" log show --last 6m --style compact --predicate 'process == "Daybreak" AND messageType == error' 2>/dev/null | tail -60 > "shots/$1-errors.txt"
   within 120 xcrun simctl shutdown "$id"
 }
+# The Duo is the slowest, so it goes first. It starts closed, so the film is of the outside.
+play duo-light 'iPhone Duo' light story.yaml 1
 play phone-light 'iPhone 18 Pro' light story.yaml
 play phone-dark 'iPhone 18 Pro' dark story.yaml
-# It starts closed, so the film is of the outside.
-play duo-light 'iPhone Duo' light story.yaml 1
 # What this Xcode can do to the hinge, for a walk on the open screen.
 xcrun simctl help 2>&1 | grep -iE 'post|hinge|fold|display' > shots/hinge.txt; xcrun simctl help ui >> shots/hinge.txt 2>&1
 mv ./*.png shots/ 2>/dev/null

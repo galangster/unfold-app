@@ -40,11 +40,11 @@ export const UNDER = ['rgba(10,10,10,0)', 'rgba(10,8,8,.38)'] as const;
 /** The hour before dawn, in the light theme: a page and its ink under the stars. */
 const DUSK: Theme = { ...DARK, paper: '#231C38', paper0: 'rgba(35,28,56,0)', glass: 'rgba(58,56,92,.82)' };
 /** The edge of the light as it comes up the page: the night's paper, then plum, then rose, then the morning itself. On a phone the sun comes up the page with it, and `disc` and `glow` are that sun. */
-const SUNRISE = { first: '#2A213F', disc: '#FFFDF6', /** And its color once it carries a kept verse. */ gold: ['#FCDD90', '#F4B044'] as [string, string], glow: '0 0 22px 12px rgba(255,251,238,.95), 0 0 70px 40px rgba(255,236,200,.62), 0 0 110px 62px rgba(255,206,160,.32), 0 -40px 110px 100px rgba(196,112,118,.5)', plum: '#4C3358', rose: 'rgba(214,132,134,.62)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#DBA39A' };
+const SUNRISE = { first: '#2A213F', disc: '#FFFDF6', /** And its color once it carries a kept verse. */ gold: ['#FCDD90', '#F4B044'] as [string, string], glow: '0 0 22px 12px rgba(255,251,238,.95), 0 0 70px 40px rgba(255,236,200,.62), 0 0 110px 62px rgba(255,206,160,.32), 0 -40px 110px 100px rgba(196,112,118,.5)', plum: '#4C3358', rose: 'rgba(226,150,146,.8)', rose0: 'rgba(240,170,140,0)', skyPlum: '#58405F', skyRose: '#DBA39A' };
 /** In the dark theme it comes as embers. Only the sun itself is bright, and it goes out of sight behind the words. */
 const EMBERS: typeof SUNRISE = { first: '#1A121E', disc: '#F0C092', gold: ['#FAD68A', '#EFA840'], glow: '0 0 26px 4px rgba(226,150,98,.55), 0 0 44px 24px rgba(168,94,60,.5), 0 0 110px 70px rgba(134,72,52,.4), 0 -64px 90px 50px rgba(92,48,58,.6)', plum: '#33202F', rose: 'rgba(120,62,50,.78)', rose0: 'rgba(108,54,44,0)', skyPlum: '#3A2432', skyRose: '#8A4A3C' };
 /** The dark theme's morning: the page is warm, and still dark. */
-const DAWN: Theme = { ...DARK, paper: '#322038', paper0: 'rgba(50,32,56,0)' };
+const DAWN: Theme = { ...DARK, paper: '#44273A', paper0: 'rgba(68,39,58,0)' };
 export type Sunrise = typeof SUNRISE;
 export const sunriseOf = (theme: Theme): Sunrise => (theme.dark ? EMBERS : SUNRISE);
 export const morningOf = (theme: Theme): Theme => (theme.dark ? DAWN : theme);
