@@ -10,7 +10,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { alpha } from '@/components/ui';
 import { CaretLeftIcon, XIcon } from '@/components/icons';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
+import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -133,15 +133,15 @@ const styles = StyleSheet.create({
     minHeight: Size.touch,
     marginBottom: Spacing['2'],
   },
-  backLabel: { fontFamily: FontFamily.ui, fontSize: FontSize.sm, lineHeight: Leading[20] },
+  backLabel: { ...Type.block.text.sm },
   passage: {
     paddingTop: Spacing['4'],
     borderTopWidth: Stroke.hair,
     borderBottomWidth: Stroke.hair,
   },
-  words: { fontSize: FontSize.lg, lineHeight: Leading[28] },
+  words: { ...Type.read.text.lg },
   referenceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  reference: { flexShrink: 1, fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, lineHeight: Leading[20] },
+  reference: { flexShrink: 1, ...Type.block.medium.sm },
   remove: { width: Size.touch, height: Size.touch, alignItems: 'flex-end', justifyContent: 'center' },
   questions: { marginTop: Spacing['6'], gap: Spacing['2.5'] },
   question: {
@@ -152,5 +152,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3.5'],
   },
-  questionLabel: { fontFamily: FontFamily.body, fontSize: FontSize.subhead, lineHeight: Leading[22] },
+  questionLabel: { ...Type.block.text.subhead },
 });

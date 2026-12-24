@@ -1,6 +1,9 @@
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 
+import { CompanionPassageStart } from '../CompanionPassageStart';
+import { beginQuestionAbout, PASSAGE_QUESTIONS, usePassageAskedAbout } from '@/lib/ask-companion';
+
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), selectionAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
@@ -25,9 +28,6 @@ jest.mock('@/components/icons', () => ({ CaretLeftIcon: () => null, XIcon: () =>
 jest.mock('@/lib/companion-chat-store', () => ({
   useCompanionChatStore: { getState: () => ({ startNewConversation: jest.fn(), activeConversationId: 'a' }) },
 }));
-
-import { CompanionPassageStart } from '../CompanionPassageStart';
-import { beginQuestionAbout, PASSAGE_QUESTIONS, usePassageAskedAbout } from '@/lib/ask-companion';
 
 function Screen({ onSend }: { onSend: (text: string) => void }) {
   const passage = usePassageAskedAbout('a');

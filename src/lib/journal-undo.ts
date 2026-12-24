@@ -1,9 +1,14 @@
 import {
   buildPersonalDataSyncChange,
+  isNoteDeletionUnsent,
   noteFolderSyncData,
+  noteSyncBase,
   noteSyncData,
 } from '@/lib/personal-data-sync-records';
 import { enqueueSyncChanges, removeSyncChangesForRecords } from '@/lib/sync-outbox';
+import { hasMeaningfulNoteContent } from '@/lib/note-html';
+import { newNoteId, unparkNotes, type DeletedNote } from '@/lib/note-merge';
+import { readWritingSyncBase, restoreWritingSyncBase, setWritingSyncBase } from '@/lib/writing-sync-base';
 import type { Note, NoteFolder } from '@/lib/store';
 import type { JournalFolderUndoAction } from '@/lib/journal-folder-delete';
 import type { SyncTable } from '@/lib/sync-types';
@@ -130,16 +135,47 @@ function restoredUndoSyncRecords(
 export function applyUndoActionsWithSync(
   state: { notes: Note[]; folders: NoteFolder[] },
   actions: JournalUndoAction[],
-  clientUpdatedAt = new Date().toISOString(),
+  now = new Date().toISOString(),
 ): { notes: Note[]; folders: NoteFolder[] } {
-  const restored = stampRestoredUndoEntities(
+  // A note dated ahead of this phone's clock was deleted just past its own
+  // clock. The restore goes past that delete, or a sync would take it back.
+  const clientUpdatedAt = actions.reduce((latest, action) => {
+    const pastDelete = action.type === 'note' ? Date.parse(action.note.updatedAt) + 2 : Number.NaN;
+    return pastDelete > Date.parse(latest) ? new Date(pastDelete).toISOString() : latest;
+  }, now);
+  const inPlace = stampRestoredUndoEntities(
     applyUndoActions(state, actions),
     actions,
     clientUpdatedAt,
   );
-  const records = restoredUndoSyncRecords(restored, actions);
+  // A deletion that was sent can have met words from another device that this
+  // one never saw. Writing over that row would lose them, so the note comes
+  // back under a new id.
+  const newIds = new Map(actions.flatMap((action) => (
+    action.type === 'note' && !state.notes.some((note) => note.id === action.note.id)
+    && !isNoteDeletionUnsent(action.note.id)
+      ? [[action.note.id, newNoteId()] as const]
+      : []
+  )));
+  const restored = {
+    ...inPlace,
+    notes: inPlace.notes.map((note) => ({ ...note, id: newIds.get(note.id) ?? note.id })),
+  };
+  const records = restoredUndoSyncRecords(inPlace, actions).map((record) => (
+    record.table === 'notes' ? { ...record, id: newIds.get(record.id) ?? record.id } : record
+  ));
   if (records.length > 0) {
+    // Another device may have written in a note meanwhile. The restore merges
+    // with that from what the server was known to hold.
+    const bases = records.filter(({ table }) => table === 'notes').map(({ id }) => {
+      const live = state.notes.find((note) => note.id === id);
+      return { id, base: live ? noteSyncBase(live) : readWritingSyncBase('notes', id) };
+    });
     removeSyncChangesForRecords(records.map(({ table, id }) => ({ table, id })));
+    for (const { id, base } of bases) {
+      if (base) restoreWritingSyncBase('notes', id, base);
+      else setWritingSyncBase('notes', id, null);
+    }
     enqueueSyncChanges(
       records.map((record) =>
         buildPersonalDataSyncChange(record.table, record.id, record.data, clientUpdatedAt, false),
@@ -149,26 +185,32 @@ export function applyUndoActionsWithSync(
   return restored;
 }
 
-type RecentlyDeletedNote = { note: Note; deletedAt: string };
-
 /**
  * The hub's Undo: restores the deleted notes/folders and clears the restored
  * notes from Recently Deleted — deleteNote parks a copy there (WR-15), and a
  * copy left behind let "Restore" insert the same id a second time.
  */
 export function undoJournalDeletions(
-  state: { notes: Note[]; folders: NoteFolder[]; deletedNotes: RecentlyDeletedNote[] },
+  state: { notes: Note[]; folders: NoteFolder[]; deletedNotes: DeletedNote[] },
   actions: JournalUndoAction[],
   clientUpdatedAt = new Date().toISOString(),
-): { notes: Note[]; folders: NoteFolder[]; deletedNotes: RecentlyDeletedNote[] } {
+): { notes: Note[]; folders: NoteFolder[]; deletedNotes: DeletedNote[] } {
+  // Recently Deleted holds every deleted note but a blank one. A note that is
+  // no longer there was restored already.
+  const open = actions.filter((action) => (
+    action.type !== 'note'
+    || state.deletedNotes.some(({ note }) => note.id === action.note.id)
+    || !hasMeaningfulNoteContent({ title: action.note.title, html: action.note.content })
+  ));
   const restored = applyUndoActionsWithSync(
     { notes: state.notes, folders: state.folders },
-    actions,
+    open,
     clientUpdatedAt,
   );
-  const { noteIds } = restoredUndoIds(actions);
+  // A folder's Undo only puts notes back in their folder. One deleted since stays recoverable.
+  const noteIds = new Set(actions.flatMap((action) => (action.type === 'note' ? [action.note.id] : [])));
   return {
     ...restored,
-    deletedNotes: state.deletedNotes.filter((entry) => !noteIds.has(entry.note.id)),
+    deletedNotes: unparkNotes(state.deletedNotes, noteIds, restored.notes),
   };
 }

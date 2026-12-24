@@ -10,8 +10,8 @@ const kinds = (input: Partial<Parameters<typeof companionStarters>[0]>) =>
   companionStarters({ devotionals: [], journalEntries: [], now: NOW, ...input }).map(({ kind }) => kind);
 
 describe('companionStarters', () => {
-  it('gives a new reader four starters that need no history', () => {
-    expect(kinds({})).toEqual(['hard', 'pray', 'passage', 'question']);
+  it('gives a new reader three things to ask and one to have done, that need no history', () => {
+    expect(kinds({})).toEqual(['hard', 'pray', 'passage', 'do']);
   });
 
   it('names the reading, so the reader sees what they are asking about', () => {
@@ -42,6 +42,6 @@ describe('companionStarters', () => {
       readingTitle: 'Rest',
       devotionals: [devotional(day(1), day(2))],
       journalEntries: [{ prayerRequests: [{ id: 'p', text: 'Patience', isAnswered: false, createdAt: '' }] }],
-    })).toEqual(['reading', 'week', 'prayers', 'hard']);
+    })).toEqual(['reading', 'week', 'hard', 'do']);
   });
 });
