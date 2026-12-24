@@ -9,17 +9,19 @@ import { useLightSeen } from './useLightSeen';
  * Light that slowly swells and settles. It rests at full strength while its
  * screen is not in front and under Reduce Motion, so nothing depends on it.
  */
-export function Breathing({ from = 0.62, grow = 0.05, children, style }: {
+export function Breathing({ from = 0.62, grow = 0.05, still = false, children, style }: {
   /** Opacity at the bottom of the breath. */
   from?: number;
   /** How much larger it is at the top. */
   grow?: number;
+  /** Come to rest, and stay there. */
+  still?: boolean;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
   const { reducedMotion } = useAccessibleAnimation();
   const breath = useSharedValue(1);
-  const moves = useLightSeen() && !reducedMotion;
+  const moves = useLightSeen() && !reducedMotion && !still;
 
   useEffect(() => {
     if (!moves) {

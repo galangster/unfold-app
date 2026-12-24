@@ -58,8 +58,7 @@ jest.mock('@/lib/theme', () => ({
     },
   }),
 }));
-let mockSideRail: object | null = null;
-jest.mock('@/hooks/useSideRail', () => ({ useSideRail: () => mockSideRail }));
+jest.mock('@/hooks/useSideRail', () => ({ useSideRail: () => null }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => true }));
 jest.mock('@/hooks/useAccessibility', () => ({
   useAccessibleAnimation: () => ({ reducedMotion: true, entering: (a: unknown) => a, exiting: (a: unknown) => a }),
@@ -78,7 +77,6 @@ import { makeChapteredArc } from '@/lib/__tests__/fixtures/chaptered-arc';
 const noop = () => {};
 const SERIES = 'Synthetic Series';
 const WEEKS = readSeriesWeeks(makeChapteredArc(['planned', 'planned', 'outline', 'outline']))!;
-const UNPLANNED_WEEKS = readSeriesWeeks(makeChapteredArc(['planned', 'outline', 'outline', 'outline']))!;
 
 function day(dayNumber: number, overrides: Partial<DevotionalDay> = {}): DevotionalDay {
   return {
@@ -129,97 +127,73 @@ function allText(screen: RenderResult): string {
 }
 
 describe('Space held for a reading that is not open yet', () => {
-  afterEach(() => { mockSideRail = null; });
   // What each view ends up with, since a later style can undo an earlier one.
   const tallest = (screen: RenderResult) => Math.max(...screen.UNSAFE_root
     .findAll(node => typeof node.type === 'string')
     .map(node => Number(StyleSheet.flatten(node.props.style)?.minHeight ?? 0)));
 
-  it.each([revealReady(), unread()])('keeps the full hero height on a phone for $type', state => {
-    const screen = render(<DevotionalCard state={state} availableWidth={402} />);
-    // The test window reports large text, which holds 360.
-    expect(tallest(screen)).toBe(360);
+  it.each([revealReady(), unread()])('fills the page Today shows for $type', state => {
+    expect(tallest(render(<DevotionalCard state={state} availableWidth={402} pageHeight={690} />))).toBe(690);
   });
 
-  it.each([revealReady(), unread()])('holds less beside the iPhone Duo side rail for $type', state => {
-    mockSideRail = { top: 168, right: 14, bottom: 34, width: 68 };
-    const screen = render(<DevotionalCard state={state} availableWidth={382} />);
-    expect(tallest(screen)).toBe(300);
+  it.each([revealReady(), unread()])('keeps room for the sky and the words on a short page for $type', state => {
+    expect(tallest(render(<DevotionalCard state={state} availableWidth={382} pageHeight={300} />))).toBe(410);
   });
 });
 
-describe('Today meta line (rows 8-12)', () => {
-  it.each([unread(), tomorrowLocked(), completeToday()])('offers series switching on $type', state => {
-    const screen = render(<DevotionalCard state={state} />);
-    expect(screen.getByLabelText('Start a new devotional series')).toBeTruthy();
-    expect(screen.getByText('Start a new series')).toBeTruthy();
-  });
-
+describe('The day under the title (rows 8-12)', () => {
   it('frames an unread day by its week', () => {
     const screen = render(<DevotionalCard state={unread()} />);
-    expect(screen.getByText('Today · Week 2 · Day 3 of 7')).toBeTruthy();
+    expect(screen.getByText('Week 2 · Day 3 of 7')).toBeTruthy();
     expect(screen.queryByText(/Day 10 of 28/)).toBeNull();
   });
 
   it('frames a reveal-ready day by its week', () => {
     const screen = render(<DevotionalCard state={revealReady()} />);
-    expect(screen.getByText('Ready to reveal · Week 2 · Day 3 of 7')).toBeTruthy();
-    expect(screen.getByLabelText(`Reveal ${SERIES}, Week 2, day 3 of 7`)).toBeTruthy();
-  });
-
-  it('frames a completed day by its week, spoken without the separator', () => {
-    const screen = render(<DevotionalCard state={completeToday()} />);
-    expect(screen.getByText('Completed')).toBeTruthy();
     expect(screen.getByText('Week 2 · Day 3 of 7')).toBeTruthy();
-    expect(screen.getByLabelText('Completed. Week 2, day 3 of 7')).toBeTruthy();
+    expect(screen.getByLabelText(`Reveal day 3. ${SERIES}, Week 2, day 3 of 7`)).toBeTruthy();
   });
 
-  it('frames tomorrow by tomorrow\'s week', () => {
-    const screen = render(<DevotionalCard state={tomorrowLocked()} />);
-    expect(screen.getByText('Tomorrow · Week 2 · Day 1 of 7')).toBeTruthy();
+  it('offers a day that has been open for a while, and never counts it as missed', () => {
+    const screen = render(<DevotionalCard state={Object.assign(unread(null), { dayLabel: 'Overdue' })} />);
+    expect(screen.getByText('Day 10 is still here.')).toBeTruthy();
+    expect(screen.queryByText(/overdue|missed/i)).toBeNull();
   });
 
   it('never caps the week line with a line limit (row 16)', () => {
     const screen = render(<DevotionalCard state={revealReady()} />);
-    expect(screen.getByText('Ready to reveal · Week 2 · Day 3 of 7').props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('Week 2 · Day 3 of 7').props.numberOfLines).toBeUndefined();
   });
 });
 
-describe('Today caption (row 13, Ruled 2 and 6)', () => {
-  it('shows the week name once the week is planned', () => {
-    const screen = render(<DevotionalCard state={unread()} />);
-    expect(screen.getByText('Synthetic Week Two')).toBeTruthy();
-    expect(screen.queryByText(SERIES)).toBeNull();
-  });
-
-  it('formats an all-caps series title when the card has no week name', () => {
-    const caps = 'QUIET SYNTHETIC WATERS';
-    expect(render(<DevotionalCard state={Object.assign(revealReady(null), { seriesTitle: caps })} />).getByText('Quiet Synthetic Waters')).toBeTruthy();
-    expect(render(<DevotionalCard state={Object.assign(unread(null), { seriesTitle: caps })} />).getByText('Quiet Synthetic Waters')).toBeTruthy();
-  });
-
-  it('shows the series title while the week is not planned', () => {
-    const screen = render(<DevotionalCard state={unread(UNPLANNED_WEEKS)} />);
-    expect(screen.getByText(SERIES)).toBeTruthy();
-    expect(screen.queryByText('Synthetic Week Two')).toBeNull();
-  });
-});
-
-describe('Today progress and VoiceOver (rows 14 and 15)', () => {
-  it('keeps series progress text and adds the week to the bar label', () => {
-    const screen = render(<DevotionalCard state={unread()} />);
-    expect(screen.getByText('9 of 28 completed')).toBeTruthy();
-    expect(screen.getByTestId('devotional-progress-bar').props.accessibilityLabel).toBe('9 of 28 days complete. Week 2 of 4.');
-  });
-
-  it('takes the bar week from the days read, not from tomorrow (tomorrow-locked)', () => {
+describe('Once the day is read', () => {
+  it('keeps the line to carry and names tomorrow', () => {
     const screen = render(<DevotionalCard state={tomorrowLocked()} />);
-    expect(screen.getByTestId('devotional-progress-bar').props.accessibilityLabel).toBe('7 of 28 days complete. Week 1 of 4.');
+    expect(screen.getByText('A synthetic line.')).toBeTruthy();
+    expect(screen.getByLabelText('Tomorrow. Synthetic Day 8')).toBeTruthy();
   });
 
-  it('reads the card as "Week 2, day 3 of 7"', () => {
+  it('keeps the title when the day has no line', () => {
+    const state = Object.assign(completeToday(), { dayData: day(10, { isRead: true, quotableLine: '' }) });
+    expect(render(<DevotionalCard state={state} />).getByText('Synthetic Day 10.')).toBeTruthy();
+  });
+});
+
+describe('The sky and VoiceOver (rows 14 and 15)', () => {
+  const sky = (state: DevotionalCardState) => render(<DevotionalCard state={state} />).getByTestId('today-sky').props;
+
+  it('says how far the series is, with the week', () => {
+    expect(sky(unread()).accessibilityLabel).toBe('9 of 28 days complete. Week 2 of 4.');
+    expect(sky(unread(null)).accessibilityLabel).toBe('9 of 28 days complete.');
+  });
+
+  it('takes the week from the days read, not from tomorrow (tomorrow-locked)', () => {
+    expect(sky(tomorrowLocked()).accessibilityLabel).toBe('7 of 28 days complete. Week 1 of 4.');
+  });
+
+  it('reads the button as "Week 2, day 3 of 7"', () => {
     const screen = render(<DevotionalCard state={unread()} />);
-    expect(screen.getByLabelText(`Read Day 3. ${SERIES}, Week 2, day 3 of 7.`)).toBeTruthy();
+    expect(screen.getByLabelText(`Read day 3. ${SERIES}, Week 2, day 3 of 7.`)).toBeTruthy();
   });
 
   it('never shows reader-facing "chapter" (R3)', () => {
@@ -227,33 +201,11 @@ describe('Today progress and VoiceOver (rows 14 and 15)', () => {
       expect(allText(render(<DevotionalCard state={state} />))).not.toMatch(/chapter/i);
     }
   });
-});
 
-describe('legacy series (R6)', () => {
-  it('says the day once, on the bar, when the reader is in step', () => {
+  it('names the day plainly in a series without weeks (R6)', () => {
     const screen = render(<DevotionalCard state={unread(null)} />);
     expect(screen.getByText('Day 10 of 28')).toBeTruthy();
-    expect(screen.queryByText(/completed/)).toBeNull();
-    expect(screen.queryByText(/Today ·/)).toBeNull();
-    expect(screen.getByText(SERIES)).toBeTruthy();
-    expect(screen.getByTestId('devotional-progress-bar').props.accessibilityLabel).toBe('9 of 28 days complete.');
-    expect(screen.getByLabelText(`Read Day 10. ${SERIES}, day 10 of 28.`)).toBeTruthy();
-    expect(render(<DevotionalCard state={revealReady(null)} />).getByText('Ready to reveal · Day 10 of 28')).toBeTruthy();
-    expect(render(<DevotionalCard state={completeToday(null)} />).getByLabelText('Completed. Day 10 of 28')).toBeTruthy();
-    expect(render(<DevotionalCard state={tomorrowLocked(null)} />).getByText('Tomorrow · Day 8 of 28')).toBeTruthy();
-  });
-
-  it('gives both numbers when the reader skipped days', () => {
-    const screen = render(<DevotionalCard state={Object.assign(unread(null), { daysCompleted: 4 })} />);
-    expect(screen.getByText('Today · Day 10 of 28')).toBeTruthy();
-    expect(screen.getByText('4 of 28 completed')).toBeTruthy();
-  });
-
-  it('still shows the day before the first reading, with no empty bar', () => {
-    const screen = render(<DevotionalCard state={Object.assign(unread(null), { dayData: day(1), daysCompleted: 0, progress: 0 })} />);
-    expect(screen.getByText('Day 1 of 28')).toBeTruthy();
-    expect(screen.queryByText(/completed/)).toBeNull();
-    expect(screen.queryByTestId('devotional-progress-bar')).toBeNull();
+    expect(screen.getByLabelText(`Read day 10. ${SERIES}, day 10 of 28.`)).toBeTruthy();
   });
 });
 

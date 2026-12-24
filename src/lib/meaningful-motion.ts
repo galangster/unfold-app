@@ -18,21 +18,6 @@ export function shouldAnnounceReadingReady(
   return previousType === 'preparing' && (nextType === 'unread' || nextType === 'reveal-ready');
 }
 
-export function progressFillMotion(
-  previous: { seriesKey: string; progress: number } | null,
-  next: { seriesKey: string; progress: number },
-): { mode: 'snap' | 'advance'; from: number; to: number } {
-  if (
-    previous == null
-    || previous.seriesKey !== next.seriesKey
-    || next.progress <= previous.progress
-  ) {
-    return { mode: 'snap', from: next.progress, to: next.progress };
-  }
-
-  return { mode: 'advance', from: previous.progress, to: next.progress };
-}
-
 export function reflectionCheckMode(input: {
   saveState: ReflectionSaveState | null;
   hadPersistedResponse: boolean;

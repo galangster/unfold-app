@@ -7,6 +7,7 @@
  * while the reader writes, and two devices with the same history agree.
  */
 import type { CheckIn, Devotional, DevotionalDay, JournalEntry } from './store';
+import { closeOpenQuote, stripOuterQuotes } from './cn';
 import { localDayKey, localDayKeyFromIso } from './home-devotional-state';
 
 /** `rest` asks nothing on a hard day. `none` leaves the prayer alone. */
@@ -111,19 +112,9 @@ export function chooseEnding({ openedForAct, answered, questionsBeside, ...input
   return choice === 'question' && questionsBeside ? 'none' : choice;
 }
 
-/**
- * The seven days a progress row shows: the whole series when it is a week or
- * less, otherwise the seven this day belongs to.
- */
-export function progressWeek(
-  dayNumber: number,
-  totalDays: number,
-  days: readonly Pick<DevotionalDay, 'dayNumber' | 'isRead'>[],
-): { first: number; done: boolean[] } {
-  const first = Math.floor((dayNumber - 1) / 7) * 7 + 1;
-  const read = new Set(days.filter((day) => day.isRead).map((day) => day.dayNumber)).add(dayNumber);
-  const count = Math.max(1, Math.min(7, totalDays - first + 1));
-  return { first, done: Array.from({ length: count }, (_, index) => read.has(first + index)) };
+/** The one line that stays with the reader once a day is read, or nothing. */
+export function lineToCarry(day: Pick<DevotionalDay, 'carryLine' | 'quotableLine'> | null | undefined): string {
+  return closeOpenQuote(stripOuterQuotes(day?.carryLine?.trim() || day?.quotableLine || ''));
 }
 
 /** The prayer without its own closing amen, for the page where the reader says it. */

@@ -1,0 +1,176 @@
+/** The end of a day, when the series' sky is known: the words around the star, and the ways on. */
+import React from 'react';
+import { AccessibilityInfo } from 'react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { CompletionCelebration } from '../CompletionCelebration';
+import { Daybreak } from '@/constants/light';
+import { skyFigureFor } from '@/lib/sky-figures';
+
+const mockScene = jest.fn();
+jest.mock('@/components/light/DayFinish', () => ({ DayFinish: (props: object) => { mockScene(props); return null; } }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { background: '#0a0a0a', text: '#fff', textMuted: '#999', accent: '#c8a55c' } }) }));
+let mockReduced = false;
+let mockScreenReader = false;
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
+jest.mock('@/hooks/useScreenReaderEnabled', () => ({ useScreenReaderEnabled: () => mockScreenReader }));
+jest.mock('@/hooks/useSideRail', () => ({ useTabBarContentHeight: () => 56 }));
+jest.mock('@/components/EmberSystem', () => ({ EmberSystem: 'EmberSystem' }));
+jest.mock('@/components/ui/Button', () => ({
+  Button: ({ label, onPress }: { label: string; onPress: () => void }) => {
+    const { Text } = require('react-native');
+    return <Text accessibilityRole="button" onPress={onPress}>{label}</Text>;
+  },
+}));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 50, bottom: 30, left: 0, right: 0 }) }));
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+  useSharedValue: (value: number) => require('react').useRef({ value }).current,
+  useAnimatedStyle: () => ({}),
+  interpolate: () => 1,
+  withTiming: (value: number) => value,
+  Easing: { bezier: () => (value: number) => value, out: (value: unknown) => value, in: (value: unknown) => value, inOut: (value: unknown) => value, cubic: 'cubic' },
+}));
+
+const primary = jest.fn();
+const secondary = jest.fn();
+const nextStep = { primaryLabel: 'Return to Today', onPrimary: primary, secondaryLabel: 'More from this day', onSecondary: secondary };
+const sky = { seriesId: 'synthetic', day: 2, kept: [true, true, false], streak: 4, ahead: { label: 'Tomorrow', title: 'The faithful close.' } };
+const finish = (over: object = {}) => (
+  <CompletionCelebration visible type="day" title="Day 2 is finished." message="Go slowly." sky={sky} nextStep={nextStep} onDismiss={jest.fn()} {...over} />
+);
+const day = (over: object = {}) => render(finish(over));
+/** Until the buttons can be seen they can't be pressed. */
+const arrive = () => act(() => { jest.advanceTimersByTime(Daybreak.over); });
+const scene = () => mockScene.mock.lastCall![0];
+
+beforeEach(() => { mockReduced = false; mockScreenReader = false; jest.useFakeTimers(); jest.clearAllMocks(); });
+afterEach(() => jest.useRealTimers());
+
+it('gives the line to carry, says what was finished, and names tomorrow', () => {
+  const screen = day();
+  expect(screen.getByText('Go slowly.')).toBeTruthy();
+  expect(screen.getByText('Day 2 is finished. 4 days in a row.')).toBeTruthy();
+  expect(screen.getByText('Tomorrow')).toBeTruthy();
+  expect(screen.getByText('The faithful close.')).toBeTruthy();
+  expect(scene()).toMatchObject({ day: 1, last: false, kept: [true, true, false], hurried: false });
+});
+
+it('leads with the finished day when there is no line, and says it once', () => {
+  const screen = day({ message: '', sky: { ...sky, streak: 1, ahead: null } });
+  expect(screen.getAllByText(/Day 2 is finished/)).toHaveLength(1);
+  expect(screen.queryByText('Tomorrow')).toBeNull();
+  expect(screen.queryByText(/in a row/)).toBeNull();
+});
+
+it('goes to the end of the scene at a tap', () => {
+  const screen = day();
+  fireEvent.press(screen.getByTestId('finish-page'));
+  expect(scene().hurried).toBe(true);
+  expect(primary).not.toHaveBeenCalled();
+});
+
+it('tells what the stars drew once a series is finished', () => {
+  const figure = skyFigureFor('synthetic');
+  const screen = day({ type: 'series', title: 'You finished the whole series.', sky: { ...sky, day: 3, kept: [true, true, true], ahead: null } });
+  expect(screen.getByText('You finished the whole series.')).toBeTruthy();
+  expect(screen.getByText(`${figure.name}.`)).toBeTruthy();
+  expect(screen.getByText(figure.reference)).toBeTruthy();
+  expect(scene()).toMatchObject({ day: 2, last: true });
+});
+
+it('stops the sparks when the star is in its place', () => {
+  const screen = day();
+  act(() => { jest.advanceTimersByTime(Daybreak.words); });
+  expect(screen.UNSAFE_getByType('EmberSystem' as never).props.active).toBe(true);
+  act(() => { jest.advanceTimersByTime(Daybreak.lands - Daybreak.words); });
+  expect(screen.UNSAFE_getByType('EmberSystem' as never).props.active).toBe(false);
+});
+
+it('leaves by a button that can be seen, and only once', () => {
+  const screen = day();
+  fireEvent.press(screen.getByText('Return to Today'));
+  expect(primary).not.toHaveBeenCalled();
+  arrive();
+  fireEvent.press(screen.getByText('Return to Today'));
+  fireEvent.press(screen.getByText('More from this day'));
+  expect(primary).toHaveBeenCalledTimes(1);
+  expect(secondary).not.toHaveBeenCalled();
+});
+
+it('keeps the finished week and what the next one brings', () => {
+  const screen = day({
+    week: { title: 'Week 1 complete', line: '1 of 4 weeks · 7 of 28 days', spokenLine: '1 of 4 weeks, 7 of 28 days' },
+    nextStep: { ...nextStep, title: 'Week 2 · Synthetic Week Two begins tomorrow' },
+  });
+  expect(screen.getByText('Week 1 complete')).toBeTruthy();
+  expect(screen.getByLabelText('1 of 4 weeks, 7 of 28 days')).toBeTruthy();
+  expect(screen.getByText('Week 2 · Synthetic Week Two begins tomorrow')).toBeTruthy();
+  expect(screen.queryByText('Tomorrow')).toBeNull();
+});
+
+it('does not name a picture that still has a day missing', () => {
+  const screen = day({ type: 'series', title: 'You finished the whole series.', sky: { ...sky, day: 3, kept: [true, false, true], ahead: null } });
+  expect(screen.queryByText('Your days drew')).toBeNull();
+  expect(scene().last).toBe(false);
+});
+
+it('opens on the end of the scene for VoiceOver, and starts it on the headline', () => {
+  mockScreenReader = true;
+  const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation(() => {});
+  const screen = day();
+  expect(scene().hurried).toBe(true);
+  expect(focus).not.toHaveBeenCalled();
+  arrive();
+  arrive();
+  expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
+  expect(screen.getByLabelText('Go slowly.').props.accessibilityRole).toBe('header');
+  expect(screen.UNSAFE_root.findAll((node) => node.props.accessibilityViewIsModal === true).length).toBeGreaterThan(0);
+  focus.mockRestore();
+});
+
+it('is over from the start under Reduce Motion', () => {
+  mockReduced = true;
+  const screen = day();
+  expect(scene().settled).toBe(true);
+  expect(screen.UNSAFE_getByType('EmberSystem' as never).props.active).toBe(false);
+  fireEvent.press(screen.getByText('Return to Today'));
+  expect(primary).toHaveBeenCalledTimes(1);
+});
+
+it('has nothing left to skip once it is over', () => {
+  const screen = day();
+  arrive();
+  fireEvent.press(screen.getByTestId('finish-page'));
+  expect(scene().hurried).toBe(false);
+});
+
+it('takes a tap where the buttons will be as a tap on the page', () => {
+  const screen = day();
+  fireEvent.press(screen.getByTestId('finish-actions'));
+  expect(scene().hurried).toBe(true);
+});
+
+it('does not play again when the screen reader is turned off', () => {
+  mockScreenReader = true;
+  const screen = day();
+  arrive();
+  mockScreenReader = false;
+  screen.rerender(finish());
+  expect(scene().hurried).toBe(true);
+});
+
+it('does not play again when a missing day syncs in', () => {
+  const missing = { type: 'series' as const, sky: { ...sky, day: 3, kept: [true, false, true], ahead: null } };
+  const screen = day(missing);
+  screen.rerender(finish({ ...missing, sky: { ...missing.sky, kept: [true, true, true] } }));
+  expect(scene().last).toBe(false);
+});
+
+it('does not play when Reduce Motion is turned off under it', () => {
+  mockReduced = true;
+  const screen = day();
+  mockReduced = false;
+  screen.rerender(finish());
+  expect(scene()).toMatchObject({ hurried: true, settled: true });
+});

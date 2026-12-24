@@ -15,7 +15,6 @@ import {
   DAY_COMPLETE_TITLES,
   GENERATING_FINAL_LINE,
   GENERATING_STATUS_LINES,
-  SERIES_NEXT_STEPS,
   QUIET_ENDING_COPY,
   REFLECTION_COMPOSER_PLACEHOLDERS,
   RHYTHM_LINES,
@@ -70,7 +69,6 @@ import {
   type DayContext,
 } from '../check-in-messages';
 import { getDailyReminderContent, MAX_NOTIFICATION_BODY } from '@/lib/daily-reminder-content';
-import { seriesNextStep } from '@/lib/completion-next-step';
 import { countReadsBefore } from '@/lib/devotional-day-access';
 import type { Devotional, DevotionalDay } from '@/lib/store';
 import { dayIndexFor, minimumGapFor } from '@/lib/variation-bag';
@@ -119,7 +117,6 @@ const NEW_LINES: Record<string, readonly string[]> = {
   dayCompleteMessages: DAY_COMPLETE_MESSAGES,
   seriesCompleteTitles: SERIES_COMPLETE_TITLES,
   seriesCompleteMessages: SERIES_COMPLETE_MESSAGES,
-  seriesNextSteps: SERIES_NEXT_STEPS,
   ...prefixed('card', TODAY_CARD_COPY),
   ...prefixed('rhythm', RHYTHM_LINES),
   ...prefixed('greeting', TODAY_GREETINGS),
@@ -170,7 +167,6 @@ describe('rotating copy — house style', () => {
       ...NEW_LINES.reminderPastEndBodies,
       ...NEW_LINES.reminderPickTitles, ...NEW_LINES.reminderPickBodies,
       ...DAY_COMPLETE_TITLES, ...SERIES_COMPLETE_TITLES,
-      ...SERIES_NEXT_STEPS,
       ...Object.values(TODAY_CARD_COPY).flat(),
       ...Object.values(ACT_OUTCOME_NOTES).flat(),
       ...REFLECTION_COMPOSER_PLACEHOLDERS, ...COMPANION_INPUT_PLACEHOLDERS,
@@ -179,13 +175,6 @@ describe('rotating copy — house style', () => {
       ...Object.values(RHYTHM_LINES).flat().filter((line) => line !== 'A long obedience, one morning at a time.'),
     ];
     for (const line of timeless) expectNoTimeOfDay(line);
-  });
-
-  it('keeps the facts each next-step paragraph varies', () => {
-    for (const line of SERIES_NEXT_STEPS) {
-      expect(line).toContain('recommended study');
-      expect(line).toContain('library');
-    }
   });
 
   it('keeps every paused reminder about the Bible and Premium, with no claim of new work', () => {
@@ -541,7 +530,6 @@ const COMPLETION_FIELDS: Record<string, (variation: CopyVariation) => string> = 
   dayLine: (v) => completionCopy('day', v).message,
   seriesTitle: (v) => completionCopy('series', v).title,
   seriesLine: (v) => completionCopy('series', v).message,
-  nextStepSeries: (v) => seriesNextStep(v.seed, v.dayIndex).detail,
   actDone: (v) => actOutcomeNote('done', v),
   actSkipped: (v) => actOutcomeNote('skipped', v),
 };

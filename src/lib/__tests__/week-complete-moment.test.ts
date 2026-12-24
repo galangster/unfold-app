@@ -1,4 +1,4 @@
-import { completionAnnouncement, resolveWeekCompletion } from '../completion-next-step';
+import { completionAnnouncement, resolveWeekCompletion, whatIsAhead } from '../completion-next-step';
 import { readSeriesWeeks } from '../series-weeks';
 import { canonicalGeneratedDayId } from '../devotional-canonical-days';
 import type { Devotional, DevotionalDay } from '../store';
@@ -89,5 +89,29 @@ describe('completionAnnouncement (row 20)', () => {
     expect(completionAnnouncement(weeks, 28, true)).toBe('Congratulations! You’ve completed this devotional series.');
     expect(completionAnnouncement(weeks, 9, false)).toBe('Day 9 completed. Great job!');
     expect(completionAnnouncement(null, 7, false)).toBe('Day 7 completed. Great job!');
+  });
+});
+
+describe('whatIsAhead', () => {
+  const ahead = (devotional: Devotional | null, completed: number, seriesPaused = false) => whatIsAhead(devotional, completed, now, { seriesPaused });
+
+  it('names tomorrow by its title when the phone has it, and by its number until then', () => {
+    const waiting = series(7);
+    expect(ahead(waiting, 7)).toEqual({ label: 'Tomorrow', title: 'Day 8.' });
+    expect(ahead({ ...waiting, days: [...waiting.days, day(8)] }, 7)).toEqual({ label: 'Tomorrow', title: 'Synthetic day 8.' });
+  });
+
+  it('does not call a day tomorrow’s when it is open already', () => {
+    const behind = series(3);
+    const read = behind.days.map((row) => ({ ...row, readAt: earlierIso }));
+    expect(ahead({ ...behind, days: [...read, day(4)] }, 3)?.label).toBe('Day 4');
+  });
+
+  it('promises nothing after the last day, for a paused series, or before a day that was read', () => {
+    expect(ahead(series(28), 28)).toBeNull();
+    expect(ahead(series(7), 7, true)).toBeNull();
+    const reread = series(5);
+    expect(ahead(reread, 3)).toBeNull();
+    expect(ahead(null, 3)).toBeNull();
   });
 });

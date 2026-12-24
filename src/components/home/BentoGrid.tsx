@@ -1,15 +1,16 @@
 import { Arrive } from '@/lib/arrive';
-import React from 'react';
+import { type ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { CaretRightIcon } from '@/components/icons';
+import { CaretRightIcon, PlusIcon } from '@/components/icons';
 import { Spacing, IconSize, IconWeight, Page } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
+import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -18,7 +19,11 @@ import { Type } from '@/constants/typography';
 
 const LABEL_TEXT_MAX_SCALE = 1.16;
 
-export function BentoGrid() {
+export function BentoGrid({ onNewSeries, music }: {
+  /** Offered here, under everything about today's reading. */
+  onNewSeries?: () => void;
+  music?: ReactNode;
+}) {
   const { colors } = useTheme();
   const router = useRouter();
   const { entering } = useAccessibleAnimation();
@@ -66,7 +71,21 @@ export function BentoGrid() {
             </GlassSurface>
           </PressFade>
         ))}
+        {music ? <GlassSurface radius={Corner.cardPanel} style={styles.music}>{music}</GlassSurface> : null}
       </View>
+      {onNewSeries ? (
+        <Button
+          variant="ghost"
+          quiet
+          fullWidth
+          haptic={false}
+          label="Start a new series"
+          icon={<PlusIcon />}
+          onPress={onNewSeries}
+          accessibilityLabel="Start a new devotional series"
+          accessibilityHint="Your current series stays available until the new one is ready"
+        />
+      ) : null}
     </Animated.View>
   );
 }
@@ -74,6 +93,7 @@ export function BentoGrid() {
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: Page.gutter,
+    gap: Spacing['4'],
   },
   row: {
     flexDirection: 'row',
@@ -92,6 +112,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing['2'],
   },
+  music: { minWidth: 58, alignItems: 'center', justifyContent: 'center' },
   label: {
     flexShrink: 1,
     ...Type.line.medium.xs,

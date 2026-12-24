@@ -102,6 +102,26 @@ export const Beats = {
   days: 1100,
 } as const;
 
+/** The end of a day's reading, over the sky on Today (ms from its start). */
+export const Daybreak = {
+  /** The sun leaves the horizon. */
+  rises: 350,
+  /** It sends out its rings, and the page is brightest. */
+  crowns: 1250,
+  /** The day's words come up under it. */
+  words: 1500,
+  /** It leaves for its place among the stars. */
+  climbs: 3500,
+  /** It is a star, and the line to it is drawn. */
+  lands: 4800,
+  /** How long the other stars take to brighten in answer. */
+  answers: 380,
+  /** The other stars have answered. */
+  over: 6000,
+  /** The last star of a series: the whole picture is lit by now. */
+  pictured: 7600,
+} as const;
+
 /** A night sky. */
 export const Night = {
   /** The one star that falls, once, after the rest are out (ms). */

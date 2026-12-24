@@ -1,10 +1,13 @@
 import {
   applyStreakRead,
   decideStreakContinuation,
-  getStreakDayKey,
   getWeekStart,
   reconcileStreakState,
-  shouldCelebrateStreakDayFlip,
+  isStreakMilestone,
+  clearStreakMilestone,
+  getStreakDayKey,
+  keepStreakMilestone,
+  takeStreakMilestone,
   type StreakDecisionInput,
 } from '../streak-helpers';
 
@@ -578,27 +581,40 @@ describe('applyStreakRead', () => {
   });
 });
 
-describe('streak celebration day-flip gate (COR-7/COR-8)', () => {
-  it('derives a calendar-day key from streakLastReadDate', () => {
-    expect(getStreakDayKey(null)).toBeNull();
-    expect(getStreakDayKey('2026-06-10T08:30:00.000Z')).toBe(
-      new Date('2026-06-10T08:30:00.000Z').toDateString(),
-    );
+it('stops for a week, two weeks, a month and on, and for no other day', () => {
+  expect([1, 2, 7, 8, 14, 21, 30, 60, 100, 365, 366].filter(isStreakMilestone)).toEqual([7, 14, 30, 60, 100, 365]);
+});
+
+describe('the milestone a finished reading leaves for Today', () => {
+  const today = new Date(2026, 5, 10, 21);
+  const tomorrow = new Date(2026, 5, 11, 7);
+
+  it('is given once', () => {
+    keepStreakMilestone({ before: 6, after: 7, now: today });
+    expect(takeStreakMilestone(today)).toBe(7);
+    expect(takeStreakMilestone(today)).toBeNull();
   });
 
-  const TODAY = new Date('2026-06-10T12:00:00.000Z').toDateString();
-  const YESTERDAY = new Date('2026-06-09T12:00:00.000Z').toDateString();
-
-  it.each([
-    // [label, prevDayKey, dayKey, todayKey, expected]
-    ['first-ever read today fires', null, TODAY, TODAY, true],
-    ['yesterday→today flip fires (post-midnight session, COR-8)', YESTERDAY, TODAY, TODAY, true],
-    ['mount with an already-read today never fires (prev undefined)', undefined, TODAY, TODAY, false],
-    ['same-day re-read never fires (key unchanged, COR-7)', TODAY, TODAY, TODAY, false],
-    ['no read recorded never fires', null, null, TODAY, false],
-    ['flip to a non-today day never fires (QA seed of historic read)', null, YESTERDAY, TODAY, false],
-    ['read date wiped (reset) never fires', TODAY, null, TODAY, false],
-  ] as const)('%s', (_label, prevDayKey, dayKey, todayKey, expected) => {
-    expect(shouldCelebrateStreakDayFlip({ prevDayKey, dayKey, todayKey })).toBe(expected);
+  it('is not kept for a second reading that day, or for any other count', () => {
+    keepStreakMilestone({ before: 7, after: 7, now: today });
+    keepStreakMilestone({ before: 7, after: 8, now: today });
+    expect(takeStreakMilestone(today)).toBeNull();
   });
+
+  it('does not wait for another day', () => {
+    keepStreakMilestone({ before: 29, after: 30, now: today });
+    expect(takeStreakMilestone(tomorrow)).toBeNull();
+  });
+});
+
+it('derives a calendar-day key from streakLastReadDate', () => {
+  expect(getStreakDayKey(null)).toBeNull();
+  expect(getStreakDayKey('2026-06-10T08:30:00.000Z')).toBe(new Date('2026-06-10T08:30:00.000Z').toDateString());
+});
+
+it('does not hand a milestone to the account that follows a reset', () => {
+  const now = new Date('2026-06-10T12:00:00.000Z');
+  keepStreakMilestone({ before: 6, after: 7, now });
+  clearStreakMilestone();
+  expect(takeStreakMilestone(now)).toBeNull();
 });

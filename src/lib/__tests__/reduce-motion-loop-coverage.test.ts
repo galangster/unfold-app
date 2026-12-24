@@ -40,11 +40,12 @@ describe('reduce-motion loop coverage', () => {
     expect(gate).toBeLessThan(firstCase);
   });
 
-  it('gates the StreakDisplay flame pulse and cancels it when the streak resets', () => {
-    const src = readSource('components/StreakDisplay.tsx');
-    expect(src).toContain('if (streak > 0 && !reducedMotion) {');
-    expect(src).toContain('cancelAnimation(flamePulse);');
-    expect(src).toContain('flamePulse.value = 1;');
+  it('gates the breath of the streak sun and settles it when the streak resets', () => {
+    expect(readSource('components/StreakDisplay.tsx')).toContain('<SunMark');
+    const src = readSource('components/light/SunMark.tsx');
+    expect(src).toContain('if (!breathes || !lit || !seen || reducedMotion) return;');
+    expect(src).toContain('cancelAnimation(breath);');
+    expect(src).toContain('breath.value = withTiming(0, LightMove.release);');
   });
 
   it('renders the designed EmberSystem still (a poster, not null) under reduce motion', () => {

@@ -1,24 +1,30 @@
 import { Arrive } from '@/lib/arrive';
-import React, { useMemo, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useMemo } from 'react';
+import { View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
-import { Tracking } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
 import { Spacing, Page } from '@/constants/spacing';
 import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { StreakDisplay } from '@/components/StreakDisplay';
+import { LitRing } from '@/components/light/LitRing';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { todayGreeting } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
+import { Type } from '@/constants/typography';
 
 /** Chosen by the hour, worded by the bag: each part of the day has its own small pool. */
 export function getGreeting(hour: number, dayIndex: number): string {
   return todayGreeting(hour, { seed: copySeed(), dayIndex });
 }
+
+const AVATAR = 38;
+/** The largest text size at which the greeting is kept to one line. */
+const ONE_LINE_UP_TO = 1.2;
+/** Past this the sky would start lower than the finish can follow. */
+const TEXT_MAX_SCALE = 1.8;
 
 interface Props {
   userName?: string;
@@ -31,13 +37,15 @@ interface Props {
   onAvatarPress: () => void;
   /** Test selector forwarded to the avatar button for e2e flows */
   avatarTestID?: string;
-  headerActions?: ReactNode;
-  /** With no series, the invitation below leads, so the name is small and the streak chip steps aside. */
+  /** Draws a ring around the avatar. */
+  hasReadToday?: boolean;
+  /** With no series, the invitation below leads, so the streak steps aside. */
   quiet?: boolean;
 }
 
-export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, headerActions, quiet = false }: Props) {
+export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, hasReadToday = false, quiet = false }: Props) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { entering } = useAccessibleAnimation();
   // Drawn once per hour and local day of the clock Today passes in, not on
   // every minute's render.
@@ -49,47 +57,29 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, header
     <View
       style={{
         paddingHorizontal: Page.gutter,
-        paddingTop: Spacing['5'],
-        paddingBottom: Spacing['3'],
+        paddingTop: Spacing['4'],
+        paddingBottom: Spacing['2'],
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'flex-start',
+        alignItems: 'center',
       }}
     >
-      {/* Greeting text — stagger 0ms */}
       <Animated.View entering={entering(Arrive.soft())} style={{ flex: 1, minWidth: 0 }}>
-        <Text
-          style={{
-            ...Type.line.text.subhead,
-            color: colors.textMuted,
-            marginBottom: Spacing['1.5'],
-          }}
-        >
-          {greeting}
+        {/* One line, so the sky under it stands in the same place all day. Large text may need two. */}
+        <Text numberOfLines={fontScale > ONE_LINE_UP_TO ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TEXT_MAX_SCALE} style={{ ...Type.block.text.subhead, color: colors.textMuted }}>
+          {userName ? `${greeting}, ${userName}` : greeting}
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing['2.5'] }}>
-          <Text
-            style={{
-              ...(quiet ? Type.line.title.xl : Type.line.title.headline),
-              color: colors.text,
-              letterSpacing: Tracking.snug,
-              maxWidth: '100%',
-              flexShrink: 1,
-            }}
-          >
-            {userName}
-          </Text>
-          {quiet ? null : <StreakDisplay compact />}
-        </View>
       </Animated.View>
 
-      {/* Avatar — stagger 80ms per spec Zone 1 */}
       <Animated.View
         entering={entering(Arrive.soft(Delay.sm))}
-        style={{ marginTop: Spacing['1'], marginLeft: Spacing['3'], flexDirection: 'row', alignItems: 'center' }}
+        style={{ marginLeft: Spacing['3'], flexDirection: 'row', alignItems: 'center', gap: Spacing['3'] }}
       >
-        {headerActions}
-        <ProfileAvatar size={38} onPress={onAvatarPress} testID={avatarTestID} />
+        {quiet ? null : <StreakDisplay bare />}
+        <View>
+          <ProfileAvatar size={AVATAR} onPress={onAvatarPress} testID={avatarTestID} />
+          <LitRing size={AVATAR} lit={hasReadToday} />
+        </View>
       </Animated.View>
     </View>
   );

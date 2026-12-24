@@ -8,9 +8,8 @@ const src = fs.readFileSync(
 );
 
 describe('Today streak celebration contract (COR-7/COR-8)', () => {
-  it('triggers the celebration through the shared day-flip gate, not hasReadToday flips', () => {
-    expect(src).toContain('shouldCelebrateStreakDayFlip({');
-    expect(src).toContain('getStreakDayKey(streakLastReadDate)');
+  it('shows a milestone once the finish has closed and Today is in front, not on hasReadToday flips', () => {
+    expect(src).toMatch(/if \(!isTodayFocused\) return;\s+const reached = takeStreakMilestone\(new Date\(\)\)/);
     expect(src).not.toContain('prevHasReadToday');
   });
 

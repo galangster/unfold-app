@@ -1,26 +1,19 @@
 import { Arrive } from '@/lib/arrive';
-import { useEffect } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { PressFade } from '@/components/ui/PressFade';
 import { useRouter } from 'expo-router';
 import { SunIcon, SnowflakeIcon } from '@/components/icons';
-import Animated, {
-  FadeInUp,
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  useReducedMotion,
-  cancelAnimation,
-} from 'react-native-reanimated';
+import Animated, { FadeInUp, useReducedMotion } from 'react-native-reanimated';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { IconSize, Spacing, PressOpacity, IconWeight, Reach } from '@/constants/spacing';
-import { Ease, Loop, Duration } from '@/constants/animations';
+import { Ease, Duration } from '@/constants/animations';
 import { useUnfoldStore } from '@/lib/store';
 import { Corner } from '@/constants/radius';
 import { alpha } from '@/components/ui/utils/alpha';
+import { RollingNumber } from '@/components/light/RollingNumber';
+import { SunMark } from '@/components/light/SunMark';
+import { useLight } from '@/components/light/useLight';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
@@ -34,6 +27,8 @@ const SIZES = {
 interface StreakDisplayProps {
   size?: 'small' | 'medium' | 'large';
   compact?: boolean;
+  /** The sun and the number alone, for the top of Today. */
+  bare?: boolean;
   showFreeze?: boolean;
   onPress?: () => void;
 }
@@ -41,36 +36,15 @@ interface StreakDisplayProps {
 /** The chip is drawn 24 pt high; this makes the touch area 44. */
 const STREAK_HIT_SLOP = { top: Reach.base, bottom: Reach.base, left: Reach.close, right: Reach.close } as const;
 
-export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onPress }: StreakDisplayProps) {
+export function StreakDisplay({ size = 'medium', compact, bare = false, showFreeze = !bare, onPress }: StreakDisplayProps) {
   const { colors, isDark } = useTheme();
+  const { light, mode } = useLight();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const streak = useUnfoldStore((s) => s.streakCurrent);
   const freezes = useUnfoldStore((s) => s.streakFreezes);
 
-  const config = SIZES[compact ? 'small' : size];
-
-  // Breathing glow for active streaks
-  const flamePulse = useSharedValue(1);
-  useEffect(() => {
-    if (streak > 0 && !reducedMotion) {
-      flamePulse.value = withRepeat(
-        withTiming(1.15, { duration: Loop.drift, easing: Ease.loop }),
-        -1,
-        true
-      );
-    } else {
-      cancelAnimation(flamePulse);
-      flamePulse.value = 1;
-    }
-    return () => {
-      cancelAnimation(flamePulse);
-    };
-  }, [streak, reducedMotion, flamePulse]);
-
-  const flamePulseStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: flamePulse.value }],
-  }));
+  const config = SIZES[compact || bare ? 'small' : size];
 
   const handlePress = () => {
     Touch.tap();
@@ -80,6 +54,8 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
       router.push('/streak-settings');
     }
   };
+
+  if (streak === 0 && bare) return null;
 
   if (streak === 0) {
     return (
@@ -119,7 +95,8 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
   }
 
   return (
-    <PressFade
+    <PressScale
+      activeOpacity={PressOpacity.default}
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel={`${streak} day${streak !== 1 ? 's' : ''} streak`}
@@ -137,7 +114,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           style={{
           flexDirection: 'row',
           alignItems: 'center',
-          backgroundColor: isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
+          backgroundColor: bare ? 'transparent' : isDark ? alpha(colors.accent, Tint.wash) : alpha(colors.accent, Tint.fill),
           paddingLeft: config.padX,
           paddingRight: config.padX + Spacing['0.5'],
           paddingVertical: config.padY,
@@ -145,24 +122,17 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           gap: Spacing['1.5'],
         }}
       >
-        <Animated.View style={flamePulseStyle}>
-          <SunIcon
-            size={config.flame}
-            color={colors.accent}
-            weight={streak >= 7 ? IconWeight.on : IconWeight.base}
-          />
-        </Animated.View>
-        <Text
+        <SunMark size={config.flame} color={colors.accent} light={light} mode={mode} lit breathes />
+        <RollingNumber
+          value={streak}
           style={{
             fontFamily: FontFamily.uiSemiBold,
             fontSize: config.number,
             color: colors.text,
             fontVariant: ['tabular-nums'],
           }}
-        >
-          {streak}
-        </Text>
-        <Text
+        />
+        {bare ? null : <Text
           style={{
             fontFamily: FontFamily.ui,
             fontSize: config.label,
@@ -170,7 +140,7 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
           }}
         >
           day{streak !== 1 ? 's' : ''}
-        </Text>
+        </Text>}
       </View>
 
       {showFreeze && freezes > 0 && (
@@ -198,6 +168,6 @@ export function StreakDisplay({ size = 'medium', compact, showFreeze = true, onP
         </View>
       )}
       </Animated.View>
-    </PressFade>
+    </PressScale>
   );
 }

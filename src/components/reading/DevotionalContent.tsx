@@ -7,17 +7,15 @@ import { BookOpenIcon, BookmarkSimpleIcon, CaretRightIcon } from '@/components/i
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
-  withTiming,
-  withDelay,
   withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
 import { FontFamily, Tracking, } from '@/constants/fonts';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
-import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Reach, Stroke } from '@/constants/spacing';
-import { Corner, Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Reach, Size, Stroke } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Tint } from '@/constants/tint';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { DevotionalDay, FONT_SIZE_VALUES, FontSize, Highlight, Bookmark, useUnfoldStore } from '@/lib/store';
 import { stripOuterQuotes } from '@/lib/cn';
@@ -40,10 +38,14 @@ import { getReflectionTypography, type ReflectionTypography } from '@/lib/reflec
 import { Type, Typography } from '@/constants/typography';
 import { bookmarkLanding } from '@/lib/bookmark-landing';
 import { useSelectionBarOutsideTap } from './useSelectionBarOutsideTap';
-import { Spring, beat, Move } from '@/constants/animations';
-import { Tint } from '@/constants/tint';
+import { Spring, beat } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { PressFade } from '@/components/ui/PressFade';
+import { Caught } from '@/components/light/Caught';
+import { LightPass } from '@/components/light/LightPass';
+import { LitRule } from '@/components/light/LitRule';
+import { useLight } from '@/components/light/useLight';
+import { Glowing } from '@/constants/light';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 
@@ -362,25 +364,7 @@ export function DevotionalContent({
     onTargetBookmarkLocated?.(devotionalWebViewTopRef.current + webViewY);
   }, [onTargetBookmarkLocated]);
 
-  // Accent line grow animation -- editorial entrance
-  const { reducedMotion } = useAccessibleAnimation();
-  const accentLineWidth = useSharedValue(reducedMotion ? 36 : 0);
-  useEffect(() => {
-    if (reducedMotion) {
-      accentLineWidth.value = 36;
-      return;
-    }
-    accentLineWidth.value = 0;
-    accentLineWidth.value = withDelay(
-      beat(1),
-      withTiming(36, Move.settle)
-    );
-  }, [accentLineWidth, reducedMotion]);
-
-  const accentLineStyle = useAnimatedStyle(() => ({
-    width: accentLineWidth.value,
-  }));
-
+  const { light, mode } = useLight();
   // Bookmark spring animation — clamped scale (damping 20 alone is ζ≈0.58; clamping enforces no-bounce)
   const bookmarkScale = useSharedValue(1);
 
@@ -464,17 +448,7 @@ export function DevotionalContent({
         {day.title}
       </Text>
 
-      {/* Accent line -- grows in from zero */}
-      <Animated.View
-        style={[
-          dcStyles.accentLine,
-          {
-            backgroundColor: colors.accent,
-            marginBottom: day.studyMethod ? Spacing[4] : Spacing[7],
-          },
-          accentLineStyle,
-        ]}
-      />
+      <LitRule gap={day.studyMethod ? Spacing[4] : Spacing[7]} />
 
       {/* Study method row — tappable to open method info sheet */}
       {day.studyMethod && BIBLE_STUDY_METHODS[day.studyMethod] && (
@@ -532,6 +506,7 @@ export function DevotionalContent({
               style={dcStyles.bookmarkButton}
             >
               <Animated.View style={bookmarkAnimStyle}>
+                <Caught on={Boolean(isBookmarked)} size={IconSize.md} />
                 <BookmarkSimpleIcon
                   size={IconSize.md}
                   color={isBookmarked ? colors.accent : colors.textSubtle}
@@ -541,6 +516,8 @@ export function DevotionalContent({
             </PressScale>
           )}
         </View>
+
+        <LightPass playKey={displayScripture ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
 
         {/* Scripture text — fontSize is dynamic. Verse-by-verse when the
             local Bible DB supplied the passage, so each verse is highlightable. */}
@@ -855,10 +832,6 @@ const dcStyles = StyleSheet.create({
     fontFamily: FontFamily.display,
     marginBottom: Spacing['5'],
     letterSpacing: Tracking.snug,
-  },
-  accentLine: {
-    height: Stroke.strong,
-    borderRadius: Radius.full,
   },
   methodRow: {
     minHeight: Size.touch,

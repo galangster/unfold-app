@@ -45,6 +45,9 @@ import { Hold, Delay, Duration, Ease, Loop, Move } from '@/constants/animations'
 import { useTheme } from '@/lib/theme';
 import { holdToday } from '@/lib/follow-newest-series';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
+import { LightPool } from '@/components/light/LightPool';
+import { useLight } from '@/components/light/useLight';
+import { Glowing } from '@/constants/light';
 import { UndoToast } from '@/components/UndoToast';
 import type { Highlight, Bookmark, DevotionalDay, JournalEntry } from '@/lib/store';
 import { areNotificationsEnabled, refreshDailyReminder } from '@/lib/notifications';
@@ -93,10 +96,11 @@ import { logBugEvent, logBugError } from '@/lib/bug-logger';
 import { logger } from '@/lib/logger';
 import { CompletionCelebration } from '@/components/CompletionCelebration';
 import { getCompletionDismissRoute, type CompletionDismissTarget } from '@/lib/completion-dismiss-route';
-import { completionAnnouncement, resolveWeekCompletion, seriesNextStep } from '@/lib/completion-next-step';
+import { completionAnnouncement, resolveWeekCompletion, whatIsAhead } from '@/lib/completion-next-step';
 import { readSeriesWeeks, withholdsWeekPromise } from '@/lib/series-weeks';
+import { keepStreakMilestone } from '@/lib/streak-helpers';
 import { markActOutcome } from '@/lib/act-outcome';
-import { copySeed, takeCompletionOrdinal } from '@/lib/copy-variation';
+import { takeCompletionOrdinal } from '@/lib/copy-variation';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { resolveStackRoute, tabGroupToFrom, type TabGroup } from '@/lib/tab-stack-routes';
 import { readAutoTrialIntent, transitionAutoTrialIntent } from '@/lib/auto-trial-intent';
@@ -111,7 +115,7 @@ import { ReflectionQuestionNav, type ReflectionKeyboardToolbarState } from '@/co
 import { READER_PAGE_PADDING, ReflectionFacingPage } from '@/components/reading/ReflectionFacingPage';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { MoreFromThisDaySheet } from '@/components/reading/MoreFromThisDaySheet';
-import { chooseEnding, hadHardDay, progressWeek, type OneThing } from '@/lib/reading-ending';
+import { chooseEnding, hadHardDay, lineToCarry, type OneThing } from '@/lib/reading-ending';
 import { actReminderLine, previewActReminder } from '@/lib/act-reminder';
 import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { ScripturePracticeSheet, buildPracticeBibleHref } from '@/components/reading/ScripturePracticeSheet';
@@ -208,15 +212,27 @@ function parsePositiveInteger(value?: string | string[]): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+/** The light at the front of the reading line. */
+const PROGRESS_TIP = 36;
+
 // ── Thin scroll progress bar pinned directly under the header ────
 function ReadingProgressBar({ progress, accentColor }: { progress: SharedValue<number>; accentColor: string }) {
+  const { light, mode } = useLight();
   const barStyle = useAnimatedStyle(() => ({
-    width: `${Math.min(100, progress.value * 100)}%`,
+    transform: [{ translateX: `${Math.min(100, progress.value * 100) - 100}%` }],
     opacity: progress.value > 0.005 ? 1 : 0,
   }));
   return (
-    <View style={{ height: READING_PROGRESS_BAR_HEIGHT, backgroundColor: 'transparent' }}>
-      <Animated.View style={[{ height: READING_PROGRESS_BAR_HEIGHT, borderRadius: Corner.track, backgroundColor: accentColor }, barStyle]} />
+    <View style={{ height: READING_PROGRESS_BAR_HEIGHT }}>
+      {/* The line leads with a small light, so the place in the reading is seen without being read. */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, barStyle]}>
+        <View style={styles.progressTip}>
+          <LightPool width={PROGRESS_TIP} color={light} strength={Glowing.mark[mode]} />
+        </View>
+      </Animated.View>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.progressLine]}>
+        <Animated.View style={[{ height: READING_PROGRESS_BAR_HEIGHT, backgroundColor: accentColor }, barStyle]} />
+      </View>
     </View>
   );
 }
@@ -432,6 +448,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const [isPreparingAudio, setIsPreparingAudio] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
+  const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
   const [showMore, setShowMore] = useState(false);
   const completionCueVisible = useRef(false);
   completionCueVisible.current = isReadingFocused && showCelebration;
@@ -469,7 +486,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   // Highlight feedback with a one-tap Undo. The document is the source of
   // truth: Undo replays the inverse change into the WebView and the store
   // follows through the silent HIGHLIGHTS_CHANGED that comes back.
-  const [highlightToast, setHighlightToast] = useState<{ message: string; undo: () => void } | null>(null);
+  const [highlightToast, setHighlightToast] = useState<{ made: number; message: string; undo: () => void } | null>(null);
+  const dismissHighlightToast = useCallback(() => setHighlightToast(null), []);
   const highlightCommandRef = useRef<DevotionalWebViewCommands | null>(null);
   // Undo replays a change into the open page by character position, so it
   // belongs to the page it came from. Leaving that page ends its toast, and an
@@ -1480,6 +1498,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     const message = { create: 'Highlighted', remove: 'Highlight removed', recolor: 'Color changed', undo: '', heal: '', replay: '' }[event.reason];
     const page = highlightPageRef.current;
     setHighlightToast({
+      made: Date.now(),
       message,
       undo: () => {
         if (highlightPageRef.current === page) {
@@ -1731,7 +1750,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         refreshDailyReminder();
       }
 
+      const streakBefore = store.streakCurrent;
       recordStreakRead(clock.at);
+      keepStreakMilestone({ before: streakBefore, after: useUnfoldStore.getState().streakCurrent, now: new Date() });
       store.clearRitualSession('reading');
       syncWidgets();
 
@@ -1745,10 +1766,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     }
   }, [isReadingFocused, isOnline, effectiveDevotionalId, isViewingActiveSeries, viewingDay, totalDays, user?.devotionalLength, currentDevotional, currentDayData, markDayAsRead, advanceDay, clearResumeContext, setScripturePracticeReturn, recordStreakRead, syncWidgets, seriesWeeks]);
 
-  // Only the open overlay reads the step, so a hidden render skips the draw.
-  const nextStudy = showCelebration && celebrationType === 'series'
-    ? seriesNextStep(copySeed(), celebrationOrdinal)
-    : null;
   // The restrained week moment after day 7, 14 or 21 of a chaptered series.
   // It never replaces the series celebration on the last day.
   // Only the current series gets new days, and none unless premium is granted (R4).
@@ -1759,6 +1776,18 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       : null),
     [showCelebration, celebrationType, currentDevotional, seriesWeeks, viewingDay, weekSeriesPaused],
   );
+  const finishSky = useMemo(() => {
+    if (!showCelebration || !effectiveDevotionalId) return undefined;
+    const days = currentDevotional?.days ?? [];
+    const read = new Set(days.filter((day) => day.isRead).map((day) => day.dayNumber)).add(viewingDay);
+    return {
+      seriesId: effectiveDevotionalId,
+      day: viewingDay,
+      kept: Array.from({ length: totalDays }, (_, index) => read.has(index + 1)),
+      streak: streakCurrent,
+      ahead: whatIsAhead(currentDevotional, viewingDay, new Date(), { seriesPaused: weekSeriesPaused }),
+    };
+  }, [showCelebration, effectiveDevotionalId, currentDevotional, viewingDay, totalDays, streakCurrent, weekSeriesPaused]);
   const completionDismissTarget = getCompletionDismissRoute(celebrationType, params.from, hostTab);
   const completionReturnLabel = completionDismissTarget === '/(tabs)/(study)'
     ? 'Return to Study'
@@ -3131,6 +3160,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     </Text>
                     <Button
                       size="lg"
+                      shape="pill"
                       label={completionReturnLabel}
                       onPress={() => router.replace(completionDismissTarget)}
                       testID="reading-completed-return"
@@ -3141,8 +3171,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   <Button
                     size="lg"
                     haptic={false}
+                    shape="pill"
                     label={currentDayData.closingPrayer ? 'Amen' : isLastDay ? 'Finish the series' : `Finish Day ${viewingDay}`}
                     accessibilityHint={currentDayData.closingPrayer ? (isLastDay ? 'Finishes the series' : `Finishes Day ${viewingDay}`) : undefined}
+                    lit
                     onPress={handleComplete}
                     testID="reading-complete-day"
                     style={styles.amen}
@@ -3330,12 +3362,11 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         onDismiss={() => dismissCelebration()}
         week={weekMoment}
         title={celebrationType === 'series' ? 'You finished the whole series.' : `Day ${viewingDay} is finished.`}
-        message={currentDayData?.carryLine}
-        progress={progressWeek(viewingDay, totalDays, currentDevotional?.days ?? [])}
+        message={lineToCarry(currentDayData)}
+        sky={finishSky}
         nextStep={{
-          title: nextStudy?.title ?? weekMoment?.nextLine ?? undefined,
-          detail: nextStudy?.detail,
-          primaryLabel: celebrationType === 'series' ? 'New series' : completionReturnLabel,
+          title: weekMoment?.nextLine ?? undefined,
+          primaryLabel: celebrationType === 'series' ? 'See what’s next' : completionReturnLabel,
           onPrimary: () => dismissCelebration(),
           secondaryLabel: 'More from this day',
           onSecondary: () => {
@@ -3454,10 +3485,12 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
       {/* Highlight feedback toast with Undo */}
       <UndoToast
+        // A new mark is a new offer, with its own time.
+        key={highlightToast?.made}
         visible={!!highlightToast}
         message={highlightToast?.message ?? ''}
         onUndo={highlightToast?.undo ?? (() => {})}
-        onDismiss={() => setHighlightToast(null)}
+        onDismiss={dismissHighlightToast}
         duration={UNDO_TOAST_MS}
       />
 
@@ -3544,7 +3577,9 @@ export default function TodayReadingScreen() {
 }
 
 const styles = StyleSheet.create({
-  amen: { minWidth: 220, borderRadius: Corner.buttonMain },
+  progressTip: { position: 'absolute', right: -PROGRESS_TIP / 2, top: (READING_PROGRESS_BAR_HEIGHT - PROGRESS_TIP) / 2 },
+  amen: { minWidth: 220 },
+  progressLine: { overflow: 'hidden', borderRadius: Corner.track },
   carryLine: { ...Typography.displayMd, textAlign: 'center', marginBottom: Spacing['3'] },
   toastContainer: {
     position: 'absolute',

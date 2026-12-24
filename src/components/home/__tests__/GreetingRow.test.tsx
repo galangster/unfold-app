@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { GreetingRow } from '../GreetingRow';
 import { todayGreeting } from '@/constants/daily-copy';
 import { dayIndexFor } from '@/lib/variation-bag';
@@ -31,7 +31,7 @@ jest.mock('@/lib/mmkv-storage', () => ({ getDeviceId: () => 'install-a' }));
 
 type Tree = ReactTestRenderer;
 
-/** The line above the reader's name: the first text the row renders. */
+/** The greeting and the reader's name: the one line the row renders. */
 function greetingOf(tree: Tree): string {
   return tree.root.findAllByType(Text)[0].props.children;
 }
@@ -49,21 +49,34 @@ it('draws a new greeting when Today passes a later hour, and again on the next l
   }
   act(() => tree.unmount());
 
-  expect(shown).toEqual(clocks.map((now) => todayGreeting(now.getHours(), { seed: 'install-a', dayIndex: dayIndexFor(now) })));
+  expect(shown).toEqual(clocks.map((now) => `${todayGreeting(now.getHours(), { seed: 'install-a', dayIndex: dayIndexFor(now) })}, Sam`));
   // Morning, night, and the next morning are three different lines.
   expect(new Set(shown).size).toBe(3);
 });
 
-it('steps back when Today has no series, so the invitation leads', () => {
-  const nameSize = (tree: Tree) => tree.root.findAllByType(Text)[1].props.style;
-  const draw = (quiet: boolean) => {
+it('leaves the streak out when Today has no series, so the invitation leads', () => {
+  const streaks = (quiet: boolean) => {
     let tree!: Tree;
     act(() => { tree = renderer.create(<GreetingRow userName="Sam" quiet={quiet} now={new Date(2026, 9, 16, 7, 30)} onAvatarPress={jest.fn()} />); });
-    const drawn = { streak: tree.root.findAll((node) => String(node.type) === 'StreakDisplay').length, size: StyleSheet.flatten(nameSize(tree)).fontSize as number };
+    const count = tree.root.findAll((node) => String(node.type) === 'StreakDisplay').length;
     act(() => tree.unmount());
-    return drawn;
+    return count;
   };
-  expect(draw(false).streak).toBe(1);
-  expect(draw(true).streak).toBe(0);
-  expect(draw(true).size).toBeLessThan(draw(false).size);
+  expect(streaks(false)).toBe(1);
+  expect(streaks(true)).toBe(0);
+});
+
+it('gives a long greeting a second line at large text, and keeps the row from growing past the sky', () => {
+  const window = jest.spyOn(jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions'), 'default');
+  const greetingAt = (fontScale: number) => {
+    window.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+    let tree!: Tree;
+    act(() => { tree = renderer.create(<GreetingRow userName="Sam" now={new Date(2026, 9, 16, 7, 30)} onAvatarPress={jest.fn()} />); });
+    const { numberOfLines, maxFontSizeMultiplier } = tree.root.findAllByType(Text)[0].props;
+    act(() => tree.unmount());
+    return { numberOfLines, maxFontSizeMultiplier };
+  };
+  expect(greetingAt(1)).toEqual({ numberOfLines: 1, maxFontSizeMultiplier: 1.8 });
+  expect(greetingAt(2)).toEqual({ numberOfLines: 2, maxFontSizeMultiplier: 1.8 });
+  window.mockRestore();
 });

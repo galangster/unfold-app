@@ -1,6 +1,6 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import React, { useEffect, useMemo } from 'react';
-import { View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
 import Animated, {
   FadeIn,
   useSharedValue,
@@ -8,16 +8,14 @@ import Animated, {
   withTiming,
   withSpring,
   withDelay,
-  withRepeat,
-  withSequence,
   runOnJS,
 } from 'react-native-reanimated';
-import { SunIcon, SparkleIcon } from '@/components/icons';
-import { Tracking } from '@/constants/fonts';
+import type { StreakMilestone } from '@/lib/streak-helpers';
+import { StreakSky } from '@/components/light/StreakSky';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
-import { Spacing, IconSize, IconWeight, Layer } from '@/constants/spacing';
-import { Hold, Duration, Ease, Narrative, Spring, beat, Delay, Move } from '@/constants/animations';
+import { Layer, Spacing } from '@/constants/spacing';
+import { Hold, Duration, Ease, Spring, beat, Move } from '@/constants/animations';
 import { AccentGlow } from './AccentGlow';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
@@ -27,7 +25,7 @@ interface StreakCelebrationProps {
 }
 
 /** Milestone thresholds mapped to their display labels */
-const MILESTONE_LABELS: Record<number, string> = {
+const MILESTONE_LABELS: Record<StreakMilestone, string> = {
   7: '7 days',
   14: '14 days',
   30: '30 days',
@@ -35,8 +33,6 @@ const MILESTONE_LABELS: Record<number, string> = {
   100: '100 days',
   365: 'A year',
 };
-
-const MILESTONE_KEYS = Object.keys(MILESTONE_LABELS).map(Number);
 
 /** Returns a scale multiplier for how "big" the celebration should be */
 function getMilestoneScale(streak: number): number {
@@ -49,99 +45,24 @@ function getMilestoneScale(streak: number): number {
   return 1;
 }
 
-/** Sparkle particle positioned around the center */
-const SparkleParticle = React.memo(function SparkleParticle({
-  angle,
-  distance,
-  delay,
-  size,
-  color,
-}: {
-  angle: number;
-  distance: number;
-  delay: number;
-  size: number;
-  color: string;
-}) {
-  const particleOpacity = useSharedValue(0);
-  const particleScale = useSharedValue(0.3);
-  const particleTranslateX = useSharedValue(0);
-  const particleTranslateY = useSharedValue(0);
-
-  const radians = (angle * Math.PI) / 180;
-  const targetX = Math.cos(radians) * distance;
-  const targetY = Math.sin(radians) * distance;
-
-  useEffect(() => {
-    // Fade in + move outward
-    particleOpacity.value = withDelay(
-      delay,
-      withSequence(
-        withTiming(1, Move.arrive),
-        withDelay(beat(3), withTiming(0, { duration: Narrative.settle, easing: Ease.out }))
-      )
-    );
-    particleScale.value = withDelay(
-      delay,
-      withSequence(
-        withSpring(1, Spring.gentle),
-        withDelay(beat(2), withTiming(0.2, { duration: Narrative.settle, easing: Ease.out }))
-      )
-    );
-    particleTranslateX.value = withDelay(
-      delay,
-      withTiming(targetX, { duration: Narrative.linger, easing: Ease.drift })
-    );
-    particleTranslateY.value = withDelay(
-      delay,
-      withTiming(targetY, { duration: Narrative.linger, easing: Ease.drift })
-    );
-  }, []);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: particleOpacity.value,
-    transform: [
-      { translateX: particleTranslateX.value },
-      { translateY: particleTranslateY.value },
-      { scale: particleScale.value },
-    ],
-  }));
-
-  return (
-    <Animated.View
-      style={[
-        {
-          position: 'absolute',
-          alignSelf: 'center',
-        },
-        animatedStyle,
-      ]}
-    >
-      <SparkleIcon size={size} color={color} weight={IconWeight.on} />
-    </Animated.View>
-  );
-});
-
+/** For the few days a streak has a name of its own. Every other day the finish says enough. */
 export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps) {
   const { colors } = useTheme();
   const { reducedMotion, entering } = useAccessibleAnimation();
   const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
 
-  const isMilestone = MILESTONE_KEYS.includes(streak);
-  const milestoneLabel = MILESTONE_LABELS[streak];
+  const milestoneLabel = MILESTONE_LABELS[streak as StreakMilestone] ?? `${streak} days`;
   const milestoneScale = getMilestoneScale(streak);
 
-  // Longer hold time for bigger milestones
-  const holdDuration = isMilestone ? Hold.milestone : Hold.streak;
-
   useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(`${streak}-day streak`);
     if (reducedMotion) {
       // Show immediately, then dismiss after hold
       opacity.value = 1;
       scale.value = milestoneScale;
       opacity.value = withDelay(
-        holdDuration,
+        Hold.milestone,
         withTiming(0, Move.settle, (finished) => {
           if (finished && onComplete) {
             runOnJS(onComplete)();
@@ -156,7 +77,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
     scale.value = withSpring(milestoneScale, Spring.gentle);
     // After hold, fade out and call onComplete
     opacity.value = withDelay(
-      holdDuration,
+      Hold.milestone,
       withTiming(0, Move.settle, (finished) => {
         if (finished && onComplete) {
           runOnJS(onComplete)();
@@ -173,45 +94,6 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
     transform: [{ scale: scale.value }],
   }));
 
-  // Generate sparkle particles for milestones (skip if reduced motion)
-  const sparkleParticles = useMemo(() => {
-    if (!isMilestone || reducedMotion) return null;
-
-    // More particles for bigger milestones
-    let particleCount: number;
-    if (streak >= 365) particleCount = 16;
-    else if (streak >= 100) particleCount = 14;
-    else if (streak >= 60) particleCount = 12;
-    else if (streak >= 30) particleCount = 10;
-    else if (streak >= 14) particleCount = 8;
-    else particleCount = 6;
-
-    const particles = [];
-    const angleStep = 360 / particleCount;
-
-    for (let i = 0; i < particleCount; i++) {
-      const angle = angleStep * i + (i % 2 === 0 ? 0 : angleStep / 2);
-      const distance = 50 + (i % 3) * 20;
-      const size = i % 3 === 0 ? 20 : i % 3 === 1 ? 16 : 12;
-      const delay = Delay.sm + i * Delay.xs;
-
-      particles.push(
-        <SparkleParticle
-          key={i}
-          angle={angle}
-          distance={distance}
-          delay={delay}
-          size={size}
-          color={colors.accent}
-        />
-      );
-    }
-    return particles;
-  }, [isMilestone, streak, colors.accent, reducedMotion]);
-
-  // Fire icon size scales with milestone significance
-  const fireSize = isMilestone ? 60 + (milestoneScale - 1) * 60 : 50;
-
   return (
     <Animated.View
       style={[
@@ -224,10 +106,15 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           justifyContent: 'center',
           alignItems: 'center',
           zIndex: Layer.float,
-          pointerEvents: 'none',
+          // A page of its own for a moment, not words over Today's words.
+          backgroundColor: colors.background,
         },
         containerStyle,
       ]}
+      testID="streak-moment"
+      accessibilityViewIsModal
+      onAccessibilityEscape={onComplete}
+      onTouchEnd={onComplete}
     >
       <Animated.View
         style={[
@@ -235,57 +122,32 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
           innerStyle,
         ]}
       >
-        {isMilestone ? (
-          <View style={{ alignItems: 'center' }}>
-            {/* Radiating sparkle particles */}
-            <View style={{ position: 'relative', justifyContent: 'center', alignItems: 'center' }}>
-              {sparkleParticles}
-              <View style={{ flexDirection: 'row', gap: Spacing['2'], alignItems: 'center' }}>
-                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight={IconWeight.base} />
-                <SunIcon size={fireSize} color={colors.accent} weight={IconWeight.on} />
-                <SparkleIcon size={IconSize['5xl']} color={colors.accent} weight={IconWeight.base} />
-              </View>
-            </View>
-            <AccentGlow color={colors.accent} intensity="strong" active={isMilestone}>
-              <AnimatedText
-                entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
-                style={{
-                  ...(milestoneScale >= 1.2 ? Type.line.title.hero : Type.line.title.headline),
-                  color: colors.accent,
-                  marginTop: Spacing['4'],
-                  textAlign: 'center',
-                }}
-              >
-                {milestoneLabel}
-              </AnimatedText>
-            </AccentGlow>
-            <AnimatedText
-              entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(2)))}
-              style={{
-                ...Type.line.medium.sm,
-                color: colors.textMuted,
-                marginTop: Spacing['1.5'],
-              }}
-            >
-              {streak}-day streak
-            </AnimatedText>
-          </View>
-        ) : (
-          <View style={{ alignItems: 'center' }}>
-            <SunIcon size={IconSize['6xl']} color={colors.accent} weight={IconWeight.on} />
+        <View accessible accessibilityLabel={`${streak}-day streak`} style={{ alignItems: 'center' }}>
+          <StreakSky days={streak} />
+          <AccentGlow color={colors.accent} intensity="strong" active>
             <AnimatedText
               entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
               style={{
-                ...Type.line.title['2xl'],
-                letterSpacing: Tracking.snug,
+                ...(milestoneScale >= 1.2 ? Type.line.title.hero : Type.line.title.headline),
                 color: colors.accent,
-                marginTop: Spacing['3'],
+                marginTop: Spacing['4'],
+                textAlign: 'center',
               }}
             >
-              +1
+              {milestoneLabel}
             </AnimatedText>
-          </View>
-        )}
+          </AccentGlow>
+          <AnimatedText
+            entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(2)))}
+            style={{
+              ...Type.line.medium.sm,
+              color: colors.textMuted,
+              marginTop: Spacing['1.5'],
+            }}
+          >
+            {streak}-day streak
+          </AnimatedText>
+        </View>
       </Animated.View>
     </Animated.View>
   );
