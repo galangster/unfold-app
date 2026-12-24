@@ -9,11 +9,11 @@ import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { BookOpenTextIcon, WarningCircleIcon } from '@/components/icons';
+import { WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Tracking } from '@/constants/fonts';
-import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke, Page, Measure } from '@/constants/spacing';
+import { Radius } from '@/constants/radius';
+import { Spacing, Page, Measure } from '@/constants/spacing';
 import { Ease, Duration, Delay, Narrative, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -79,8 +79,8 @@ import {
 } from '@/lib/generating-notify-state';
 import { resolveGeneratingWaitCopy } from '@/lib/generating-wait-copy';
 import { NotifyNote } from '@/components/generating/NotifyNote';
+import { WaitingVerse } from '@/components/generating/WaitingVerse';
 import { GenerationPulse } from '@/components/generating/GenerationPulse';
-import { GlassSurface } from '@/components/ui/GlassSurface';
 import { useAutoTrialGeneration } from '@/hooks/useAutoTrialGeneration';
 import { useRerenderAt } from '@/hooks/useRerenderAt';
 import { abandonAutoTrialIntentForDeletedSeries, readAutoTrialIntent } from '@/lib/auto-trial-intent';
@@ -98,12 +98,10 @@ import { logger } from '@/lib/logger';
 import { Type, Typography } from '@/constants/typography';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { generatingStatusLines } from '@/constants/daily-copy';
+import { passagesForTheWait, wordsForTheWait } from '@/lib/the-wait';
 import { copyVariationFor } from '@/lib/copy-variation';
-import { DarkColors } from '@/constants/colors';
-import { alpha } from '@/components/ui/utils/alpha';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
-import { Tint, Veil } from '@/constants/tint';
 
 // Soft copy once a job outlives its long-running threshold, which follows the
 // series length (resolveLongRunningAfterMs). Time alone is never a
@@ -114,20 +112,7 @@ const LONG_RUNNING_MESSAGE = 'Still writing';
 const NO_USER_GRACE_MS = 5000;
 const INITIAL_SUBMIT_RETRY_DELAY_MS = 1000;
 
-// Sample devotional content shown as a preview while generating
-const SAMPLE_PREVIEW = {
-  themeTitle: 'Learning to Trust Again',
-  scripture: 'Psalm 56:3\u20134',
-  paragraphs: [
-    'Trust is a choice we make before we feel it. It\u2019s saying, \u201CI don\u2019t know what You\u2019re doing, God, but I know who You are.\u201D',
-    'Every devotional you receive will meet you where you are \u2014 not with platitudes, but with words that feel like they were written by someone who actually knows your story.',
-  ],
-  reflectionQuestion: 'What\u2019s one area of your life where you\u2019re being invited to trust before you understand?',
-};
-
-// Delay before showing the sample preview card (ms)
-const SAMPLE_PREVIEW_DELAY_MS = 5000;
-
+// How long each status line stays.
 const MESSAGE_CYCLE_MS = 3800;
 
 function autoTrialErrorMessage(state: Extract<SeriesRevealState, { kind: 'failed' | 'retry_exhausted' }>): string {
@@ -296,7 +281,6 @@ export default function GeneratingScreen() {
     }
   }, [isComplete, devotionalTitle]);
 
-  const [currentSeriesTitle, setCurrentSeriesTitle] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(true);
   const [autoTrialHandoffId] = useState(() => {
     const entry = resolveEntryNow(params);
@@ -367,7 +351,6 @@ export default function GeneratingScreen() {
     setIsGenerating(true);
     setError(null);
   }, [autoSetUpSeries, autoState, autoTrialHandoffId]);
-  const notificationPromptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Prevent swipe-back during generation. Error swipe is safe only after
   // beforeRemove clears a stale request ID.
@@ -395,12 +378,11 @@ export default function GeneratingScreen() {
   // Notification state
   const [notificationPermission, setNotificationPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
   const [hasAskedPermission, setHasAskedPermission] = useState(false);
-  const [showNotificationPrompt, setShowNotificationPrompt] = useState(false);
   // How the reader's "Notify me" tap ended; null until they tap.
   const [notifyOutcome, setNotifyOutcome] = useState<NotifyRequestOutcome | null>(null);
 
-  // Sample preview state -- shows after a short delay to give users something to read
-  const [showSamplePreview, setShowSamplePreview] = useState(false);
+  const waitWords = useMemo(() => wordsForTheWait(user), [user]);
+  const waitPassages = useMemo(() => passagesForTheWait(user, copyVariationFor(new Date())), [user]);
 
   // Contemplative status lines: this local day's draw, each shown once from
   // a start the bag picks, then the last one held instead of looping. A wait
@@ -429,15 +411,6 @@ export default function GeneratingScreen() {
     return () => clearInterval(interval);
   }, [isGenerating, isComplete, isReconnecting, holdingLastMessage, lastMessageIndex]);
 
-  // Show sample preview after a delay (only during initial loading, before complete)
-  useEffect(() => {
-    if (isComplete || !isGenerating) return;
-    const timer = setTimeout(() => {
-      setShowSamplePreview(true);
-    }, SAMPLE_PREVIEW_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [isComplete, isGenerating]);
-
   // Check notification permission on mount
   useEffect(() => {
     const checkPermission = async () => {
@@ -452,20 +425,9 @@ export default function GeneratingScreen() {
         setNotifyOutcome('pending');
         const registration = await registerPushToken();
         setNotifyOutcome(resolveNotifyRequestOutcome({ granted: true, registration }));
-      } else {
-        notificationPromptTimerRef.current = setTimeout(() => {
-          setShowNotificationPrompt(true);
-        }, 6000);
       }
     };
     checkPermission();
-
-    return () => {
-      if (notificationPromptTimerRef.current) {
-        clearTimeout(notificationPromptTimerRef.current);
-        notificationPromptTimerRef.current = null;
-      }
-    };
   }, []);
 
   // Background notification state
@@ -517,11 +479,6 @@ export default function GeneratingScreen() {
   }, [pendingJobId, isComplete, error]);
 
   const handleRequestNotifications = async () => {
-    if (notificationPromptTimerRef.current) {
-      clearTimeout(notificationPromptTimerRef.current);
-      notificationPromptTimerRef.current = null;
-    }
-
     setHasAskedPermission(true);
     setNotifyOutcome(null);
     Touch.tap();
@@ -532,7 +489,6 @@ export default function GeneratingScreen() {
     });
     const granted = result !== 'denied';
     setNotificationPermission(granted ? 'granted' : 'denied');
-    setShowNotificationPrompt(false);
     setNotifyOutcome(resolveNotifyRequestOutcome({
       granted,
       registration: result === 'registration_failed'
@@ -570,21 +526,10 @@ export default function GeneratingScreen() {
   const notifyControl = getNotifyControlState({
     permission: notificationPermission,
     hasAskedPermission,
-    showNotificationPrompt,
     isComplete,
     outcome: notifyOutcome,
   });
   const notifyPromise = resolveNotifyPromisePlacement(notifyControl, seriesDays);
-
-  const handleDismissNotificationPrompt = () => {
-    if (notificationPromptTimerRef.current) {
-      clearTimeout(notificationPromptTimerRef.current);
-      notificationPromptTimerRef.current = null;
-    }
-
-    setHasAskedPermission(true);
-    setShowNotificationPrompt(false);
-  };
 
   // ========== GENERATION COMPLETE HANDLER ==========
 
@@ -620,7 +565,6 @@ export default function GeneratingScreen() {
     // Update UI state
     setLandedRevealId(devotionalId);
     setDevotionalTitle(seriesTitle);
-    setCurrentSeriesTitle(seriesTitle);
     setPendingNotification({ title: seriesTitle });
     setIsGenerating(false);
     setIsComplete(true);
@@ -1311,343 +1255,121 @@ export default function GeneratingScreen() {
 
   // ========== RENDER: LOADING / GENERATING STATE ==========
 
+  const offersNotice = notifyControl === 'link'
+    || notifyControl === 'registration-failed'
+    || notifyControl === 'registration-unavailable';
   return (
-    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-        <ScrollView
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: 'flex-start',
-            alignItems: 'center',
-            paddingTop: Spacing['6'],
-            paddingHorizontal: Spacing['8'],
-            paddingBottom: Spacing['10'],
-          }}
-          showsVerticalScrollIndicator={false}
-        >
+    <View style={genStyles.transparentFlex}>
+      <SafeAreaView style={genStyles.transparentFlex} edges={['top', 'bottom']}>
+        <ScrollView contentContainerStyle={genStyles.waiting} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
+          <View style={genStyles.waitingHead}>
+            <View style={genStyles.light}>
+              <GenerationPulse color={colors.accent} active={isGenerating && !isComplete} words={waitWords} />
+            </View>
 
-          <View style={genStyles.rippleContainer}>
-            <GenerationPulse color={colors.accent} active={isGenerating && !isComplete} />
+            {/* Swapped for the reconnecting line when auto-retrying, or for the
+                soft "still writing" line once the job outlives the long-running
+                threshold (never an error). */}
+            <View style={genStyles.line}>
+              {isReconnecting ? (
+                <AnimatedText key="reconnecting" entering={entering(Arrive.tell())} style={[genStyles.lineText, { color: colors.text }]}>
+                  {'Reconnecting\u2026'}
+                </AnimatedText>
+              ) : showLongRunning ? (
+                <AnimatedText key="long-running" entering={entering(Arrive.tell())} accessibilityLiveRegion="polite" style={[genStyles.lineText, { color: colors.text }]}>
+                  {LONG_RUNNING_MESSAGE}
+                </AnimatedText>
+              ) : (
+                <AnimatedText
+                  key={messageIndex}
+                  entering={entering(Arrive.tell())}
+                  exiting={exiting(FadeOut.duration(Duration.slow).easing(Ease.out))}
+                  style={[genStyles.lineText, { color: colors.text }]}
+                >
+                  {waitingMessages[messageIndex]}
+                </AnimatedText>
+              )}
+            </View>
+
+            {/* Fixed wait estimate. It sits outside the keyed message above, so
+                a message change never remounts it and VoiceOver reads it once. */}
+            <Text style={[genStyles.waitLine, { color: colors.textMuted }]}>
+              {resolveGeneratingWaitCopy(seriesDays, notifyPromise)}
+            </Text>
           </View>
 
-          {/* Rotating contemplative message -- swapped for reconnecting msg when
-              auto-retrying, or for the soft "still writing" line once the job
-              outlives the long-running threshold (never an error). */}
-          <View style={{ minHeight: 28, width: '100%', maxWidth: Measure.panel, justifyContent: 'center', marginBottom: Spacing['3'] }}>
-            {isReconnecting ? (
-              <AnimatedText
-                key="reconnecting"
-                entering={entering(Arrive.tell())}
-                style={{
-                  ...Type.line.text.body,
-                  color: colors.text,
-                  textAlign: 'center',
-                }}
-              >
-                {'Reconnecting\u2026'}
-              </AnimatedText>
-            ) : showLongRunning ? (
-              <AnimatedText
-                key="long-running"
-                entering={entering(Arrive.tell())}
-                accessibilityLiveRegion="polite"
-                style={{
-                  ...Type.read.text.body,
-                  color: colors.text,
-                  textAlign: 'center',
-                }}
-              >
-                {LONG_RUNNING_MESSAGE}
-              </AnimatedText>
-            ) : (
-              <AnimatedText
-                key={messageIndex}
-                entering={entering(Arrive.tell())}
-                exiting={exiting(FadeOut.duration(Duration.slow).easing(Ease.out))}
-                style={{
-                  ...Type.read.text.body,
-                  color: colors.text,
-                  textAlign: 'center',
-                }}
-              >
-                {waitingMessages[messageIndex]}
-              </AnimatedText>
-            )}
+          <View style={genStyles.verse}>
+            <WaitingVerse passages={waitPassages} />
           </View>
+        </ScrollView>
 
-          {/* Fixed wait estimate. It sits outside the keyed message above, so
-              a message change never remounts it and VoiceOver reads it once. */}
-          <Text style={[genStyles.waitLine, { color: colors.textMuted }]}>
-            {resolveGeneratingWaitCopy(seriesDays, notifyPromise)}
-          </Text>
-
-          {/* Series title reveal -- shows when server returns title from arc.
-              Ternary, not `&&`: the empty-string default would otherwise be
-              emitted as a bare text node inside this View. */}
-          {currentSeriesTitle ? (
-            <Animated.View
-              entering={entering(Arrive.linger())}
-              style={{ width: '100%', maxWidth: Measure.panel, alignItems: 'center', marginBottom: Spacing['3'] }}
-            >
-              <Text
-                accessibilityRole="header"
-                style={{
-                  ...Type.block.title.headline,
-                  color: colors.text,
-                  textAlign: 'center',
-                  letterSpacing: Tracking.snug,
-                }}
-              >
-                {currentSeriesTitle}
-              </Text>
-            </Animated.View>
-          ) : null}
-
-          {/* The exit stays above notification updates so its position is stable. */}
-          {isGenerating && !isComplete && (
-            <Animated.View
-              entering={entering(Arrive.tell(beat(6)))}
-              style={genStyles.waitingActions}
-            >
-              <Button
-                variant={pendingJobId ? 'primary' : 'ghost'}
-                size={pendingJobId ? 'lg' : 'md'}
-                fullWidth={!!pendingJobId}
-                haptic={false}
-                label={resolveGeneratingGoHomeLabel(pendingJobId != null)}
-                accessibilityHint={pendingJobId ? resolveAcceptedGenerationExitCopy(notifyPromise) : undefined}
-                onPress={handleLeaveForHome}
+        {/* Outside the scroll view, so a new passage never moves a button. The
+            exit is last, so a notification update above it does not either. */}
+        {isGenerating && !isComplete && (
+          <Animated.View entering={entering(Arrive.tell(beat(6)))} style={genStyles.waitingActions}>
+            {notifyControl === 'pending' && (
+              <NotifyNote
+                entering={entering(Arrive.soft(beat(2)))}
+                colors={colors}
+                text={NOTIFY_NOTE_COPY.pending}
+                icon={<Spinner color={colors.textMuted} />}
               />
-              <Text style={[genStyles.exitNote, { color: colors.textMuted }]}>
-                {pendingJobId
-                  ? resolveAcceptedGenerationExitCopy(notifyPromise)
-                  : resolveGeneratingCloseCopy(false)}
-              </Text>
+            )}
 
-              {notifyControl === 'prompt' && (
-                <Animated.View
-                  entering={entering(Arrive.soft())}
-                  style={genStyles.notificationPrompt}
-                >
-                  {/* Keep the notification prompt unboxed. */}
-                  <View style={genStyles.notificationChoices}>
-                    <Button
-                      variant="secondary"
-                      shape="pill"
-                      haptic={false}
-                      label="Tell me when it’s ready"
-                      accessibilityLabel="Notify me when ready"
-                      onPress={handleRequestNotifications}
-                    />
-                    <Button
-                      variant="ghost"
-                      quiet
-                      haptic={false}
-                      label="I’ll wait"
-                      accessibilityLabel="I'll wait"
-                      onPress={handleDismissNotificationPrompt}
-                    />
-                  </View>
-                </Animated.View>
-              )}
-
-              {notifyControl === 'pending' && (
-                <NotifyNote
-                  entering={entering(Arrive.soft(beat(2)))}
-                  colors={colors}
-                  text={NOTIFY_NOTE_COPY.pending}
-                  icon={<Spinner color={colors.textMuted} />}
-                />
-              )}
-
-              {notifyControl === 'denied' && (
-                <NotifyNote
-                  entering={entering(Arrive.soft())}
-                  colors={colors}
-                  text={NOTIFY_NOTE_COPY.denied}
-                  gap={Spacing['1']}
-                >
-                  <Button
-                    variant="ghost"
-                    haptic={false}
-                    label="Open Settings"
-                    accessibilityLabel="Open Settings to turn on notifications"
-                    onPress={handleOpenNotificationSettings}
-                  />
-                </NotifyNote>
-              )}
-
-              {(notifyControl === 'registration-failed' || notifyControl === 'registration-unavailable') && (
-                <NotifyNote
-                  entering={entering(Arrive.soft())}
-                  colors={colors}
-                  text={NOTIFY_NOTE_COPY[notifyControl]}
-                />
-              )}
-
-              {/* An accepted job says the promise in its exit copy, a long series on the wait line. */}
-              {notifyPromise === 'exit' && !pendingJobId && (
-                <NotifyNote
-                  entering={entering(Arrive.soft())}
-                  colors={colors}
-                  text="You’ll get a notification."
-                />
-              )}
-
-              {(notifyControl === 'link'
-                || notifyControl === 'registration-failed'
-                || notifyControl === 'registration-unavailable') && (
+            {notifyControl === 'denied' && (
+              <NotifyNote
+                entering={entering(Arrive.soft())}
+                colors={colors}
+                text={NOTIFY_NOTE_COPY.denied}
+                gap={Spacing['1']}
+              >
                 <Button
                   variant="ghost"
-                  quiet
                   haptic={false}
-                  label={notifyControl === 'link' ? 'Tell me when it’s ready' : 'Try again'}
-                  accessibilityLabel="Notify me when ready"
-                  onPress={handleRequestNotifications}
+                  label="Open Settings"
+                  accessibilityLabel="Open Settings to turn on notifications"
+                  onPress={handleOpenNotificationSettings}
                 />
-              )}
-            </Animated.View>
-          )}
+              </NotifyNote>
+            )}
 
-          {/* ========== SAMPLE DEVOTIONAL PREVIEW ========== */}
-          {/* Shows after a delay to give users a taste of the devotional format */}
-          {showSamplePreview && !isComplete && isGenerating && (
-            <Animated.View
-              entering={entering(Arrive.linger())}
-              style={{
-                marginTop: Spacing['10'],
-                width: '100%',
-                maxWidth: Measure.panel,
-                alignItems: 'flex-start',
-              }}
-            >
-              {/* Label */}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  marginBottom: Spacing['4'],
-                }}
-              >
-                <BookOpenTextIcon
-                  size={IconSize.md}
-                  color={colors.accent}
-                  weight={IconWeight.base}
-                  style={{ marginRight: Spacing['2'] }}
-                />
-                <Text
-                  style={{
-                    ...Type.read.medium.footnote,
-                    color: colors.textMuted,
-                    flexShrink: 1,
-                  }}
-                >
-                  A sample while you wait
-                </Text>
-              </View>
+            {(notifyControl === 'registration-failed' || notifyControl === 'registration-unavailable') && (
+              <NotifyNote entering={entering(Arrive.soft())} colors={colors} text={NOTIFY_NOTE_COPY[notifyControl]} />
+            )}
 
-              {/* Preview card */}
-              <GlassSurface
-                radius={Corner.cardPanel}
-                style={{
-                  width: '100%',
-                  padding: Spacing['6'],
-                }}
-              >
-                {/* Scripture reference */}
-                <Text
-                  style={{
-                    ...Typography.cardMeta,
-                    color: colors.accent,
-                    marginBottom: Spacing['2'],
-                  }}
-                >
-                  {SAMPLE_PREVIEW.scripture}
-                </Text>
+            {/* An accepted job says the promise in its exit copy, a long series on the wait line. */}
+            {notifyPromise === 'exit' && !pendingJobId && (
+              <NotifyNote entering={entering(Arrive.soft())} colors={colors} text="You’ll get a notification." />
+            )}
 
-                {/* Theme title */}
-                <Text
-                  style={{
-                    ...Type.block.title.xl,
-                    color: colors.text,
-                    marginBottom: Spacing['4'],
-                  }}
-                >
-                  {SAMPLE_PREVIEW.themeTitle}
-                </Text>
+            {offersNotice && (
+              <Button
+                variant={notifyControl === 'link' ? 'primary' : 'ghost'}
+                size="lg"
+                fullWidth
+                haptic={false}
+                label={notifyControl === 'link' ? 'Tell me when it’s ready' : 'Try again'}
+                accessibilityLabel="Notify me when ready"
+                onPress={handleRequestNotifications}
+                style={genStyles.offer}
+              />
+            )}
 
-                {/* Divider */}
-                <View
-                  style={{
-                    height: Stroke.line,
-                    backgroundColor: colors.border,
-                    marginBottom: Spacing['4'],
-                  }}
-                />
-
-                {/* Devotional paragraphs */}
-                {SAMPLE_PREVIEW.paragraphs.map((paragraph, index) => (
-                  <Text
-                    key={`${paragraph.slice(0, 20)}-${index}`}
-                    style={{
-                      ...Type.read.text.subhead,
-                      color: colors.text,
-                      marginBottom: index < SAMPLE_PREVIEW.paragraphs.length - 1 ? Spacing['3'] : Spacing['5'],
-                      opacity: Veil.dense,
-                    }}
-                  >
-                    {paragraph}
-                  </Text>
-                ))}
-
-                {/* Reflection question — hairline-framed wash, matching the
-                    reader's blockquote treatment (no left sliver) */}
-                <View
-                  style={{
-                    backgroundColor: alpha(DarkColors.accent, Tint.faint),
-                    borderRadius: Corner.cardNested,
-                    paddingVertical: Spacing['4'],
-                    paddingHorizontal: Spacing['5'],
-                    borderWidth: Stroke.hair,
-                    borderColor: alpha(DarkColors.accent, Tint.lineStrong),
-                  }}
-                >
-                  <Text
-                    style={{
-                      ...Typography.cardMeta,
-                      color: colors.accent,
-                      marginBottom: Spacing['2'],
-                    }}
-                  >
-                    Reflect
-                  </Text>
-                  <Text
-                    style={{
-                      ...Type.read.text.sm,
-                      color: colors.textMuted,
-                    }}
-                  >
-                    {SAMPLE_PREVIEW.reflectionQuestion}
-                  </Text>
-                </View>
-              </GlassSurface>
-
-              {/* Reassurance note below card */}
-              <AnimatedText
-                entering={entering(Arrive.tell(beat(2)))}
-                style={{
-                  ...Type.read.text.footnote,
-                  color: colors.textMuted,
-                  textAlign: 'center',
-                  marginTop: Spacing['4'],
-                }}
-              >
-                {'Yours will be written just for\u00A0you.'}
-              </AnimatedText>
-            </Animated.View>
-          )}
-
-        </ScrollView>
+            <Button
+              variant="ghost"
+              quiet
+              haptic={false}
+              label={resolveGeneratingGoHomeLabel(pendingJobId != null)}
+              accessibilityHint={pendingJobId ? resolveAcceptedGenerationExitCopy(notifyPromise) : undefined}
+              onPress={handleLeaveForHome}
+            />
+            <Text style={[genStyles.exitNote, { color: colors.textMuted }]}>
+              {pendingJobId
+                ? resolveAcceptedGenerationExitCopy(notifyPromise)
+                : resolveGeneratingCloseCopy(false)}
+            </Text>
+          </Animated.View>
+        )}
       </SafeAreaView>
     </View>
   );
@@ -1667,41 +1389,21 @@ const genStyles = StyleSheet.create({
     paddingHorizontal: Spacing['8'],
     paddingVertical: Spacing['4'],
   },
-  waitingActions: {
-    width: '100%',
-    maxWidth: Measure.panel,
+  waiting: {
+    flexGrow: 1,
     alignItems: 'center',
-    marginTop: Spacing['6'],
+    paddingTop: Spacing['6'],
+    paddingHorizontal: Spacing['8'],
   },
-  exitNote: {
-    ...Type.read.text.sm,
-    textAlign: 'center',
-    marginTop: Spacing['4'],
-  },
-  waitLine: {
-    ...Type.read.text.sm,
-    textAlign: 'center',
-    maxWidth: Measure.panel,
-    marginBottom: Spacing['3'],
-  },
-  notificationPrompt: {
-    width: '100%',
-    alignItems: 'center',
-    marginTop: Spacing['6'],
-  },
-  notificationChoices: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: Spacing['2'],
-    marginTop: Spacing['2'],
-  },
-  rippleContainer: {
-    width: 200,
-    height: 200,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: Spacing['6'],
-  },
-
+  waitingHead: { width: '100%', maxWidth: Measure.panel, alignItems: 'center' },
+  light: { marginBottom: Spacing['6'] },
+  // The time under it stays put between lines.
+  line: { minHeight: 28, width: '100%', justifyContent: 'center', marginBottom: Spacing['2'] },
+  lineText: { ...Type.read.text.body, textAlign: 'center' },
+  waitLine: { ...Type.read.text.sm, textAlign: 'center' },
+  // Fills what is left, with the passage in the middle of it.
+  verse: { flexGrow: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing['8'] },
+  waitingActions: { paddingHorizontal: Spacing['8'], paddingBottom: Spacing['4'], alignItems: 'center' },
+  offer: { marginTop: Spacing['4'], marginBottom: Spacing['2'] },
+  exitNote: { ...Type.read.text.sm, textAlign: 'center', marginTop: Spacing['2'] },
 });

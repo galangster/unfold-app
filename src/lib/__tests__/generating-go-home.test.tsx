@@ -1463,14 +1463,14 @@ describe('honest wait line on /generating', () => {
       const tree = await renderAccepted(30);
 
       expect(notificationPromises(tree)).toEqual([`${THIRTY_DAYS} ${LEAVE_NOTE}`]);
-      expect(textNodes(tree, 'We\u2019ll keep writing your first devotional.')).toHaveLength(1);
+      expect(textNodes(tree, 'We\u2019ll keep writing while you\u2019re away.')).toHaveLength(1);
     });
 
     it('a 7-day series keeps its one promise beside the exit', async () => {
       const tree = await renderAccepted(7);
 
       expect(notificationPromises(tree)).toEqual([
-        'We\u2019ll keep writing your first devotional.\nWe\u2019ll notify you when it\u2019s ready.',
+        'We\u2019ll keep writing while you\u2019re away.\nWe\u2019ll notify you when it\u2019s ready.',
       ]);
       expect(textNodes(tree, TWO_MINUTES)).toHaveLength(1);
     });

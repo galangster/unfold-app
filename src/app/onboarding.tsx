@@ -42,6 +42,7 @@ import { useGuardedBack } from '@/hooks/useGuardedBack';
 
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { addFeeling, getFeeling, isPickedWord, sayFeeling } from '@/constants/feelings';
+import { GROWTH_GOALS, HOPES } from '@/constants/growth-goals';
 import { FontSize, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
@@ -381,18 +382,7 @@ const ALL_STEPS = [
   // CONFRONT: Growth graph — the turn, hope arrives
   { id: 'growthGraph', question: '', subtext: '', type: 'growthGraph' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATIONS: What do you want to grow in? (multi-select pills, max 3)
-  { id: 'growthGoals', question: "What do you want to\u00A0grow\u00A0in?", subtext: 'Pick up to 3 that resonate most.', type: 'multiSelect' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
-    { value: 'prayer', label: 'Prayer life' },
-    { value: 'scripture', label: 'Scripture knowledge' },
-    { value: 'trust', label: 'Trusting God' },
-    { value: 'peace', label: 'Finding peace' },
-    { value: 'community', label: 'Community' },
-    { value: 'discipline', label: 'Spiritual discipline' },
-    { value: 'purpose', label: 'Sense of purpose' },
-    { value: 'forgiveness', label: 'Forgiveness' },
-    { value: 'gratitude', label: 'Gratitude' },
-    { value: 'patience', label: 'Patience' },
-  ], maxCount: 3 },
+  { id: 'growthGoals', question: "What do you want to\u00A0grow\u00A0in?", subtext: 'Pick up to 3 that resonate most.', type: 'multiSelect' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: GROWTH_GOALS, maxCount: 3 },
   // OBSTACLES: What gets in the way? (multi-select pills, no max)
   { id: 'obstacles', question: "What gets in the\u00A0way?", subtext: 'Select any that feel true right now.', type: 'multiSelect' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
     { value: 'busy', label: 'Too busy' },
@@ -496,15 +486,8 @@ const ONBOARDING_WELCOME_BACK_MIN_AGE_MS = 30 * 60 * 1000;
 // Default discovery chips — used as fallback when AI chips aren't available
 const DISCOVERY_CHIPS: Record<string, string[]> = {
   currentSituation: getContextualSituationChips({ selectedMainOption: 'guided' }),
-  spiritualSeeking: [
-    'Consistent rhythm', 'Peace in uncertainty', 'Hearing God clearly',
-    'Deeper relationships', 'Freedom from guilt', 'Bible feels alive',
-  ],
-  aspiration: [
-    'Consistent rhythm', 'Peace in uncertainty', 'Hearing God clearly',
-    'Deeper relationships', 'Freedom from guilt', 'Bible feels alive',
-    'Trusting more', 'Less anxiety', 'Stronger prayer life', 'Knowing my purpose',
-  ],
+  spiritualSeeking: HOPES.slice(0, 6),
+  aspiration: HOPES,
 };
 
 // Key people relationship chips — tapping one reveals a name field for it (max 5 people)
