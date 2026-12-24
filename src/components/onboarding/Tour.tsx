@@ -58,13 +58,17 @@ const WORDS: readonly LineToCome[] = [
 const VERSE = ['Your word is a lamp', 'to my feet and a light', 'to my path.'];
 
 /** A reading on its way, with the reader's name already on it. */
-function NamedReading({ name }: { name?: string }) {
+export function NamedReading({ name, grows = false }: {
+  name?: string;
+  /** The name follows the reader's text size, where it isn't in a picture of a set height. */
+  grows?: boolean;
+}) {
   const { colors } = useTheme();
   return (
     <View style={styles.reading}>
       <LinesToCome lines={[REFERENCE]} />
       {name ? (
-        <Text numberOfLines={2} maxFontSizeMultiplier={TextCap.fixed} style={[styles.named, { color: colors.text }]}>{`A reading for ${name}`}</Text>
+        <Text numberOfLines={grows ? undefined : 2} maxFontSizeMultiplier={grows ? TextCap.app : TextCap.fixed} style={[styles.named, { color: colors.text }]}>{`A reading for ${name}`}</Text>
       ) : <LinesToCome lines={TITLE} />}
       <LinesToCome lines={WORDS} />
     </View>
