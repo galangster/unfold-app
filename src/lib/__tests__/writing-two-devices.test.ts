@@ -1,0 +1,662 @@
+/**
+ * Two phones and one server, with real stores, outboxes and pulls. The server
+ * keeps whichever row is dated last, as the real one does, so everything that
+ * keeps words from being lost happens on the phones.
+ */
+import type { SyncPushChange, SyncTable } from '../sync-types';
+
+type Row = { data: Record<string, unknown>; clientUpdatedAt: string; updatedAt: string; deleted: boolean };
+
+const mockDisks: Record<string, Map<string, string>> = {};
+let mockDevice = 'a';
+const mockServer = { rows: new Map<string, Row & { table: SyncTable; id: string }>(), tick: 0 };
+/** What the network does to the next request: works, never arrives, or loses only the answer. */
+let mockNetwork: (url: string) => 'ok' | 'down' | 'answer-lost' = () => 'ok';
+
+/** What the reader does while a request is out. */
+let mockWhileWaiting = () => {};
+
+jest.mock('../mmkv-storage', () => ({
+  mmkvStorage: {
+    getItem: (key: string) => mockDisks[mockDevice].get(key) ?? null,
+    setItem: (key: string, value: string) => { mockDisks[mockDevice].set(key, value); },
+    removeItem: (key: string) => { mockDisks[mockDevice].delete(key); },
+  },
+  getDeviceId: () => 'synthetic-device',
+  getSharedEncryptionKey: () => 'synthetic-key',
+  isRecoverySession: () => false,
+}));
+jest.mock('../api-config', () => ({
+  PRIMARY_BACKEND_URL: 'https://synthetic.invalid',
+  getAuthHeaders: async () => ({ 'Content-Type': 'application/json' }),
+}));
+jest.mock('../device-credential', () => ({
+  authenticatedFetch: async (url: string, options: { body: string }) => {
+    // No two requests share a moment, and neither do two phones' writes.
+    jest.setSystemTime(Date.now() + 40);
+    const state = mockNetwork(url);
+    mockWhileWaiting();
+    if (state === 'down') throw new Error('Synthetic network failure');
+    const body = JSON.parse(options.body) as { changes?: SyncPushChange[]; lastPulledAt?: string | null };
+    const answer = url.endsWith('/push') ? mockPush(body.changes ?? []) : mockPull(body.lastPulledAt ?? null);
+    if (state === 'answer-lost') throw new Error('Synthetic lost answer');
+    return { ok: true, json: async () => JSON.parse(JSON.stringify(answer)) };
+  },
+}));
+jest.mock('@react-native-community/netinfo', () => ({ addEventListener: jest.fn(() => jest.fn()) }));
+jest.mock('../bug-logger', () => ({ logBugError: jest.fn(), logBugEvent: jest.fn() }));
+jest.mock('../logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
+
+/**
+ * Each phone boots its own copy of the app's modules. The outbox requires
+ * these three later, outside that boot, so then they stand for the phone in use.
+ */
+let mockBooting = false;
+const mockRunning: Record<string, Record<string, unknown>> = {};
+function mockOwnModule(name: string, actual: () => object) {
+  if (mockBooting) return actual();
+  return new Proxy({}, { get: (_target, key) => (mockRunning[mockDevice][name] as Record<PropertyKey, unknown>)[key] });
+}
+jest.mock('../store', () => mockOwnModule('store', () => jest.requireActual('../store')));
+jest.mock('../full-sync-pull', () => mockOwnModule('pull', () => jest.requireActual('../full-sync-pull')));
+jest.mock('../deleted-series', () => mockOwnModule('deleted', () => jest.requireActual('../deleted-series')));
+
+const serverNow = () => new Date(Date.parse('2030-01-01T00:00:00.000Z') + (mockServer.tick += 1)).toISOString();
+
+function mockPush(changes: SyncPushChange[]) {
+  return {
+    results: changes.map((change) => {
+      const key = `${change.table}:${change.id}`;
+      const current = mockServer.rows.get(key);
+      const answer = { table: change.table, id: change.id, requestedId: change.id };
+      if (current && current.clientUpdatedAt > change.clientUpdatedAt) {
+        return {
+          ...answer,
+          status: 'conflict',
+          serverUpdatedAt: current.updatedAt,
+          serverData: {
+            ...current.data,
+            id: change.id,
+            clientUpdatedAt: current.clientUpdatedAt,
+            updatedAt: current.updatedAt,
+            deletedAt: current.deleted ? current.updatedAt : null,
+          },
+        };
+      }
+      const { createdAt: _own, ...data } = change.data;
+      const updatedAt = serverNow();
+      mockServer.rows.set(key, {
+        table: change.table,
+        id: change.id,
+        data: { createdAt: current?.data.createdAt ?? change.clientUpdatedAt, ...current?.data, ...data },
+        clientUpdatedAt: change.clientUpdatedAt,
+        updatedAt,
+        deleted: change.deleted,
+      });
+      return { ...answer, status: 'accepted', serverUpdatedAt: updatedAt };
+    }),
+  };
+}
+
+function mockPull(since: string | null) {
+  const changes: Record<string, unknown[]> = {};
+  for (const row of mockServer.rows.values()) {
+    if (since && row.updatedAt <= since) continue;
+    (changes[row.table] ??= []).push({
+      id: row.id,
+      data: { ...row.data, id: row.id, clientUpdatedAt: row.clientUpdatedAt, updatedAt: row.updatedAt },
+      updatedAt: row.updatedAt,
+      deleted: row.deleted,
+    });
+  }
+  return { changes, timestamp: serverNow() };
+}
+
+const FOLDER = { id: 'synthetic-folder', name: 'Folder', sortOrder: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
+const SERIES = 'synthetic-series';
+const DAY = 3;
+
+function boot() {
+  let modules!: {
+    store: typeof import('../store');
+    outbox: typeof import('../sync-outbox');
+    pull: typeof import('../full-sync-pull');
+    deleted: typeof import('../deleted-series');
+    undo: typeof import('../journal-undo');
+  };
+  mockBooting = true;
+  jest.isolateModules(() => {
+    modules = {
+      store: jest.requireActual('../store'),
+      outbox: jest.requireActual('../sync-outbox'),
+      pull: jest.requireActual('../full-sync-pull'),
+      deleted: jest.requireActual('../deleted-series'),
+      undo: jest.requireActual('../journal-undo'),
+    };
+  });
+  mockBooting = false;
+  mockRunning[mockDevice] = modules;
+  return modules;
+}
+
+/** One phone. Every use of it switches the shared mocks to its own disk first. */
+class Phone {
+  private modules!: ReturnType<typeof boot>;
+
+  constructor(readonly name: string) {
+    mockDisks[name] = new Map();
+    this.launch();
+    this.use(({ store }) => {
+      store.useUnfoldStore.setState({
+        devotionals: [{
+          id: SERIES, title: 'Synthetic series', totalDays: 7, currentDay: DAY, days: [],
+          createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+        }],
+      } as never);
+      store.flushUnfoldStorePersist();
+    });
+  }
+
+  use<T>(work: (modules: ReturnType<typeof boot>) => T): T {
+    mockDevice = this.name;
+    return work(this.modules);
+  }
+
+  launch() {
+    mockDevice = this.name;
+    this.modules = boot();
+  }
+
+  /** The process dies: whatever was not yet written to disk is gone. */
+  crash() {
+    this.launch();
+  }
+
+  get actions() { return this.use(({ store }) => store.useUnfoldStore.getState()); }
+
+  get entry() { return this.actions.getJournalEntry(SERIES, DAY); }
+
+  write(change: (text: string) => string) {
+    const { entry, actions } = this;
+    if (entry) actions.updateJournalEntry(entry.id, change(entry.content));
+    else actions.addJournalEntry({ devotionalId: SERIES, dayNumber: DAY, content: change('') });
+  }
+
+  async sync() {
+    await this.use(({ outbox }) => { outbox.resetDrainStateForTesting(); return outbox.drainSyncOutbox(); });
+    await this.use(({ pull }) => pull.triggerUserDataPull('test'));
+  }
+}
+
+async function settle(...phones: Phone[]) {
+  mockNetwork = () => 'ok';
+  mockWhileWaiting = () => {};
+  for (let round = 0; round < 3; round += 1) for (const phone of phones) await phone.sync();
+}
+
+const pass = (ms: number) => jest.setSystemTime(Date.now() + ms);
+
+beforeEach(() => {
+  mockServer.rows.clear();
+  mockNetwork = () => 'ok';
+  mockWhileWaiting = () => {};
+  jest.useFakeTimers({ now: Date.parse('2026-02-01T08:00:00.000Z'), doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+});
+
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
+
+describe('one day written on two phones', () => {
+  it.each(['a first', 'b first'])('keeps both when each began it offline, %s online', async (order) => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Morning words from the kitchen.');
+    pass(60_000);
+    b.write(() => 'Evening words from the porch.');
+    await settle(...(order === 'a first' ? [a, b] : [b, a]));
+    expect(a.entry?.content).toBe('Morning words from the kitchen.\n\nEvening words from the porch.');
+    expect(b.entry?.content).toBe(a.entry?.content);
+  });
+
+  it('keeps an edit, a deletion and an addition made apart on the same page', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'First line.\nSecond line.\nThird line.');
+    await settle(a, b);
+    a.write((text) => text.replace('First line.', 'First line, said better.'));
+    pass(5_000);
+    b.write((text) => `${text.replace('Second line.\n', '')}\nFourth line.`);
+    await settle(b, a);
+    expect(a.entry?.content).toBe('First line, said better.\nThird line.\nFourth line.');
+    expect(b.entry?.content).toBe(a.entry?.content);
+  });
+
+  it('keeps answers, prayers and SOAP fields from both', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Shared page.');
+    await settle(a, b);
+    const { id } = a.entry!;
+    a.actions.updateQuestionResponse(id, 'What stayed with you?', 'The quiet.');
+    a.actions.addPrayerRequest(id, 'For my sister');
+    a.actions.updateSoapResponse(id, 'prayer', 'Stay near.');
+    pass(5_000);
+    b.actions.updateQuestionResponse(id, 'What will you do?', 'Call home.');
+    b.actions.addPrayerRequest(id, 'For patience');
+    b.actions.updateSoapResponse(id, 'scripture', 'Psalm 23:1');
+    await settle(b, a);
+    for (const { entry } of [a, b]) {
+      expect(entry?.questionResponses?.map((qr) => qr.response).sort()).toEqual(['Call home.', 'The quiet.']);
+      expect(entry?.prayerRequests?.map((prayer) => prayer.text).sort()).toEqual(['For my sister', 'For patience']);
+      expect(entry?.soapResponses).toMatchObject({ scripture: 'Psalm 23:1', prayer: 'Stay near.' });
+    }
+  });
+
+  it('does not bring back words deleted after a push whose answer was lost', async () => {
+    const a = new Phone('a');
+    a.write(() => 'A sentence to keep.\nA sentence to regret.');
+    mockNetwork = (url) => (url.endsWith('/push') ? 'answer-lost' : 'ok');
+    await a.sync();
+    a.write(() => 'A sentence to keep.');
+    await settle(a);
+    expect(a.entry?.content).toBe('A sentence to keep.');
+    expect([...mockServer.rows.values()].find((row) => row.table === 'journal_entries')?.data.content).toBe('A sentence to keep.');
+  });
+
+  it('keeps both texts of a note written on two phones', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Shared.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(a, b);
+    a.actions.updateNote(id, { content: '<p>Rewritten at home.</p>' });
+    pass(5_000);
+    b.actions.updateNote(id, { content: '<p>Rewritten on the train.</p>' });
+    await settle(b, a);
+    for (const phone of [a, b]) {
+      expect(phone.actions.notes.map((note) => note.content).sort())
+        .toEqual(['<p>Rewritten at home.</p>', '<p>Rewritten on the train.</p>']);
+    }
+  });
+
+  it('keeps both texts of a note for a reader without any series', async () => {
+    const phones = [new Phone('a'), new Phone('b')];
+    for (const phone of phones) phone.use(({ store }) => store.useUnfoldStore.setState({ devotionals: [] }));
+    const [a, b] = phones;
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Shared.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(a, b);
+    a.actions.updateNote(id, { content: '<p>Rewritten at home.</p>' });
+    pass(5_000);
+    b.actions.updateNote(id, { content: '<p>Rewritten on the train.</p>' });
+    await settle(b, a);
+    for (const phone of phones) expect(phone.actions.notes).toHaveLength(2);
+  });
+
+  it('keeps both pages when one was offline for days and its first look fails', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    a.write(() => 'Shared.');
+    await settle(a, b);
+    mockNetwork = () => 'down';
+    a.write((text) => `${text}\nFrom A.`);
+    await a.sync();
+    mockNetwork = () => 'ok';
+    b.write((text) => `${text}\nFrom B.`);
+    await b.sync();
+    pass(3 * 24 * 60 * 60 * 1000);
+    a.write((text) => `${text}\nMore.`);
+    mockNetwork = (url) => (url.endsWith('/pull') ? 'down' : 'ok');
+    await a.sync();
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      expect(phone.entry?.content.split('\n').sort()).toEqual(['From A.', 'From B.', 'More.', 'Shared.']);
+    }
+  });
+
+  it('keeps a deleted note\'s words where the phone deleting it never saw them, and restores a note dated ahead', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Shared.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(a, b);
+    // A's clock runs ahead, so its row is dated past B's.
+    pass(60_000);
+    a.actions.updateNote(id, { content: '<p>Shared, and more.</p>' });
+    await a.sync();
+    pass(-50_000);
+    b.actions.deleteNote(id);
+    pass(120_000);
+    b.actions.deleteNote(id);
+    await settle(b, a);
+    const everywhere = [a, b].flatMap((phone) => [...phone.actions.notes, ...phone.actions.deletedNotes.map(({ note }) => note)]);
+    expect(everywhere.map((note) => note.content)).toContain('<p>Shared, and more.</p>');
+  });
+
+  it('keeps a restored note that was dated ahead of this phone', async () => {
+    const a = new Phone('a');
+    pass(3_600_000);
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Kept.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(a);
+    pass(-3_600_000);
+    a.actions.deleteNote(id);
+    await settle(a);
+    a.actions.restoreNote(id);
+    await settle(a);
+    expect(a.actions.notes).toHaveLength(1);
+  });
+
+  const sharedNote = async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Shared.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(a, b);
+    pass(5_000);
+    b.actions.updateNote(id, { content: '<p>Shared, and more.</p>' });
+    await b.sync();
+    pass(5_000);
+    return { a, b, id };
+  };
+
+  it('merges what another phone wrote when a deletion here is taken back', async () => {
+    const { a, b, id } = await sharedNote();
+    a.actions.deleteNote(id);
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    for (const phone of [a, b]) expect(phone.actions.notes.map((note) => note.content)).toEqual(['<p>Shared, and more.</p>']);
+  });
+
+  it('gives back words parked by a deletion that was then taken back elsewhere', async () => {
+    const { a, b, id } = await sharedNote();
+    a.actions.deleteNote(id);
+    await a.sync();
+    await b.sync();
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    const parked = b.actions.deletedNotes.map(({ note }) => note);
+    for (const note of parked) b.actions.restoreNote(note.id);
+    expect(b.actions.notes.map((note) => note.content)).toContain('<p>Shared, and more.</p>');
+    await settle(a, b);
+    expect(a.actions.notes.map((note) => note.content)).toContain('<p>Shared, and more.</p>');
+  });
+
+  it('keeps unsent words when a note is deleted before they were sent, then restored', async () => {
+    const { a, b, id } = await sharedNote();
+    a.actions.updateNote(id, { content: '<p>Shared.</p><p>Apples from A.</p>' });
+    pass(1_000);
+    a.actions.deleteNote(id);
+    await a.sync();
+    await b.sync();
+    b.actions.restoreNote(b.actions.deletedNotes[0].note.id);
+    pass(1_000);
+    b.actions.updateNote(b.actions.notes[0].id, { content: '<p>Shared, and more.</p><p>Bread from B.</p>' });
+    await b.sync();
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      const words = phone.actions.notes.map((note) => note.content).join();
+      expect(words).toContain('Apples from A.');
+      expect(words).toContain('Bread from B.');
+    }
+  });
+
+  it('keeps parked words that were never sent when the note is restored on both phones', async () => {
+    const { a, b, id } = await sharedNote();
+    await settle(a, b);
+    pass(1_000);
+    b.actions.updateNote(id, { content: '<p>Shared, and more, unsent.</p>' });
+    pass(1_000);
+    a.actions.deleteNote(id);
+    await a.sync();
+    await b.sync();
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await a.sync();
+    for (const { note } of b.actions.deletedNotes) b.actions.restoreNote(note.id);
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      const words = [...phone.actions.notes, ...phone.actions.deletedNotes.map(({ note }) => note)].map((note) => note.content).join();
+      expect(words).toContain('Shared, and more, unsent.');
+    }
+  });
+
+  it.each(['restored', 'undone', 'deleted twice'])('knows its own late push after a note is %s', async (way) => {
+    const a = new Phone('a');
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Keep this.</p><p>Regret this.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    mockNetwork = (url) => (url.endsWith('/push') ? 'answer-lost' : 'down');
+    await a.sync();
+    pass(1_000);
+    a.actions.updateNote(id, { content: '<p>Keep this.</p>' });
+    pass(1_000);
+    const [note] = a.actions.notes;
+    a.actions.deleteNote(id);
+    if (way === 'undone') {
+      a.use(({ store, undo }) => store.useUnfoldStore.setState((state) => undo.undoJournalDeletions(state, [{ type: 'note', note }])));
+    } else a.actions.restoreNote(id);
+    if (way === 'deleted twice') {
+      a.actions.deleteNote(id);
+      a.actions.restoreNote(id);
+    }
+    await settle(a);
+    expect(a.actions.notes.map(({ content }) => content)).toEqual(['<p>Keep this.</p>']);
+  });
+
+  it('keeps unsent words when the app dies right after a note is deleted', async () => {
+    const { a, b, id } = await sharedNote();
+    a.actions.updateNote(id, { content: '<p>Shared.</p><p>Apples from A.</p>' });
+    a.use(({ store }) => store.flushUnfoldStorePersist());
+    pass(1_000);
+    a.actions.deleteNote(id);
+    a.crash();
+    expect(a.actions.notes).toEqual([]);
+    await a.sync();
+    await b.sync();
+    b.actions.restoreNote(id);
+    b.actions.updateNote(b.actions.notes[0].id, { content: '<p>Shared, and more.</p><p>Bread from B.</p>' });
+    await b.sync();
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    for (const phone of [a, b]) {
+      const words = phone.actions.notes.map((note) => note.content).join();
+      expect(words).toContain('Apples from A.');
+      expect(words).toContain('Bread from B.');
+    }
+  });
+
+  it.each(['a crash', 'an undo'])('restores a deleted note once, also with %s after it', async (event) => {
+    const { a, id } = await sharedNote();
+    const [note] = a.actions.notes;
+    a.actions.deleteNote(id);
+    await a.sync();
+    a.actions.restoreNote(id);
+    if (event === 'a crash') {
+      a.crash();
+      for (const deleted of a.actions.deletedNotes) a.actions.restoreNote(deleted.note.id);
+    } else {
+      a.use(({ store, undo }) => store.useUnfoldStore.setState((state) => undo.undoJournalDeletions(state, [{ type: 'note', note }])));
+    }
+    await settle(a);
+    expect(a.actions.notes).toHaveLength(1);
+  });
+
+  it('finishes a deletion the app died on, but not over a newer version from another phone', async () => {
+    const { a, b, id } = await sharedNote();
+    await settle(a, b);
+    pass(1_000);
+    const disk = new Map(mockDisks.a);
+    a.actions.deleteNote(id);
+    disk.set('unfold-sync-outbox-v1', mockDisks.a.get('unfold-sync-outbox-v1') ?? '');
+    mockDisks.a = new Map(disk);
+    a.crash();
+    expect(a.actions.notes).toEqual([]);
+    expect(a.actions.deletedNotes).toHaveLength(1);
+
+    mockDisks.a = disk;
+    a.crash();
+    a.use(({ store }) => store.useUnfoldStore.setState((state) => ({
+      notes: state.deletedNotes.map(({ note }) => ({ ...note, content: '<p>Newer from B.</p>', updatedAt: '2027-01-01T00:00:00.000Z' })),
+      deletedNotes: [],
+    })));
+    a.use(({ store }) => store.flushUnfoldStorePersist());
+    a.crash();
+    expect(a.actions.notes).toMatchObject([{ content: '<p>Newer from B.</p>' }]);
+  });
+
+  it('keeps a change queued by a version that remembered no starting point', async () => {
+    const { a, b, id } = await sharedNote();
+    await settle(a, b);
+    pass(1_000);
+    a.actions.updateNote(id, { content: '<p>Shared, and more.</p><p>Apples from A.</p>' });
+    mockDisks.a.delete('writing-sync-bases-v1');
+    pass(1_000);
+    b.actions.updateNote(id, { content: '<p>Shared, and more.</p><p>Bread from B.</p>' });
+    await b.sync();
+    pass(1_000);
+    a.actions.deleteNote(id);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    const words = a.actions.notes.map((note) => note.content).join();
+    expect(words).toContain('Apples from A.');
+    expect(words).toContain('Bread from B.');
+  });
+
+  it('brings a blank note back, and leaves a note deleted after its folder recoverable', () => {
+    const a = new Phone('a');
+    const blank = { title: '', content: '', category: 'general' as const, tags: [], isFavorite: false, scriptureRefs: [] };
+    const undo = (action: import('../journal-undo').JournalUndoAction) => a.use(({ store, undo: journalUndo }) => (
+      store.useUnfoldStore.setState((state) => journalUndo.undoJournalDeletions(state, [action]))
+    ));
+    a.actions.addNote(blank);
+    const [note] = a.actions.notes;
+    a.actions.deleteNote(note.id);
+    undo({ type: 'note', note });
+    expect(a.actions.notes).toHaveLength(1);
+
+    const id = a.actions.addNote({ ...blank, content: '<p>In a folder.</p>' });
+    a.actions.deleteNote(id);
+    undo({ type: 'folder', folder: FOLDER, folders: [FOLDER], affectedNoteIds: [id], noteFolderIds: { [id]: FOLDER.id } } as never);
+    expect(a.actions.deletedNotes.map((entry) => entry.note.id)).toEqual([id]);
+  });
+
+  it('sends writing as soon as the connection is back', async () => {
+    const a = new Phone('a');
+    a.write(() => 'Written offline.');
+    mockNetwork = () => 'down';
+    await a.use(({ outbox }) => outbox.drainSyncOutbox());
+    mockNetwork = () => 'ok';
+    pass(2_000);
+    await a.use(({ outbox }) => outbox.drainSyncOutbox());
+    expect([...mockServer.rows.values()].map((row) => row.data.content)).toContain('Written offline.');
+  });
+
+  it('parks a note with unsent words in Recently Deleted when another phone deleted it', async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Shared.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(a, b);
+    a.actions.updateNote(id, { content: '<p>Shared, and more.</p>' });
+    pass(5_000);
+    b.actions.deleteNote(id);
+    await settle(b, a);
+    expect(a.actions.notes).toEqual([]);
+    expect(a.actions.deletedNotes.map(({ note }) => note.content)).toEqual(['<p>Shared, and more.</p>']);
+  });
+});
+
+describe('writing through a bad week', () => {
+  /**
+   * Random writing on two phones, also while a request is out, with dropped
+   * requests, lost answers and crashes. Lines are only ever added, so in the end each one written must be
+   * on both phones and on the server, once.
+   */
+  it.each(Array.from({ length: 12 }, (_, seed) => seed + 1))('loses and repeats no line, seed %i', async (seed) => {
+    let state = seed * 7919;
+    const random = (limit: number) => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return Math.floor((state / 2147483648) * limit);
+    };
+    const phones = [new Phone('a'), new Phone('b')];
+    const written: string[] = [];
+    const writeLine = (phone: Phone) => {
+      const line = `Line ${written.length} on ${phone.name}.`;
+      written.push(line);
+      phone.write((text) => {
+        const lines = text ? text.split('\n') : [];
+        lines.splice(random(lines.length + 1), 0, line);
+        return lines.join('\n');
+      });
+    };
+    for (let step = 0; step < 60; step += 1) {
+      const phone = phones[random(2)];
+      pass(1 + random(90_000));
+      const action = random(10);
+      if (action < 5) writeLine(phone);
+      else if (action < 7) phone.crash();
+      else {
+        mockWhileWaiting = () => { if (random(3) === 0) writeLine(phone); };
+        mockNetwork = () => (['ok', 'ok', 'down', 'answer-lost'] as const)[random(4)];
+        await phone.sync();
+      }
+    }
+    await settle(...phones);
+    for (const phone of phones) {
+      expect(phone.entry?.content.split('\n').filter(Boolean).sort()).toEqual([...written].sort());
+    }
+  });
+
+  /** The same for one note, also deleted and restored. Restore can leave more than one copy, but no line may be gone. */
+  it.each(Array.from({ length: 12 }, (_, seed) => seed + 1))('loses no line of a note deleted and restored, seed %i', async (seed) => {
+    let state = seed * 104729;
+    const random = (limit: number) => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return Math.floor((state / 2147483648) * limit);
+    };
+    const phones = [new Phone('a'), new Phone('b')];
+    phones[0].actions.addNote({
+      title: 'Synthetic note', content: '<p>Line first.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(...phones);
+    const written = ['Line first.'];
+    for (let step = 0; step < 60; step += 1) {
+      const phone = phones[random(2)];
+      pass(1 + random(90_000));
+      const { notes, deletedNotes } = phone.actions;
+      const action = random(12);
+      if (action < 4 && notes.length > 0) {
+        const note = notes[random(notes.length)];
+        const line = `Line ${written.length} on ${phone.name}.`;
+        written.push(line);
+        phone.actions.updateNote(note.id, { content: `${note.content}<p>${line}</p>` });
+      } else if (action === 4 && notes.length > 0) phone.actions.deleteNote(notes[random(notes.length)].id);
+      else if (action < 7 && deletedNotes.length > 0) phone.actions.restoreNote(deletedNotes[random(deletedNotes.length)].note.id);
+      else if (action === 7) {
+        if (random(2)) phone.use(({ store }) => store.flushUnfoldStorePersist());
+        phone.crash();
+      } else {
+        mockNetwork = () => (['ok', 'ok', 'down', 'answer-lost'] as const)[random(4)];
+        await phone.sync();
+      }
+    }
+    await settle(...phones);
+    const kept = phones.flatMap(({ actions }) => [...actions.notes, ...actions.deletedNotes.map(({ note }) => note)])
+      .map((note) => note.content).join();
+    expect(written.filter((line) => !kept.includes(line))).toEqual([]);
+  });
+});

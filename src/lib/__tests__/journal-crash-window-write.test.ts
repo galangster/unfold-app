@@ -41,6 +41,7 @@ import { diffSoapWrites, normalizeSoapResponses } from '../journal-entry-state';
 import { mmkvStorage } from '../mmkv-storage';
 import { flushUnfoldStorePersist, useUnfoldStore, type JournalEntry, type SoapResponses } from '../store';
 import { enqueueSyncChanges, OUTBOX_KEY, peekSyncOutbox } from '../sync-outbox';
+import { WRITING_SYNC_BASES_KEY } from '../writing-sync-base';
 
 const STORE_KEY = 'unfold-storage';
 const DEVOTIONAL = 'dev-crash';
@@ -165,6 +166,7 @@ function pullServerCopy(data: Record<string, unknown>, at: string) {
 beforeEach(() => {
   useUnfoldStore.getState().reset();
   mmkvStorage.removeItem(OUTBOX_KEY);
+  mmkvStorage.removeItem(WRITING_SYNC_BASES_KEY);
 });
 
 describe('a journal edit after a crash left the outbox ahead of the store', () => {

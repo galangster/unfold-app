@@ -73,6 +73,7 @@ import {
   resolveJournalCloseAction,
 } from '@/lib/journal-entry-state';
 import { rebaseJournalDraft } from '@/lib/journal-entry-merge';
+import { dropJournalDraft, keepJournalDraft, type JournalDraftField } from '@/lib/writing-drafts';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import {
   createAutosaveController,
@@ -206,6 +207,9 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const premiumPolicy = usePremiumAccessPolicy();
   const isPremium = premiumPolicy === 'granted';
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
+  // Words come before the subscription check: until it answers, everything the
+  // reader writes is taken. Only a known "no" stops writing.
+  const mayWrite = useCallback(() => premiumPolicy === 'unknown' || gate(), [premiumPolicy, gate]);
   // Subscribe to journalEntries for reactive updates (prayer toggles, etc.)
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
 
@@ -247,6 +251,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const soapValuesRef = useRef(soapValues);
   soapValuesRef.current = soapValues;
   const hasPendingSoapRef = useRef(false);
+  const hasPendingPageRef = useRef(false);
   const flushSoapSavesRef = useRef<() => void>(() => {});
   const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const justSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -362,10 +367,21 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const [showPrayerInput, setShowPrayerInput] = useState(false);
   const prayerInputRef = useRef<TextInput>(null);
 
+  // Every keystroke is kept outside the autosave's pause, so a crash in the
+  // middle of a sentence cannot take it. A save lets its field go.
+  const keepDraft = useCallback((field: JournalDraftField, base: string, text: string) => {
+    keepJournalDraft({ devotionalId, dayNumber, field, base, text });
+  }, [devotionalId, dayNumber]);
+  const dropDraft = useCallback((field: JournalDraftField) => {
+    dropJournalDraft({ devotionalId, dayNumber, field });
+  }, [devotionalId, dayNumber]);
+
   const handlePrayerTextChange = useCallback((text: string) => {
     newPrayerTextRef.current = text;
     setNewPrayerText(text);
-  }, []);
+    if (text.trim()) keepDraft('prayer', '', text);
+    else dropDraft('prayer');
+  }, [keepDraft, dropDraft]);
 
   // Go Deeper state — restore from persisted entry if available
   const [deeperPrompts, setDeeperPrompts] = useState<string[]>(
@@ -468,15 +484,18 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // Reads refs (not closures) so background/unmount flushes never save stale text.
   const performFreewriteSave = useCallback(() => {
     saveEntry(contentRef.current);
-    hasChangesRef.current = false;
+    dropDraft('content');
+    hasPendingPageRef.current = false;
+    // The other layout can still have words waiting for their own save.
+    hasChangesRef.current = hasPendingSoapRef.current;
     if (!isMountedRef.current) return;
-    setHasChanges(false);
+    setHasChanges(hasChangesRef.current);
     setJustSaved(true);
     if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
     justSavedTimerRef.current = setTimeout(() => {
       if (isMountedRef.current) setJustSaved(false);
     }, 2000);
-  }, [saveEntry]);
+  }, [saveEntry, dropDraft]);
   freewriteSaveRef.current = performFreewriteSave;
 
   useEffect(() => {
@@ -501,7 +520,6 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       if (!shouldFlushAutosaveOnAppState(nextState)) return;
       freewriteAutosaveRef.current?.flush();
       soapAutosaveRef.current?.flush();
-      flushPrayerDraftRef.current();
       // The store registered its own persist flush at module load, so it ran
       // BEFORE this one; the writes just made above would otherwise sit in the
       // 1000 ms coalescing window (WR-23) and die with a force-kill.
@@ -512,11 +530,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   }, []);
 
   const handleTextChange = (text: string) => {
-    if (!gate()) return;
+    if (!mayWrite()) return;
     contentRef.current = text;
     setContent(text);
+    hasPendingPageRef.current = true;
     hasChangesRef.current = true;
     setHasChanges(true);
+    keepDraft('content', getJournalEntry(devotionalId, dayNumber)?.content ?? '', text);
     freewriteAutosaveRef.current?.schedule();
   };
 
@@ -538,19 +558,11 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   }, [segments, navigation, router, guardedBack]);
 
   const handleDone = () => {
-    if (!gate()) return;
     Touch.tap();
-    if (activeMode === 'freewrite') {
-      // Flush any pending debounced save; fall back to an unconditional save
-      // (pre-existing behavior) when nothing is pending.
-      if (!freewriteAutosaveRef.current?.flush()) {
-        saveEntry(content);
-      }
-    } else if (activeMode === 'soap') {
-      if (!soapAutosaveRef.current?.flush()) {
-        flushSoapSaves();
-      }
-    }
+    // Both, whichever is showing: the reader can switch before a save is due.
+    freewriteAutosaveRef.current?.flush();
+    soapAutosaveRef.current?.flush();
+    flushPrayerDraftRef.current();
     AccessibilityInfo.announceForAccessibility('Journal entry saved');
     closeJournal();
   };
@@ -563,15 +575,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // Mode switching
   const handleModeSwitch = useCallback((mode: JournalMode) => {
     if (mode === activeMode) return;
-    if (!gate()) return;
+    if (!mayWrite()) return;
     Touch.tap();
     setActiveMode(mode);
     Keyboard.dismiss();
 
-    const entryId = ensureEntry();
-    if (entryId) {
-      updateJournalMode(entryId, mode);
-    }
+    // With nothing written yet there is no entry. The first save makes it in
+    // this mode, so looking at the other layout leaves no blank page behind.
+    if (savedEntryIdRef.current) updateJournalMode(savedEntryIdRef.current, mode);
 
     if (mode === 'soap' && !expandedSoapSection) {
       setExpandedSoapSection('scripture');
@@ -582,11 +593,11 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         if (isMountedRef.current) inputRef.current?.focus();
       }, 300);
     }
-  }, [activeMode, ensureEntry, updateJournalMode, expandedSoapSection, gate]);
+  }, [activeMode, updateJournalMode, expandedSoapSection, mayWrite]);
 
   // SOAP handlers
   const handleSoapChange = useCallback((field: keyof SoapResponses, text: string) => {
-    if (!gate()) return;
+    if (!mayWrite()) return;
     // Sync the ref immediately (not at next render) so a background/unmount
     // flush inside the same tick persists this keystroke. flushSoapSaves reads
     // soapValuesRef, so ALL pending fields are persisted (FAP-UI-1 / COR-6).
@@ -596,8 +607,10 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     hasPendingSoapRef.current = true;
     hasChangesRef.current = true;
     setHasChanges(true);
+    const saved = normalizeSoapResponses(getJournalEntry(devotionalId, dayNumber)?.soapResponses);
+    keepDraft(`soap:${field}`, saved?.[field] ?? '', text);
     soapAutosaveRef.current?.schedule();
-  }, [gate]);
+  }, [mayWrite, keepDraft, getJournalEntry, devotionalId, dayNumber]);
 
   // Flush all pending SOAP values to the store immediately. Writes every
   // field that differs from the persisted entry — including cleared (empty)
@@ -614,16 +627,17 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         updateSoapResponse(entryId, field, value);
       }
     }
+    for (const field of SOAP_FIELDS) dropDraft(`soap:${field}`);
     hasPendingSoapRef.current = false;
-    hasChangesRef.current = false;
+    hasChangesRef.current = hasPendingPageRef.current;
     if (!isMountedRef.current) return;
-    setHasChanges(false);
+    setHasChanges(hasChangesRef.current);
     setJustSaved(true);
     if (justSavedTimerRef.current) clearTimeout(justSavedTimerRef.current);
     justSavedTimerRef.current = setTimeout(() => {
       if (isMountedRef.current) setJustSaved(false);
     }, 2000);
-  }, [ensureEntry, updateSoapResponse, getJournalEntry, devotionalId, dayNumber]);
+  }, [ensureEntry, updateSoapResponse, getJournalEntry, devotionalId, dayNumber, dropDraft]);
   flushSoapSavesRef.current = flushSoapSaves;
 
   const handleSoapSectionTap = useCallback((field: keyof SoapResponses) => {
@@ -643,7 +657,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // Prayer handlers
   const handleAddPrayer = useCallback(() => {
     if (!newPrayerText.trim()) return;
-    if (!gate()) return;
+    if (!mayWrite()) return;
     Touch.tap();
 
     const entryId = ensureEntry();
@@ -651,32 +665,35 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       addPrayerRequest(entryId, newPrayerText.trim());
     }
     newPrayerTextRef.current = '';
+    dropDraft('prayer');
     setNewPrayerText('');
     setShowPrayerInput(false);
-  }, [newPrayerText, ensureEntry, addPrayerRequest, gate]);
+  }, [newPrayerText, ensureEntry, addPrayerRequest, mayWrite, dropDraft]);
 
-  // An uncommitted prayer draft used to die with the process: unlike freewrite
-  // and SOAP it had no autosave controller and no flush, so text typed but not
-  // submitted was lost on force-quit. Commit it on background/unmount.
+  // A prayer typed but not added is added on the way out. Leaving the app keeps
+  // it in the field instead: its draft is already on disk, and the reader comes
+  // back to an unfinished sentence, not to half a prayer in the list.
   //
-  // Deliberately does NOT call gate(): this runs while the app is backgrounding
-  // or the screen is unmounting, where surfacing a paywall/offer (gate's side
-  // effect) or calling setState would be wrong. It only writes to an entry that
-  // already exists, so it never creates content a blocked user couldn't — the
-  // freewrite/SOAP flushes run first and will have created the entry if the
-  // user wrote anything at all.
+  // Deliberately does NOT call gate(): the screen can be unmounting, where
+  // surfacing a paywall/offer (gate's side effect) would be wrong.
+  // The field only opens for a reader who may write, so its words are kept. A
+  // prayer can be the first thing written in a day and makes the entry itself.
   const flushPendingPrayerDraft = useCallback(() => {
     const text = newPrayerTextRef.current.trim();
     if (!text) return;
-    const entryId = savedEntryIdRef.current;
+    const entryId = savedEntryIdRef.current ?? ensureEntry();
     if (!entryId) return;
     addPrayerRequest(entryId, text);
     newPrayerTextRef.current = '';
-  }, [addPrayerRequest]);
+    dropDraft('prayer');
+    if (!isMountedRef.current) return;
+    setNewPrayerText('');
+    setShowPrayerInput(false);
+  }, [addPrayerRequest, ensureEntry, dropDraft]);
   flushPrayerDraftRef.current = flushPendingPrayerDraft;
 
   const handleTogglePrayer = useCallback((prayerId: string) => {
-    if (!gate()) return;
+    if (!mayWrite()) return;
     const entryId = savedEntryIdRef.current ?? ensureEntry();
     if (!entryId) return;
     // Find current prayer state to determine direction
@@ -688,7 +705,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       Touch.tap();
     }
     togglePrayerAnswered(entryId, prayerId);
-  }, [togglePrayerAnswered, ensureEntry, existingEntry, gate]);
+  }, [togglePrayerAnswered, ensureEntry, existingEntry, mayWrite]);
 
   // SOAP completion count
   const soapCompletedCount = useMemo(() => {
@@ -698,7 +715,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   // Save a question response to the store
   const handleQuestionResponseChange = useCallback(
     (question: string, response: string) => {
-      if (!gate()) return;
+      if (!mayWrite()) return;
       setQuestionResponses((prev) => {
         const next = new Map(prev);
         next.set(question, response);
@@ -717,7 +734,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         updateQuestionResponse(savedEntryIdRef.current, question, response);
       }
     },
-    [content, devotionalId, dayNumber, addJournalEntry, saveEntry, updateQuestionResponse, activeMode, gate]
+    [content, devotionalId, dayNumber, addJournalEntry, saveEntry, updateQuestionResponse, activeMode, mayWrite]
   );
 
   const handleToggleQuestion = useCallback(
@@ -1333,7 +1350,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                       quiet
                       haptic={false}
                       label="Cancel"
-                      onPress={() => { setShowPrayerInput(false); newPrayerTextRef.current = ''; setNewPrayerText(''); }}
+                      onPress={() => { setShowPrayerInput(false); handlePrayerTextChange(''); }}
                     />
                     <Button label="Add" accessibilityLabel="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
                   </View>
@@ -1342,7 +1359,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                 <PressFade
                   accessibilityRole="button"
                   onPress={() => {
-                    if (!gate()) return;
+                    if (!mayWrite()) return;
                     Touch.tap();
                     setShowPrayerInput(true);
                   }}
