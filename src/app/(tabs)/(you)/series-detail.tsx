@@ -56,7 +56,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   // Keep the archive link under the contents page, off the midline.
   const archiveStyle = spread ? { marginLeft: spread.first + spread.gutter, width: spread.second } : undefined;
   const router = useRouter();
-  const { id: paramId, shelfOpening } = useLocalSearchParams<{ id?: string; shelfOpening?: string }>();
+  const { id: paramId, shelfOpening, inSky } = useLocalSearchParams<{ id?: string; shelfOpening?: string; inSky?: string }>();
   const { colors, isDark } = useTheme();
   const { handleBack } = useCrossTabBack();
   const devotionals = useUnfoldStore(s => s.devotionals);
@@ -83,6 +83,13 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
       },
     });
   }, [devotional, router, hostTab, chrome]);
+
+  const openSky = () => {
+    // Opened from the sky, the picture leads back to it instead of to a second one.
+    if (inSky) { handleBack(); return; }
+    Touch.tap();
+    router.push({ pathname: resolveStackRoute(hostTab, 'your-sky') });
+  };
 
   if (!devotional) return <View style={{ flex: 1, backgroundColor: colors.background }}>
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
@@ -120,7 +127,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           </View>}
           <BookOfSeasonsView key={`book-of-seasons-${layout.fontScale}`} devotional={devotional} seriesPaused={isPausedSeries(devotional, currentDevotionalId)} premiumPolicy={premiumPolicy} showAllReadings={chrome !== 'tabRoot'} spread={bookSpread} now={now} colors={colors} isDark={isDark} onOpenDay={handleDayPress}
             seriesAction={currentDevotionalId === devotional.id && !progress.complete ? <StartSeriesAction /> : undefined}
-            finished={chrome !== 'tabRoot' && progress.complete ? <FinishedSeries devotional={devotional} onOpenDay={handleDayPress} /> : undefined}
+            finished={chrome !== 'tabRoot' && progress.complete ? <FinishedSeries devotional={devotional} onOpenDay={handleDayPress} onOpenSky={openSky} /> : undefined}
             headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton from="study" testID="study-profile-button" /> : undefined} />
           {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: Stroke.hair, borderColor: alpha(cover.gold, Tint.bold), marginTop: Spacing[6], paddingTop: Spacing[5], alignItems: 'center' }, edgeStyle]}>
             <Text style={{ ...Type.line.title.lg, color: colors.textMuted }}>Unfold</Text>

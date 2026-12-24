@@ -44,6 +44,7 @@ import { mergeDevotionalLifecycle } from '@/lib/devotional-lifecycle';
 import { reportReadyPushForLockedDay } from '@/lib/day-unlock-telemetry';
 import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { DawnEdge } from '@/components/light/DawnEdge';
 import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
 import { getDailyRevealVariant } from '@/lib/reveal-variant';
 import { Ease, Loop, Spring, beat, Delay, Move } from '@/constants/animations';
@@ -487,6 +488,7 @@ export default function RevealScreen() {
         {revealTarget && (
           <RevealBackdrop variant={getDailyRevealVariant(revealTarget.devotionalId, revealTarget.dayNumber)} />
         )}
+        <DawnEdge lift={translateY} enough={COMMIT_THRESHOLD} />
         {/* Main content — centered */}
         <ScrollView
           style={{ flex: 1 }}
@@ -537,9 +539,8 @@ export default function RevealScreen() {
           </AnimatedText>
         </ScrollView>
 
-        {/* Swipe-up prompt — bottom of screen. textMuted (not textSubtle):
-            the prompt rests at this colour once its one-shot fade finishes,
-            and textSubtle sits at only ~3.5:1 over the dark ground. */}
+        {/* Swipe-up prompt — bottom of screen, in full ink: the light under the
+            curtain grows behind it. */}
         <GestureDetector gesture={promptPanGesture}>
         <Animated.View style={[styles.swipePrompt, promptStyle]}>
           <Animated.View style={chevronStyle}>
@@ -574,7 +575,7 @@ export default function RevealScreen() {
             accessibilityRole="button"
             accessibilityLabel="Reveal today's reading"
           >
-            <Text style={[styles.revealButtonText, { color: colors.textMuted }]}>
+            <Text style={[styles.revealButtonText, { color: colors.text }]}>
               Reveal
             </Text>
           </PressFade>

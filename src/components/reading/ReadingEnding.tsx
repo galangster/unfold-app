@@ -4,10 +4,11 @@
  */
 import type { ReactNode, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { ACCENT_THEMES } from '@/constants/colors';
+import { LightPool } from '@/components/light/LightPool';
+import { useLight } from '@/components/light/useLight';
 import { FontFamily } from '@/constants/fonts';
+import { Glowing } from '@/constants/light';
 import { Spacing, Stroke } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -22,7 +23,7 @@ const DISPLAY_PRAYER_MAX = 120;
 const OWN_WORDS_MAX = 140;
 /** Where in the page the light starts to come up, and where it is full. */
 const LIGHT_FROM = 0.7;
-const LIGHT_SIZE = 320;
+const LIGHT_SIZE = 440;
 
 function displaySize(fontSize: ReaderFontSize) {
   const size = Math.round(FONT_SIZE_VALUES[fontSize].heading * 1.25);
@@ -73,11 +74,8 @@ export function RestToday({ fontSize }: { fontSize: ReaderFontSize }) {
 
 /** A soft sun behind the prayer that comes up as the reading ends. */
 function EndingLight({ progress }: { progress?: SharedValue<number> }) {
-  const { colors, isDark } = useTheme();
+  const { light, mode } = useLight();
   const { reducedMotion } = useAccessibleAnimation();
-  // The light accents are dark enough to read as words, so on a light page they
-  // would fall behind the prayer as a shadow. The dark theme's accent is a light.
-  const glow = isDark ? colors.accent : ACCENT_THEMES.find((theme) => theme.light === colors.accent)?.dark ?? colors.accent;
   const style = useAnimatedStyle(() => {
     const at = reducedMotion || !progress ? 1 : progress.value;
     return {
@@ -92,16 +90,7 @@ function EndingLight({ progress }: { progress?: SharedValue<number> }) {
       importantForAccessibility="no-hide-descendants"
       style={[styles.light, style]}
     >
-      <Svg width={LIGHT_SIZE} height={LIGHT_SIZE}>
-        <Defs>
-          <RadialGradient id="reading-ending-light" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={glow} stopOpacity={isDark ? 0.3 : 0.55} />
-            <Stop offset="0.45" stopColor={glow} stopOpacity={isDark ? 0.1 : 0.2} />
-            <Stop offset="1" stopColor={glow} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Circle cx={LIGHT_SIZE / 2} cy={LIGHT_SIZE / 2} r={LIGHT_SIZE / 2} fill="url(#reading-ending-light)" />
-      </Svg>
+      <LightPool width={LIGHT_SIZE} color={light} strength={Glowing.passage[mode]} />
     </Animated.View>
   );
 }
@@ -156,7 +145,7 @@ const styles = StyleSheet.create({
   note: { ...Type.block.text.sm, marginTop: Spacing['4'] },
   restLine: { marginTop: Spacing['3'] },
   prayer: { paddingTop: Spacing['20'], paddingHorizontal: Spacing['6'], alignItems: 'center' },
-  light: { position: 'absolute', top: -Spacing['16'], alignSelf: 'center', width: LIGHT_SIZE, height: LIGHT_SIZE },
+  light: { position: 'absolute', top: -Spacing['24'], alignSelf: 'center', width: LIGHT_SIZE, height: LIGHT_SIZE },
   heading: { alignSelf: 'stretch', height: Stroke.line },
   own: { textAlign: 'center', marginBottom: Spacing['6'] },
   centered: { textAlign: 'center' },

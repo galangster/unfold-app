@@ -65,10 +65,10 @@ Source: `src/constants/colors.ts`. The file names itself the single source of tr
 | `textMuted` | text at alpha 0.6 | text at alpha 0.68 | Readable meta at 12 to 15 px. 6.56 to 1 dark, 5.94 to 1 light |
 | `textSubtle` | text at alpha 0.4 | text at alpha 0.55 | Icons only. Never words. 3.46 to 1 dark, 3.88 to 1 light |
 | `textHint` | text at alpha 0.25 | text at alpha 0.40 | Non-text chrome. 2.04 to 1 dark, 2.52 to 1 light |
-| `inputBackground` | text at alpha 0.05 | text at alpha 0.06 | Input fill |
-| `inputBackgroundFocused` | text at alpha 0.08 | text at alpha 0.09 | Input fill with focus |
-| `buttonBackground` | text at alpha 0.08 | text at alpha 0.10 | Button fill |
-| `buttonBackgroundPressed` | text at alpha 0.14 | text at alpha 0.14 | Button fill on press |
+| `inputBackground` | text at alpha 0.05 | `rgba(96, 72, 28, 0.08)` | Input fill |
+| `inputBackgroundFocused` | text at alpha 0.08 | `rgba(96, 72, 28, 0.12)` | Input fill with focus |
+| `buttonBackground` | text at alpha 0.08 | `rgba(96, 72, 28, 0.13)` | Button fill |
+| `buttonBackgroundPressed` | text at alpha 0.14 | `rgba(96, 72, 28, 0.18)` | Button fill on press |
 | `border` | text at alpha 0.08 | text at alpha 0.10 | Border |
 | `borderFocused` | text at alpha 0.18 | text at alpha 0.18 | Border with focus |
 | `borderStrong` | text at alpha 0.28 | text at alpha 0.25 | Strong border |
@@ -191,6 +191,7 @@ The rules for type:
 - `cardMeta` sits below the card title.
 - `FontSize.micro` (11) is for badges, counts and labels inside a drawing. Anything a reader reads as words is 12 or larger.
 - `onboardingHeadline` is the one scale for each onboarding question.
+- Text grows with the reader's own text size, up to `TextCap.app`. `AppText`, `WritingField` and `Input` do this by themselves. Where the space is tighter, `maxFontSizeMultiplier` takes another step (`TextCap`): fixed 1, label 1.14, display 1.18, body 1.28, control 1.35, app 1.8. A page that reflows sets 0, which is no limit: the Bible and a saved journal entry do.
 
 ## Spacing
 
@@ -266,11 +267,20 @@ Source: `src/constants/light.ts`. Pieces: `src/components/light`. Most of them t
 
 One light runs through the app. It sits behind a page (`PageLight`), gathers where a finger lands (`TouchLight`) and rises when something is finished (`Kindled`, `RisingSun`).
 
+Today is one scene, not a stack of cards: the day's light waits under a horizon (`DaySky`), and every finished day is a star above it. The stars of a series join into a picture from scripture (`lib/sky-figures.ts`) that is named only on the last day. The finish (`DayFinish`) opens on the same sky, on a phone at the same size, so the sun that rises there becomes the star Today keeps. Under the sky go one title, one quiet line and one button. Every state follows this, from an empty Today to a paused series. Where no reading is open, one quiet line may stand under the button: `FeelingDoor`, which leads to a short passage. The day a series is finished Today keeps its picture; from the next day one of the bundled scenes stands there instead, unless Reduce Motion or Low Power Mode is on (`hasTodayScene`). On Today and in the reading, words that are still on their way are drawn as `LinesToCome`. Everything else is below the fold.
+
+A streak is a ring of days around the sun (`StreakSky`). On the streak page the ring has a place for every day up to the next level (past the last one, the next hundred), lit as far as the streak has come, and the next place breathes until today's reading is done. The ring is the progress: no bar repeats it. Every day read, in a row or not (up to 1,000), opens out from the sun as `DaysOfLight`, which carries "Your story" and the picture shared from it.
+
 - `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
-- Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`).
+- Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`). `Spinner` is the exception: it is the only sign of a wait, so it keeps going, and under Reduce Motion it fades without changing size.
 - `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
+- `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours. Without `onCommit` it only shows the hour that a list next to it sets, as in the first run.
+- The first run is one sunrise: `PageLight` starts low and faint and climbs with every answer, and `LitProgress` carries light at the front of its line.
+- A series that has just been written opens on its own sky (`SeriesReady`): the light waits, and only the first day's place is marked. It says that the days draw a picture, never which one.
+- A finished series keeps its picture: in light on its own page (`SkyPicture`), with its name and passage, and in foil on the cover of its book. Before the last day is read neither shows it.
+- `Your sky` keeps every picture in one place, under the one being drawn. It counts the pictures and never shows or names one that is still to come.
 
 ## Motion
 
@@ -280,7 +290,7 @@ Source: `src/constants/animations.ts`.
 | --- | --- | --- |
 | `Duration` | instant 100, fast 150, normal 250, slow 340 | Product UI |
 | `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500, trace 6000 | Onboarding, reveals, celebrations |
-| `Hold` | streak 1700, milestone 2200, undo 5000 | How long something stays before it leaves by itself |
+| `Hold` | milestone 2200, undo 5000 | How long something stays before it leaves by itself |
 | `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000, orbit 3000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |
@@ -315,25 +325,29 @@ Source: `src/components/ui`.
 | `Button variant="destructive"` | Filled to confirm a deletion. `destructiveStyle="outline"` for Delete beside other actions |
 | `ScreenHeader` | Back button on a screen opened from another one, with a serif title, or its own content such as a search field, or neither when the page carries its title |
 | `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |
-| `SegmentTabs` | The parts of one page, such as Journal and Notebook. A line slides under the selected one. The Bible hub keeps Apple's own control in its title row |
+| `SegmentTabs` | The parts of one page, such as Journal and Notebook. A line slides under the selected one. The Bible hub keeps Apple's own control beside its first heading |
 | `SegmentButton` | One of a few settings side by side, such as line height or translation |
 | `OptionCard` | One choice in a list where one is picked: the first questions, writing style, the companion's manner |
 | `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
 | `Input` | Boxed text fields and search bars |
 | `WritingField` | Writing that is the page: the journal, a note, an answer, a message. No box of its own; it owns the ink, placeholder, caret and keyboard |
 | `Toggle` | A setting that is on or off |
-| `Spinner` | Something short is on its way. Small and in the accent |
+| `Slider` | A value set by dragging, such as volume, brightness or the place in a song |
+| `Spinner` | Something short is on its way: `EmberDots`, small and in the accent |
 | `TapAway` | The space around a sheet or menu, which closes it |
 | `Sheet` | A bottom sheet with standard layout. The default |
+| `ActionSheet` | What can be done with one thing, such as a book on the shelf: a title and `ActionRow`s. A choice runs once the sheet is gone, so what it opens is not lost. `useChoiceAfterClose` gives that to a sheet with its own layout |
+| `ActionRow` | One choice in a sheet: an icon, a title and a word on what it does. `actionRowStyles` for a sheet that sets its rows in its own list |
 | `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet that uses `SheetFrame`. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
+| `SettingsRow` | One row of that card: an icon, what it opens, and what is chosen now. `busy` while it works, `destructive` for what takes something away for good |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label |
-| `PressFade` | A touchable that only fades, for full-width rows, tabs and the number grids: a wide row that shrinks pulls away from its edges |
-| `GesturePressFade` | `PressFade` on You and in Settings, where the gesture library has to own the press or it is lost |
-| `OptionRow` | One choice in a list inside a card or sheet, such as a time or a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
+| `PressFade` | A touchable that only fades, for full-width rows, `SegmentTabs` and the number grids: a wide row that shrinks pulls away from its edges |
+| `GesturePressFade` | `PressFade` on You, in Settings and on the Premium pages, where the gesture library has to own the press or it is lost |
+| `OptionRow` | One choice in a list inside a card or sheet, such as a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.
@@ -341,10 +355,12 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 ## Enforcement
 
-- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
+- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, limits on text size, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
-- `unfold/shared-parts` rejects React Native's own text, fields, touchables, spinner, switch, modal and blur outside `components/ui`. `eslint.config.js` lists the files that need one, with a reason for each.
+- `unfold/shared-parts` rejects React Native's own text, fields, touchables, spinner, switch, modal and blur outside `components/ui`. `eslint.config.js` lists the files that need one, with a reason for each. It also keeps the icon libraries to `components/icons.ts` and the slider library to `Slider`.
+- `design-exceptions.test.ts` holds every comment that turns one of these rules off and every setting of them, and every skipped file, in `eslint.config.js`. A new one fails until the list changes in the same pull request, where a reviewer sees it.
+- `bun run check:design` runs all of this. It runs before a push (`.githooks/pre-push`), without one slow import rule that the types already cover. GitHub's `verify` check, which main requires, runs the same rules first and the tests later. `.githooks/pre-commit` lints what each commit holds under `src`. `bun install` turns the hooks on and leaves a computer's own hooks alone.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
 - `design-doc.test.ts` holds the tables in this file to the code.
 - `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`. Words in a widget are `text`, `textMuted` or the accent, as in the app.

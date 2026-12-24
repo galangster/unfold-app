@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { getSeriesCover } from "@/lib/series-cover";
+import { FIGURE, figureOutline, skyFigureFor } from "@/lib/sky-figures";
 import { BookBlock } from "./BookBlock";
 import { bookTitle, projectBook } from "@/lib/series-book-geometry";
 import { Fixed } from '@/constants/colors';
@@ -25,6 +26,8 @@ export interface SeriesBookCoverProps {
   showTitle?: boolean;
   allowFontScaling?: boolean;
   onTextureLoad?: () => void;
+  /** How much has been read, 0 to 1: it places the ribbon. At the end it gilds the pages and stamps the picture the days drew. */
+  read?: number;
 }
 
 const CORNERS = [
@@ -459,6 +462,17 @@ function CoverFoil({ variant, gold }: { variant: number; gold: string }) {
   );
 }
 
+/** The picture that every day of the series drew together, stamped above the title. */
+function PictureStamp({ seriesId, gold }: { seriesId: string; gold: string }) {
+  const figure = skyFigureFor(seriesId);
+  return (
+    <Svg testID="series-cover-picture" width="100%" height="100%" viewBox={`-3 -3 ${FIGURE.width + 6} ${FIGURE.height + 6}`}>
+      <Path d={figureOutline(figure)} fill="none" stroke={gold} strokeWidth="1.3" strokeLinecap="round" opacity=".75" />
+      {figure.points.map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r="2.6" fill={gold} />)}
+    </Svg>
+  );
+}
+
 function getBegunDate(
   devotional: SeriesBookCoverProps["devotional"],
   compact: boolean,
@@ -492,6 +506,7 @@ export function SeriesBookCover({
   showTitle = true,
   allowFontScaling = true,
   onTextureLoad,
+  read,
 }: SeriesBookCoverProps) {
   const cover = getSeriesCover(devotional.id);
   const spineWidth = width * 0.065;
@@ -510,7 +525,7 @@ export function SeriesBookCover({
       pointerEvents="none"
       style={[{ width, height }, bookShadow(width, height)]}
     >
-      <BookBlock width={width} height={height} point={point} cover={cover} />
+      <BookBlock width={width} height={height} point={point} cover={cover} read={read} />
       <View
         style={[
           styles.binding,
@@ -554,6 +569,11 @@ export function SeriesBookCover({
         </View>
         <View style={[styles.face, { left: spineWidth }]}>
           <CoverFoil variant={cover.variant} gold={cover.gold} />
+          {read === 1 && (
+            <View style={[styles.picture, { top: frontHeight * 0.095, height: frontHeight * 0.13 }]}>
+              <PictureStamp seriesId={devotional.id} gold={cover.gold} />
+            </View>
+          )}
           {showTitle && (
             <View
               style={[
@@ -661,6 +681,7 @@ const styles = StyleSheet.create({
   },
   spine: { position: "absolute", left: 0, top: 0, bottom: 0 },
   face: { position: "absolute", right: 0, top: 0, bottom: 0 },
+  picture: { position: "absolute", left: 0, right: 0 },
   titleArea: { position: "absolute", justifyContent: "center" },
   title: { fontFamily: FontFamily.display, textAlign: "center", flexShrink: 0 },
   dateArea: { position: "absolute", alignItems: "center" },

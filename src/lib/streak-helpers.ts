@@ -16,6 +16,16 @@ export function startsTomorrow(streakCount: number, hasReadToday: boolean): bool
   return streakCount === 0 && hasReadToday;
 }
 
+/** The levels of a streak, and the day each one starts. */
+export const STREAK_LEVELS = [
+  { id: 'spark', name: 'Spark', minDays: 0 },
+  { id: 'glow', name: 'Glow', minDays: 7 },
+  { id: 'shine', name: 'Shine', minDays: 30 },
+  { id: 'radiance', name: 'Radiance', minDays: 90 },
+] as const;
+
+export type StreakLevel = (typeof STREAK_LEVELS)[number];
+
 /** Maximum freezes a premium user can hold (free users cannot hold any). */
 export const MAX_FREEZES = 99;
 
@@ -255,31 +265,32 @@ export function getStreakDayKey(streakLastReadDate: string | null): string | nul
   return streakLastReadDate ? new Date(streakLastReadDate).toDateString() : null;
 }
 
-export type StreakCelebrationFlipInput = {
-  /** Day key from the previous render; undefined = first render after mount. */
-  prevDayKey: string | null | undefined;
-  /** Day key for the current render. */
-  dayKey: string | null;
-  /** Fresh calendar-day key for "now" — compute at event time, not render time. */
-  todayKey: string;
-};
+/** The streaks worth stopping for. */
+const STREAK_MILESTONES = [7, 14, 30, 60, 90, 100, 365] as const;
+export type StreakMilestone = (typeof STREAK_MILESTONES)[number];
+
+export function isStreakMilestone(streak: number): boolean {
+  return (STREAK_MILESTONES as readonly number[]).includes(streak);
+}
+
+let reached: { streak: number; day: string } | null = null;
 
 /**
- * Celebrate at most once per calendar day: only when the streak engine's
- * last-read day key CHANGES (day-flip) and lands on today (COR-7/COR-8).
- * - Mount/remount never fires (prevDayKey undefined — no observed transition).
- * - Same-day re-reads never fire: recordStreakRead is a same-day no-op, so
- *   streakLastReadDate (and therefore the key) never changes (kills COR-7).
- * - A flip observed across midnight (yesterday→today) fires (kills COR-8).
- * - A flip to a non-today day (historic QA seed, clock rollback) never fires.
+ * Called when a finished reading moves the streak. A same-day read leaves the
+ * count alone, so it can't bring a milestone back.
  */
-export function shouldCelebrateStreakDayFlip({
-  prevDayKey,
-  dayKey,
-  todayKey,
-}: StreakCelebrationFlipInput): boolean {
-  if (prevDayKey === undefined) return false;
-  if (dayKey === null) return false;
-  if (dayKey === prevDayKey) return false;
-  return dayKey === todayKey;
+export function keepStreakMilestone({ before, after, now }: { before: number; after: number; now: Date }) {
+  if (after > before && isStreakMilestone(after)) reached = { streak: after, day: now.toDateString() };
+}
+
+/** A new account starts without the milestone of the one before it. */
+export function clearStreakMilestone() {
+  reached = null;
+}
+
+/** The milestone reached today that has not been shown yet. It is given once. */
+export function takeStreakMilestone(now: Date): number | null {
+  const waiting = reached;
+  reached = null;
+  return waiting?.day === now.toDateString() ? waiting.streak : null;
 }

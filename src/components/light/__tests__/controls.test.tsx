@@ -111,6 +111,12 @@ describe('Unveil', () => {
     expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual(expect.arrayContaining(['Be', 'still', 'and', 'know']));
   });
 
+  it('stands still from the first frame when it is already lit', () => {
+    const { tree } = draw(<Unveil lit text="Be still" style={{ fontSize: 30 }} />);
+    expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual(expect.arrayContaining(['Be', 'still']));
+    expect(withTiming).not.toHaveBeenCalled();
+  });
+
   it('is plain text under Reduce Motion', () => {
     mockReduced = true;
     const { tree } = draw(<Unveil text="Be still" style={{ fontSize: 30 }} />);
@@ -171,6 +177,14 @@ describe('NightSky', () => {
       .filter((style) => style?.width === 34 && style.alignItems === 'center');
     expect(kept).toHaveLength(30);
     kept.forEach((style) => expect(style.top + 17).toBeLessThanOrEqual(height * 0.3));
+  });
+
+  it('keeps its stars where they are when the streak changes under it', () => {
+    mockReduced = true;
+    const { tree, show } = draw(<NightSky kept={3} />);
+    const before = JSON.stringify(tree.toJSON());
+    show(<NightSky kept={0} />);
+    expect(JSON.stringify(tree.toJSON())).toBe(before);
   });
 });
 

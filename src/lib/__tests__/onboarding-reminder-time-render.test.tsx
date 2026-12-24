@@ -11,6 +11,7 @@ const mockReplace = jest.fn();
 const mockGetPermissionsAsync = jest.fn();
 const mockRequestPermissionsAsync = jest.fn();
 const mockRegisterPushToken = jest.fn();
+const mockSubmitGenerationJob = jest.fn();
 const mockMmkvStore = new Map<string, string>();
 
 let mockOnboardingSearchParams: Record<string, string> = {};
@@ -151,6 +152,8 @@ jest.mock('@/lib/remote-config', () => ({
   hasRemoteConfigSettled: () => true,
   subscribeRemoteConfig: () => () => undefined,
 }));
+const mockResolveExit = jest.fn(async () => ({ kind: 'standard' }));
+jest.mock('@/lib/auto-trial-exit', () => ({ resolveVerifiedEntitlementExit: () => mockResolveExit() }));
 jest.mock('@/lib/device-timezone', () => ({ getDeviceTimezone: () => 'America/Chicago' }));
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock('@/lib/review-prompt', () => ({ requestReviewOncePerVersion: jest.fn() }));
@@ -161,7 +164,7 @@ jest.mock('@/lib/devotional-service', () => ({
   generateDiagnosticQuestions: jest.fn(),
   generateMirrorBackText: jest.fn(),
 }));
-jest.mock('@/lib/generation-api', () => ({ submitGenerationJob: jest.fn() }));
+jest.mock('@/lib/generation-api', () => ({ submitGenerationJob: (...args: unknown[]) => mockSubmitGenerationJob(...args) }));
 jest.mock('@/lib/generation-session', () => ({
   captureSyncSession: jest.fn(),
   isSyncSessionCurrent: () => true,
@@ -179,7 +182,9 @@ jest.mock('@/components/TypewriterText', () => {
     },
   };
 });
-jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({ ThreeStepPaywall: () => null }));
+jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({
+  ThreeStepPaywall: (props: { onDecideLater: () => void; onPurchaseSuccess: (exit: unknown) => Promise<void> }) => require('react').createElement('Paywall', props),
+}));
 jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
 jest.mock('@/components/companion/CompanionAvatar', () => ({ CompanionAvatar: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
@@ -275,7 +280,7 @@ async function renderOnboarding() {
       mutations: { retry: false, gcTime: Infinity },
     },
   });
-  let tree: { root: { findAll: Function }; unmount: () => void };
+  let tree: { root: { findAll: Function }; update: (next: React.ReactElement) => void; unmount: () => void };
   await act(async () => {
     tree = renderer.create(
       <QueryClientProvider client={client}>
@@ -286,6 +291,15 @@ async function renderOnboarding() {
   });
   return {
     tree: tree!,
+    redraw: async () => {
+      await act(async () => {
+        tree.update(
+          <QueryClientProvider client={client}>
+            <OnboardingScreen />
+          </QueryClientProvider>,
+        );
+      });
+    },
     unmount: async () => {
       await act(async () => {
         tree.unmount();
@@ -343,12 +357,13 @@ describe('G7 onboarding reminderTime render', () => {
     resetNotificationAskBaseline();
   });
 
+  const tap = async (tree: Awaited<ReturnType<typeof renderOnboarding>>['tree'], label: string) => {
+    await act(async () => findByLabel(tree, label)[0].props.onPress());
+  };
+
   it('asks once then replaces /generating when there is no intent', async () => {
     const { tree, unmount } = await renderOnboarding();
-    const morning = findByLabel(tree, 'Morning, 8:00 AM')[0];
-    await act(async () => {
-      morning.props.onPress();
-    });
+    await tap(tree, 'Create my series');
     await settleReminderCommit();
 
     expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
@@ -361,9 +376,7 @@ describe('G7 onboarding reminderTime render', () => {
     seedDraft();
     mockMmkvStore.set(AUTO_TRIAL_INTENT_KEY, JSON.stringify(purchasedIntent()));
     const { tree, unmount } = await renderOnboarding();
-    await act(async () => {
-      findByLabel(tree, 'Morning, 8:00 AM')[0].props.onPress();
-    });
+    await tap(tree, 'Create my series');
     await settleReminderCommit();
 
     expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
@@ -372,17 +385,263 @@ describe('G7 onboarding reminderTime render', () => {
     await unmount();
   });
 
-  it('navigates once when the reminder option is tapped twice', async () => {
+  it('only chooses the hour when one is tapped, and saves the last one', async () => {
+    mockStoreState.setUser.mockClear();
     const { tree, unmount } = await renderOnboarding();
-    const morning = findByLabel(tree, 'Morning, 8:00 AM')[0];
+    await tap(tree, 'Midday, 12:00 PM');
+    await tap(tree, 'Evening, 6:00 PM');
+    await settleReminderCommit();
+    expect(mockRequestPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await tap(tree, 'Create my series');
+    await settleReminderCommit();
+    expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ reminderTime: '6:00 PM' }));
+    await unmount();
+  });
+
+  it('navigates once when "Create my series" is tapped twice', async () => {
+    const { tree, unmount } = await renderOnboarding();
+    const create = findByLabel(tree, 'Create my series')[0];
     await act(async () => {
-      morning.props.onPress();
-      morning.props.onPress();
+      create.props.onPress();
+      create.props.onPress();
     });
     await settleReminderCommit();
 
     expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledTimes(1);
+    await unmount();
+  });
+
+  it('goes on when the permission ask fails', async () => {
+    mockRequestPermissionsAsync.mockReset().mockRejectedValue(new Error('no dialog'));
+    const { tree, unmount } = await renderOnboarding();
+    await tap(tree, 'Create my series');
+    await settleReminderCommit();
+
+    expect(mockReplace).toHaveBeenCalledWith('/generating');
+    await unmount();
+  });
+});
+
+describe('going on without Premium', () => {
+  const press = async (tree: { root: { findAll: Function } }, label: string) => {
+    await act(async () => {
+      findByLabel(tree, label)[0].props.onPress();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  };
+  const paywall = (tree: { root: { findAll: Function } }) => tree.root.findAll((node: { type?: unknown }) => node.type === 'Paywall');
+  const decideLater = async (tree: { root: { findAll: Function } }) => {
+    await act(async () => {
+      await paywall(tree)[0].props.onDecideLater();
+    });
+  };
+
+  beforeEach(() => {
+    mockMmkvStore.clear();
+    mockReplace.mockClear();
+    mockStoreState.setUser.mockClear();
+    mockStoreState.updateUser.mockClear();
+    mockGetPermissionsAsync.mockReset().mockResolvedValue({ status: 'undetermined', canAskAgain: true });
+    mockRequestPermissionsAsync.mockReset().mockResolvedValue({ status: 'granted' });
+    mockRegisterPushToken.mockReset().mockResolvedValue('registered');
+    mockOnboardingSearchParams = { startAt: 'threeStepPaywall' };
+    mockStoreState.user = null;
+    resetNotificationAskBaseline();
+  });
+
+  it('asks for a reminder before Today, and saves the time picked', async () => {
+    const { tree, unmount } = await renderOnboarding();
+    await decideLater(tree);
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockRequestPermissionsAsync).not.toHaveBeenCalled();
+
+    await press(tree, 'Evening, 6:00 PM');
+    await press(tree, 'Remind me');
+
+    expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ reminderTime: '6:00 PM', dailyReminderEnabled: true }));
+    expect(mockReplace.mock.calls).toEqual([['/(tabs)/(today)']]);
+    await unmount();
+  });
+
+  it('takes no for an answer: no permission dialog, and the reminder is off', async () => {
+    const { tree, unmount } = await renderOnboarding();
+    await decideLater(tree);
+    await press(tree, 'Not now');
+
+    expect(mockRequestPermissionsAsync).not.toHaveBeenCalled();
+    expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ dailyReminderEnabled: false }));
+    expect(mockReplace.mock.calls).toEqual([['/(tabs)/(today)']]);
+    await unmount();
+  });
+
+  it('goes back to the plans, which were there all along', async () => {
+    const { tree, unmount } = await renderOnboarding();
+    await decideLater(tree);
+    // A purchase waiting on the store lives in the plans, so they must stay mounted.
+    expect(paywall(tree)).toHaveLength(1);
+    await press(tree, 'Go back');
+    expect(paywall(tree)).toHaveLength(1);
+    expect(findByLabel(tree, 'Remind me')).toHaveLength(0);
+    await unmount();
+  });
+
+  it('keeps the time picked when the page redraws behind the permission dialog', async () => {
+    let answer: (value: { status: string }) => void = () => undefined;
+    mockRequestPermissionsAsync.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const { tree, unmount, redraw } = await renderOnboarding();
+    await decideLater(tree);
+    await press(tree, 'Evening, 6:00 PM');
+    await press(tree, 'Remind me');
+    await redraw();
+    await act(async () => {
+      answer({ status: 'granted' });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ reminderTime: '6:00 PM' }));
+    await unmount();
+  });
+
+  it('lets a purchase that arrives late win over the question', async () => {
+    let answer: (value: { status: string }) => void = () => undefined;
+    mockRequestPermissionsAsync.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const { tree, unmount } = await renderOnboarding();
+    await decideLater(tree);
+    await press(tree, 'Remind me');
+    await act(async () => {
+      await paywall(tree)[0].props.onPurchaseSuccess({ source: 'lateGrant' });
+      answer({ status: 'granted' });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockStoreState.updateUser).toHaveBeenCalledWith({ isPremium: true });
+    expect(findByLabel(tree, 'Remind me')).toHaveLength(0);
+    expect(mockStoreState.setUser).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+    await unmount();
+  });
+
+  it('lets no tap end setup while a purchase is being checked', async () => {
+    let checked: (value: { kind: string }) => void = () => undefined;
+    mockResolveExit.mockReturnValueOnce(new Promise((resolve) => { checked = resolve; }));
+    const { tree, unmount } = await renderOnboarding();
+    await decideLater(tree);
+    const notNow = findByLabel(tree, 'Not now')[0].props.onPress;
+    await act(async () => { void paywall(tree)[0].props.onPurchaseSuccess({ source: 'purchase' }); });
+    expect(findByLabel(tree, 'Not now')).toHaveLength(0);
+    await act(async () => {
+      notNow();
+      checked({ kind: 'standard' });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockStoreState.updateUser).toHaveBeenCalledWith({ isPremium: true });
+    expect(mockReplace).not.toHaveBeenCalled();
+    await unmount();
+  });
+
+  it('asks on Android before the first ask, which reports itself as refused', async () => {
+    mockGetPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: true });
+    const { tree, unmount } = await renderOnboarding();
+    await decideLater(tree);
+    expect(findByLabel(tree, 'Remind me').length).toBeGreaterThan(0);
+    expect(mockReplace).not.toHaveBeenCalled();
+    await unmount();
+  });
+
+  it('asks nothing when notifications are refused for good', async () => {
+    mockGetPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: false });
+    const { tree, unmount } = await renderOnboarding();
+    await decideLater(tree);
+    expect(mockReplace.mock.calls).toEqual([['/(tabs)/(today)']]);
+    await unmount();
+  });
+});
+
+const HOPE_QUESTION = 'When you imagine your faith 6 months from now, what’s\u00A0different?';
+
+describe('what the reader tapped', () => {
+  it('saves a tapped hope with the profile', async () => {
+    mockMmkvStore.clear();
+    mockStoreState.user = null;
+    mockStoreState.setUser.mockClear();
+    mockGetPermissionsAsync.mockReset().mockResolvedValue({ status: 'denied', canAskAgain: false });
+    const picked = { name: 'Ada', reminderTime: '8:00 AM', picks: { aspiration: ['Less anxiety'], spiritualSeeking: [] } };
+    saveOnboardingDraft({ deviceId: 'device-1', stepId: 'threeStepPaywall', data: picked as never });
+    mockOnboardingSearchParams = {};
+    const { tree, unmount } = await renderOnboarding();
+    await act(async () => {
+      await tree.root.findAll((node: { type?: unknown }) => node.type === 'Paywall')[0].props.onDecideLater();
+    });
+
+    expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ spiritualSeeking: 'Less anxiety' }));
+    await unmount();
+  });
+
+  it('saves what a returning reader tapped for a new series', async () => {
+    mockMmkvStore.clear();
+    mockStoreState.updateUser.mockClear();
+    mockGetPermissionsAsync.mockReset().mockResolvedValue({ status: 'granted' });
+    mockRegisterPushToken.mockReset().mockResolvedValue('registered');
+    mockStoreState.user = { name: 'Ada', hasCompletedOnboarding: true } as never;
+    mockOnboardingSearchParams = { startAt: 'spiritualSeeking' };
+    const { tree, unmount } = await renderOnboarding();
+    await act(async () => findByLabel(tree, 'Consistent rhythm')[0].props.onPress());
+    for (const label of ['Continue', 'Skip for now', 'Continue', 'Continue', 'Create my series']) {
+      await act(async () => findByLabel(tree, label)[0].props.onPress());
+      await settleReminderCommit();
+    }
+
+    expect(mockStoreState.updateUser).toHaveBeenCalledWith(expect.objectContaining({ spiritualSeeking: 'Consistent rhythm' }));
+    mockStoreState.user = null;
+    await unmount();
+  });
+
+  it.each([
+    ['skips the hope question after a hope was tapped', ['Less anxiety'], 0],
+    ['asks it when none was given', [], 1],
+  ])('%s', async (_name, aspiration, shown) => {
+    mockMmkvStore.clear();
+    mockStoreState.user = null;
+    mockOnboardingSearchParams = {};
+    const data = { name: 'Ada', reminderTime: '8:00 AM', picks: { aspiration, spiritualSeeking: [] } };
+    saveOnboardingDraft({ deviceId: 'device-1', stepId: 'upcomingEvent', data: data as never });
+    const { tree, unmount } = await renderOnboarding();
+    await act(async () => {
+      findByLabel(tree, 'Go back')[0].props.onPress();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+
+    expect(findText(tree, HOPE_QUESTION).length > 0 ? 1 : 0).toBe(shown);
+    await unmount();
+  });
+
+  it('starts "Tell me about yourself" from a tapped line', async () => {
+    mockMmkvStore.clear();
+    mockStoreState.user = null;
+    mockOnboardingSearchParams = { startAt: 'aboutMe' };
+    const { tree, unmount } = await renderOnboarding();
+    await act(async () => findByLabel(tree, 'I’m a parent')[0].props.onPress());
+    expect(tree.root.findAll((node: { props?: { value?: unknown } }) => node.props?.value === 'I’m a parent. ').length).toBeGreaterThan(0);
+    await unmount();
+  });
+
+  it('hears the hopes that were only tapped', async () => {
+    mockMmkvStore.clear();
+    mockStoreState.user = null;
+    mockOnboardingSearchParams = { startAt: 'aspiration' };
+    mockSubmitGenerationJob.mockReset().mockResolvedValue({ jobId: 'job-1', devotionalId: 'dev-1' });
+    const { tree, unmount } = await renderOnboarding();
+    await act(async () => findByLabel(tree, 'Less anxiety')[0].props.onPress());
+    await act(async () => findByLabel(tree, 'Trusting more')[0].props.onPress());
+    await act(async () => findByLabel(tree, 'Continue')[0].props.onPress());
+    await settleReminderCommit();
+
+    expect(mockSubmitGenerationJob.mock.calls[0][0].userContext.seeking).toBe('Less anxiety, Trusting more');
     await unmount();
   });
 });

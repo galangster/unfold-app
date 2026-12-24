@@ -31,6 +31,16 @@ describe('stripOuterQuotes', () => {
     );
   });
 
+  it('keeps the closing mark of words quoted at the end', () => {
+    expect(stripOuterQuotes('It waits behind the words “not yet.”')).toBe('It waits behind the words “not yet.”');
+    expect(stripOuterQuotes('It waits behind the words "not yet."')).toBe('It waits behind the words "not yet."');
+    expect(stripOuterQuotes('“It waits behind the words “not yet.””')).toBe('It waits behind the words “not yet.”');
+  });
+
+  it('keeps both marks when the text starts and ends with different quotes', () => {
+    expect(stripOuterQuotes('“Not yet,” they said, “not yet.”')).toBe('“Not yet,” they said, “not yet.”');
+  });
+
   it('passes through empty and quote-free text', () => {
     expect(stripOuterQuotes('')).toBe('');
     expect(stripOuterQuotes('No quotes here.')).toBe('No quotes here.');

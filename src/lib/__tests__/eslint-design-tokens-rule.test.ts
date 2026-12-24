@@ -92,6 +92,8 @@ describe('unfold/design-tokens', () => {
     ['a named background', "export const s = { background: 'tomato' };"],
     ['a press with no strength', 'export const s = <TouchableOpacity onPress={go} />;'],
     ['a place in the stack', 'export const s = { zIndex: 10 };'],
+    ['a limit on text size behind a name', 'const MOST = 1.35; export const s = <Words maxFontSizeMultiplier={MOST} />;'],
+    ['a limit on text size', 'export const s = <Words maxFontSizeMultiplier={1.4} />;'],
     ['a widest width', 'export const s = { maxWidth: 400 };'],
     ['a tap reach', 'export const s = <Row hitSlop={12} />;'],
     ['one side of a tap reach', 'export const s = <Row hitSlop={{ top: 12, left: 0 }} />;'],
@@ -121,7 +123,7 @@ describe('unfold/design-tokens', () => {
         { zIndex: Layer.bar, maxWidth: Measure.page, height: Stroke.line, opacity: Veil.muted },
         { x: 0, y: 0, width: 1, height: 0.5 }, { width: 1, height: 1, opacity: 0 }, { maxWidth: '80%', zIndex: 0 },
       ];
-      export const t = <Row hitSlop={Reach.base} />;`),
+      export const t = <Row hitSlop={Reach.base} maxFontSizeMultiplier={0} />;`),
     ).toEqual([]);
   });
 

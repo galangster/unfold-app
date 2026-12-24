@@ -12,7 +12,7 @@ describe('a half-written Bible note', () => {
     const keep = body.indexOf('keepUnsavedNote();');
     expect(keep).toBeGreaterThan(-1);
     // The note belongs to the verses still selected, so it is saved first.
-    expect(keep).toBeLessThan(body.indexOf('setSelectedVerses(new Set())'));
+    expect(keep).toBeLessThan(body.indexOf('clearSelection();'));
   });
 
   it('is saved when the reader leaves the Bible', () => {
@@ -20,7 +20,7 @@ describe('a half-written Bible note', () => {
   });
 
   it('can be as long here as in the note sheet', () => {
-    expect(source).toContain('maxLength={1000}');
+    expect(read('components/bible/VerseActions.tsx')).toContain('maxLength={1000}');
     expect(read('components/bible/BibleNoteSheet.tsx')).toContain('maxLength={1000}');
   });
 });

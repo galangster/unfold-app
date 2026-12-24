@@ -1,0 +1,12 @@
+#!/bin/sh
+# Lint what this commit holds. A hand-made style, or a library part where a
+# shared one exists, stops here. Nothing is rewritten.
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+git diff --cached --quiet --diff-filter=ACMR -- 'src/*.ts' 'src/*.tsx' 'src/*.js' && exit 0
+
+if ! command -v node >/dev/null || [ ! -d node_modules/eslint ]; then
+  echo "pre-commit: this needs node and an install. Run 'bun install' in $(pwd), or commit from a terminal that has node." >&2
+  exit 1
+fi
+exec node scripts/lint-staged.mjs

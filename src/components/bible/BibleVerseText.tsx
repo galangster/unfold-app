@@ -27,6 +27,8 @@ function MeasuredParagraph({ style, onLayout, ...props }: TextProps) {
 
   return (
     <Text
+      // The Bible grows as far as the reader's text size goes.
+      maxFontSizeMultiplier={0}
       {...props}
       onLayout={handleLayout}
       style={[style, minimumHeight === undefined ? undefined : { minHeight: minimumHeight }]}

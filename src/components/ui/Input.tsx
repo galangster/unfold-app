@@ -25,10 +25,9 @@ import { useTheme } from '@/lib/theme';
 import { alpha, renderIcon } from './utils';
 import { PressScale } from './PressScale';
 import { FocusLight } from '@/components/light/FocusLight';
-import { FontFamily, FontSize, Leading } from '@/constants/fonts';
-import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Reach } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
-import { Typography } from '@/constants/typography';
+import { TextCap, Typography, Type } from '@/constants/typography';
 import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
@@ -84,6 +83,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     wrapperStyle,
     onFocus,
     onBlur,
+    maxFontSizeMultiplier,
     ...rest
   },
   ref,
@@ -173,12 +173,10 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         {/* TextInput */}
         <TextInput
           ref={inputRef}
+          maxFontSizeMultiplier={maxFontSizeMultiplier ?? TextCap.app}
           style={[
             styles.input,
-            {
-              color: colors.text,
-              fontFamily: multiline ? FontFamily.body : FontFamily.ui,
-            },
+            { color: colors.text },
             multiline && styles.multilineInput,
             style,
           ]}
@@ -202,7 +200,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           <PressScale
             onPress={handleClear}
             style={styles.clearButton}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            hitSlop={Reach.far}
             accessibilityRole="button"
             accessibilityLabel={clearLabel}
           >
@@ -253,11 +251,11 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: FontSize.base,
+    ...Type.line.text.base,
     padding: 0,
   },
   multilineInput: {
-    lineHeight: Leading[24],
+    ...Typography.bodyMd,
   },
   iconLeft: {
     marginRight: Spacing[2], // 8

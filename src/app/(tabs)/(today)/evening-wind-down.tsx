@@ -10,12 +10,12 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   useAnimatedScrollHandler,
-  withRepeat,
-  withTiming,
-  withDelay,
-  interpolate,
   useReducedMotion,
+  type SharedValue,
 } from 'react-native-reanimated';
+import { MoonGlow } from '@/components/light/MoonGlow';
+import { PageLight } from '@/components/light/PageLight';
+import { ReadingStar } from '@/components/light/ReadingStar';
 import { useQuery } from '@tanstack/react-query';
 import { MoonIcon, ArrowClockwiseIcon } from '@/components/icons';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
@@ -23,7 +23,7 @@ import { AmbientQuietEnding } from '@/components/ambient/AmbientQuietEnding';
 import { endAmbientReflection } from '@/lib/ambient-audio-coordination';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
-import { Ease, Loop, Delay, beat, stagger } from '@/constants/animations';
+import { Delay, beat, stagger } from '@/constants/animations';
 import { Tracking } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke, Reach } from '@/constants/spacing';
@@ -57,6 +57,9 @@ import { Button } from '@/components/ui/Button';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Touch } from '@/lib/haptics';
 
+/** The last of the day's light, low behind the page. */
+const DUSK = { x: 0.5, y: 1.02 };
+
 // Single unified flow: prayer + scripture together (no pill toggle)
 
 function parsePositiveInteger(value?: string | string[]): number | null {
@@ -66,65 +69,20 @@ function parsePositiveInteger(value?: string | string[]): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-// Concentric ripple rings behind the moon icon
-function MoonRipples({ color }: { color: string }) {
-  return (
-    <>
-      {[0, 600, 1200].map((delay) => (
-        <RippleRingEvening key={delay} delay={delay} color={color} />
-      ))}
-    </>
-  );
-}
-
-function RippleRingEvening({ delay, color }: { delay: number; color: string }) {
-  const progress = useSharedValue(0);
-  const reducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    if (reducedMotion) {
-      progress.value = 0;
-      return;
-    }
-    progress.value = withDelay(
-      delay,
-      withRepeat(
-        withTiming(1, { duration: Loop.float, easing: Ease.out }),
-        -1,
-        false
-      )
-    );
-  }, [delay, progress, reducedMotion]);
-
-  const style = useAnimatedStyle(() => {
-    const scale = interpolate(progress.value, [0, 1], [0.5, 1.5]);
-    const opacity = interpolate(progress.value, [0, 0.3, 1], [0.15, 0.08, 0]);
-    return {
-      position: 'absolute' as const,
-      width: 120,
-      height: 120,
-      borderRadius: Radius.full,
-      borderWidth: Stroke.strong,
-      borderColor: color,
-      opacity,
-      transform: [{ scale }],
-    };
-  });
-
-  return <Animated.View style={style} />;
-}
-
-// Staggered movement card with left accent line
+// One movement of the prayer. Its light comes on as the reader gets to it.
 function MovementCard({
   movement,
   index,
-  accentColor,
+  count,
+  scroll,
   textColor,
   mutedColor,
 }: {
   movement: { title: string; prayer: string };
   index: number;
-  accentColor: string;
+  count: number;
+  /** The page's scroll. */
+  scroll: SharedValue<number>;
   textColor: string;
   mutedColor: string;
 }) {
@@ -136,15 +94,16 @@ function MovementCard({
         marginBottom: Spacing['8'],
       }}
     >
-      <Text
-        style={{
-          ...Typography.cardMeta,
-          color: mutedColor,
-          marginBottom: Spacing['2'],
-        }}
-      >
-        {index + 1}. {movement.title}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], marginBottom: Spacing['2'] }}>
+        <ReadingStar scroll={scroll} />
+        <Text
+          accessibilityRole="header"
+          accessibilityLabel={`${index + 1} of ${count}. ${movement.title}`}
+          style={{ ...Typography.cardMeta, color: mutedColor, flex: 1 }}
+        >
+          {movement.title}
+        </Text>
+      </View>
       <Text
         style={{
           ...Type.read.text.body,
@@ -197,6 +156,7 @@ export default function EveningWindDownScreen() {
   const user = useUnfoldStore((s) => s.user);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
+  const streak = useUnfoldStore((s) => s.streakCurrent);
   const checkIns = useUnfoldStore((s) => s.checkIns);
   const addCheckIn = useUnfoldStore((s) => s.addCheckIn);
   const markEveningWindDownCompleted = useUnfoldStore((s) => s.markEveningWindDownCompleted);
@@ -392,6 +352,7 @@ export default function EveningWindDownScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PageLight at={DUSK} rises />
       <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* Header — minimal */}
         <View style={spread ? adaptivePanesFrameStyle(spread) : clusterFrameStyle}>
@@ -431,8 +392,9 @@ export default function EveningWindDownScreen() {
             ]}
           >
             <View style={{ width: 120, height: 120, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing['6'] }}>
-              <MoonRipples color={colors.accent} />
-              <MoonIcon size={IconSize['5xl']} color={colors.accent} weight={IconWeight.base} />
+              <MoonGlow size={IconSize['5xl'] * 1.6} still={showCelebration}>
+                <MoonIcon size={IconSize['5xl']} color={colors.accent} weight={IconWeight.base} />
+              </MoonGlow>
             </View>
 
             <Text
@@ -584,7 +546,8 @@ export default function EveningWindDownScreen() {
                     key={index}
                     movement={movement}
                     index={index}
-                    accentColor={colors.accent}
+                    count={examen.movements.length}
+                    scroll={pagesScrollY}
                     textColor={colors.text}
                     mutedColor={colors.textMuted}
                   />
@@ -692,12 +655,13 @@ export default function EveningWindDownScreen() {
         ) : null}
       </SafeAreaView>
       {isAmbientAudioEnabled() ? (
-        <AmbientQuietEnding visible={showCelebration} onClose={handleDismissCelebration} />
+        <AmbientQuietEnding visible={showCelebration} kept={streak} onClose={handleDismissCelebration} />
       ) : (
         <EveningCelebration
           visible={showCelebration}
           onDismiss={handleDismissCelebration}
           message={celebrationMessage}
+          kept={streak}
         />
       )}
       <ExclusiveOfferSheet

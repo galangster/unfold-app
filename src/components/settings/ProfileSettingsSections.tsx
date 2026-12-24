@@ -1,17 +1,17 @@
 import { SoundEffectsRow } from './SoundEffectsSection';
 import { useCallback, useState } from 'react';
-import { View, Alert, Linking, Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, Alert, Linking, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Spinner } from '@/components/ui/Spinner';
 import type { SettingsSection } from '@/components/settings/settings-section-scroll';
-import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
-import { CreditCardIcon, GiftIcon, TrashIcon } from '@/components/icons';
-import { Spacing, IconSize, IconWeight, Size, Page } from '@/constants/spacing';
+import { CreditCardIcon, NoteIcon, GiftIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
+import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { performFullLocalReset } from '@/lib/full-reset';
+import { logger } from '@/lib/logger';
+import { EraseEverythingSheet } from '@/components/settings/EraseEverythingSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
 import { RemindersSection } from '@/components/settings/RemindersSection';
@@ -20,6 +20,7 @@ import { SupportSection } from '@/components/settings/SupportSection';
 import { QaToolsSection } from '@/components/settings/QaToolsSection';
 import { PersonalContextSection } from '@/components/settings/PersonalContextSection';
 import { CompanionPersonalitySection } from '@/components/settings/CompanionPersonalitySection';
+import { canGift, hasPremiumGroup } from '@/components/settings/premium-group';
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
@@ -46,54 +47,40 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
   const router = useRouter();
   const { colors } = useTheme();
   const [premiumFeature, setPremiumFeature] = useState<'voice' | 'theme' | 'font' | 'general' | null>(null);
-  const isPremium = usePremiumAccessPolicy() === 'granted';
-  const canGift = Platform.OS === 'ios';
-  const showPremium = isPremium || canGift;
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const policy = usePremiumAccessPolicy();
+  const isPremium = policy === 'granted';
+  const [isErasing, setIsErasing] = useState(false);
+  const [askingToErase, setAskingToErase] = useState(false);
 
-  const handleResetData = useCallback(async () => {
-    if (isDeletingAccount) return;
+  const eraseEverything = useCallback(async () => {
+    setIsErasing(true);
+    Touch.press();
+    try {
+      const { serverErase } = await performFullLocalReset();
+      router.dismissAll();
+      setTimeout(() => router.replace('/'), 50);
+      if (!serverErase.ok) {
+        setTimeout(() => {
+          Alert.alert(SERVER_ERASE_NOT_CONFIRMED_TITLE, SERVER_ERASE_NOT_CONFIRMED_MESSAGE);
+        }, 600);
+      }
+    } catch (error) {
+      logger.warn('[settings] Erase did not finish', error);
+      Touch.error();
+      Alert.alert('That didn’t finish', 'Try again.');
+    } finally {
+      setIsErasing(false);
+    }
+  }, [router]);
+
+  // The sheet has said what goes and what stays. This is the last step back.
+  const askOnceMore = useCallback(() => {
     Touch.warning();
-    Alert.alert(
-      'Erase everything?',
-      'Readings, journal and settings, on this phone and on Unfold’s servers.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Continue',
-          onPress: () => {
-            Alert.alert(
-              'This can’t be undone',
-              "Gift records stay unless you delete your gift account first. Your subscription isn’t cancelled.",
-              [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                  text: 'Erase everything',
-                  style: 'destructive',
-                  onPress: async () => {
-                    setIsDeletingAccount(true);
-                    Touch.press();
-                    try {
-                      const { serverErase } = await performFullLocalReset();
-                      router.dismissAll();
-                      setTimeout(() => router.replace('/'), 50);
-                      if (!serverErase.ok) {
-                        setTimeout(() => {
-                          Alert.alert(SERVER_ERASE_NOT_CONFIRMED_TITLE, SERVER_ERASE_NOT_CONFIRMED_MESSAGE);
-                        }, 600);
-                      }
-                    } finally {
-                      setIsDeletingAccount(false);
-                    }
-                  },
-                },
-              ],
-            );
-          },
-        },
-      ],
-    );
-  }, [isDeletingAccount, router]);
+    Alert.alert('This can’t be undone', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Erase everything', style: 'destructive', onPress: () => { void eraseEverything(); } },
+    ]);
+  }, [eraseEverything]);
 
   return (
     <>
@@ -117,7 +104,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         </AppearanceSection>
       </View>
 
-      {showPremium && (
+      {hasPremiumGroup(policy) && (
         <View style={styles.sectionBlock} onLayout={onSectionLayout?.('premium')}>
           <SettingsSectionHeader label="Premium" />
           <View style={getSettingsCardStyle(colors)}>
@@ -125,6 +112,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               <SettingsRow
                 icon={CreditCardIcon}
                 label="Manage subscription"
+                detail="Change or cancel it in the App Store"
                 opensLink
                 last={!canGift}
                 onPress={() => { void Linking.openURL('https://apps.apple.com/account/subscriptions'); }}
@@ -134,6 +122,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
               <SettingsRow
                 icon={GiftIcon}
                 label="Gifts"
+                detail="Give Premium, or claim a gift"
                 last
                 onPress={() => router.push('/(tabs)/(you)/gifts')}
               />
@@ -150,43 +139,24 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         <QaToolsSection />
       </View>
 
-      <View style={styles.sectionBlock}>
-        <SettingsSectionHeader label="Data" />
-
+      <View style={styles.sectionBlock} onLayout={onSectionLayout?.('data')}>
+        <SettingsSectionHeader label="Your data" />
         <View style={getSettingsCardStyle(colors)}>
-          <GesturePressFade
-            onPress={handleResetData}
-            disabled={isDeletingAccount}
-            accessibilityState={{ disabled: isDeletingAccount }}
-            accessibilityRole="button"
-            accessibilityLabel="Erase everything"
-          >
-            <View
-              style={{
-                paddingVertical: Spacing['3.5'],
-                paddingHorizontal: Spacing['4'],
-                flexDirection: 'row',
-                alignItems: 'center',
-              }}
-            >
-              {isDeletingAccount ? (
-                <Spinner color={colors.error} />
-              ) : (
-                <TrashIcon size={IconSize.xl} color={colors.error} weight={IconWeight.base} />
-              )}
-              <Text
-                style={{
-                  ...Type.block.text.subhead,
-                  color: colors.error,
-                  marginLeft: Spacing['3'],
-                  flex: 1,
-                  flexShrink: 1,
-                }}
-              >
-                {isDeletingAccount ? 'Resetting...' : 'Erase everything'}
-              </Text>
-            </View>
-          </GesturePressFade>
+          <SettingsRow icon={ShieldCheckIcon} label="Privacy Policy" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.privacy); }} />
+          <SettingsRow icon={NoteIcon} label="Terms of Use" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.terms); }} />
+          <SettingsRow
+            icon={TrashIcon}
+            label="Erase everything"
+            detail={isErasing ? 'Erasing. Keep Unfold open' : 'From this phone and Unfold’s servers'}
+            destructive
+            busy={isErasing}
+            last
+            testID="erase-everything"
+            onPress={() => {
+              Touch.warning();
+              setAskingToErase(true);
+            }}
+          />
         </View>
 
         <View style={{ marginTop: Spacing['6'], alignItems: 'center', marginBottom: Spacing['6'] }}>
@@ -207,21 +177,10 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
           >
             Version {Application.nativeApplicationVersion ?? '1.0.0'}
           </Text>
-          <View style={styles.legal}>
-            {([['Privacy Policy', LEGAL_LINKS.privacy], ['Terms of Use', LEGAL_LINKS.terms]] as const).map(([label, url]) => (
-              <GesturePressFade
-                key={label}
-                accessibilityRole="link"
-                accessibilityLabel={label}
-                onPress={() => { void Linking.openURL(url); }}
-                style={styles.legalLink}
-              >
-                <Text style={[styles.legalText, { color: colors.textMuted }]}>{label}</Text>
-              </GesturePressFade>
-            ))}
-          </View>
         </View>
       </View>
+
+      <EraseEverythingSheet visible={askingToErase} onClose={() => setAskingToErase(false)} onErase={askOnceMore} />
 
       <PremiumFeatureSheet
         visible={!!premiumFeature}
@@ -238,7 +197,4 @@ const styles = StyleSheet.create({
   sectionBlock: {
     paddingHorizontal: Page.gutter,
   },
-  legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing['5'], marginTop: Spacing['2'] },
-  legalLink: { minHeight: Size.touch, justifyContent: 'center' },
-  legalText: { ...Type.line.text.footnote },
 });

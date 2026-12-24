@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => false }));
 jest.mock('react-native-keyboard-controller', () => ({
   KeyboardStickyView: require('react-native').View,
 }));

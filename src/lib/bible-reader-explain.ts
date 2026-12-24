@@ -8,7 +8,7 @@ interface BibleVerseForExplanation {
 
 interface BuildSelectedPassageForExplanationInput {
   verses: BibleVerseForExplanation[] | null | undefined;
-  selectedVerses: Set<number>;
+  selectedVerses: ReadonlySet<number>;
   bookName: string;
   chapter: number;
   translation: string;

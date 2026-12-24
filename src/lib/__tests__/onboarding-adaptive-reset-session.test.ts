@@ -283,6 +283,7 @@ describe('mounted mirror-back and diagnostic callbacks', () => {
         },
         SyncSessionInvalidatedError,
         logger: { warn: () => undefined },
+        hopeOf: () => '',
         mirrorBackContent: { reflection: 'Unused fallback' },
       });
       return React.createElement('mirror-state', {
@@ -367,6 +368,7 @@ describe('mounted mirror-back and diagnostic callbacks', () => {
         },
         SyncSessionInvalidatedError,
         logger: { warn: () => undefined },
+        hopeOf: () => '',
         mirrorBackContent: { reflection: 'Unused fallback' },
       });
       return React.createElement('mirror-state', { loading: isLoadingMirrorBack, content: aiMirrorBack });

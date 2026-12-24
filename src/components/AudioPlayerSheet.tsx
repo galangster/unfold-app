@@ -281,7 +281,7 @@ export function AudioPlayerSheet() {
             </Text>
             {isPreparing ? (
               <View style={styles.preparingRow}>
-                <Spinner size={IconSize.xs} />
+                <Spinner size={IconSize.xs} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
                 <Text style={[styles.seriesText, { color: colors.textMuted }]}>
                   About a minute
                 </Text>

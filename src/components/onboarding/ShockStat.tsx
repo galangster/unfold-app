@@ -12,7 +12,7 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { FontFamily, Tracking, FontSize } from '@/constants/fonts';
-import { Type, Typography } from '@/constants/typography';
+import { TextCap, Type, Typography } from '@/constants/typography';
 import { Spacing, Page } from '@/constants/spacing';
 import { beat, Move } from '@/constants/animations';
 import type { ColorTheme } from '@/constants/colors';
@@ -40,7 +40,7 @@ function StatChar({ char, delay, fontSize, colors }: {
   }));
 
   return (
-    <Animated.Text style={[{
+    <Animated.Text maxFontSizeMultiplier={TextCap.app} style={[{
       fontFamily: FontFamily.display,
       fontSize,
       letterSpacing: Tracking.display,

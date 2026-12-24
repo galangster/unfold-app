@@ -126,9 +126,11 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://(tabs)/(today)/my-content?tab=bookmarks&from=home', '/my-content');
     expectAllowed('unfold://my-content?tab=highlights&source=devotional&type=notes', '/my-content');
     expectAllowed('unfold://(tabs)/(today)/past-devotionals?from=home', '/past-devotionals');
+    expectAllowed('unfold://(tabs)/(today)/your-sky?from=home', '/your-sky');
     expectAllowed('unfold://(tabs)/(you)/series-detail?id=devotional-1725000000000-abc123xyz', '/series-detail');
     expectAllowed('unfold://(tabs)/(you)/settings?section=reminders', '/settings');
     expectAllowed('unfold://(tabs)/(you)/settings?section=appearance', '/settings');
+    for (const section of ['premium', 'support', 'data']) expectAllowed(`unfold://(tabs)/(you)/settings?section=${section}`, '/settings');
     expectRejected('unfold://(tabs)/(you)/settings?section=unknown', 'invalid-param');
     expectAllowed(
       'unfold://(tabs)/(study)/series-detail?id=devotional-1725000000000-abc123xyz&from=study',
@@ -152,6 +154,7 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://(tabs)/(you)/settings?from=home', '/settings');
     expectAllowed('unfold://(tabs)/(you)/checkin-schedule?type=evening', '/checkin-schedule');
     expectAllowed('unfold://checkin-schedule?type=midday', '/checkin-schedule');
+    expectAllowed('unfold://checkin-schedule?type=daily', '/checkin-schedule');
     expectAllowed(
       'unfold://share-card?text=For%20God%20so%20loved%20the%20world&reference=John%203%3A16&translation=BSB&type=verse',
       '/share-card',

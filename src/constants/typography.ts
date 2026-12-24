@@ -212,3 +212,22 @@ export const InText = {
   /** The last letters of LORD, in a verse set at `FontSize.xl`. */
   smallCaps: { fontSize: FontSize.base, letterSpacing: Tracking.wider },
 } as const;
+
+/**
+ * How far text may grow with the reader's text size, as `maxFontSizeMultiplier`.
+ * AppText, WritingField and Input already stop at `app`; set one of these only
+ * where the space is tighter. 0 means no limit, for a page that reflows.
+ */
+export const TextCap = {
+  /** Drawn text, such as the letters on a cover. */
+  fixed: 1,
+  /** A label in a card that cannot get taller. */
+  label: 1.14,
+  /** A title in one. */
+  display: 1.18,
+  /** A few lines in one. */
+  body: 1.28,
+  /** The words on a control that sits beside others. */
+  control: 1.35,
+  app: 1.8,
+} as const;

@@ -14,7 +14,8 @@ import {
   PAUSED_SERIES_BODIES,
   PAUSED_TITLES,
 } from '@/constants/reading-reminder-messages';
-import { getStoredNextPick } from './auto-trial-series';
+import { PASSAGE_REMINDERS } from '@/constants/passage-reminders';
+import { getStoredNextPick, isFirstReadingRow } from './auto-trial-series';
 import { isSeriesComplete } from './book-of-seasons';
 import { getDaysLeftUnread } from './devotional-day-access';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
@@ -154,6 +155,8 @@ export function getDailyReminderOwner({
 export interface DailyReminderContent {
   title: string;
   body: string;
+  /** The Bible passage the reminder names, which a tap opens. */
+  passage?: { bookId: number; chapter: number; verse: number };
 }
 
 function getCurrentReminderDay(devotional: Devotional | null | undefined): DevotionalDay | null {
@@ -191,6 +194,11 @@ function pausedContent(variation: CopyVariation, seriesAhead: boolean): DailyRem
       ? drawCopy(PAUSED_SERIES_BODIES, variation, 'reminder-paused-series-body')
       : drawCopy(PAUSED_NO_SERIES_BODIES, variation, 'reminder-paused-body'),
   };
+}
+
+function passageContent(variation: CopyVariation): DailyReminderContent {
+  const { title, body, bookId, chapter, verse } = drawCopy(PASSAGE_REMINDERS, variation, 'reminder-passage');
+  return { title, body, passage: { bookId, chapter, verse } };
 }
 
 /** Day 1 is unread, on the device or not: no claim of a return or of earlier progress. */
@@ -288,6 +296,8 @@ export function getDailyReminderContent({
   }
 
   if (hasNothingLeftToAnnounce(currentDevotional)) {
+    // The first reading is a gift, so this reader may never have had Premium to renew.
+    if (premiumPolicy === 'denied' && isFirstReadingRow(currentDevotional)) return passageContent(variation);
     // The paused lines name no series here, so none says this one goes on.
     if (premiumPolicy === 'denied') return pausedContent(variation, false);
     return finishedContent(currentDevotional, variation);

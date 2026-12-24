@@ -1,10 +1,9 @@
-// Today-tab completion ambience state logic.
+// The art behind Today once a series is finished.
 //
-// Completion motion unlocks only after the reader taps Complete Day. The Today
-// screen then chooses one stable ambience option for that completed day: the
-// native EmberSystem look or an approved bundled Rive loop. Pre-completion
-// states stay quiet so reveal-ready/unread surfaces never borrow completion
-// celebration language.
+// While a series is open, its own sky is what the reader sees, and a finished
+// day adds a star to it. The art waits until the day after the whole series is
+// finished: one stable option for each day, an approved bundled Rive loop. On
+// a day that falls to the embers the picture stays. No other state borrows it.
 
 export type TodayAmbientStateType =
   | 'empty'
@@ -70,11 +69,18 @@ export function shouldShowCompletedEmberAmbience({
   stateType,
   hasReadToday,
 }: CompletedEmberAmbienceInput): boolean {
-  return hasReadToday && (
-    stateType === 'complete-today'
-    || stateType === 'tomorrow-locked'
-    || stateType === 'journey-complete'
-  );
+  // An open series has its own sky, and the day it is finished Today keeps the picture it drew.
+  // The art comes after that, and stays until another series begins.
+  return !hasReadToday && stateType === 'journey-complete';
+}
+
+/** Whether a moving scene stands behind Today. Where it would be still, or only embers, the picture stays. */
+export function hasTodayScene({ reducedMotion, lowPower, ...input }: TodayCompletionAmbienceInput & {
+  reducedMotion: boolean;
+  lowPower: boolean;
+}): boolean {
+  const scene = selectTodayCompletionAmbience(input);
+  return scene !== null && scene !== 'ember' && !reducedMotion && !lowPower;
 }
 
 export function selectTodayCompletionAmbience({

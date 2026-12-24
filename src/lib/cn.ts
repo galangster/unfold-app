@@ -4,6 +4,20 @@ export function preventOrphan(text: string): string {
   return text.replace(/(\S+ +\S+) (?=\S+[ \t]*$)/gm, '$1\u00a0');
 }
 
+/** Whether the text opens a double quote it never closes, or closes one it never opened. */
+function unpairedQuotes(text: string): { opens: boolean; closes: boolean } {
+  let open = 0;
+  let closes = false;
+  for (const mark of text.matchAll(/[“”"]/g)) {
+    const before = text[mark.index - 1];
+    const opening = mark[0] === '“' || (mark[0] === '"' && (before === undefined || /[\s([—–-]/.test(before)));
+    if (opening) open += 1;
+    else if (open > 0) open -= 1;
+    else closes = true;
+  }
+  return { opens: open > 0, closes };
+}
+
 /**
  * Strips one layer of leading/trailing quote punctuation (straight + curly,
  * single + double) so decorative quote wrapping never doubles marks.
@@ -31,10 +45,19 @@ export function stripOuterQuotes(text: string): string {
     return `${marker}${body}`;
   }
 
-  let t = trimmed;
-  t = t.replace(/^[“”"]+/, '').replace(/[“”"]+$/, '').trim();
+  const opening = trimmed.match(/^[“”"]+/)?.[0] ?? '';
+  const closing = trimmed.slice(opening.length).match(/[“”"]+$/)?.[0] ?? '';
+  const inner = trimmed.slice(opening.length, trimmed.length - closing.length);
+  // A mark that belongs to words quoted inside the text stays: `the words “not yet.”`
+  const { opens, closes } = unpairedQuotes(inner);
+  let t = `${closes ? opening.slice(-1) : ''}${inner}${opens ? closing.slice(0, 1) : ''}`.trim();
   if (t.length >= 2 && /^[‘’']/.test(t) && /[‘’']$/.test(t)) {
     t = t.slice(1, -1).trim();
   }
   return t;
+}
+
+/** Closes a quote left open at the end, as when a sentence was cut out just before its closing mark. */
+export function closeOpenQuote(text: string): string {
+  return unpairedQuotes(text).opens ? `${text}”` : text;
 }

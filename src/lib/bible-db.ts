@@ -693,7 +693,8 @@ export async function searchBible(
 // ─── Query: Chapter verse count ──────────────────────────────────────────────
 
 /**
- * Get the number of verses in a specific chapter.
+ * Get the number of the last verse in a specific chapter. A translation can leave
+ * verses out, so there may be fewer of them than this.
  * Useful for building chapter navigation UI.
  */
 export async function getChapterVerseCount(
@@ -706,7 +707,7 @@ export async function getChapterVerseCount(
     if (!db) return 0;
 
     const result = await db.getFirstAsync<{ count: number }>(
-      `SELECT COUNT(*) as count FROM verses
+      `SELECT MAX(verse) as count FROM verses
        WHERE book_id = ? AND chapter = ? AND translation = ?`,
       [bookId, chapter, translation],
     );

@@ -4,6 +4,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A new push to a pull request makes the run before it pointless.
+concurrency:
+  group: cvl-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -21,11 +26,13 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # First, because a hand-made style is named here with its file, its line
+      # and the shared part to use. The hooks in .githooks run the same rules.
+      - name: Design system and lint
+        run: bun run lint --quiet
+
       - name: Typecheck
         run: bun run typecheck
-
-      - name: Lint
-        run: bun run lint
 
       - name: Verify profiles
         run: bun run verify:profiles
@@ -35,6 +42,9 @@ jobs:
       # React Native's Flow-typed sources, so it fails on every file.
       - name: Unit tests
         run: bun run test
+
+      - name: Hook installer
+        run: node --test scripts/__tests__/install-hooks.test.mjs
 
       # Running the Maestro flows needs a simulator, but a dead `id:` selector
       # makes a step a silent no-op — which is how the suite rotted last time.

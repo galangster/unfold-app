@@ -1,19 +1,21 @@
-import { View, ActionSheetIOS, Alert } from 'react-native';
+import { View, Alert } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { documentDirectory, copyAsync, deleteAsync, getInfoAsync } from 'expo-file-system/legacy';
-import { CameraIcon } from '@/components/icons';
+import { ActionSheet } from '@/components/ui/ActionSheet';
+import { CameraIcon, ImageIcon, TrashIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { PressScale } from '@/components/ui/PressScale';
 import { useUnfoldStore } from '@/lib/store';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PressOpacity, IconWeight, Stroke, Reach } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { TextCap } from '@/constants/typography';
 
 interface ProfileAvatarProps {
   /** Circle diameter in points */
@@ -41,7 +43,7 @@ function toDocumentAvatarUri(fileName: string | null): string | null {
 
 /**
  * Profile avatar component — shows user photo or initial letter fallback.
- * When `editable`, tapping shows an action sheet to pick a photo.
+ * When `editable`, tapping changes the photo.
  */
 export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: ProfileAvatarProps) {
   const { colors } = useTheme();
@@ -50,6 +52,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
   const updateUser = useUnfoldStore((s) => s.updateUser);
 
   const initial = (userName || '?')[0].toUpperCase();
+  const [choosing, setChoosing] = useState(false);
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const [resolvedProfilePicture, setResolvedProfilePicture] = useState<string | null>(null);
   const hasRenderableProfilePicture = Boolean(resolvedProfilePicture) && !imageLoadFailed;
@@ -137,7 +140,11 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
     }
   }, [profilePicture, updateUser]);
 
+  // The phone's picker holds one request at a time, so a second tap would lose the first.
+  const picking = useRef(false);
   const pickPhoto = useCallback(async () => {
+    if (picking.current) return;
+    picking.current = true;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -150,6 +157,8 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
       }
     } catch {
       Alert.alert('That didn’t work', 'Try another photo.');
+    } finally {
+      picking.current = false;
     }
   }, [savePhoto]);
 
@@ -175,25 +184,12 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
     }
   }, [profilePicture, updateUser]);
 
-  const showEditOptions = useCallback(() => {
-    const options = profilePicture
-      ? ['Choose Photo', 'Remove Photo', 'Cancel']
-      : ['Choose Photo', 'Cancel'];
-    const cancelIndex = options.length - 1;
-    const destructiveIndex = profilePicture ? 1 : undefined;
-
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options, cancelButtonIndex: cancelIndex, destructiveButtonIndex: destructiveIndex },
-      (buttonIndex) => {
-        if (buttonIndex === 0) pickPhoto();
-        else if (buttonIndex === 1 && profilePicture) removePhoto();
-      },
-    );
-  }, [profilePicture, pickPhoto, removePhoto]);
-
-  const handlePress = editable ? showEditOptions : onPress;
+  // With no picture there is one thing to do, so it needs no menu.
+  const changePicture = () => { if (hasRenderableProfilePicture) setChoosing(true); else void pickPhoto(); };
+  const handlePress = editable ? changePicture : onPress;
 
   return (
+    <>
     <PressScale
       activeOpacity={PressOpacity.default}
       onPress={handlePress}
@@ -223,7 +219,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
           />
         ) : (
           <Text
-            maxFontSizeMultiplier={1.35}
+            maxFontSizeMultiplier={TextCap.control}
             style={{
               fontFamily: FontFamily.uiSemiBold,
               fontSize,
@@ -258,5 +254,17 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
         </View>
       )}
     </PressScale>
+    {editable ? (
+      <ActionSheet
+        visible={choosing}
+        title="Your picture"
+        onClose={() => setChoosing(false)}
+        actions={[
+          { id: 'choose-photo', Icon: ImageIcon, title: 'Choose another', onPress: () => { void pickPhoto(); } },
+          { id: 'remove-photo', Icon: TrashIcon, title: 'Remove it', detail: 'Shows your initial instead', destructive: true, onPress: () => { void removePhoto(); } },
+        ]}
+      />
+    ) : null}
+    </>
   );
 }

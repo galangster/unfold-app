@@ -3,14 +3,13 @@ import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
 import { triggerUserDataPull, triggerUserDataPullAfterInFlight } from '@/lib/full-sync-pull';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
-import { usePrevious } from '@/hooks/usePrevious';
-import { View, StyleSheet, Alert, AppState, type ScrollView } from 'react-native';
+import { View, StyleSheet, Alert, AppState, useWindowDimensions, type ScrollView } from 'react-native';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useRouter, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
-import { Spacing, Page } from '@/constants/spacing';
+import { IconSize, Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
@@ -33,7 +32,8 @@ import {
   type OnboardingLayoutRects,
   type TargetRect,
 } from '@/components/HomeOnboardingTooltips';
-import { RippleLoader } from '@/components/RippleLoader';
+import { SunMark } from '@/components/light/SunMark';
+import { useLight } from '@/components/light/useLight';
 import { useUIState } from '@/lib/ui-state';
 import { StreakCelebration } from '@/components/StreakCelebration';
 import { CheckInSheet } from '@/components/CheckInSheet';
@@ -61,6 +61,7 @@ import { todayCardCopy } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useLowPowerMode } from '@/hooks/useLowPowerMode';
 import { Delay } from '@/constants/animations';
 import { pollJobStatus } from '@/lib/generation-api';
 import { toFriendlyOnboardingGenerationError } from '@/lib/generation-errors';
@@ -127,9 +128,27 @@ import { useReadBudgetBlocked } from '@/hooks/useReadBudgetBlocked';
 import { logBugEvent } from '@/lib/bug-logger';
 import { SyncPullRateLimitedError } from '@/lib/sync-pull-backoff';
 import { getQaTodayProfileMarker } from '@/lib/qa-today-marker';
-import { getStreakDayKey, shouldCelebrateStreakDayFlip } from '@/lib/streak-helpers';
-import { shouldShowCompletedEmberAmbience } from '@/lib/today-ambient-rive';
+import { takeStreakMilestone } from '@/lib/streak-helpers';
+import { hasTodayScene } from '@/lib/today-ambient-rive';
 import { Touch } from '@/lib/haptics';
+
+// Zone components
+import { type ContextSlotType } from '@/lib/context-slot-priority';
+import { computeDevotionalState } from '@/components/home/compute-devotional-state';
+import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
+import { DevotionalCard } from '@/components/home/DevotionalCard';
+import { GreetingRow } from '@/components/home/GreetingRow';
+import { HeroGround } from '@/components/home/HeroGround';
+import { PageLight } from '@/components/light/PageLight';
+import { dayLight } from '@/lib/day-light';
+import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
+import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
+import { useAmbientPlayerScrollPadding, useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
+import { BentoGrid } from '@/components/home/BentoGrid';
+import { stripOuterQuotes } from '@/lib/cn';
+import { pickRememberThis, rememberThisQuote, rememberThisSource } from '@/lib/remember-this';
+import { SideRailAmbient } from '@/components/SideRail';
+import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 
 const QA_TODAY_PROFILE_MARKER = getQaTodayProfileMarker();
 const QA_TODAY_CONTEXT_SLOT_PREFIX = 'QA Today context slot:';
@@ -162,21 +181,6 @@ function getTodayPremiumFeature(feature: string): TodayPremiumFeature {
 }
 
 type QaContextSlotPreview = Extract<ContextSlotType, 'midday' | 'evening' | 'bridge' | 'bridge-loading'>;
-
-// Zone components
-import { type ContextSlotType } from '@/lib/context-slot-priority';
-import { computeDevotionalState } from '@/components/home/compute-devotional-state';
-import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
-import { DevotionalCard } from '@/components/home/DevotionalCard';
-import { GreetingRow } from '@/components/home/GreetingRow';
-import { HeroGround } from '@/components/home/HeroGround';
-import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
-import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
-import { useAmbientPlayerScrollPadding, useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
-import { BentoGrid } from '@/components/home/BentoGrid';
-import { stripOuterQuotes } from '@/lib/cn';
-import { pickRememberThis, rememberThisQuote, rememberThisSource } from '@/lib/remember-this';
-import { SideRailAmbient } from '@/components/SideRail';
 
 function formatResumeRelativeTime(iso?: string): string {
   if (!iso) return 'Saved just now';
@@ -327,6 +331,11 @@ export default function HomeScreen() {
   }>();
   const { colors } = useTheme();
   const adaptiveLayout = useAdaptiveLayout();
+  const sideRail = useSideRail();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const tabBarHeight = useTabBarContentHeight();
+  const pageHeight = windowHeight - insets.top - insets.bottom - tabBarHeight - HEADER_HEIGHT;
   const todayUsesSplit = adaptiveLayout.usesSplit;
   // Two equal pages that meet on the window midline, where a folding display
   // bends. The pane geometry carries its own offsets, so the frame sits flush
@@ -356,6 +365,7 @@ export default function HomeScreen() {
       ? (adaptiveLayout.splitMaxWidth - adaptiveLayout.columnGap) / 2
       : adaptiveLayout.clusterMaxWidth;
   const { entering, reducedMotion } = useAccessibleAnimation();
+  const lowPowerMode = useLowPowerMode();
   const user = useUnfoldStore((s) => s.user);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
@@ -364,7 +374,6 @@ export default function HomeScreen() {
   const updateUser = useUnfoldStore((s) => s.updateUser);
   const updateDevotionalDays = useUnfoldStore((s) => s.updateDevotionalDays);
   const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
-  const streakLastReadDate = useUnfoldStore((s) => s.streakLastReadDate);
   const addCheckIn = useUnfoldStore((s) => s.addCheckIn);
   const markMiddayCheckInCompleted = useUnfoldStore((s) => s.markMiddayCheckInCompleted);
   const beginRitualSession = useUnfoldStore((s) => s.beginRitualSession);
@@ -418,9 +427,6 @@ export default function HomeScreen() {
       });
     }
   }, [resumeContext?.touchedAt]);
-
-  // Safe area insets for tooltip y-offset calculation
-  const insets = useSafeAreaInsets();
 
   // Scroll tracking for the hero DevotionalCard parallax
   const scrollY = useSharedValue(0);
@@ -940,26 +946,25 @@ export default function HomeScreen() {
     hasReadDevotionalToday({ devotionals, currentDevotionalId, now: clockNow })
   ), [currentDevotionalId, devotionals, clockNow]);
 
-  // Streak celebration: once per calendar day, keyed off the unified streak
-  // engine's day-flip. streakLastReadDate is only written by recordStreakRead,
-  // which is a same-day no-op — so the key flips at most once per day and
-  // devotional switches cannot re-fire a misleading "+1" (COR-7).
-  const streakDayKey = getStreakDayKey(streakLastReadDate);
-  const prevStreakDayKey = usePrevious(streakDayKey);
-  const [showCelebration, setShowCelebration] = useState(false);
+
+  // The finish says that the day is done. A streak worth stopping for has its
+  // own moment here, once the finish has closed.
+  const [milestone, setMilestone] = useState<number | null>(null);
   useEffect(() => {
-    if (shouldCelebrateStreakDayFlip({
-      prevDayKey: prevStreakDayKey,
-      dayKey: streakDayKey,
-      todayKey: new Date().toDateString(),
-    })) {
-      setShowCelebration(true);
-    }
-  }, [streakDayKey, prevStreakDayKey]);
+    if (!isTodayFocused) return;
+    const reached = takeStreakMilestone(new Date());
+    if (reached !== null) setMilestone(reached);
+  }, [isTodayFocused]);
 
   const currentDevotional = useMemo(() => (
     getCurrentDevotional(devotionals, currentDevotionalId)
   ), [currentDevotionalId, devotionals]);
+  // Stored days can run past a series that was shortened on the server.
+  const readDays = useMemo(() => {
+    if (!currentDevotional) return undefined;
+    const total = getServerOwnedSeriesTotalDays(currentDevotional);
+    return currentDevotional.days.filter((day) => day.isRead && day.dayNumber <= total).map((day) => day.dayNumber);
+  }, [currentDevotional]);
 
   // The focus sync above runs before the focus pull lands, replaces or
   // restores a day, and the day watch below lands one while Today stays
@@ -1417,7 +1422,6 @@ export default function HomeScreen() {
   const ambientPlayerPadding = useAmbientPlayerScrollPadding(100);
   useEffect(() => {
     setTodayReadingAvailable(Boolean(currentDevotional && activeCurrentDayData));
-    return () => setTodayReadingAvailable(false);
   }, [activeCurrentDayData, currentDevotional, setTodayReadingAvailable]);
   const isCurrentDevotionalComplete = currentDevotional ? totalDays > 0 && daysCompleted === totalDays : false;
   const currentDayData = !isCurrentDevotionalComplete && hasReadToday && activeCurrentDayData && !activeCurrentDayData.isRead
@@ -1425,12 +1429,8 @@ export default function HomeScreen() {
     : homeDayData;
   const readingDayLabel = getReadingDayLabel(currentDevotional, currentDayData, clockNow);
 
-  const completionAmbienceKey = useMemo(() => {
-    if (!currentDevotional || !hasReadToday) return null;
-    const readDayKey = streakDayKey ?? todayDate;
-    const completedDayMarker = daysCompleted > 0 ? daysCompleted : currentDayData?.dayNumber ?? currentDevotional.currentDay;
-    return `${currentDevotional.id}:${readDayKey}:${completedDayMarker}`;
-  }, [currentDevotional, currentDayData?.dayNumber, daysCompleted, hasReadToday, streakDayKey, todayDate]);
+  // Another scene each day for as long as the finished series is the one on Today.
+  const completionAmbienceKey = currentDevotional ? `${currentDevotional.id}:${todayDate}` : null;
 
   const handleReflect = useCallback((dayNumber?: number) => {
     if (!currentDevotional) return;
@@ -2000,9 +2000,10 @@ export default function HomeScreen() {
     autoTrialActive,
   });
 
-  // During reveal → reading transition, render a centered ripple loader to
+  // During reveal → reading transition, keep one small sun to
   // smooth over the brief gap while the reading screen mounts and paints.
   // The reading screen clears this flag ~650ms after mount.
+  const { light, mode } = useLight();
   const revealTransitioning = useUIState((s) => s.revealTransitioning);
   if (revealTransitioning) {
     return (
@@ -2014,27 +2015,40 @@ export default function HomeScreen() {
           justifyContent: 'center',
         }}
       >
-        <RippleLoader size={140} color={colors.accent} />
+        <SunMark size={IconSize['4xl']} color={colors.accent} light={light} mode={mode} lit breathes />
       </View>
     );
   }
 
-  const ambienceVisible = shouldShowCompletedEmberAmbience({
+  // The day a series is finished Today keeps the picture its days drew. From the next day a scene stands there.
+  const ambienceVisible = hasTodayScene({
     stateType: devotionalState.type,
     hasReadToday,
+    selectionKey: completionAmbienceKey,
+    reducedMotion,
+    lowPower: lowPowerMode === true,
   });
+
+  // Today is one sky. Only the very first page, before any series, keeps the page's own light.
+  const hasDaySky = devotionalState.type !== 'empty' || isReturningUser;
+  const sky = dayLight(clockNow.getHours());
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Layer 0: Ambient art — one completed-day ambience owner. The
-          selected option is stable for the completed devotional/day/date. */}
-      <AmbientArtCanvas
-        streakLevel={streakCurrent}
-        hasReadToday={hasReadToday}
-        stateType={devotionalState.type}
-        screenFocused={isTodayFocused}
-        completionAmbienceKey={completionAmbienceKey}
-      />
+      {/* The page's own light, where there is no sky yet. */}
+      <PageLight {...sky} strength={hasDaySky ? 0 : sky.strength} rises />
+
+      {/* Layer 0: Ambient art — one owner for the scene behind a finished series.
+          The scene is stable for the series and the day. */}
+      {ambienceVisible ? (
+        <AmbientArtCanvas
+          streakLevel={streakCurrent}
+          hasReadToday={hasReadToday}
+          stateType={devotionalState.type}
+          screenFocused={isTodayFocused}
+          completionAmbienceKey={completionAmbienceKey}
+        />
+      ) : null}
 
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <Animated.ScrollView
@@ -2051,11 +2065,11 @@ export default function HomeScreen() {
           <HeroGround active={ambienceVisible} bleedLeft={0}>
             <GreetingRow
               userName={user?.name}
+              hasReadToday={hasReadToday}
               quiet={devotionalState.type === 'empty'}
               now={clockNow}
               avatarTestID="home-avatar-button"
               onAvatarPress={() => router.push('/(tabs)/(you)?from=home')}
-              headerActions={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
             />
           </HeroGround>
 
@@ -2069,6 +2083,10 @@ export default function HomeScreen() {
                 seriesId={currentDevotional?.id}
                 progressIdentity={getDeviceId()}
                 screenFocused={isTodayFocused}
+                readDays={readDays}
+                // A new series being written has no stars yet, whatever series came before it.
+                totalDays={isPreparingInflightSeries ? 0 : totalDays}
+                pageHeight={pageHeight}
                 scrollY={scrollY}
                 isReturningUser={isReturningUser && !isQaPreparingLoadingPreview}
                 gateCreation={gate}
@@ -2119,7 +2137,10 @@ export default function HomeScreen() {
 
           {/* Zone 7: Bento Grid */}
           <View style={styles.bentoWrapper}>
-            <BentoGrid />
+            <BentoGrid
+              onNewSeries={OFFERS_NEW_SERIES.has(devotionalState.type) ? handleCreateNew : undefined}
+              music={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() && !sideRail ? <AmbientMusicEntry /> : null}
+            />
           </View>
           </View>
           </View>
@@ -2173,13 +2194,7 @@ export default function HomeScreen() {
         context="churned"
       />
 
-      {/* Streak celebration — fires once when today's reading is completed */}
-      {showCelebration && (
-        <StreakCelebration
-          streak={streakCurrent}
-          onComplete={() => setShowCelebration(false)}
-        />
-      )}
+      {milestone !== null ? <StreakCelebration streak={milestone} onComplete={() => setMilestone(null)} /> : null}
 
       {/* First-time onboarding tooltips — shown once, persisted in store.
           The debug "Replay Home Tooltips" button flips the flag back to false,
@@ -2195,6 +2210,11 @@ export default function HomeScreen() {
     </View>
   );
 }
+
+/** The greeting and the reader's picture. */
+const HEADER_HEIGHT = 62;
+/** With a series open, another can still be started from the foot of the page. */
+const OFFERS_NEW_SERIES: ReadonlySet<string> = new Set(['unread', 'complete-today', 'tomorrow-locked', 'reveal-ready']);
 
 const styles = StyleSheet.create({
   todayStackWrapper: {

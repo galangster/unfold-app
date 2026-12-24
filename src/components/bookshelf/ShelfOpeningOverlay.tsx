@@ -22,6 +22,7 @@ import {
 } from "@/lib/shelf-opening";
 import { Delay, Ease, Narrative, Move } from '@/constants/animations';
 import { SeriesBookCover } from "./SeriesBookCover";
+import { seriesReadShare } from '@/lib/bookshelf';
 
 function Opening({ session }: { session: ShelfOpening }) {
   const { width, height } = useWindowDimensions();
@@ -171,6 +172,7 @@ function Opening({ session }: { session: ShelfOpening }) {
             devotional={session.book}
             width={session.rect.width}
             height={session.rect.height}
+            read={seriesReadShare(session.book)}
           />
         </Animated.View>
       </Animated.View>

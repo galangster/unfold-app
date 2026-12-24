@@ -24,7 +24,6 @@ import {
   ImageFormat,
 } from '@shopify/react-native-skia';
 import { CheckIcon, XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
 import { Glow } from '@/constants/shadows';
@@ -44,6 +43,7 @@ import { buildShareCard, SHARE_CARD_FONTS, ShareCardBackground } from '@/lib/sha
 import { SHARE_CARD, fitShareCard, type CardLight } from '@/lib/share-card-layout';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
+import { Type, TextCap } from '@/constants/typography';
 
 const THEME_KEY = 'unfold.share-card-theme.v1';
 
@@ -347,7 +347,7 @@ export default function ShareCardScreen() {
     <View pointerEvents={touchActive} style={[s.container, { backgroundColor: alpha(Fixed.black, Veil.nearly), paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Header */}
       <View style={[s.header, { paddingTop: insets.top + Spacing[2] }]}>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} numberOfLines={1} style={s.title}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={TextCap.control} numberOfLines={1} style={s.title}>
           {params.type === 'verse' ? 'Share this verse' : 'Share these words'}
         </Text>
         <PressScale
@@ -454,8 +454,7 @@ const s = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    fontFamily: FontFamily.display,
-    fontSize: FontSize['2xl'],
+    ...Type.line.title['2xl'],
     color: Fixed.white,
   },
   closeButton: {

@@ -2,8 +2,9 @@ import { memo, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TravelingLine } from '@/components/light/TravelingLine';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { FontSize, Tracking } from '@/constants/fonts';
 import { Spacing, PressOpacity, Size, Stroke } from '@/constants/spacing';
+import { Type, TextCap } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
 
@@ -22,7 +23,7 @@ interface SegmentTabsProps<T extends string> {
 }
 
 /** Text stops growing here inside the tabs' own measurement. */
-const MAX_MEASURED_SCALE = 1.8;
+const MAX_MEASURED_SCALE = TextCap.app;
 /** Room for the longest label, in average letters. */
 const LABEL_LETTERS = 11;
 const LETTER_WIDTH = 0.58;
@@ -98,8 +99,7 @@ const styles = StyleSheet.create({
   },
   tabStacked: { flex: 0, alignItems: 'flex-start', paddingVertical: Spacing['2'], borderBottomWidth: Stroke.ring },
   label: {
-    fontFamily: FontFamily.uiMedium,
-    fontSize: FontSize.sm,
+    ...Type.line.medium.sm,
     letterSpacing: Tracking.wide,
     textAlign: 'center',
   },

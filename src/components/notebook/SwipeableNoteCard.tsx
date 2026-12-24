@@ -26,7 +26,7 @@ import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 
 const ACTION_WIDTH = 56;
 
@@ -56,9 +56,9 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   const { colors, isDark } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [rowWidth, setRowWidth] = useState(0);
-  // Match the global Dynamic Type ceiling in src/app/_layout.tsx (1.8).
+  // The words in each action stop growing at the app limit, so the action does too.
   const scale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
-  const preferredActionWidth = Math.round(ACTION_WIDTH * Math.max(1, Math.min(scale, 1.8)));
+  const preferredActionWidth = Math.round(ACTION_WIDTH * Math.max(1, Math.min(scale, TextCap.app)));
   const actionWidth = rowWidth > 0 ? Math.min(preferredActionWidth, rowWidth / 3) : preferredActionWidth;
   const totalActionsWidth = actionWidth * 3;
   const snapThreshold = totalActionsWidth * 0.35;

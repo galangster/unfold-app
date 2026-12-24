@@ -2,6 +2,7 @@ import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StreakSky } from '@/components/light/StreakSky';
 import { Toggle } from '@/components/ui/Toggle';
 import { AppText as Text } from '@/components/ui/AppText';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
@@ -18,10 +19,10 @@ import {
   StarIcon,
 } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
-import { Corner, Radius } from '@/constants/radius';
+import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
-import { Type, Typography } from '@/constants/typography';
-import { alpha, Button } from '@/components/ui';
+import { Type, Typography, TextCap } from '@/constants/typography';
+import { Button } from '@/components/ui';
 import { accentFillInk } from '@/constants/contrast';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -30,106 +31,31 @@ import { formatRelativeDate } from '@/lib/format-relative-date';
 import { useUnfoldStore } from '@/lib/store';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { getReadingWeek, hasReadDevotionalToday, hasReadTodayGlobal, type ReadingWeekDay } from '@/lib/home-devotional-state';
-import { STREAK_STARTS_TOMORROW_COPY } from '@/lib/streak-helpers';
+import { STREAK_LEVELS, STREAK_STARTS_TOMORROW_COPY, type StreakLevel } from '@/lib/streak-helpers';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
 
-// --- Streak Society Tiers ---
+const levelAt = (streak: number) => STREAK_LEVELS.filter((level) => streak >= level.minDays).length - 1;
 
-interface StreakTier {
-  id: string;
-  name: string;
-  minDays: number;
-  maxDays: number; // exclusive upper bound (Infinity for top tier)
-  accentColor: string;
-  accentColorLight: string;
-  iconComponent: 'sundim' | 'sun' | 'sparkle' | 'star';
-}
-
-const STREAK_TIERS: StreakTier[] = [
-  {
-    id: 'spark',
-    name: 'Spark',
-    minDays: 0,
-    maxDays: 7,
-    accentColor: '', // uses theme accent
-    accentColorLight: '',
-    iconComponent: 'sundim',
-  },
-  {
-    id: 'glow',
-    name: 'Glow',
-    minDays: 7,
-    maxDays: 30,
-    accentColor: '',
-    accentColorLight: '',
-    iconComponent: 'sun',
-  },
-  {
-    id: 'shine',
-    name: 'Shine',
-    minDays: 30,
-    maxDays: 90,
-    accentColor: '',
-    accentColorLight: '',
-    iconComponent: 'sparkle',
-  },
-  {
-    id: 'radiance',
-    name: 'Radiance',
-    minDays: 90,
-    maxDays: Infinity,
-    accentColor: '',
-    accentColorLight: '',
-    iconComponent: 'star',
-  },
-];
-
-function getCurrentTier(streak: number): StreakTier {
-  for (let i = STREAK_TIERS.length - 1; i >= 0; i--) {
-    if (streak >= STREAK_TIERS[i].minDays) {
-      return STREAK_TIERS[i];
-    }
-  }
-  return STREAK_TIERS[0];
-}
-
-function getNextTier(currentTier: StreakTier): StreakTier | null {
-  const index = STREAK_TIERS.findIndex((t) => t.id === currentTier.id);
-  if (index < STREAK_TIERS.length - 1) {
-    return STREAK_TIERS[index + 1];
-  }
-  return null;
-}
-
-function getTierProgress(streak: number, tier: StreakTier): number {
-  const nextTier = getNextTier(tier);
-  if (!nextTier) return 1; // Top tier, always full
-  const range = nextTier.minDays - tier.minDays;
-  const progress = streak - tier.minDays;
-  return Math.min(progress / range, 1);
-}
-
-/** Renders the correct icon for a tier */
-function TierIcon({
-  tier,
+/** A small light for each level, growing. */
+function LevelIcon({
+  level,
   size,
   color,
   weight,
 }: {
-  tier: StreakTier;
+  level: StreakLevel;
   size: number;
   color: string;
   weight: 'light' | 'fill';
 }) {
-  switch (tier.iconComponent) {
-    case 'sundim':
+  switch (level.id) {
+    case 'spark':
       return <SunDimIcon size={size} color={color} weight={weight} />;
-    case 'sun':
+    case 'glow':
       return <SunIcon size={size} color={color} weight={weight} />;
-    case 'sparkle':
+    case 'shine':
       return <SparkleIcon size={size} color={color} weight={weight} />;
-    case 'star':
+    case 'radiance':
       return <StarIcon size={size} color={color} weight={weight} />;
   }
 }
@@ -154,9 +80,6 @@ function FactRow({ label, detail, value, divided }: { label: string; detail?: st
   );
 }
 
-/** Seven labels share one row, so they stop growing before they touch. */
-const WEEK_LABEL_MAX_SCALE = 1.8;
-
 /** The last seven days, today last and ringed. A gold dot is a day with a finished reading. */
 function WeekRow({ week }: { week: ReadingWeekDay[] }) {
   const { colors } = useTheme();
@@ -178,7 +101,7 @@ function WeekRow({ week }: { week: ReadingWeekDay[] }) {
             {day.read ? <CheckIcon size={IconSize.xs} color={accentFillInk(colors.accent, colors.background)} weight={IconWeight.small} /> : null}
           </View>
           <Text
-            maxFontSizeMultiplier={WEEK_LABEL_MAX_SCALE}
+            maxFontSizeMultiplier={TextCap.app}
             style={[ssStyles.weekLabel, { color: day.isToday ? colors.text : colors.textMuted }]}
           >
             {format(day.date, 'EEEEE')}
@@ -191,7 +114,7 @@ function WeekRow({ week }: { week: ReadingWeekDay[] }) {
 
 export default function StreakSettingsScreen() {
   const guardedBack = useGuardedBack();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
 
   const streak = useUnfoldStore((s) => s.streakCurrent);
@@ -228,11 +151,13 @@ export default function StreakSettingsScreen() {
   // streak sitting exactly on a milestone reports a full 7 without a special case.
   const daysUntilFreeze = streak > 0 ? 7 - (streak % 7) : 7;
 
-  // Streak Society tier calculations
-  const currentTier = useMemo(() => getCurrentTier(streak), [streak]);
-  const nextTier = useMemo(() => getNextTier(currentTier), [currentTier]);
-  const tierProgress = useMemo(() => getTierProgress(streak, currentTier), [streak, currentTier]);
-  const tierColor = colors.accent;
+  const at = levelAt(streak);
+  const nextLevel = at + 1 < STREAK_LEVELS.length ? STREAK_LEVELS[at + 1] : null;
+  // Any series counts, and a streak that came back after a reinstall knows its last day by itself.
+  const readToday = hasReadToday || week[6].read || (streak > 0 && hasReadTodayGlobal({ streakLastReadDate: lastReadDate, now: calendarNow }));
+  // Past the last level, the next hundred is what's ahead.
+  const toward = nextLevel?.minDays ?? (Math.floor(streak / 100) + 1) * 100;
+  const ahead = `${days(toward - streak)} to ${nextLevel?.name ?? `day ${toward}`}`;
 
   return (
     <SafeAreaView style={[ssStyles.flex1, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']}>
@@ -240,141 +165,86 @@ export default function StreakSettingsScreen() {
       <ScreenHeader title="Your streak" onBack={handleBack} />
 
       <ScrollView style={ssStyles.flex1} contentContainerStyle={[PAGE_FRAME, ssStyles.scrollContent]}>
-        {/* No streak yet, or one that ended: one invitation, and no zeros to look at. */}
-        {streak === 0 ? (
-          <Animated.View
-            entering={reducedMotion ? undefined : Arrive.rise()}
-            style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, Tint.line) : alpha(colors.accent, Tint.firm) }]}
-          >
-            <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, Tint.fill) : alpha(colors.accent, Tint.soft) }]}>
-              <TierIcon tier={currentTier} size={IconSize['2xl']} color={tierColor} weight={IconWeight.base} />
-            </View>
-            <Text style={[ssStyles.inviteTitle, { color: colors.text }]}>
-              {hasReadToday ? STREAK_STARTS_TOMORROW_COPY : longestStreak > 0 ? 'Start again with one reading.' : 'It starts with one reading.'}
-            </Text>
-            <Text style={[ssStyles.inviteBody, { color: colors.textMuted }]}>
-              {lastReadDate && !hasReadToday
-                ? `Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`
-                : 'A missed day now and then won’t end it.'}
-            </Text>
-            {!hasReadToday ? (
-              <Button
-                size="md"
-                label="Go to Today"
-                onPress={() => router.dismissTo('/(tabs)/(today)')}
-                style={ssStyles.startButton}
-              />
-            ) : null}
-          </Animated.View>
-        ) : (
-          <>
-            {/* Streak Society Tier Card */}
-            <Animated.View
-              entering={reducedMotion ? undefined : Arrive.rise()}
-              style={[ssStyles.tierCard, { backgroundColor: colors.backgroundElevated, borderColor: isDark ? alpha(colors.accent, Tint.line) : alpha(colors.accent, Tint.firm) }]}
+        <Animated.View entering={reducedMotion ? undefined : Arrive.rise()} style={ssStyles.scene}>
+          <StreakSky days={streak} toward={toward} waits={!readToday} />
+          {/* No streak yet, or one that ended: one invitation, and no zeros to look at. */}
+          {streak === 0 ? (
+            <>
+              <Text style={[ssStyles.inviteTitle, { color: colors.text }]}>
+                {readToday ? STREAK_STARTS_TOMORROW_COPY : longestStreak > 0 ? 'Start again with one reading.' : 'It starts with one reading.'}
+              </Text>
+              <Text style={[ssStyles.line, { color: colors.textMuted }]}>
+                {lastReadDate && !readToday
+                  ? `Last reading: ${formatRelativeDate(lastReadDate, calendarNow)}`
+                  : 'A missed day now and then won’t end it.'}
+              </Text>
+            </>
+          ) : (
+            <View
+              accessible
+              accessibilityLabel={`${days(streak)} in a row. ${STREAK_LEVELS[at].name}. ${ahead}. ${readToday ? 'Read today' : 'Not read yet today'}`}
+              style={ssStyles.told}
             >
-              {/* The day count leads; the level sits under it. */}
-              <View style={ssStyles.tierTopRow}>
+              <Text style={[ssStyles.streakCount, { color: colors.text }]}>{days(streak)}</Text>
+              <Text style={[ssStyles.line, { color: colors.textMuted }]}>{ahead}</Text>
+            </View>
+          )}
+          {!readToday ? (
+            <Button
+              size="lg"
+              label="Go to Today"
+              onPress={() => router.dismissTo('/(tabs)/(today)')}
+              style={ssStyles.startButton}
+            />
+          ) : streak > 0 ? (
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={ssStyles.done}>
+              <CheckIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.small} />
+              <Text style={[ssStyles.doneText, { color: colors.textMuted }]}>Read today</Text>
+            </View>
+          ) : null}
+        </Animated.View>
+
+        {/* After a reinstall the streak can come before the readings; show no empty week then. */}
+        {streak > 0 && week.some((day) => day.read) ? <WeekRow week={week} /> : null}
+
+        {/* The four levels: a small light, growing. */}
+        {streak > 0 ? (
+          <View style={ssStyles.levels}>
+            {STREAK_LEVELS.map((level, index) => {
+              const isActive = index === at;
+              const reached = index <= at;
+              const last = index + 1 < STREAK_LEVELS.length ? STREAK_LEVELS[index + 1].minDays - 1 : null;
+              return (
                 <View
+                  key={level.id}
                   accessible
-                  accessibilityLabel={`${days(streak)} in a row. ${currentTier.name}`}
-                  style={ssStyles.flex1}
+                  accessibilityLabel={`${level.name}, ${last === null ? `${level.minDays} days or more` : `${level.minDays} to ${last} days`}${isActive ? ', where you are now' : reached ? ', reached' : ''}`}
+                  style={ssStyles.level}
                 >
-                  <Text style={[ssStyles.streakCount, { color: colors.text }]}>{days(streak)}</Text>
-                  <Text style={[ssStyles.streakLevel, { color: tierColor }]}>{currentTier.name}</Text>
-                </View>
-                <View style={[ssStyles.tierIconCircle, { backgroundColor: isDark ? alpha(colors.accent, Tint.fill) : alpha(colors.accent, Tint.soft) }]}>
-                  <TierIcon
-                    tier={currentTier}
-                    size={IconSize['2xl']}
-                    color={tierColor}
-                    weight={streak >= 7 ? IconWeight.on : IconWeight.base}
+                  <LevelIcon
+                    level={level}
+                    size={IconSize.lg}
+                    color={reached ? colors.accent : colors.textHint}
+                    weight={reached ? IconWeight.on : IconWeight.base}
                   />
-                </View>
-              </View>
-
-              {/* After a reinstall the streak can come before the readings; show no empty week then. */}
-              {week.some((day) => day.read) ? <WeekRow week={week} /> : null}
-
-              {/* Progress bar to next tier */}
-              {nextTier ? (
-                <View style={ssStyles.progressSection}>
-                  <View style={[ssStyles.progressTrack, { backgroundColor: isDark ? alpha(colors.text, Tint.soft) : alpha(colors.text, Tint.faint) }]}>
-                    <View
-                      style={[ssStyles.progressFill, { width: `${Math.max(tierProgress * 100, 2)}%`, backgroundColor: tierColor }]}
-                    />
-                  </View>
-                  <View style={ssStyles.progressLabelsRow}>
-                    <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
-                      {`${days(nextTier.minDays - streak)} to ${nextTier.name}`}
-                    </Text>
-                    <Text style={[ssStyles.progressLabel, { color: colors.textMuted }]}>
-                      {hasReadToday || week[6].read || hasReadTodayGlobal({ streakLastReadDate: lastReadDate, now: calendarNow }) ? 'Read today' : 'Not read yet today'}
-                    </Text>
-                  </View>
-                </View>
-              ) : (
-                <View style={ssStyles.legendarySection}>
-                  <Text style={[ssStyles.legendaryText, { color: tierColor }]}>
-                    You've reached the last milestone
+                  <Text
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={TextCap.control}
+                    style={[
+                      ssStyles.levelName,
+                      { fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui, color: isActive ? colors.text : colors.textMuted },
+                    ]}
+                  >
+                    {level.name}
+                  </Text>
+                  <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[ssStyles.levelRange, { color: colors.textMuted }]}>
+                    {last === null ? `${level.minDays}+` : `${level.minDays}-${last}`}
                   </Text>
                 </View>
-              )}
-
-              {/* All four levels, right under the bar they explain */}
-              <View style={ssStyles.tierRoadmapRow}>
-                {STREAK_TIERS.map((tier) => {
-                  const isActive = tier.id === currentTier.id;
-                  const isPast = tier.minDays < currentTier.minDays;
-                  const iconColor = isActive || isPast ? colors.accent : colors.textHint;
-
-                  return (
-                    <View
-                      key={tier.id}
-                      accessible
-                      accessibilityLabel={`${tier.name}, ${tier.maxDays === Infinity ? `${tier.minDays} days or more` : `${tier.minDays} to ${tier.maxDays - 1} days`}${isActive ? ', where you are now' : isPast ? ', reached' : ''}`}
-                      style={[
-                        ssStyles.tierRoadmapItem,
-                        {
-                          backgroundColor: isActive
-                            ? (isDark ? alpha(colors.accent, Tint.faint) : alpha(colors.accent, Tint.whisper))
-                            : 'transparent',
-                          borderWidth: isActive ? Stroke.line : 0,
-                          borderColor: isActive
-                            ? (isDark ? alpha(colors.accent, Tint.line) : alpha(colors.accent, Tint.firm))
-                            : 'transparent',
-                        },
-                      ]}
-                    >
-                      <TierIcon
-                        tier={tier}
-                        size={IconSize.lg}
-                        color={iconColor}
-                        weight={isActive || isPast ? IconWeight.on : IconWeight.base}
-                      />
-                      <Text
-                        numberOfLines={1}
-                        maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE}
-                        style={[
-                          ssStyles.tierRoadmapName,
-                          {
-                            fontFamily: isActive ? FontFamily.uiSemiBold : FontFamily.ui,
-                            color: isActive ? colors.text : isPast ? colors.textMuted : colors.textMuted,
-                          },
-                        ]}
-                      >
-                        {tier.name}
-                      </Text>
-                      <Text numberOfLines={1} maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE} style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
-                        {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </Animated.View>
-          </>
-        )}
+              );
+            })}
+          </View>
+        ) : null}
 
         {/* Before the first streak these would all be zeros. */}
         {longestStreak > 0 || freezes > 0 ? (
@@ -420,9 +290,6 @@ export default function StreakSettingsScreen() {
   );
 }
 
-/** Four levels share one row, so their names stop growing before they touch. */
-const TIER_LABEL_MAX_SCALE = 1.35;
-
 const ssStyles = StyleSheet.create({
   flex1: {
     flex: 1,
@@ -431,33 +298,17 @@ const ssStyles = StyleSheet.create({
     padding: Spacing['6'],
     paddingBottom: Spacing[24],
   },
-  tierCard: {
-    borderRadius: Corner.cardPanel,
-    borderWidth: Stroke.line,
-    padding: Spacing['6'],
-    marginBottom: Spacing['6'],
-    overflow: 'hidden',
-  },
-  inviteTitle: { ...Type.line.title.headline, marginTop: Spacing['4'] },
-  inviteBody: { ...Type.line.text.subhead, marginTop: Spacing['1'] },
-  tierTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  tierIconCircle: {
-    width: Size.large,
-    height: Size.large,
-    borderRadius: Radius.full,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  scene: { alignItems: 'center', marginBottom: Spacing['8'] },
+  told: { alignItems: 'center' },
+  inviteTitle: { ...Type.block.title.headline, marginTop: Spacing['4'], textAlign: 'center' },
+  line: { ...Type.block.text.subhead, marginTop: Spacing['1'], textAlign: 'center' },
   streakCount: {
     ...Type.block.title.display,
+    marginTop: Spacing['4'],
     fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
-  streakLevel: { ...Type.line.medium.subhead },
-  weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: Spacing['5'] },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing['8'] },
   weekDay: { alignItems: 'center', gap: Spacing['1'] },
   weekDot: {
     width: 26,
@@ -468,54 +319,25 @@ const ssStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   weekLabel: { ...Type.line.medium.xs },
-  progressSection: {
-    marginTop: Spacing['5'],
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: Radius.full,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: Corner.track,
-  },
-  progressLabelsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    columnGap: Spacing['3'],
-    marginTop: Spacing['2'],
-  },
-  progressLabel: {
-    ...Type.block.text.xs,
-  },
-  legendarySection: {
-    marginTop: Spacing['4'],
-  },
-  legendaryText: {
-    ...Type.line.medium.footnote,
-    textAlign: 'center',
-  },
+  done: { flexDirection: 'row', alignItems: 'center', gap: Spacing['1.5'], marginTop: Spacing['4'] },
+  doneText: { ...Type.line.text.sm },
   startButton: {
-    marginTop: Spacing['4'],
+    marginTop: Spacing['6'],
   },
-  tierRoadmapRow: {
+  levels: {
     flexDirection: 'row',
     gap: Spacing['1'],
-    marginTop: Spacing['4'],
+    marginBottom: Spacing['8'],
   },
-  tierRoadmapItem: {
+  level: {
     flex: 1,
     alignItems: 'center',
-    borderRadius: Corner.row,
-    paddingVertical: Spacing['2.5'],
   },
-  tierRoadmapName: {
+  levelName: {
     ...Type.line.text.xs,
     marginTop: Spacing[1],
   },
-  tierRoadmapRange: {
+  levelRange: {
     ...Type.line.text.xs,
     marginTop: Spacing.px,
   },

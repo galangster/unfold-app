@@ -206,10 +206,11 @@ export function getTodayDayNumber(
  * Do not substitute the screen's own `currentDayData`: that deliberately
  * points at the next day for the rest of the home UI.
  *
- * The companion nudge is written for a banner some hours after the reading.
- * Before the reader finishes a day today, the context leaves it out, so the
- * midday card and the midday banner fall through to the day's other copy
- * instead of the closing words of a reading not yet read (V-03).
+ * Most of the copy looks back on a reading ("How is … landing for you?"), and
+ * the companion nudge holds its closing words (V-03). Before the reader
+ * finishes a day today, the context keeps only the check-in question and the
+ * evening scripture, which stand on their own. A day read on an earlier date,
+ * as after a finished series, gives no context at all.
  */
 export function getTodayDayContext(
   devotional: Devotional | null | undefined,
@@ -217,13 +218,15 @@ export function getTodayDayContext(
 ): DayContext | null {
   const day = getTodayDay(devotional, now);
   if (!day) return null;
+  const standsAlone = { checkInQuestion: day.checkInQuestion, eveningScriptureRef: day.eveningScriptureRef };
+  if (!day.isRead) return standsAlone;
+  if (getDaysReadToday(devotional, now).length === 0) return null;
   return {
+    ...standsAlone,
     title: day.title,
     scriptureReference: day.scriptureReference,
     quotableLine: day.quotableLine,
-    checkInQuestion: day.checkInQuestion,
-    eveningScriptureRef: day.eveningScriptureRef,
-    companionNudge: getDaysReadToday(devotional, now).length > 0 ? day.companionNudge : undefined,
+    companionNudge: day.companionNudge,
   };
 }
 
@@ -240,4 +243,15 @@ export function getTodayCompanionNudge(
 ): string | null {
   const devotional = getCurrentDevotional(devotionals, currentDevotionalId);
   return getTodayDayContext(devotional, now)?.companionNudge?.trim() || null;
+}
+
+/** Which day was finished today, as "series:day", or '' before a read. A read changes what the check-ins say. */
+export function getTodayReadKey(
+  devotionals: readonly Devotional[],
+  currentDevotionalId: string | null | undefined,
+  now = new Date(),
+): string {
+  const devotional = getCurrentDevotional(devotionals, currentDevotionalId);
+  const day = getDaysReadToday(devotional, now)[0];
+  return devotional && day ? `${devotional.id}:${day.dayNumber}` : '';
 }

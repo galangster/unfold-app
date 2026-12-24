@@ -41,6 +41,7 @@ export { ClockCounterClockwiseIcon } from 'phosphor-react-native/src/icons/Clock
 export { CloudIcon } from 'phosphor-react-native/src/icons/Cloud';
 export { CloudRainIcon } from 'phosphor-react-native/src/icons/CloudRain';
 export { CompassIcon } from 'phosphor-react-native/src/icons/Compass';
+export { ColumnsIcon } from 'phosphor-react-native/src/icons/Columns';
 export { CopyIcon } from 'phosphor-react-native/src/icons/Copy';
 export { CreditCardIcon } from 'phosphor-react-native/src/icons/CreditCard';
 export { CrossIcon } from 'phosphor-react-native/src/icons/Cross';
@@ -50,6 +51,7 @@ export { DotsSixVerticalIcon } from 'phosphor-react-native/src/icons/DotsSixVert
 export { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree';
 export { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
 export { EqualsIcon } from 'phosphor-react-native/src/icons/Equals';
+export { ExportIcon } from 'phosphor-react-native/src/icons/Export';
 export { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
 export { FeatherIcon } from 'phosphor-react-native/src/icons/Feather';
 export { FingerprintIcon } from 'phosphor-react-native/src/icons/Fingerprint';
@@ -112,6 +114,7 @@ export { SpeakerHighIcon } from 'phosphor-react-native/src/icons/SpeakerHigh';
 export { StackIcon } from 'phosphor-react-native/src/icons/Stack';
 export { StarIcon } from 'phosphor-react-native/src/icons/Star';
 export { StepsIcon } from 'phosphor-react-native/src/icons/Steps';
+export { FilePdfIcon } from 'phosphor-react-native/src/icons/FilePdf';
 export { StopIcon } from 'phosphor-react-native/src/icons/Stop';
 export { StopCircleIcon } from 'phosphor-react-native/src/icons/StopCircle';
 export { SunIcon } from 'phosphor-react-native/src/icons/Sun';
@@ -139,3 +142,4 @@ export { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
 
 export { SkipBackIcon } from 'phosphor-react-native/src/icons/SkipBack';
 export { SkipForwardIcon } from 'phosphor-react-native/src/icons/SkipForward';
+export { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour';

@@ -22,15 +22,16 @@ import { isReadableCurrentSeries, resolveCreateNewDuringPendingInitial } from '@
  * which ends in their first series. Today never needs that step: only a
  * deep link reaches a screen like this before onboarding.
  *
- * The intake takes no context. Onboarding reads only `startAt` and `flow`,
- * and a new series' answers start blank by design, so callers pass nothing.
+ * A new series' answers start blank by design. The one exception is a word the
+ * reader has just picked on the feelings page: `feeling` carries its id, and
+ * the life question opens on it, theirs to change or skip.
  *
  * Each step replaces the calling screen, so the intake runs on the stack
  * shape it has from Today. Its exits all land on Today.
  *
  * Haptics stay at the call site; the shared Button already fires one.
  */
-export function useStartNewSeries(gate: () => boolean): () => void {
+export function useStartNewSeries(gate: () => boolean, feeling?: string): () => void {
   const router = useRouter();
 
   return useCallback(() => {
@@ -57,12 +58,12 @@ export function useStartNewSeries(gate: () => boolean): () => void {
 
     const openIntake = () => {
       abandonPurchasedIntentBeforeNewSeries({ nowMs: Date.now() });
-      router.replace({ pathname: '/onboarding', params: { startAt: 'themeType', flow: 'newSeries' } });
+      router.replace({ pathname: '/onboarding', params: { startAt: 'themeType', flow: 'newSeries', ...(feeling ? { feeling } : {}) } });
     };
     if (!state.currentDevotionalId) {
       openIntake();
       return;
     }
     confirmSeriesSwitch(state.currentDevotionalId, openIntake);
-  }, [gate, router]);
+  }, [feeling, gate, router]);
 }

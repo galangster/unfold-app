@@ -38,7 +38,7 @@ describe('Today tab motion guardrails', () => {
     expect(todayLayoutSource).toContain('<Stack.Screen name="series-detail"');
     expect(todayMyContentSource).toContain("export { default } from '../(you)/my-content';");
     expect(todayPastDevotionalsSource).toContain("export { default } from '../(you)/past-devotionals';");
-    expect(todaySeriesDetailSource).toContain("export { default } from '../(you)/series-detail';");
+    expect(todaySeriesDetailSource).toContain('<SeriesArcScreen hostTab="(today)" />');
     expect(bentoGridSource).toContain("pathname: '/(tabs)/(today)/past-devotionals'");
     // The Saved tile opens Journal › Saved (highlight Phase C item 10); Library is no longer a Today destination.
     expect(bentoGridSource).toContain("pathname: '/(tabs)/(journal)'");
@@ -77,7 +77,7 @@ describe('Today tab motion guardrails', () => {
     const todayCardStackIndex = todayIndexSource.indexOf('<TodayCardStack', contextColumnIndex);
     const dailyRhythmIndex = todayIndexSource.indexOf('/* Zone 6: Daily Rhythm */', todayCardStackIndex);
     const revealStart = devotionalCardSource.indexOf('function RevealReadyState');
-    const revealEnd = devotionalCardSource.indexOf('// ─── Preparing progress bar', revealStart);
+    const revealEnd = devotionalCardSource.indexOf('// ─── Preparing state', revealStart);
     const revealSource = devotionalCardSource.slice(revealStart, revealEnd);
     const companionDismissStyleStart = todayCompanionBubbleSource.indexOf('dismissButton: {');
     const companionDismissStyleEnd = todayCompanionBubbleSource.indexOf('orbWrap:', companionDismissStyleStart);
@@ -118,7 +118,7 @@ describe('Today tab motion guardrails', () => {
     expect(bridgeShimmerSource).not.toContain('Shadow');
     expect(todayCompanionBubbleSource).not.toContain('Shadow');
 
-    expect(revealSource).toContain('styles.revealOpenHero');
+    expect(revealSource).toContain('<HeroSky');
     expect(revealSource).not.toContain('styles.revealCard');
     expect(devotionalCardSource).not.toContain('revealCard:');
 
@@ -128,22 +128,13 @@ describe('Today tab motion guardrails', () => {
     expect(todayCardStackSource).not.toContain('backgroundColor: alpha(colors.backgroundPure');
   });
 
-  it('keeps the open Today hero focused on title and pull quote without repeating the scripture reference', () => {
+  it('keeps the open Today hero to one sky, one title and one button', () => {
     const mainCardStart = devotionalCardSource.indexOf('function MainCard');
     const mainCardEnd = devotionalCardSource.indexOf('// ─── DevotionalCard (root)', mainCardStart);
     const mainCardSource = devotionalCardSource.slice(mainCardStart, mainCardEnd);
     const revealStart = devotionalCardSource.indexOf('function RevealReadyState');
-    const revealEnd = devotionalCardSource.indexOf('// ─── Preparing progress bar', revealStart);
+    const revealEnd = devotionalCardSource.indexOf('// ─── Preparing state', revealStart);
     const revealSource = devotionalCardSource.slice(revealStart, revealEnd);
-    const heroSeriesStyleStart = devotionalCardSource.indexOf('heroSeriesMeta: {');
-    const heroSeriesStyleEnd = devotionalCardSource.indexOf('heroDayMeta:', heroSeriesStyleStart);
-    const heroSeriesStyle = devotionalCardSource.slice(heroSeriesStyleStart, heroSeriesStyleEnd);
-    const heroDayMetaStyleStart = devotionalCardSource.indexOf('heroDayMeta: {');
-    const heroDayMetaStyleEnd = devotionalCardSource.indexOf('heroDayMetaRow:', heroDayMetaStyleStart);
-    const heroDayMetaStyle = devotionalCardSource.slice(heroDayMetaStyleStart, heroDayMetaStyleEnd);
-    const titleIndex = revealSource.indexOf('styles.heroDayTitle');
-    const seriesMetaIndex = revealSource.indexOf('styles.heroSeriesMeta');
-
     expect(mainCardStart).toBeGreaterThan(-1);
     expect(mainCardEnd).toBeGreaterThan(mainCardStart);
     expect(mainCardSource).not.toContain('dayData.scriptureReference');
@@ -151,19 +142,14 @@ describe('Today tab motion guardrails', () => {
     expect(mainCardSource).not.toContain('heroScriptureRule');
     expect(mainCardSource).not.toContain('heroScripture');
 
-    expect(revealSource).toContain('{displaySeriesTitle}');
-    expect(devotionalCardSource).toContain('function formatHeroSeriesTitle(title: string): string');
-    expect(devotionalCardSource).not.toContain('heroSeriesEyebrow');
+    for (const source of [mainCardSource, revealSource]) {
+      expect(source).toContain('<HeroSky');
+      expect(source).toContain('styles.heroDayTitle');
+      // The series name is spoken with the button, not shown over the day.
+      expect(source).not.toContain('heroSeriesMeta');
+    }
     expect(devotionalCardSource).not.toContain('Needs attention');
     expect(devotionalCardSource).not.toContain('Still with you');
-    expect(titleIndex).toBeGreaterThan(-1);
-    expect(seriesMetaIndex).toBeGreaterThan(titleIndex);
-    expect(heroSeriesStyle).toContain('...Typography.cardMeta');
-    expect(heroSeriesStyle).not.toContain("textTransform: 'uppercase'");
-    expect(heroDayMetaStyle).toContain('...Typography.cardMeta');
-    expect(heroDayMetaStyle).not.toContain("textTransform: 'uppercase'");
-    expect(heroSeriesStyle).not.toContain('letterSpacing:');
-    expect(heroDayMetaStyle).not.toContain('letterSpacing:');
   });
 
   it('keeps devotional detail navigation in the Today stack when My Devotionals was opened from Today', () => {

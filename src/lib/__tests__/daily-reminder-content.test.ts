@@ -1,3 +1,5 @@
+import { ONBOARDING_FIRST_READING_ORIGIN } from '@/lib/auto-trial-series';
+import { PASSAGE_REMINDERS } from '@/constants/passage-reminders';
 import {
   buildDailyReminderFingerprint,
   getDailyReminderContent,
@@ -255,6 +257,20 @@ describe('daily reminder content', () => {
     it('offers a churned reader the Bible and Premium, not a next series', () => {
       const content = morning(finished({ nextPick }), 1, 'denied');
       expect(PAUSED_NO_SERIES_BODIES).toContain(content.body);
+    });
+
+    it('names a passage, never a renewal, for a reader who has only had the first reading', () => {
+      const first = { ...finished(), seriesArc: { origin: ONBOARDING_FIRST_READING_ORIGIN } } as unknown as Devotional;
+      const mornings = Array.from({ length: 14 }, (_, days) => morning(first, days + 1, 'denied'));
+      for (const content of mornings) {
+        expect(PASSAGE_REMINDERS).toContainEqual({ title: content.title, body: content.body, ...content.passage });
+      }
+      expect(new Set(mornings.map((content) => content.title)).size).toBeGreaterThan(7);
+      expect(morning(first, 1, 'granted').passage).toBeUndefined();
+      expect(morning(finished(), 1, 'denied').passage).toBeUndefined();
+      // A sync can drop the arc; the sample id still marks the first reading.
+      const synced = { ...finished(), id: 'onboarding-sample-1' } as unknown as Devotional;
+      expect(morning(synced, 1, 'denied').passage).toBeDefined();
     });
 
     it('rewrites the queued reminders when the pick arrives', () => {

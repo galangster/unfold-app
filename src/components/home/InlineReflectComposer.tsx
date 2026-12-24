@@ -73,7 +73,7 @@ export function InlineReflectComposer({
   onBlur,
   screenFocused = true,
 }: Props) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const [text, setText] = useState(initialDraft);
   const [inputHeight, setInputHeight] = useState(MIN_HEIGHT);
   const [isFocused, setIsFocused] = useState(false);
@@ -175,6 +175,9 @@ export function InlineReflectComposer({
     onBlur?.();
   }, [autosave, onBlur]);
 
+  // Until it is touched the field is one quiet line, so Today does not open on a form.
+  // Answers given elsewhere count as touched, and keep their way back.
+  const resting = reflectionStatus !== 'started' && !isFocused && !showSaveLine && text.length === 0;
   const isSaved = savedText !== null && savedText === text && text.trim().length > 0;
 
   const fullLinkLabel = reflectionStatus === 'started'
@@ -183,10 +186,15 @@ export function InlineReflectComposer({
 
   return (
     <View>
-      <GlassSurface
-        radius={Corner.card}
-        style={isFocused ? { borderColor: alpha(colors.accent, Tint.bold) } : undefined}
-      >
+      <View>
+        {resting ? null : (
+          <GlassSurface
+            radius={Corner.card}
+            style={[StyleSheet.absoluteFill, isFocused && { borderColor: alpha(colors.accent, Tint.bold) }]}
+          >
+            {null}
+          </GlassSurface>
+        )}
         <WritingField
           value={text}
           onChangeText={handleChange}
@@ -197,18 +205,20 @@ export function InlineReflectComposer({
           }
           multiline
           placeholder={placeholder}
+          placeholderTextColor={resting ? colors.accent : colors.textMuted}
           testID="home-reflect-composer"
           accessibilityLabel="Reflect on today's reading"
           accessibilityHint="Type a short reflection. It saves automatically to your journal."
           style={[
             styles.input,
             {
-              height: inputHeight,
+              height: resting ? MIN_HEIGHT : inputHeight,
               color: colors.text,
             },
+            resting && styles.resting,
           ]}
         />
-      </GlassSurface>
+      </View>
       {showSaveLine && (
         <Text
           testID="home-reflect-save-line"
@@ -219,8 +229,8 @@ export function InlineReflectComposer({
         </Text>
       )}
       <CrisisHelp words={text} />
-      <View style={styles.linksRow}>
-        <PressFade
+      <View style={[styles.linksRow, resting && styles.linksResting]}>
+        {resting ? null : <PressFade
           onPress={onOpenFull}
           style={styles.link}
           accessibilityRole="button"
@@ -230,7 +240,7 @@ export function InlineReflectComposer({
           <Text style={[styles.fullLink, { color: colors.accent }]}>
             {fullLinkLabel} →
           </Text>
-        </PressFade>
+        </PressFade>}
         {onReadAgain && (
           <PressFade
             onPress={onReadAgain}
@@ -256,6 +266,8 @@ const styles = StyleSheet.create({
     ...Type.block.text.base,
     textAlignVertical: 'top',
   },
+  resting: { textAlign: 'center' },
+  linksResting: { justifyContent: 'center' },
   linksRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

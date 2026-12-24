@@ -40,11 +40,12 @@ describe('reduce-motion loop coverage', () => {
     expect(gate).toBeLessThan(firstCase);
   });
 
-  it('gates the StreakDisplay flame pulse and cancels it when the streak resets', () => {
-    const src = readSource('components/StreakDisplay.tsx');
-    expect(src).toContain('if (streak > 0 && !reducedMotion) {');
-    expect(src).toContain('cancelAnimation(flamePulse);');
-    expect(src).toContain('flamePulse.value = 1;');
+  it('gates the breath of the streak sun and settles it when the streak resets', () => {
+    expect(readSource('components/StreakDisplay.tsx')).toContain('<SunMark');
+    const src = readSource('components/light/SunMark.tsx');
+    expect(src).toContain('if (!breathes || !lit || !seen || reducedMotion) return;');
+    expect(src).toContain('cancelAnimation(breath);');
+    expect(src).toContain('breath.value = withTiming(0, LightMove.release);');
   });
 
   it('renders the designed EmberSystem still (a poster, not null) under reduce motion', () => {
@@ -70,14 +71,17 @@ describe('reduce-motion loop coverage', () => {
     expect(ctaGate).toBeLessThan(ctaLoop);
   });
 
-  it('keeps the unfolded finale burst and ember field out of the reduce-motion tree', () => {
+  it('keeps the sky behind the recap from turning under reduce motion', () => {
     const src = readSource('app/unfolded.tsx');
-    // The finale now uses the shared SparkleBurst (no duplicate local impl)
-    // and stays out of the tree entirely under reduce motion.
-    expect(src).toContain("import { SparkleBurst } from '@/components/SparkleBurst';");
-    expect(src).toContain('{showBurst && !reducedMotion && (');
-    expect(src).not.toContain('function SparkleBurst(');
+    const sky = src.indexOf('function SkyBehind');
+    const gate = src.indexOf('const moves = seen && shown && !reducedMotion;', sky);
+    const rest = src.indexOf('if (!moves) return;', gate);
+    const loop = src.indexOf('withRepeat(', sky);
+    expect(sky).toBeGreaterThan(-1);
+    expect(gate).toBeGreaterThan(sky);
+    expect(rest).toBeGreaterThan(gate);
+    expect(loop).toBeGreaterThan(rest);
+    // The one loop on the page.
+    expect(src.match(/withRepeat\(/g)).toHaveLength(1);
   });
-
-
 });

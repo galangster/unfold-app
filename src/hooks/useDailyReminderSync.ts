@@ -142,6 +142,9 @@ export function useDailyReminderSync() {
     }
 
     inFlightRef.current = true;
+    // This run clears what the phone holds before it writes. Until it has written,
+    // nothing counts as applied: a change back to the last time must write again.
+    lastAppliedRef.current = '';
     const originatingOperation = beginDailyReminderOperation();
     try {
       // Re-read state at execution time so a queued run picks up the freshest

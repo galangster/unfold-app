@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { DarkColors, LightColors } from '@/constants/colors';
 import { FontFamily } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 import { Glowing } from '@/constants/light';
 import { Corner, Radius } from '@/constants/radius';
 import { Gap, Spacing, Stroke } from '@/constants/spacing';
@@ -13,7 +13,8 @@ import type { ThemeMode } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { ChosenRing } from './ChosenRing';
 
-const PAGES: { value: ThemeMode; label: string; papers: ('light' | 'dark')[] }[] = [
+/** What each choice is called, here and where Settings says what is chosen. */
+export const THEME_PAGES: { value: ThemeMode; label: string; papers: ('light' | 'dark')[] }[] = [
   { value: 'light', label: 'Light', papers: ['light'] },
   { value: 'dark', label: 'Dark', papers: ['dark'] },
   { value: 'system', label: 'System', papers: ['light', 'dark'] },
@@ -36,7 +37,7 @@ export function ThemePages({ value, onChange, face }: ThemePagesProps) {
 
   return (
     <View style={styles.row}>
-      {PAGES.map((page) => {
+      {THEME_PAGES.map((page) => {
         const chosen = page.value === value;
         return (
           <PressScale
@@ -55,7 +56,7 @@ export function ThemePages({ value, onChange, face }: ThemePagesProps) {
                     <View style={styles.light}>
                       <LightPool width={POOL} height={PAGE_HEIGHT} color={light} strength={Glowing.mark[paper]} />
                     </View>
-                    <Text maxFontSizeMultiplier={1} style={[styles.letters, { color: ink.text, fontFamily: face }]}>Aa</Text>
+                    <Text maxFontSizeMultiplier={TextCap.fixed} style={[styles.letters, { color: ink.text, fontFamily: face }]}>Aa</Text>
                   </View>
                 );
               })}

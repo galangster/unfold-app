@@ -38,7 +38,7 @@ import type { ColorTheme } from '@/constants/colors';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { type HighlightKey } from '@/lib/highlight-palette';
 import { balanceHeadline } from '@/lib/balance-headline';
-import { Type, Typography } from '@/constants/typography';
+import { Type, Typography, TextCap } from '@/constants/typography';
 import { HIGHLIGHT_INK, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
 import { getBibleHighlightStrokeStyle, type BibleTextLine } from '@/lib/bible-reader-visuals';
 import type { BibleHighlightColor } from '@/lib/store';
@@ -89,8 +89,6 @@ const ENTER_DURATION = Duration.normal;
 const EXIT_DURATION = Duration.fast;
 const SWIPE_EXIT_DURATION = Duration.normal;
 const SWIPE_SETTLE_DURATION = Duration.normal;
-const BODY_TEXT_MAX_SCALE = 1.26;
-const LABEL_TEXT_MAX_SCALE = 1.14;
 
 function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors: ColorTheme }) {
   if (!card.onDismiss) return null;
@@ -153,12 +151,12 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
 
   const body = (
     <View style={styles.content}>
-      <Text accessibilityRole="header" style={[styles.title, card.onDismiss && styles.titleDismissible, { color: colors.text }]} maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE} numberOfLines={2}>
+      <Text accessibilityRole="header" style={[styles.title, card.onDismiss && styles.titleDismissible, { color: colors.text }]} maxFontSizeMultiplier={TextCap.body} numberOfLines={2}>
         {balanceHeadline(smartQuotes(card.title))}
       </Text>
 
       {card.eyebrow ? (
-        <Text style={[styles.cardMeta, { color: colors.textMuted }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+        <Text style={[styles.cardMeta, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
           {card.eyebrow}
         </Text>
       ) : null}
@@ -179,7 +177,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
           ))}
           <Text
             style={[styles.body, styles.bodyQuote, { color: colors.text }]}
-            maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}
+            maxFontSizeMultiplier={TextCap.body}
             numberOfLines={card.bodyNumberOfLines}
             onTextLayout={handleQuoteTextLayout}
           >
@@ -191,7 +189,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
       {card.body ? (
         <Text
           style={[styles.body, { color: colors.textMuted }]}
-          maxFontSizeMultiplier={BODY_TEXT_MAX_SCALE}
+          maxFontSizeMultiplier={TextCap.body}
           numberOfLines={card.bodyNumberOfLines}
         >
           {smartQuotes(card.body)}
@@ -200,7 +198,7 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
 
       {card.actionLabel ? (
         <View style={[styles.actionPill, { borderColor: alpha(colors.accent, Tint.lineStrong), backgroundColor: alpha(colors.accent, Tint.soft) }]}>
-          <Text style={[styles.actionText, { color: colors.text }]} maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}>
+          <Text style={[styles.actionText, { color: colors.text }]} maxFontSizeMultiplier={TextCap.label}>
             {card.actionLabel}
           </Text>
           <ArrowRightIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />
@@ -481,7 +479,7 @@ export function TodayCardStack({
         {model.totalCount > 1 ? (
           <Text
             style={[styles.moreCountLabel, { color: colors.textMuted }]}
-            maxFontSizeMultiplier={LABEL_TEXT_MAX_SCALE}
+            maxFontSizeMultiplier={TextCap.label}
             accessibilityElementsHidden
             importantForAccessibility="no"
           >

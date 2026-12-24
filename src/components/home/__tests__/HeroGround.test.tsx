@@ -42,6 +42,20 @@ describe('HeroGround', () => {
     expect(ground.props.locations).toEqual([0, HERO_GROUND.midStop, HERO_GROUND.endStop]);
   });
 
+  it('is firm in the middle and clear at both sides for centered words', () => {
+    let tree: any;
+    renderer.act(() => {
+      tree = renderer.create(<HeroGround active centered><Text>Hero copy</Text></HeroGround>);
+    });
+    const { colors, locations } = tree.root.findByProps({ testID: 'hero-ground' }).props;
+    expect(colors[0]).toBe(colors[3]);
+    expect(colors[1]).toBe(colors[2]);
+    expect(colors[0]).not.toBe(colors[1]);
+    expect(locations).toEqual([0, HERO_GROUND.sideStop, 1 - HERO_GROUND.sideStop, 1]);
+    // Firm before the words begin at the page gutter, on the widest phone.
+    expect(440 * locations[1]).toBeLessThan(HERO_GROUND.bleedLeft);
+  });
+
   it('keeps its children mounted when the art turns on or off', () => {
     const mounts = jest.fn();
     function Writer() {
