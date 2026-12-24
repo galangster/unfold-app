@@ -350,6 +350,55 @@ describe('one day written on two phones', () => {
     expect(a.actions.notes.map((note) => note.id)).toEqual([id]);
   });
 
+  const sharedNote = async () => {
+    const a = new Phone('a');
+    const b = new Phone('b');
+    const id = a.actions.addNote({
+      title: 'Synthetic note', content: '<p>Shared.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+    });
+    await settle(a, b);
+    pass(5_000);
+    b.actions.updateNote(id, { content: '<p>Shared, and more.</p>' });
+    await b.sync();
+    pass(5_000);
+    return { a, b, id };
+  };
+
+  it('merges what another phone wrote when a deletion here is taken back', async () => {
+    const { a, b, id } = await sharedNote();
+    a.actions.deleteNote(id);
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    for (const phone of [a, b]) expect(phone.actions.notes.map((note) => note.content)).toEqual(['<p>Shared, and more.</p>']);
+  });
+
+  it('gives back words parked by a deletion that was then taken back elsewhere', async () => {
+    const { a, b, id } = await sharedNote();
+    a.actions.deleteNote(id);
+    await a.sync();
+    await b.sync();
+    pass(1_000);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    const parked = b.actions.deletedNotes.map(({ note }) => note);
+    for (const note of parked) b.actions.restoreNote(note.id);
+    expect(b.actions.notes.map((note) => note.content)).toContain('<p>Shared, and more.</p>');
+    await settle(a, b);
+    expect(a.actions.notes.map((note) => note.content)).toContain('<p>Shared, and more.</p>');
+  });
+
+  it('sends writing as soon as the connection is back', async () => {
+    const a = new Phone('a');
+    a.write(() => 'Written offline.');
+    mockNetwork = () => 'down';
+    await a.use(({ outbox }) => outbox.drainSyncOutbox());
+    mockNetwork = () => 'ok';
+    pass(2_000);
+    await a.use(({ outbox }) => outbox.drainSyncOutbox());
+    expect([...mockServer.rows.values()].map((row) => row.data.content)).toContain('Written offline.');
+  });
+
   it('parks a note with unsent words in Recently Deleted when another phone deleted it', async () => {
     const a = new Phone('a');
     const b = new Phone('b');

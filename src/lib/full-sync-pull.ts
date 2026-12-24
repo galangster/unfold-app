@@ -42,7 +42,7 @@ import {
   onlyFillsEmptyFields,
 } from './journal-entry-merge';
 import { hasMeaningfulNoteContent } from './note-html';
-import { mergeNoteThreeWay } from './note-merge';
+import { mergeNoteThreeWay, parkNote } from './note-merge';
 import { forgetWritingSyncBases, readWritingSyncBase, setWritingSyncBase, type LookAtOtherDevices } from './writing-sync-base';
 import type {
   BibleHighlight,
@@ -1023,10 +1023,7 @@ function applyMainStoreChanges(
             record.deleted && mine && next !== items
             && hasMeaningfulNoteContent({ title: mine.title, html: mine.content })
           ) {
-            deletedNotes = [
-              { note: mine, deletedAt: collapsedAt },
-              ...deletedNotes.filter((entry) => entry.note.id !== mine.id),
-            ];
+            deletedNotes = parkNote(deletedNotes, mine, collapsedAt);
           }
           return next;
         }, state.notes);

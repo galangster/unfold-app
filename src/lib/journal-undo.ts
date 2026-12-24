@@ -4,6 +4,8 @@ import {
   noteSyncData,
 } from '@/lib/personal-data-sync-records';
 import { enqueueSyncChanges, removeSyncChangesForRecords } from '@/lib/sync-outbox';
+import { unparkNotes } from '@/lib/note-merge';
+import { readWritingSyncBase, setWritingSyncBase } from '@/lib/writing-sync-base';
 import type { Note, NoteFolder } from '@/lib/store';
 import type { JournalFolderUndoAction } from '@/lib/journal-folder-delete';
 import type { SyncTable } from '@/lib/sync-types';
@@ -145,7 +147,15 @@ export function applyUndoActionsWithSync(
   );
   const records = restoredUndoSyncRecords(restored, actions);
   if (records.length > 0) {
-    removeSyncChangesForRecords(records.map(({ table, id }) => ({ table, id })));
+    removeSyncChangesForRecords(records.map(({ table, id }) => ({ table, id })), { keepBases: true });
+    // Another device may have written in a note meanwhile. The restore merges
+    // with that from the note as it was here before the deletion.
+    for (const { table, id } of records) {
+      if (table !== 'notes' || readWritingSyncBase('notes', id)) continue;
+      const before = state.notes.find((note) => note.id === id)
+        ?? actions.flatMap((action) => (action.type === 'note' ? [action.note] : [])).find((note) => note.id === id);
+      if (before) setWritingSyncBase('notes', id, { data: noteSyncData(before), clock: before.updatedAt });
+    }
     enqueueSyncChanges(
       records.map((record) =>
         buildPersonalDataSyncChange(record.table, record.id, record.data, clientUpdatedAt, false),
@@ -175,6 +185,6 @@ export function undoJournalDeletions(
   const { noteIds } = restoredUndoIds(actions);
   return {
     ...restored,
-    deletedNotes: state.deletedNotes.filter((entry) => !noteIds.has(entry.note.id)),
+    deletedNotes: unparkNotes(state.deletedNotes, noteIds, restored.notes),
   };
 }

@@ -138,6 +138,18 @@ describe('words typed when the app died', () => {
     nothingKept();
   });
 
+  it('become a note of their own when another device deleted the one being written', async () => {
+    onDisk({ notes: [] });
+    useUnfoldStore.setState({ deletedNotes: [{ note: NOTE, deletedAt: new Date().toISOString() }] });
+    flushUnfoldStorePersist();
+    keepNoteDraft({ id: NOTE.id, title: 'Title', content: '<p>One two</p>', baseTitle: 'Title', base: NOTE.content, typedAt: AT });
+    await relaunch();
+    const { notes, deletedNotes } = useUnfoldStore.getState();
+    expect(notes).toMatchObject([{ content: '<p>One two</p>' }]);
+    expect(notes[0].id).not.toBe(NOTE.id);
+    expect(deletedNotes).toHaveLength(1);
+  });
+
   it('do not outlive a full reset', async () => {
     onDisk({ notes: [] });
     keepNoteDraft({ id: NOTE.id, title: 'Title', content: '<p>Private</p>', baseTitle: 'Title', base: NOTE.content, typedAt: AT });

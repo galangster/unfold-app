@@ -111,13 +111,17 @@ export function replaceSyncOutbox(changes: SyncPushChange[]): void {
   writeOutbox(changes);
 }
 
-export function removeSyncChangesForRecords(records: Array<{ table: SyncTable; id: string }>): void {
+/** `keepBases`: the record stays, and its next change still has to merge with other devices' writing. */
+export function removeSyncChangesForRecords(
+  records: Array<{ table: SyncTable; id: string }>,
+  { keepBases = false } = {},
+): void {
   if (records.length === 0) return;
   const keys = new Set(records.map((record) => `${record.table}:${record.id}`));
   const current = readOutbox();
   const remaining = current.filter((change) => !keys.has(`${change.table}:${change.id}`));
   if (remaining.length !== current.length) writeOutbox(remaining);
-  forgetWritingSyncBases(records);
+  if (!keepBases) forgetWritingSyncBases(records);
 }
 
 /**
@@ -501,7 +505,8 @@ export function drainSyncOutbox(): Promise<void> {
       if (completed && queued.some(isLiveWriting)) {
         operation.setDeadlineAt(Date.now() + PUSH_TIMEOUT_MS);
         const look = await operation.wait(pullOtherDevicesWriting());
-        if (mayPushWriting(look)) completed = await push(readOutbox().filter(isLiveWriting));
+        // Writing that has to wait is not done: the next chance must not be skipped as too soon.
+        completed = mayPushWriting(look) && await push(readOutbox().filter(isLiveWriting));
       }
       if (completed && isSyncSessionCurrent(session)) {
         pushChangeLimit = MAX_PUSH_CHANGES;

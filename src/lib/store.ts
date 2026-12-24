@@ -34,7 +34,7 @@ import {
   dropSeriesDrafts, readWritingDrafts, settleWritingDrafts, type JournalDraft, type WritingDrafts,
 } from './writing-drafts';
 import { EMPTY_SOAP_RESPONSES, SOAP_FIELDS } from './journal-entry-state';
-import { mergeNoteThreeWay } from './note-merge';
+import { asOwnNote, mergeNoteThreeWay, parkNote } from './note-merge';
 import { hasMeaningfulNoteContent } from './note-html';
 import { answerDecidedAt, canonicalJournalEntryId, rebaseJournalDraft } from './journal-entry-merge';
 import type { NudgeType, NudgeImpression } from './nudges';
@@ -1301,11 +1301,20 @@ function recoverWritingDrafts(
   }
   for (const draft of Object.values(drafts.notes)) {
     const note = state.notes.find((item) => item.id === draft.id);
-    if (!note && !state.deletedNotes.some((deleted) => deleted.note.id === draft.id)) {
+    const deleted = state.deletedNotes.find((entry) => entry.note.id === draft.id)?.note;
+    if (!note && !deleted) {
       heldDrafts.notes[draft.id] = draft;
       continue;
     }
     settled.notes[draft.id] = draft;
+    const hasNewWords = draft.title !== draft.baseTitle || draft.content !== draft.base;
+    if (!note && deleted && hasNewWords && hasMeaningfulNoteContent({ title: draft.title, html: draft.content })) {
+      // Deleted on another device in the middle of a sentence. As in the open
+      // editor, the words go in a note of their own.
+      const own = asOwnNote({ ...deleted, title: draft.title, content: draft.content, updatedAt: draft.typedAt });
+      enqueueNote(undefined, own);
+      state.notes = [own, ...state.notes];
+    }
     if (!note || (note.title === draft.title && note.content === draft.content)) continue;
     const base: Note = { ...note, title: draft.baseTitle, content: draft.base };
     const typed: Note = { ...base, title: draft.title, content: draft.content, updatedAt: draft.typedAt };
@@ -2508,7 +2517,7 @@ export const useUnfoldStore = create<UnfoldState>()(
             // WR-15: keep the note recoverable locally for 30 days.
             // A blank one has nothing to recover.
             deletedNotes: existing && hasMeaningfulNoteContent({ title: existing.title, html: existing.content })
-              ? [{ note: existing, deletedAt: now }, ...state.deletedNotes]
+              ? parkNote(state.deletedNotes, existing, now)
               : state.deletedNotes,
           };
         }),
@@ -2517,17 +2526,22 @@ export const useUnfoldStore = create<UnfoldState>()(
         set((state) => {
           const entry = state.deletedNotes.find((d) => d.note.id === id);
           if (!entry) return state;
+          // Restored on another device already, with other words: these come
+          // back as a note of their own.
+          const live = state.notes.find((note) => note.id === id);
+          const isLive = live?.title === entry.note.title && live.content === entry.note.content;
+          const note = live && !isLive ? asOwnNote(entry.note) : entry.note;
           // Reuse the WR-04 restore path: puts the note back AND re-enqueues a
           // non-deleted sync change so the restore wins LWW server-side.
           const restored = applyUndoActionsWithSync(
             { notes: state.notes, folders: state.folders },
-            [{ type: 'note', note: entry.note }],
+            [{ type: 'note', note }],
             new Date().toISOString(),
           );
           return {
             notes: restored.notes,
             folders: restored.folders,
-            deletedNotes: state.deletedNotes.filter((d) => d.note.id !== id),
+            deletedNotes: state.deletedNotes.filter((d) => d !== entry),
           };
         }),
 

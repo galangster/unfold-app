@@ -70,3 +70,31 @@ export function mergeNoteThreeWay(base: Note | null, local: Note, remote: Note):
     },
   };
 }
+
+type DeletedNote = { note: Note; deletedAt: string };
+
+const sameWords = (left: Note, right: Note) => left.title === right.title && left.content === right.content;
+
+/** The same note under an id of its own, for when its words differ from another copy's. */
+export function asOwnNote(note: Note): Note {
+  return { ...note, id: `${note.id}_${Date.parse(note.updatedAt) || 0}` };
+}
+
+/** Puts a note in Recently Deleted. An older copy of it with other words stays there too. */
+export function parkNote(deletedNotes: readonly DeletedNote[], note: Note, deletedAt: string): DeletedNote[] {
+  return [
+    { note, deletedAt },
+    ...deletedNotes
+      .filter((entry) => entry.note.id !== note.id || !sameWords(entry.note, note))
+      .map((entry) => (entry.note.id === note.id ? { ...entry, note: asOwnNote(entry.note) } : entry)),
+  ];
+}
+
+/** Takes restored notes out of Recently Deleted. A copy with other words than the live note stays. */
+export function unparkNotes(deletedNotes: readonly DeletedNote[], ids: ReadonlySet<string>, notes: readonly Note[]): DeletedNote[] {
+  return deletedNotes.flatMap((entry) => {
+    if (!ids.has(entry.note.id)) return [entry];
+    const live = notes.find((note) => note.id === entry.note.id);
+    return !live || sameWords(live, entry.note) ? [] : [{ ...entry, note: asOwnNote(entry.note) }];
+  });
+}

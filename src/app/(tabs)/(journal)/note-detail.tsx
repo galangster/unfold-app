@@ -709,8 +709,8 @@ export default function NoteDetailScreen() {
     });
     if (autoSaveControllerRef.current?.hasPending()) return;
     agreedRef.current = existingNote;
-    if (!reload) return;
     setScriptureRefs(existingNote.scriptureRefs);
+    if (!reload) return;
     if (reload.title !== undefined) {
       latestTitleRef.current = reload.title;
       setTitle(reload.title);
@@ -866,7 +866,9 @@ export default function NoteDetailScreen() {
       noteIdRef.current = undefined;
     }
     let toSave = { title, html, category, scriptureRefs };
-    if (stored && (stored.title !== agreed.title || stored.content !== agreed.content)) {
+    if (stored && (
+      stored.title !== agreed.title || stored.content !== agreed.content || stored.scriptureRefs !== agreed.scriptureRefs
+    )) {
       const { title: agreedTitle, content: agreedContent, scriptureRefs: agreedRefs } = agreed;
       const base: Note = { ...stored, title: agreedTitle, content: agreedContent, scriptureRefs: agreedRefs };
       const typed: Note = { ...base, title, content: html, scriptureRefs, updatedAt: new Date().toISOString() };
@@ -1312,7 +1314,9 @@ export default function NoteDetailScreen() {
       const updated = [...scriptureRefs, ...newRefs];
       setScriptureRefs(updated);
 
-      if (noteId) {
+      // Opening a note reports its references too. Reading must not change it;
+      // the first save after an edit stores them.
+      if (noteId && editedRef.current) {
         updateNote(noteId, { scriptureRefs: updated });
       }
     },
