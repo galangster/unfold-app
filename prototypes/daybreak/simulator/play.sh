@@ -4,8 +4,14 @@ set -u
 mkdir -p shots
 failed=0
 xcrun simctl list devices available | tee shots/devices.txt | grep -i duo
-play() { # name, device, look, flow
-  local id film
+# The Duo has two screens, and a picture is of one of them.
+shoot() { # device id, file
+  xcrun simctl io "$1" screenshot "$2.png" 2>/dev/null && return
+  xcrun simctl io "$1" screenshot --display=3 "$2-inside.png"
+  xcrun simctl io "$1" screenshot --display=1 "$2-outside.png"
+}
+play() { # name, device, look, flow, screen to film
+  local id film reports=~/Library/Logs/DiagnosticReports
   id=$(xcrun simctl list devices available | grep -F "    $2 (" | tail -1 | grep -oE '[0-9A-F-]{36}')
   [ -n "$id" ] || { echo "no $2"; failed=1; return; }
   xcrun simctl boot "$id" 2>/dev/null
@@ -13,11 +19,18 @@ play() { # name, device, look, flow
   xcrun simctl ui "$id" appearance "$3"
   xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100 2>/dev/null
   xcrun simctl install "$id" build/Daybreak.app
-  xcrun simctl launch "$id" com.unfoldapp.ios.daybreak
-  sleep 9
-  xcrun simctl io "$id" screenshot "shots/$1-0-launch.png"
-  xcrun simctl terminate "$id" com.unfoldapp.ios.daybreak
-  xcrun simctl io "$id" recordVideo --codec h264 --force "shots/$1.mov" & film=$!
+  rm -f "$reports"/Daybreak*.ips
+  xcrun simctl launch --stdout="$PWD/shots/$1-out.txt" --stderr="$PWD/shots/$1-err.txt" "$id" com.unfoldapp.ios.daybreak
+  sleep 12
+  shoot "$id" "shots/$1-0-launch"
+  # When it doesn't stay open there is nothing to walk through, only a report to read.
+  if ! xcrun simctl terminate "$id" com.unfoldapp.ios.daybreak 2>/dev/null; then
+    echo "$1: the app closed by itself"; failed=1
+    sleep 20; mkdir -p "shots/$1-crash"; cp "$reports"/Daybreak*.ips "shots/$1-crash/" 2>/dev/null
+    xcrun simctl spawn "$id" log show --last 3m --style compact --predicate 'process == "Daybreak"' 2>/dev/null | tail -400 > "shots/$1-crash/log.txt"
+    xcrun simctl shutdown "$id"; return
+  fi
+  xcrun simctl io "$id" recordVideo ${5:+--display=$5} --codec h264 --force "shots/$1.mov" & film=$!
   maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || failed=1
   kill -INT $film; wait $film
   xcrun simctl spawn "$id" log show --last 6m --style compact --predicate 'process == "Daybreak" AND messageType == error' 2>/dev/null | tail -60 > "shots/$1-errors.txt"
@@ -25,7 +38,7 @@ play() { # name, device, look, flow
 }
 play phone-light 'iPhone 18 Pro' light story.yaml
 play phone-dark 'iPhone 18 Pro' dark story.yaml
-play duo-light 'iPhone Duo' light story.yaml
+play duo-light 'iPhone Duo' light story.yaml 3
 mv ./*.png shots/ 2>/dev/null
 ls shots
 exit $failed
