@@ -27,7 +27,7 @@ import { PencilSimpleIcon, HeartIcon, CheckIcon, CaretLeftIcon } from '@/compone
 import { PressScale } from '@/components/ui/PressScale';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { Tracking } from '@/constants/fonts';
-import { Type, Typography } from '@/constants/typography';
+import { TextCap, Type, Typography } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Duration, Ease, Loop, Narrative, beat, Delay, Move } from '@/constants/animations';
@@ -738,7 +738,7 @@ export function FeatureRevealWord({ word, delay, color, style, reducedMotion = f
   }));
 
   return (
-    <Animated.Text accessible={false} importantForAccessibility="no" style={[style, { color }, animStyle]}>
+    <Animated.Text maxFontSizeMultiplier={TextCap.app} accessible={false} importantForAccessibility="no" style={[style, { color }, animStyle]}>
       {word}{' '}
     </Animated.Text>
   );

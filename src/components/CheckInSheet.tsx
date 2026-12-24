@@ -38,7 +38,7 @@ import {
   CaretLeftIcon,
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Move } from '@/constants/animations';
@@ -165,7 +165,7 @@ function MoodStep({
   isDark: boolean;
 }) {
   const { fontScale } = useWindowDimensions();
-  const moodWidth = 76 * Math.max(1, Math.min(fontScale, 1.8));
+  const moodWidth = 76 * Math.max(1, Math.min(fontScale, TextCap.app));
   const [hoveredMood, setHoveredMood] = useState<MoodValue | null>(null);
   // Picking a mood moves on by itself. Only a reader who came back needs a button.
   const [cameBack] = useState(selected !== null);
@@ -481,7 +481,7 @@ function MagicChar({ char, delay, colors }: { char: string; delay: number; color
   }));
 
   return (
-    <Animated.Text
+    <Animated.Text maxFontSizeMultiplier={TextCap.app}
       style={[
         {
           ...Type.read.text.xl,

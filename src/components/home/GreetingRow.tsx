@@ -13,7 +13,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { todayGreeting } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 
 /** Chosen by the hour, worded by the bag: each part of the day has its own small pool. */
 export function getGreeting(hour: number, dayIndex: number): string {
@@ -23,8 +23,6 @@ export function getGreeting(hour: number, dayIndex: number): string {
 const AVATAR = 38;
 /** The largest text size at which the greeting is kept to one line. */
 const ONE_LINE_UP_TO = 1.2;
-/** Past this the sky would start lower than the finish can follow. */
-const TEXT_MAX_SCALE = 1.8;
 
 interface Props {
   userName?: string;
@@ -65,8 +63,9 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, hasRea
       }}
     >
       <Animated.View entering={entering(Arrive.soft())} style={{ flex: 1, minWidth: 0 }}>
-        {/* One line, so the sky under it stands in the same place all day. Large text may need two. */}
-        <Text numberOfLines={fontScale > ONE_LINE_UP_TO ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TEXT_MAX_SCALE} style={{ ...Type.block.text.subhead, color: colors.textMuted }}>
+        {/* One line, so the sky under it stands in the same place all day. Large text may need two.
+            Past the app limit the sky would start lower than the finish can follow. */}
+        <Text numberOfLines={fontScale > ONE_LINE_UP_TO ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TextCap.app} style={{ ...Type.block.text.subhead, color: colors.textMuted }}>
           {userName ? `${greeting}, ${userName}` : greeting}
         </Text>
       </Animated.View>

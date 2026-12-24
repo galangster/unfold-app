@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { PressOpacity, IconWeight, Stroke, Reach } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
+import { TextCap } from '@/constants/typography';
 
 interface ProfileAvatarProps {
   /** Circle diameter in points */
@@ -223,7 +224,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
           />
         ) : (
           <Text
-            maxFontSizeMultiplier={1.35}
+            maxFontSizeMultiplier={TextCap.control}
             style={{
               fontFamily: FontFamily.uiSemiBold,
               fontSize,

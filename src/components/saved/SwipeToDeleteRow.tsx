@@ -18,7 +18,7 @@ import { Radius } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
 import { actionsRestOpen } from '@/components/ui/swipe-motion';
 import { Touch } from '@/lib/haptics';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 
 const ACTION_WIDTH = 72;
 const TIMING_CONFIG = { duration: Duration.normal, easing: Ease.out };
@@ -51,7 +51,7 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
   const { fontScale } = useWindowDimensions();
   const [rowWidth, setRowWidth] = useState(0);
   const scale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
-  const preferredWidth = Math.round(ACTION_WIDTH * Math.max(1, Math.min(scale, 1.8)));
+  const preferredWidth = Math.round(ACTION_WIDTH * Math.max(1, Math.min(scale, TextCap.app)));
   const actionWidth = rowWidth > 0 ? Math.min(preferredWidth, rowWidth / 3) : preferredWidth;
   const snapThreshold = actionWidth * 0.5;
   const translateX = useSharedValue(0);

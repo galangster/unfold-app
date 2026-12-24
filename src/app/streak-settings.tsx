@@ -20,7 +20,7 @@ import {
 import { FontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
-import { Type, Typography } from '@/constants/typography';
+import { Type, Typography, TextCap } from '@/constants/typography';
 import { alpha, Button } from '@/components/ui';
 import { accentFillInk } from '@/constants/contrast';
 import { useTheme } from '@/lib/theme';
@@ -154,9 +154,6 @@ function FactRow({ label, detail, value, divided }: { label: string; detail?: st
   );
 }
 
-/** Seven labels share one row, so they stop growing before they touch. */
-const WEEK_LABEL_MAX_SCALE = 1.8;
-
 /** The last seven days, today last and ringed. A gold dot is a day with a finished reading. */
 function WeekRow({ week }: { week: ReadingWeekDay[] }) {
   const { colors } = useTheme();
@@ -178,7 +175,7 @@ function WeekRow({ week }: { week: ReadingWeekDay[] }) {
             {day.read ? <CheckIcon size={IconSize.xs} color={accentFillInk(colors.accent, colors.background)} weight={IconWeight.small} /> : null}
           </View>
           <Text
-            maxFontSizeMultiplier={WEEK_LABEL_MAX_SCALE}
+            maxFontSizeMultiplier={TextCap.app}
             style={[ssStyles.weekLabel, { color: day.isToday ? colors.text : colors.textMuted }]}
           >
             {format(day.date, 'EEEEE')}
@@ -354,7 +351,7 @@ export default function StreakSettingsScreen() {
                       />
                       <Text
                         numberOfLines={1}
-                        maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE}
+                        maxFontSizeMultiplier={TextCap.control}
                         style={[
                           ssStyles.tierRoadmapName,
                           {
@@ -365,7 +362,7 @@ export default function StreakSettingsScreen() {
                       >
                         {tier.name}
                       </Text>
-                      <Text numberOfLines={1} maxFontSizeMultiplier={TIER_LABEL_MAX_SCALE} style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
+                      <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[ssStyles.tierRoadmapRange, { color: colors.textMuted }]}>
                         {tier.maxDays === Infinity ? `${tier.minDays}+` : `${tier.minDays}-${tier.maxDays - 1}`}
                       </Text>
                     </View>
@@ -419,9 +416,6 @@ export default function StreakSettingsScreen() {
     </SafeAreaView>
   );
 }
-
-/** Four levels share one row, so their names stop growing before they touch. */
-const TIER_LABEL_MAX_SCALE = 1.35;
 
 const ssStyles = StyleSheet.create({
   flex1: {

@@ -18,6 +18,11 @@ describe('BibleVerseText native paragraph sizing', () => {
     jest.restoreAllMocks();
   });
 
+  it('grows without a limit', () => {
+    act(() => { tree = renderer.create(<BibleVerseText layoutKey="portrait:20:1">A verse</BibleVerseText>); });
+    expect(tree.root.findByType(Text).props.maxFontSizeMultiplier).toBe(0);
+  });
+
   it('corrects the observed native height without growing on later layout events', () => {
     const onLayout = jest.fn();
     const onTextLayout = jest.fn();

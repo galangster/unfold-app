@@ -4,7 +4,7 @@ import { PressOpacity, Spacing, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { AppText as Text } from './AppText';
 import { PressScale } from './PressScale';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 
 interface SegmentButtonProps {
   label: string;
@@ -35,7 +35,7 @@ export function SegmentButton({ label, selected, onPress, accessibilityLabel, st
       ]}
     >
       {/* Choices share one row, so they stop growing before they touch. */}
-      <Text maxFontSizeMultiplier={1.4} style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={TextCap.control} style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>{label}</Text>
     </PressScale>
   );
 }

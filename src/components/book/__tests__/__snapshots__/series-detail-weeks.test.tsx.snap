@@ -20,6 +20,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
     <Text
       accessibilityRole="header"
       lineBreakStrategyIOS="push-out"
+      maxFontSizeMultiplier={1.8}
       onLayout={[Function]}
       onTextLayout={[Function]}
       style={
@@ -41,6 +42,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
     </Text>
     <Text
       lineBreakStrategyIOS="push-out"
+      maxFontSizeMultiplier={1.8}
       style={
         [
           {
@@ -119,6 +121,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
       >
         <Text
           lineBreakStrategyIOS="push-out"
+          maxFontSizeMultiplier={1.8}
           style={
             [
               {
@@ -149,6 +152,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
       >
         <Text
           lineBreakStrategyIOS="push-out"
+          maxFontSizeMultiplier={1.8}
           onLayout={[Function]}
           onTextLayout={[Function]}
           style={
@@ -169,6 +173,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
         </Text>
         <Text
           lineBreakStrategyIOS="push-out"
+          maxFontSizeMultiplier={1.8}
           onLayout={[Function]}
           onTextLayout={[Function]}
           style={
@@ -270,6 +275,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
       >
         <Text
           lineBreakStrategyIOS="push-out"
+          maxFontSizeMultiplier={1.8}
           style={
             [
               {
@@ -300,6 +306,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
       >
         <Text
           lineBreakStrategyIOS="push-out"
+          maxFontSizeMultiplier={1.8}
           onLayout={[Function]}
           onTextLayout={[Function]}
           style={
@@ -320,6 +327,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
         </Text>
         <Text
           lineBreakStrategyIOS="push-out"
+          maxFontSizeMultiplier={1.8}
           onLayout={[Function]}
           onTextLayout={[Function]}
           style={

@@ -12,6 +12,7 @@ import Animated, {
 import { FontFamily, Leading } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { Ease, Narrative } from '@/constants/animations';
+import { TextCap } from '@/constants/typography';
 
 // ─── Deterministic pseudo-random shuffle ─────────────────────────
 function shuffleOrder(length: number): number[] {
@@ -74,7 +75,7 @@ const ScatterChar = React.memo(function ScatterChar({
 
   return (
     <Animated.View style={containerStyle}>
-      <Animated.Text
+      <Animated.Text maxFontSizeMultiplier={TextCap.app}
         style={[
           {
             fontFamily: FontFamily.display,
@@ -159,7 +160,7 @@ export function ScatterTitle({
         {words.map((w, wi) => (
           <View key={`w-${wi}`} style={{ flexDirection: 'row' }}>
             {w.word.split('').map((char, ci) => (
-              <Animated.Text
+              <Animated.Text maxFontSizeMultiplier={TextCap.app}
                 key={`c-${w.startIndex + ci}`}
                 style={{
                   fontFamily: FontFamily.display,
@@ -173,7 +174,7 @@ export function ScatterTitle({
             ))}
             {/* Add space between words (except last) */}
             {wi < words.length - 1 && (
-              <Animated.Text
+              <Animated.Text maxFontSizeMultiplier={TextCap.app}
                 style={{
                   fontFamily: FontFamily.display,
                   fontSize,

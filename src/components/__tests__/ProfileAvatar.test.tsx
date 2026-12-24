@@ -27,12 +27,6 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
-jest.mock('@/constants/fonts', () => ({
-  FontFamily: {
-    uiSemiBold: 'System',
-  },
-}));
-
 jest.mock('@/components/ui', () => ({
   alpha: (_color: string, opacity: number) => `rgba(0,0,0,${opacity})`,
 }));

@@ -8,7 +8,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { alpha } from '@/components/ui/utils/alpha';
 import { DarkColors } from '@/constants/colors';
 import { Tracking } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 import { Glowing, LightMove, Sheen } from '@/constants/light';
 import { Corner } from '@/constants/radius';
 import { IconSize, Size, Spacing, Stroke } from '@/constants/spacing';
@@ -49,7 +49,7 @@ export function GiftCard({ title = 'A year of Premium', line, code = false, lit 
       </Animated.View>
       <LightPass playKey={lit ? line ?? 'lit' : 'waiting'} color={INK.accent} radius={Corner.cardLead} strength={Sheen.pass.dark} />
       <View style={styles.top}>
-        <Text maxFontSizeMultiplier={1.4} style={styles.mark}>Unfold</Text>
+        <Text maxFontSizeMultiplier={TextCap.control} style={styles.mark}>Unfold</Text>
         <SunMark size={IconSize['4xl']} color={INK.accent} light={INK.accent} lit={lit} appear />
       </View>
       <View style={styles.words}>

@@ -28,7 +28,7 @@ import { FocusLight } from '@/components/light/FocusLight';
 import { FontFamily, FontSize, Leading } from '@/constants/fonts';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
-import { Typography } from '@/constants/typography';
+import { TextCap, Typography } from '@/constants/typography';
 import { Tint } from '@/constants/tint';
 
 // ---------------------------------------------------------------------------
@@ -84,6 +84,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
     wrapperStyle,
     onFocus,
     onBlur,
+    maxFontSizeMultiplier,
     ...rest
   },
   ref,
@@ -173,6 +174,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         {/* TextInput */}
         <TextInput
           ref={inputRef}
+          maxFontSizeMultiplier={maxFontSizeMultiplier ?? TextCap.app}
           style={[
             styles.input,
             {

@@ -10,9 +10,10 @@
 
 import React, { type Ref } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
+import { TextCap } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 
-export function WritingField({ multiline, style, ...rest }: TextInputProps & { ref?: Ref<TextInput> }) {
+export function WritingField({ multiline, style, maxFontSizeMultiplier, ...rest }: TextInputProps & { ref?: Ref<TextInput> }) {
   const { colors, isDark } = useTheme();
   return (
     <TextInput
@@ -20,6 +21,7 @@ export function WritingField({ multiline, style, ...rest }: TextInputProps & { r
       selectionColor={colors.accent}
       cursorColor={colors.accent}
       keyboardAppearance={isDark ? 'dark' : 'light'}
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? TextCap.app}
       multiline={multiline}
       textAlignVertical={multiline ? 'top' : undefined}
       {...rest}

@@ -1,8 +1,12 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Switch, TextInput } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, Text, TextInput, unstable_TextAncestorContext } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 import { DarkColors, Fixed } from '@/constants/colors';
+import { TextCap } from '@/constants/typography';
+import { AnimatedText } from '../AnimatedText';
+import { AppText } from '../AppText';
+import { Input } from '../Input';
 import { Spinner } from '../Spinner';
 import { TapAway } from '../TapAway';
 import { Toggle } from '../Toggle';
@@ -10,6 +14,7 @@ import { WritingField } from '../WritingField';
 
 const mockColors = DarkColors;
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: mockColors, isDark: true }) }));
+jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { Text: jest.requireActual<typeof import('react-native')>('react-native').Text } }));
 
 function render(element: React.ReactElement) {
   let tree!: renderer.ReactTestRenderer;
@@ -38,6 +43,22 @@ describe('shared parts bring the theme with them', () => {
     expect(props).toMatchObject({ selectionColor: DarkColors.accent, cursorColor: DarkColors.accent, placeholderTextColor: DarkColors.textMuted, keyboardAppearance: 'dark', textAlignVertical: 'top' });
     expect(StyleSheet.flatten(props.style)).toEqual({ color: DarkColors.text, minHeight: 60 });
     expect(ref.current).not.toBeNull();
+  });
+
+  it('text and fields stop growing at the app limit, unless a page says otherwise', () => {
+    const cap = (element: React.ReactElement) => render(element).findAllByType(Text)[0].props.maxFontSizeMultiplier;
+    expect(cap(<AppText>Grace</AppText>)).toBe(TextCap.app);
+    expect(cap(<AppText maxFontSizeMultiplier={undefined}>Grace</AppText>)).toBe(TextCap.app);
+    expect(cap(<AppText maxFontSizeMultiplier={0}>Grace</AppText>)).toBe(0);
+    expect(cap(<AnimatedText>Grace</AnimatedText>)).toBe(TextCap.app);
+    expect(render(<WritingField maxFontSizeMultiplier={undefined} />).findByType(TextInput).props.maxFontSizeMultiplier).toBe(TextCap.app);
+    expect(render(<Input />).findByType(TextInput).props.maxFontSizeMultiplier).toBe(TextCap.app);
+  });
+
+  it('text inside other text keeps the limit around it', () => {
+    const Inside = unstable_TextAncestorContext;
+    const inner = render(<Inside.Provider value><AppText>the</AppText></Inside.Provider>).findByType(Text);
+    expect(inner.props.maxFontSizeMultiplier).toBeUndefined();
   });
 
   it('TapAway is a button only when it has words', () => {
