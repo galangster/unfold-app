@@ -17,6 +17,19 @@ describe('noteText', () => {
     expect(noteText('<ul><li><p>Out</p><ul><li><p>In</p></li></ul></li></ul>')).toBe('• Out\n  • In');
   });
 
+  it('numbers a list as the page does', () => {
+    const item = (level: number, words: string) => `<li data-level="${level}">${words}</li>`;
+    expect(noteText(`<ol>${item(1, 'a')}${item(2, 'sub')}${item(2, 'sub')}${item(3, 'deep')}${item(1, 'b')}${item(2, 'sub')}</ol>`))
+      .toBe('1. a\n  a. sub\n  b. sub\n    i. deep\n2. b\n  a. sub');
+    expect(noteText('<ol start="3"><li><p>c</p></li><li><p>d</p></li></ol>')).toBe('3. c\n4. d');
+  });
+
+  it('keeps the space a poem has, and leaves out what is not on the page', () => {
+    expect(noteText('<p>a</p><p></p><p></p><p>b</p>')).toBe('a\n\n\nb');
+    expect(noteText('<!-- hi --><p>x</p>')).toBe('x');
+    expect(noteText('<p>a &constructor; b</p>')).toBe('a &constructor; b');
+  });
+
   it('keeps bold words and entities inside their line', () => {
     expect(noteText('<p>Grace <b>upon</b> grace &amp; <i>truth</i></p>')).toBe('Grace upon grace & truth');
   });
@@ -48,6 +61,11 @@ describe('noteHeading', () => {
     const { title, preview } = noteHeading({ title: '', content: `<p>${line}</p>` });
     expect(title).toBe('I keep coming back to the idea that hope is a discipline and…');
     expect(`${title.slice(0, -1)} ${preview}`).toBe(line);
+  });
+
+  it('keeps a number or a dot the reader typed', () => {
+    expect(noteHeading({ title: '', content: '<p>1. Corinthians notes</p>' }).title).toBe('1. Corinthians notes');
+    expect(noteHeading({ title: '', content: '• Milk' }).title).toBe('• Milk');
   });
 
   it('keeps a given title and says when there is nothing', () => {

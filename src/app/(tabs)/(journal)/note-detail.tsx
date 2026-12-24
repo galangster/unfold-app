@@ -9,7 +9,6 @@ import {
   Platform,
   AccessibilityInfo,
   LayoutChangeEvent,
-  Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PageLight } from '@/components/light/PageLight';
@@ -72,7 +71,8 @@ import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
 import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { NoteDetailSaveIndicator } from '@/components/notebook/NoteDetailSaveIndicator';
 import { CompactEditorToolbar } from '@/components/notebook/CompactEditorToolbar';
-import { isHtmlContent, noteShare, stripHtml } from '@/lib/note-html';
+import { isHtmlContent, stripHtml } from '@/lib/note-html';
+import { shareNote } from '@/lib/share-note';
 import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui';
 import { useCreationGate } from '@/hooks/useCreationGate';
@@ -642,7 +642,11 @@ export default function NoteDetailScreen() {
 
   // The editor hides what is behind it, so the page's light ends above it.
   const [editorTop, setEditorTop] = useState(0);
-  const handleEditorLayout = useCallback((event: LayoutChangeEvent) => setEditorTop(event.nativeEvent.layout.y), []);
+  const handleEditorLayout = useCallback((event: LayoutChangeEvent) => {
+    const { y } = event.nativeEvent.layout;
+    // It only ever draws in, so a title that wraps while it is written does not redraw it back and forth.
+    setEditorTop((top) => (top > 0 ? Math.min(top, y) : y));
+  }, []);
 
   const handleHeaderLayout = useCallback((event: LayoutChangeEvent) => {
     const { x, y, width, height } = event.nativeEvent.layout;
@@ -1155,12 +1159,7 @@ export default function NoteDetailScreen() {
     setShowMoreMenu(false);
     // What is on the page now, which the saved note may not have yet.
     const content = await getCurrentEditorHtml();
-    try {
-      const { title: name, message } = noteShare({ title: latestTitleRef.current, content });
-      if (message) await Share.share({ title: name, message });
-    } catch {
-      // User cancelled or share failed — no action needed
-    }
+    await shareNote({ title: latestTitleRef.current, content });
   }, [getCurrentEditorHtml]);
 
   const handleDelete = useCallback(() => {
@@ -1462,7 +1461,7 @@ export default function NoteDetailScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {editorTop > 0 && <PageLight rises reach={headerFrame.y + headerFrame.height + editorTop} />}
+      {editorTop > 0 && <PageLight rises strength={isKeyboardUp ? 0.45 : 1} reach={headerFrame.y + headerFrame.height + editorTop} />}
       <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* ── Header ── */}
         <View
@@ -1967,7 +1966,7 @@ export default function NoteDetailScreen() {
         visible={showMoveFolderSheet}
         onClose={() => setShowMoveFolderSheet(false)}
         folders={folders}
-        currentFolderId={liveNote?.folderId ?? existingNote?.folderId}
+        currentFolderId={currentFolder?.id}
         onSelect={handleMoveFolderSelect}
         onCreateFolder={handleCreateFolderFromSheet}
       />

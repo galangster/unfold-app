@@ -53,7 +53,8 @@ function noteFacts(note: Note, folder?: NoteFolder) {
 }
 
 /** The whole card in one sentence, for VoiceOver. */
-export function noteLabel(note: Note, folder?: NoteFolder): string {
+export function noteLabel(note: Note, folder?: NoteFolder, query = ''): string {
+  const match = noteMatch(note.content, query);
   const { kind, date, checklist } = noteFacts(note, folder);
   return [
     noteHeading(note).title,
@@ -62,7 +63,9 @@ export function noteLabel(note: Note, folder?: NoteFolder): string {
     date,
     folder ? `in ${folder.name}` : null,
     checklist,
+    note.scriptureRefs[0]?.reference,
     note.tags.length > 0 ? `tags: ${note.tags.join(', ')}` : null,
+    match && `${match.before}${match.match}${match.after.slice(0, 40)}`,
   ].filter(Boolean).join(', ');
 }
 
@@ -70,19 +73,21 @@ interface NoteCardProps {
   note: Note;
   onPress: (note: Note) => void;
   onLongPress?: (note: Note) => void;
-  /** Index for staggered entry animation (delay = 50ms * index) */
+  /** Index for staggered entry animation  */
   index?: number;
   /** The folder to name on the card, when the list holds more than one. */
   folder?: NoteFolder;
   /** What was searched for. The card shows the words around it. */
   query?: string;
+  /** What VoiceOver reads, when the parent has worked it out. */
+  label?: string;
 }
 
 /**
  * A note in the notebook's list: its day, its name and its first lines.
  * Memoized (WR-24): parent screens re-render on scroll/search state changes.
  */
-export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0, folder, query = '' }: NoteCardProps) {
+export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0, folder, query = '', label }: NoteCardProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const { title: displayTitle, preview } = useMemo(() => noteHeading(note), [note]);
@@ -113,7 +118,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
         onPress={handlePress}
         onLongPress={handleLongPress}
         accessibilityRole="button"
-        accessibilityLabel={noteLabel(note, folder)}
+        accessibilityLabel={label ?? noteLabel(note, folder, query)}
       >
         <View style={[styles.card, { borderBottomColor: colors.border }]}>
           <View style={styles.dateColumn}>

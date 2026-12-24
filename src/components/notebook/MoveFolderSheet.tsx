@@ -390,7 +390,10 @@ export function MoveFolderSheet({
                     <View style={[styles.divider, { backgroundColor: colors.border }]} />
                   )}
                   <PressFade
-                    onPress={choose(dismissSheet, () => onCreateFolder(sheetParentId))}
+                    onPress={() => {
+                      // A folder picked just before this is the reader's choice.
+                      if (!dismissing.current) choose(dismissSheet, () => onCreateFolder(sheetParentId))();
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel="Create new folder"
                     style={styles.folderRow}

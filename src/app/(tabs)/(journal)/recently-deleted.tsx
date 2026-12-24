@@ -15,7 +15,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { TrashIcon } from '@/components/icons';
 import { Type, Typography } from '@/constants/typography';
-import { Spacing, Size, Stroke, Page } from '@/constants/spacing';
+import { Reach, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -109,6 +109,7 @@ export default function RecentlyDeletedScreen() {
                     <Button
                       variant="soft"
                       size="sm"
+                      hitSlop={Reach.tight}
                       label="Restore"
                       haptic={false}
                       onPress={() => handleRestore(note.id)}

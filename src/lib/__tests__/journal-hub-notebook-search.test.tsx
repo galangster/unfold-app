@@ -116,7 +116,7 @@ jest.mock('@/components/saved/SavedSegment', () => ({
   useSavedUndo: () => ({ visible: false, message: '', duration: 3000, remove: jest.fn(), undo: jest.fn(), dismiss: jest.fn() }),
 }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
-jest.mock('@/components/ui', () => ({ alpha: (color: string) => color, Sheet: () => null }));
+jest.mock('@/components/ui', () => ({ alpha: (color: string) => color, Sheet: (props: any) => { if (props.visible) mockShown.Sheet = props; return null; } }));
 jest.mock('@/hooks/useCreationGate', () => ({
   useCreationGate: () => ({ gate: () => true, showExclusiveOffer: false, dismissOffer: jest.fn() }),
 }));
@@ -293,6 +293,25 @@ describe('folders', () => {
     act(() => useUnfoldStore.getState().updateNote('study', { isFavorite: false }));
     expect(mockShown.FolderChips.starred).toBeUndefined();
     expect(listedNoteIds(tree).sort()).toEqual(['sermon', 'study']);
+    // A star given later does not bring the filter back.
+    act(() => useUnfoldStore.getState().updateNote('sermon', { isFavorite: true }));
+    expect(listedNoteIds(tree).sort()).toEqual(['sermon', 'study']);
+  });
+
+  it('deletes a folder once its sheet has left', () => {
+    jest.useFakeTimers();
+    openNotebook();
+    act(() => mockShown.FolderChips.onFolderLongPress(FOLDERS[1]));
+    const { children, onClose } = mockShown.Sheet;
+    let sheet: any;
+    act(() => { sheet = renderer.create(children(onClose)); });
+    const held = () => useUnfoldStore.getState().folders.some((folder) => folder.id === 'romans');
+    act(() => sheet.root.findAll((node: any) => node.props?.title === 'Delete folder')[0].props.onPress());
+    expect(held()).toBe(true);
+    act(() => { jest.runOnlyPendingTimers(); });
+    expect(held()).toBe(false);
+    act(() => sheet.unmount());
+    jest.useRealTimers();
   });
 
   it('counts notes as notes, and names the folder only where notes from several are listed', () => {

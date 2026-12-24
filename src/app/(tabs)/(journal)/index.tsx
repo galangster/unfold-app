@@ -8,7 +8,6 @@ import {
   StyleSheet,
   NativeSyntheticEvent,
   NativeScrollEvent,
-  Share,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
@@ -48,12 +47,12 @@ import { formatScriptureReference } from '@/lib/bible-constants';
 import { useUIState } from '@/lib/ui-state';
 import { SwipeableNoteCard } from '@/components/notebook/SwipeableNoteCard';
 import { FolderChips, type FolderChipAction } from '@/components/notebook/FolderChips';
-// FolderChips — horizontal scrollable folder filter pills
 import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
 import { UndoToast } from '@/components/UndoToast';
 import { SavedSegment, useSavedUndo } from '@/components/saved/SavedSegment';
-import { hasMeaningfulNoteContent, noteShare, noteText, plainNoteWords } from '@/lib/note-html';
+import { shareNote } from '@/lib/share-note';
+import { hasMeaningfulNoteContent, noteText, plainNoteWords } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import { Sheet } from '@/components/ui';
 import { ActionRow, useChoiceAfterClose } from '@/components/ui/ActionRow';
@@ -553,6 +552,7 @@ export default function JournalHubScreen() {
   );
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [currentParentId, setCurrentParentId] = useState<string | null>(null);
+  // Kept apart from the folders, which a note is made in.
   const [starredChosen, setStarredChosen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
@@ -678,8 +678,12 @@ export default function JournalHubScreen() {
   // Search looks through the whole notebook, whichever folder it was opened from.
   const openFolderId = showSearch ? null : activeFolderId;
   const hasStarred = notes.some((note) => note.isFavorite);
-  const starredOnly = starredChosen && hasStarred && !showSearch;
+  const starredOnly = starredChosen && !showSearch;
+  // Without a star left, the list is whole again and stays so.
+  if (starredChosen && !hasStarred) setStarredChosen(false);
   const foldersById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
+
+  const shownQuery = showSearch ? searchQuery.trim() : '';
 
   const filteredNotes = useMemo(() => {
     let filtered = [...notes];
@@ -845,6 +849,8 @@ export default function JournalHubScreen() {
   const handleCreateNote = useCallback(() => {
     // While the subscription check has no answer, the page opens. Only a known "no" stops it.
     if (policy !== 'unknown' && !gate()) return;
+    // The new note has no star, and the reader comes back to see it.
+    setStarredChosen(false);
     router.push({
       pathname: '/(tabs)/(journal)/note-detail',
       params: {
@@ -884,15 +890,6 @@ export default function JournalHubScreen() {
     [router],
   );
 
-  const handleNoteShare = useCallback(async (note: Note) => {
-    try {
-      const { title, message } = noteShare(note);
-      await Share.share({ title, message });
-    } catch {
-      // User cancelled or share failed — no action needed
-    }
-  }, []);
-
   const handleNoteMove = useCallback((note: Note) => {
     setNoteToMove(note);
     setShowMoveFolderSheet(true);
@@ -908,6 +905,9 @@ export default function JournalHubScreen() {
     [noteToMove, moveNoteToFolder],
   );
 
+  // The note a new folder is being made for, when it is made while moving one.
+  const noteForNewFolder = useRef<string | null>(null);
+
   const handleCreateFolderSubmit = useCallback(
     (name: string, color?: string, parentId?: string) => {
       if (!gate()) return;
@@ -917,9 +917,6 @@ export default function JournalHubScreen() {
     },
     [addFolder, gate, moveNoteToFolder],
   );
-
-  // The note a new folder is being made for, when it is made while moving one.
-  const noteForNewFolder = useRef<string | null>(null);
 
   // Track which parent folder we're creating a subfolder inside
   const [createFolderParent, setCreateFolderParent] = useState<{ id: string; name: string } | null>(null);
@@ -1222,9 +1219,9 @@ export default function JournalHubScreen() {
           note={item}
           index={index}
           folder={openFolderId === null && item.folderId ? foldersById.get(item.folderId) : undefined}
-          query={searchQuery}
+          query={shownQuery}
           onPress={handleNotePress}
-          onShare={handleNoteShare}
+          onShare={shareNote}
           onMove={handleNoteMove}
           onDelete={handleNoteDelete}
         />
@@ -1235,9 +1232,8 @@ export default function JournalHubScreen() {
       noteMonthMarkers,
       openFolderId,
       foldersById,
-      searchQuery,
+      shownQuery,
       handleNotePress,
-      handleNoteShare,
       handleNoteMove,
       handleNoteDelete,
       journalFrameStyle,

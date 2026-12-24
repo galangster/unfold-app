@@ -1,20 +1,11 @@
 /** Recently deleted lists what was thrown away last first, by a name the reader knows. */
 import renderer, { act } from 'react-test-renderer';
 
-(globalThis as any).__noteParams = {};
-
-jest.mock('expo-router', () => {
-  const ReactActual = require('react');
-  return {
-    useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn() }),
   useSegments: () => [],
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
-    useLocalSearchParams: () => (globalThis as any).__noteParams,
-    useFocusEffect: (callback: () => void | (() => void)) => {
-      ReactActual.useEffect(callback, [callback]);
-    },
-  };
-});
+}));
 
 jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');

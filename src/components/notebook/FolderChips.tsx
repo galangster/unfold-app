@@ -34,7 +34,7 @@ interface FolderChipsProps {
   onFolderLongPress?: (folder: NoteFolder) => void;
   /** VoiceOver / TalkBack actions dispatch the named operation, not the menu */
   onFolderAction?: (folder: NoteFolder, action: FolderChipAction) => void;
-  /** Shows a chip for the starred notes, next to All. */
+  /** Shows a chip for the favorite notes, next to All. */
   starred?: { active: boolean; onPress: () => void };
   /** Remove left padding when used inline alongside other elements */
   compact?: boolean;
@@ -173,25 +173,15 @@ export function FolderChips({
         )}
 
         {!currentParentId && starred && (
-          <PressFade
-            onPress={() => {
-              Touch.tap();
-              starred.onPress();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Filter by starred"
-            accessibilityState={{ selected: starred.active }}
-            style={[
-              styles.pill,
-              {
-                backgroundColor: starred.active ? alpha(colors.accent, Tint.soft) : colors.buttonBackground,
-                borderColor: starred.active ? alpha(colors.accent, Tint.edge) : colors.border,
-              },
-            ]}
-          >
-            <StarIcon size={IconSize.sm} color={colors.accent} weight={starred.active ? IconWeight.on : IconWeight.base} />
-            <Text style={[styles.pillText, { color: starred.active ? colors.accent : colors.textMuted }]}>Starred</Text>
-          </PressFade>
+          <FolderChip
+            folderId={null}
+            label="Favorites"
+            Icon={StarIcon}
+            color={null}
+            isActive={starred.active}
+            onPress={starred.onPress}
+            colors={colors}
+          />
         )}
 
         {/* Folders at this level */}
@@ -254,6 +244,7 @@ interface FolderChipProps {
   folder?: NoteFolder;
   label: string;
   color: string | null;
+  Icon?: typeof StarIcon;
   isActive: boolean;
   hasChildren?: boolean;
   onPress: (folderId: string | null) => void;
@@ -263,7 +254,7 @@ interface FolderChipProps {
   colors: ReturnType<typeof useTheme>['colors'];
 }
 
-function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onPress, onDrillIn, onLongPress, onAction, colors }: FolderChipProps) {
+function FolderChip({ folderId, folder, label, color, Icon, isActive, hasChildren, onPress, onDrillIn, onLongPress, onAction, colors }: FolderChipProps) {
   const handlePress = useCallback(() => {
     Touch.tap();
     if (folderId) {
@@ -346,6 +337,7 @@ function FolderChip({ folderId, folder, label, color, isActive, hasChildren, onP
         }
         style={styles.pillLabelTouchable}
       >
+        {Icon && <Icon size={IconSize.sm} color={colors.accent} weight={isActive ? IconWeight.on : IconWeight.base} />}
         {/* Color dot for folders with a color */}
         {color && (
           <View style={[styles.colorDot, { backgroundColor: color }]} />

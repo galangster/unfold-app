@@ -7,12 +7,12 @@
  * NoteEditor component so list surfaces don't import a full editor.
  */
 
-const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const NAMED_ENTITIES = new Map([['nbsp', ' '], ['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
 
 /** Reads each entity once, so words about "&lt;" are not read twice. */
 function decodeEntities(text: string): string {
   return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, decimal, hex, name) => {
-    if (name) return NAMED_ENTITIES[name.toLowerCase()] ?? whole;
+    if (name) return NAMED_ENTITIES.get(name.toLowerCase()) ?? whole;
     const code = decimal ? parseInt(decimal, 10) : parseInt(hex, 16);
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
   });
@@ -22,8 +22,9 @@ function decodeEntities(text: string): string {
 export function stripHtml(html: string): string {
   return decodeEntities(
     html
-      .replace(/<(\/?(p|li|h[1-6]|blockquote|div|pre)|br|hr)\b[^>]*>/gi, ' ')
-      .replace(/<[^>]*>/g, ''),
+      .replace(/<(\/?(p|li|h[1-6]|blockquote|div|pre)|br|hr)\b[^<>]*>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<[^<>]*>/g, ''),
   )
     .replace(/\s+/g, ' ')
     .trim();
@@ -31,27 +32,42 @@ export function stripHtml(html: string): string {
 
 const BLOCK_TAGS = /^(p|li|h[1-6]|blockquote|div|pre|ul|ol)$/;
 
-/** The words as the page shows them: a line for each line, and list items marked. */
-export function noteText(content: string): string {
-  if (!isHtmlContent(content)) return content.trim();
-  const lines: string[] = [];
-  const lists: { ordered: boolean; count: number }[] = [];
-  let line = '';
-  let marker = '';
+/** One line of a note. The mark is what a list puts in front of it, never what the reader typed. */
+interface NoteLine { mark: string; text: string }
+
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+
+/** A numbered item as the editor shows it. The iOS editor counts in letters, then in roman numerals, further in. */
+function itemNumber(count: number, depth: number, isFlatList: boolean): string {
+  if (!isFlatList || depth % 3 === 0) return `${count}.`;
+  if (depth % 3 === 1) return `${String.fromCharCode(97 + ((count - 1) % 26))}.`;
+  return `${ROMAN[count - 1] ?? count}.`;
+}
+
+function noteLines(content: string): NoteLine[] {
+  if (!isHtmlContent(content)) return content.trim().split('\n').map((text) => ({ mark: '', text }));
+  const lines: NoteLine[] = [];
+  // `counts` is how many items a list has had, by how far in they are.
+  const lists: { ordered: boolean; before: number; counts: number[] }[] = [];
+  let text = '';
+  let mark = '';
   let inPre = false;
   let paragraphIsEmpty = false;
   const endLine = (keepEmpty = false) => {
-    if (line.trim() || keepEmpty) lines.push(line.trimEnd());
-    line = '';
+    if (text.trim() || keepEmpty) {
+      lines.push({ mark, text: text.trimEnd() });
+      mark = '';
+    }
+    text = '';
   };
 
-  for (const [token, slash, rawName, attributes] of content.matchAll(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>|[^<]+|</gi)) {
+  const tokens = content.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([a-z][a-z0-9]*)\b([^<>]*)>|[^<]+|</gi);
+  for (const [token, slash, rawName, attributes] of tokens) {
     if (!rawName) {
-      const words = inPre ? token : token.replace(/\s+/g, ' ');
-      if (!words.trim() && !line) continue;
+      const words = decodeEntities(inPre ? token : token.replace(/\s+/g, ' '));
+      if (!words.trim() && !text) continue;
       paragraphIsEmpty = false;
-      line = line ? line + decodeEntities(words) : marker + decodeEntities(words).trimStart();
-      marker = '';
+      text = text || inPre ? text + words : words.trimStart();
       continue;
     }
     const name = rawName.toLowerCase();
@@ -64,41 +80,55 @@ export function noteText(content: string): string {
     endLine();
     if (name === 'pre') inPre = !slash;
     if (name === 'ul' || name === 'ol') {
+      const start = Number(/\bstart="(\d+)"/i.exec(attributes)?.[1] ?? 1);
       if (slash) lists.pop();
-      else lists.push({ ordered: name === 'ol', count: 0 });
-    } else if (name === 'li' && slash) {
-      marker = '';
+      else lists.push({ ordered: name === 'ol', before: start - 1, counts: [] });
     } else if (name === 'li') {
+      mark = '';
+      if (slash) continue;
       const list = lists[lists.length - 1];
-      if (list) list.count += 1;
-      const checked = /data-checked="(true|false)"/i.exec(attributes)?.[1];
       // Lists written on iOS are flat and say how deep each item is.
-      const depth = Math.max(lists.length, Number(/data-level="(\d+)"/i.exec(attributes)?.[1] ?? 1)) - 1;
-      const bullet = checked ? (checked === 'true' ? '☑' : '☐') : list?.ordered ? `${list.count}.` : '•';
-      marker = `${'  '.repeat(Math.max(0, depth))}${bullet} `;
+      const level = /data-level="(\d+)"/i.exec(attributes)?.[1];
+      const depth = Math.max(lists.length, Number(level ?? 1), 1) - 1;
+      const checked = /data-checked="(true|false)"/i.exec(attributes)?.[1];
+      let bullet = '•';
+      if (checked) bullet = checked === 'true' ? '☑' : '☐';
+      else if (list?.ordered) {
+        list.counts[depth] = (list.counts[depth] ?? (depth === lists.length - 1 ? list.before : 0)) + 1;
+        list.counts.length = depth + 1;
+        bullet = itemNumber(list.counts[depth], depth, level !== undefined);
+      }
+      mark = `${'  '.repeat(depth)}${bullet} `;
     } else if (name === 'p') {
-      if (slash && paragraphIsEmpty && lists.length === 0) lines.push('');
+      if (slash && paragraphIsEmpty && lists.length === 0) lines.push({ mark: '', text: '' });
       paragraphIsEmpty = !slash;
     }
   }
   endLine();
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+  return lines;
 }
 
-const LIST_MARK = /^\s*(?:[•☑☐]|\d+\.) /;
+const lineText = ({ mark, text }: NoteLine) => mark + text;
+
+/** The words as the page shows them: a line for each line, and list items marked. */
+export function noteText(content: string): string {
+  return noteLines(content).map(lineText).join('\n').replace(/^\n+|\n+$/g, '');
+}
+
 const TITLE_LENGTH = 60;
 
 /** A note's name and the words after it. A note without a title goes by its first line. */
 export function noteHeading({ title, content }: { title: string; content: string }): { title: string; preview: string } {
-  const lines = noteText(content).split('\n').filter((line) => line.trim());
-  if (title.trim()) return { title: title.trim(), preview: lines.join('\n') };
+  const lines = noteLines(content).filter(({ text }) => text.trim());
+  if (title.trim()) return { title: title.trim(), preview: lines.map(lineText).join('\n') };
   if (lines.length === 0) return { title: 'Untitled', preview: '' };
-  const first = lines[0].replace(LIST_MARK, '').trim();
-  if (first.length <= TITLE_LENGTH) return { title: first, preview: lines.slice(1).join('\n') };
+  const rest = lines.slice(1).map(lineText);
+  const first = lines[0].text.trim();
+  if (first.length <= TITLE_LENGTH) return { title: first, preview: rest.join('\n') };
   // A long first line is cut between words, and the rest of it goes on below.
   const space = first.lastIndexOf(' ', TITLE_LENGTH);
   const cut = space > 0 ? space : TITLE_LENGTH;
-  return { title: `${first.slice(0, cut)}…`, preview: [first.slice(cut).trim(), ...lines.slice(1)].join('\n') };
+  return { title: `${first.slice(0, cut)}…`, preview: [first.slice(cut).trim(), ...rest].join('\n') };
 }
 
 /** What goes into the share sheet. */
@@ -114,21 +144,22 @@ export function noteChecklist(content: string): { done: number; total: number } 
   return { done: boxes.filter((box) => /data-checked="true"/i.test(box)).length, total: boxes.length };
 }
 
+const MATCH_LEAD = 32;
+const MATCH_TAIL = 160;
+
 /** The words around the first match, for a search result. Null when they are not in the text. */
 export function noteMatch(content: string, query: string): { before: string; match: string; after: string } | null {
-  const words = plainNoteWords(content);
   const wanted = query.trim().replace(/\s+/g, ' ');
+  if (!wanted) return null;
+  const words = plainNoteWords(content);
   // Matched by position in the text itself: lowercasing can change its length.
-  const found = wanted ? new RegExp(wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').exec(words) : null;
+  const found = new RegExp(wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').exec(words);
   if (!found) return null;
   const end = found.index + found[0].length;
   let start = Math.max(0, found.index - MATCH_LEAD);
   if (start > 0) start = Math.min(found.index, words.indexOf(' ', start) + 1 || found.index);
   return { before: `${start > 0 ? '…' : ''}${words.slice(start, found.index)}`, match: found[0], after: words.slice(end, end + MATCH_TAIL) };
 }
-
-const MATCH_LEAD = 32;
-const MATCH_TAIL = 160;
 
 /** A note's words on one line, whichever way it was stored. */
 export function plainNoteWords(content: string): string {

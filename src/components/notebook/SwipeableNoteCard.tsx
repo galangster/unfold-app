@@ -50,8 +50,8 @@ interface SwipeableNoteCardProps {
 }
 
 // Memoized (WR-24): the notebook screen re-renders on scroll-direction
-// changes (FAB visibility) and while typing in search — without memo every
-// card re-rendered and rebuilt its pan gesture each time.
+// changes (FAB visibility) and while typing in search, where only the words
+// around the match change — without memo every card re-rendered and rebuilt its pan gesture each time.
 export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   note,
   index,
@@ -71,7 +71,8 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   const actionWidth = rowWidth > 0 ? Math.min(preferredActionWidth, rowWidth / 3) : preferredActionWidth;
   const totalActionsWidth = actionWidth * 3;
   const snapThreshold = totalActionsWidth * 0.35;
-  const { title } = noteHeading(note);
+  const { title } = useMemo(() => noteHeading(note), [note]);
+  const label = useMemo(() => noteLabel(note, folder, query), [note, folder, query]);
   const translateX = useSharedValue(0);
   const contextX = useSharedValue(0);
   const isOpen = useRef(false);
@@ -233,7 +234,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
           style={contentStyle}
           accessible
           accessibilityRole="button"
-          accessibilityLabel={noteLabel(note, folder)}
+          accessibilityLabel={label}
           accessibilityActions={[
             { name: 'activate', label: 'Open note' },
             { name: 'share', label: 'Share note' },
@@ -242,7 +243,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
           ]}
           onAccessibilityAction={onAccessibilityAction}
         >
-          <NoteCard note={note} onPress={handlePress} index={index} folder={folder} query={query} />
+          <NoteCard note={note} onPress={handlePress} index={index} folder={folder} query={query} label={label} />
         </Animated.View>
       </GestureDetector>
     </View>

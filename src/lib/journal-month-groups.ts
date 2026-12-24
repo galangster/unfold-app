@@ -26,7 +26,7 @@ type JournalItemKind = 'entry' | 'note';
 
 const KIND_PLURAL: Record<JournalItemKind, string> = { entry: 'entries', note: 'notes' };
 
-export function formatJournalEntryCount(count: number, kind: JournalItemKind = 'entry'): string {
+export function formatJournalCount(count: number, kind: JournalItemKind = 'entry'): string {
   return `${count} ${count === 1 ? kind : KIND_PLURAL[kind]}`;
 }
 
@@ -65,7 +65,7 @@ export function buildJournalMonthMarkers<T>(
     return {
       ...identity,
       count,
-      countLabel: formatJournalEntryCount(count, kind),
+      countLabel: formatJournalCount(count, kind),
     };
   });
 }
