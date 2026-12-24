@@ -62,6 +62,7 @@ const baseline: CheckInFingerprintInputs = {
   hasCompletedOnboarding: true,
   todayCarryLine: '',
   todayCompanionNudge: '',
+  todayReadKey: '',
   todayMiddayActClaim: '',
   todayEveningActClaim: '',
   notificationPermissionEpoch: 0,
@@ -87,6 +88,10 @@ describe('useCheckInFingerprint — invariants', () => {
       const a = buildFingerprint({ ...baseline, policy: 'unknown' });
       const b = buildFingerprint(baseline);
       expect(a).not.toBe(b);
+    });
+
+    it('changes when today’s reading is finished', () => {
+      expect(buildFingerprint({ ...baseline, todayReadKey: 'dev-1:1' })).not.toBe(buildFingerprint(baseline));
     });
 
     it('changes when midday toggle flips', () => {

@@ -2,6 +2,7 @@ import {
   getCurrentDevotional,
   getHomeDevotionalDayData,
   getTodayDayContext,
+  getTodayReadKey,
   hasReadDevotionalToday,
   hasReadTodayGlobal,
   shouldAutoPrepareCurrentDevotionalDay,
@@ -9,7 +10,7 @@ import {
 } from '../home-devotional-state';
 import type { Devotional, DevotionalDay } from '../store';
 import { dayIndexFor } from '../variation-bag';
-import { getMiddayCheckInBody, getMiddayCheckInCopy } from '@/constants/check-in-messages';
+import { getEveningWindDownBody, getMiddayCheckInBody, getMiddayCheckInCopy } from '@/constants/check-in-messages';
 
 const today = new Date(2026, 3, 25, 12, 0, 0);
 
@@ -282,17 +283,50 @@ describe('getTodayDayContext', () => {
     expect(context?.companionNudge).toBe("Today's nudge");
   });
 
-  it('falls back to the home day when nothing has been read today', () => {
+  it('keeps only what stands on its own while today’s reading is unread', () => {
+    const question = 'Where did you need patience today?';
     const d = devotional({
       currentDay: 1,
-      days: [day({ dayNumber: 1, title: 'Waiting', companionNudge: 'Nudge for the unread day' })],
+      days: [day({ dayNumber: 1, title: 'Waiting', checkInQuestion: question, eveningScriptureRef: 'Psalm 4:8' })],
     });
 
-    expect(getTodayDayContext(d, today)?.title).toBe('Waiting');
+    // "How is “Waiting” landing for you?" asks about a reading nobody has read.
+    expect(getTodayDayContext(d, today)).toEqual({ checkInQuestion: question, eveningScriptureRef: 'Psalm 4:8' });
+  });
+
+  it('never looks back on a reading that was not read, on any day', () => {
+    const d = devotional({ currentDay: 1, days: [day({ dayNumber: 1, title: 'Waiting' })] });
+    for (let dayIndex = 0; dayIndex < 60; dayIndex += 1) {
+      const variation = { seed: 'install-a', dayIndex };
+      const context = getTodayDayContext(d, today);
+      for (const line of [getMiddayCheckInBody(context, null, variation), getEveningWindDownBody(context, variation)]) {
+        expect(line).not.toMatch(/Waiting|John 1:1|undefined/);
+      }
+    }
+  });
+
+  it('is null once the last day was finished on an earlier date', () => {
+    const d = devotional({
+      currentDay: 7,
+      days: [day({
+        dayNumber: 7,
+        isRead: true,
+        readAt: new Date(2026, 3, 24, 9, 0, 0).toISOString(),
+        checkInQuestion: 'An old question?',
+      })],
+    });
+    expect(getTodayDayContext(d, today)).toBeNull();
   });
 
   it('is null without a devotional', () => {
     expect(getTodayDayContext(null, today)).toBeNull();
+  });
+
+  it('names the day finished today, so the check-ins are written again after a read', () => {
+    const unread = devotional({ currentDay: 1, days: [day({ dayNumber: 1 })] });
+    const read = devotional({ currentDay: 2, days: [day({ dayNumber: 1, isRead: true, readAt: today.toISOString() })] });
+    expect(getTodayReadKey([unread], unread.id, today)).toBe('');
+    expect(getTodayReadKey([read], read.id, today)).toBe('dev-1:1');
   });
 
   describe('the companion nudge before the reading (V-03)', () => {
@@ -306,7 +340,6 @@ describe('getTodayDayContext', () => {
 
     it('leaves out the nudge of a day not read yet', () => {
       const context = getTodayDayContext(unread(), today);
-      expect(context?.title).toBe('Waiting');
       expect(context?.companionNudge).toBeUndefined();
     });
 

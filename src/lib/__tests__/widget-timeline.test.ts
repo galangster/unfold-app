@@ -6,6 +6,7 @@ import {
   getTodayReadingProps,
   getWidgetSeriesFields,
   WIDGET_DAY_READY_LINES,
+  WIDGET_SERIES_DONE_LINE,
   type WidgetStateSlice,
 } from '@/lib/widget-timeline';
 import { copyRuleBreaks } from './fixtures/copy-rules';
@@ -294,6 +295,33 @@ describe('the Today and Dashboard widgets name the day Today shows', () => {
       nextDayTitle: '',
       lockDayNumber: 5,
     });
+  });
+
+  // Sync can bring `currentDay` back one past the end.
+  it.each([6, 7])('points ahead from the morning after the last day, and keeps its verse (currentDay %i of 6)', (currentDay) => {
+    const last = [...readDays(new Date(2026, 9, 7, 8, 0).toISOString()), seriesDay(6, { isRead: true, readAt: readThisMorning })];
+    const d = devo(last, { totalDays: 6, currentDay });
+    const done = {
+      dayTitle: WIDGET_SERIES_DONE_LINE, dayReadyLine: '', dayNumber: 6, scriptureText: 'Verse 6.', lockDayNumber: 6, lockReference: 'Psalm 6:1',
+    };
+    const at = (when: Date) => buildWidgetTimelineEntries(
+      slice({ currentDevotional: d, allDevotionals: [d], streakLastReadDate: readThisMorning }),
+      when,
+    ).map((entry) => entry.props);
+
+    expect(at(now)[0]).toMatchObject({ dayTitle: 'Title 6', dayNumber: 6 });
+    expect(at(now)[1]).toMatchObject(done);
+    expect(at(getNextMidnight(now))).toEqual([expect.objectContaining(done), expect.objectContaining(done)]);
+    expect(copyRuleBreaks(WIDGET_SERIES_DONE_LINE)).toEqual([]);
+  });
+
+  it('does not call a series done while a later day is unread or missing', () => {
+    const earlier = readDays(new Date(2026, 9, 7, 8, 0).toISOString());
+    for (const days of [earlier, [...earlier, seriesDay(6)]]) {
+      const d = devo(days, { totalDays: 7, currentDay: 5 });
+      expect(getTodayReadingProps(d, now, 'now').dayTitle).toBe('Title 5');
+      expect(getTodayReadingProps(d, getNextMidnight(now), 'midnight').dayTitle).toBe('Title 5');
+    }
   });
 
   it('names the next day at midnight, never "isn’t available" or "Start your series"', () => {
