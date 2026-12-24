@@ -50,7 +50,7 @@ export function Paper({ night, day, edge, morning, front, soft, top, rows, fade,
   }, [fade, soft]);
   const lit = useAnimatedStyle(() => ({ opacity: fade ? Math.max(LEAST, morning.value) : 1, transform: [{ translateY: turns.value }] }), [fade]);
   const litIn = useAnimatedStyle(() => ({ transform: [{ translateY: -turns.value }] }));
-  const dark = useAnimatedStyle(() => ({ opacity: fade ? 1 - morning.value : 1 - (1 - NIGHT.hush) * ramp(NIGHT.quiets[0], NIGHT.quiets[1], morning.value), transform: [{ translateY: fade ? TALL : turns.value }] }), [fade]);
+  const dark = useAnimatedStyle(() => ({ opacity: fade ? 1 - morning.value : 1 - ramp(NIGHT.quiets[0], NIGHT.quiets[1], morning.value), transform: [{ translateY: fade ? TALL : turns.value }] }), [fade]);
   const darkIn = useAnimatedStyle(() => ({ transform: [{ translateY: fade ? -TALL : -turns.value }] }), [fade]);
   const sunS = useAnimatedStyle(() => (morning.value === 1 ? { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] } : { opacity: sun ? 1 - ramp(NIGHT.seat[0], NIGHT.seat[1], morning.value) : 0, transform: [{ translateX: sun?.x.value ?? 0 }, { translateY: (sun?.y.value ?? 0) - top.value }] }), [sun]);
   const goldS = useAnimatedStyle(() => ({ opacity: sun?.gold.value ?? 0 }), [sun]);

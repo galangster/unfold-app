@@ -9,7 +9,7 @@ import { BESIDE, BODY, DAY, PROMISE, PSALM, QUIET_WORDS, SHORT } from './content
 import { feel } from './feel';
 import { useHingeAngle } from './hinge';
 import { clearOf, firstMarks, firstSun, PAGE, quietSun, rest, spot, sunAt, useFrame, type Frame, type Marks } from './layout';
-import { AMEN, GLIDE, FADE, FIRST_LIGHT, HOME, LONG, SHIFT, IN_OUT, KEEP, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, RISING, SKY as TIME, TOOLS } from './motion';
+import { AMEN, ASK, GLIDE, FADE, FIRST_LIGHT, HOME, LONG, SHIFT, IN_OUT, KEEP, LEAVE, LIFT, NIGHT, OPEN, OUT, OWN, PRESS, PULL, QUIET, ramp, READ, REDUCED, RISING, SKY as TIME, TOOLS } from './motion';
 import { useMusic } from './music';
 import { Bars } from './parts/Bars';
 import { Glass } from './parts/Glass';
@@ -151,6 +151,7 @@ export function Daybreak() {
   const backOn = useSharedValue(0);
   const amen = useSharedValue(0);
   const ownOn = useSharedValue(0);
+  const askOn = useSharedValue(0);
   /** Staying with the prayer: whether the sun is keeping the time, and how far everything but the prayer has stepped away. */
   const away = useSharedValue(0);
   const hush = useSharedValue(0);
@@ -350,9 +351,10 @@ export function Daybreak() {
     if (seen.current.has(k)) return;
     seen.current.add(k);
     if (k === 'prayer') setPraying(true);
+    if (k === 'question') askOn.value = still ? withTiming(1, { duration: REDUCED }) : withDelay(ASK.delay, withTiming(1, { duration: ASK.ms, easing: OUT }));
     if (k === 'prayer') ownOn.value = withTiming(1, { duration: still ? REDUCED : OWN.ms, easing: OUT });
     ({ line, question, prayer })[k].current?.light(READ.word);
-  }, [ownOn, still]);
+  }, [askOn, ownOn, still]);
   useAnimatedReaction(() => { const v = y.value + f.H * 0.62; const m = marks.value; return (v > m.gap + m.gapH * 0.4 ? 1 : 0) + (v > m.ask + m.askH * 0.28 - f.H * 0.22 ? 1 : 0) + (v > m.prayer + f.H * 0.5 ? 1 : 0); }, (n, was) => {
     if (n === was || y.value <= 0) return;
     if (n > 0) scheduleOnRN(reach, 'line');
@@ -386,10 +388,11 @@ export function Daybreak() {
     if (studio) { stop(); return; }
     y.value = 0;
     seen.current.clear();
+    askOn.value = 0;
     setPraying(false);
     setKept([]);
     open(true);
-  }, [open, stop, studio, y]);
+  }, [askOn, open, stop, studio, y]);
   useEffect(() => { if (!firstRun.current) return; const t = setTimeout(() => { firstRun.current = false; if (studio) return; if (placeUI.value === 'first') sky.set({ ...firstSun(f), hr: hour.sky, rise: 0, bloom: 0 }); else open(true); }, OPEN.first); return () => clearTimeout(t); }, [open]); // eslint-disable-line
   const wake = () => {
     setPlace('day');
@@ -572,7 +575,7 @@ export function Daybreak() {
       setFinished(true);
       after1.value = true;
       done.current?.hide(); carry.current?.hide();
-      backOn.value = 0; amen.value = 0; ownOn.value = 0; fromOn.value = 0;
+      backOn.value = 0; amen.value = 0; ownOn.value = 0; askOn.value = 0; fromOn.value = 0;
       seen.current.clear();
       setPraying(false);
       line.current?.hide(); promise.current?.hide(); question.current?.hide(); prayer.current?.hide();
@@ -607,7 +610,8 @@ export function Daybreak() {
   // It comes up with the page, and never stands on the sky before it.
   const foot = useAnimatedStyle(() => ({ opacity: footOn.value, transform: [{ translateY: Math.max(0, pageTop.value - f.H + fade.height) + (duo || still ? 0 : (1 - tools.value) * TOOLS.room) - risen.value + (fade.solid - 30) * Math.min(1, edge.value / 60) }] }));
   /** Open, the page has gone before the question comes, so neither stands beside the other's half. */
-  const leaves = useDerivedValue(() => (f.kind !== 'open' ? 1 : 1 - ramp(marks.value.ask - f.H * 0.64, marks.value.ask - f.H * 0.44, y.value)), [f.H, f.kind]);
+  const leaves = useDerivedValue(() => (f.kind !== 'open' ? 1 : 1 - ramp(marks.value.ask - f.H * 0.86, marks.value.ask - f.H * 0.64, y.value)), [f.H, f.kind]);
+  const askS = useAnimatedStyle(() => ({ opacity: Math.max(spoken ? LEAST : 0, askOn.value) }), [spoken]);
   const bodyS = useAnimatedStyle(() => ({ opacity: Math.max(spoken ? LEAST : 0, leaves.value) }), [spoken]);
   const closed = f.kind === 'closed';
   /** Closed, only what stands beside the paper, from its top down, and never beside a lifted one. */
@@ -770,8 +774,8 @@ export function Daybreak() {
 
           <View nativeID="mark-ask" onLayout={(e) => { mark('ask', e.nativeEvent.layout.y); mark('askH', e.nativeEvent.layout.height); }} style={[styles.gap, off, flush, { minHeight: f.H * 0.94, paddingTop: room.ask }]}>
             <Words ref={question} text={DAY.question} size={askSize} color={theme.ink} heading within={across} align={align} {...share} />
-            <View style={styles.answer}><Field value={answer} onChange={setAnswer} label={DAY.question} placeholder={DAY.placeholder} theme={theme} still={still} flush={facing} /></View>
-            <Button gold={!!own} pill={!own} label={own ? DAY.pray : DAY.on} onPress={pray} onHold={own ? gather : undefined} still={still} theme={theme} sky={sky} mid={mid} style={styles.on} />
+            <Animated.View style={[styles.answer, askS]}><Field value={answer} onChange={setAnswer} label={DAY.question} placeholder={DAY.placeholder} theme={theme} still={still} flush={facing} /></Animated.View>
+            <Animated.View style={askS}><Button gold={!!own} pill={!own} label={own ? DAY.pray : DAY.on} onPress={pray} onHold={own ? gather : undefined} still={still} theme={theme} sky={sky} mid={mid} style={styles.on} /></Animated.View>
           </View>
 
           <View nativeID="mark-prayer" onLayout={(e) => { mark('prayer', e.nativeEvent.layout.y); mark('end', e.nativeEvent.layout.y + e.nativeEvent.layout.height); }} style={[styles.gap, off, flush, { minHeight: f.H, justifyContent: 'flex-end', paddingBottom: room.prayer }]}>
@@ -787,7 +791,7 @@ export function Daybreak() {
         </Animated.ScrollView>
         {facing ? null : <>
         <Animated.View pointerEvents="none" style={[styles.foot, { height: fade.height }, foot]}><Fade {...thins} locations={[0, 1 - fade.solid / fade.height]} style={styles.fill} /></Animated.View>
-        <Animated.View pointerEvents="none" style={[styles.head, { height: duo ? 62 : 184 }, head]}><Fade {...thins} up locations={[duo ? 0.55 : 0.68, 1]} style={styles.fill} /></Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.head, { height: duo ? 62 : 164 }, head]}><Fade {...thins} up locations={[duo ? 0.55 : 0.75, 1]} style={styles.fill} /></Animated.View>
         <View pointerEvents="none" style={{ position: 'absolute', left: -f.page.x, top: 0 }}>
           <Clip x={f.page.x} w={W + bleed} h={topBand.to - 2}><Sky sky={sky} width={f.W} height={f.H} band={topBand} dawn={dawn} /></Clip>
         </View>
@@ -870,7 +874,7 @@ const STEP = { below: 2, above: 3 };
 const DAWN = BODY.findIndex((b) => 'dawn' in b && b.dawn);
 const TOLD = { from: [0, 0.5], after: [0.4, 1] } as const;
 /** The fade at the foot of the page: its height, and how much of that is plain paper. */
-const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 128 + TOOLS.room, solid: 92 } };
+const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 110 + TOOLS.room, solid: 92 } };
 /** How long a page takes to thin into the sky at its end. */
 const TAIL = 190;
 /** A verse as it is carried out of the reading: its short form, and where it is from. */

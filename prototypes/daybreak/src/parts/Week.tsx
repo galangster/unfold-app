@@ -35,8 +35,10 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
     kindle: () => {
       feel.kindle();
       // By now the sun is gold. The lamp comes up inside it, just as large, then the two draw in as one light.
+      // Read again, its lamp is there already, and grows to the sun instead.
+      const grows = lit.value > 0 ? AMEN.kindle.meet : 0;
       lit.value = still ? withTiming(1, { duration: REDUCED }) : withTiming(1, { duration: AMEN.kindle.meet, easing: IN_OUT });
-      if (!still) flash.value = withSequence(withTiming(1, { duration: 0 }), withDelay(AMEN.kindle.meet + AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
+      if (!still) flash.value = withSequence(withTiming(1, { duration: grows, easing: IN_OUT }), withDelay(AMEN.kindle.meet - grows + AMEN.kindle.held, withTiming(0, { duration: AMEN.kindle.down, easing: IN_OUT })));
     },
     finish: () => { lit.value = 1; flash.value = 0; },
   }), [flash, lit, still]);
@@ -49,7 +51,7 @@ export const Week = forwardRef<WeekHandle, Props>(function Week({ f, theme, stil
       {Array.from({ length: (count - 1) * STEP + 1 }, (_, i) => {
         const day = 1 + i / STEP;
         const at = spot(f, day);
-        if (i % STEP) return <View key={i} style={[styles.step, { left: at.x - 1, top: at.y - 1, backgroundColor: theme.path, opacity: day < today ? 0.9 : 0.5 }]} />;
+        if (i % STEP) return <View key={i} style={[styles.step, { left: at.x - 1, top: at.y - 1, backgroundColor: theme.path, opacity: day < today ? 0.95 : 0.7 }]} />;
         const place = { left: at.x - LAMP / 2, top: at.y - LAMP / 2 };
         if (day < today) return <View key={i} style={[styles.lamp, place, { boxShadow: GLOW.lamp }]}><LinearGradient colors={theme.lamp} style={styles.face} /></View>;
         if (day > today) return <View key={i} style={[styles.lamp, place, styles.ahead, { backgroundColor: theme.path, boxShadow: GLOW.ahead }]} />;
@@ -68,5 +70,5 @@ const styles = StyleSheet.create({
   step: { position: 'absolute', width: 2, height: 2, borderRadius: RADIUS.full },
   lamp: { position: 'absolute', width: LAMP, height: LAMP, borderRadius: RADIUS.full },
   face: { flex: 1, borderRadius: RADIUS.full },
-  ahead: { transform: [{ scale: 0.5 }] },
+  ahead: { transform: [{ scale: 0.6 }] },
 });
