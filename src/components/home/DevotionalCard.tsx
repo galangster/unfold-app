@@ -39,6 +39,7 @@ import {
   PENDING_INITIAL_RESUME_CTA,
   PENDING_INITIAL_RESUME_TITLE,
 } from '@/lib/support-clarity';
+import { HERO_GROUND } from '@/constants/today-surfaces';
 import { HeroGround } from './HeroGround';
 import { useCompletedDayReflection } from './use-completed-day-reflection';
 import type { DevotionalCardState } from './compute-devotional-state';
@@ -620,6 +621,10 @@ function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation
           storedPick={storedPick}
         />
       </View>
+      {/* The ground fades in above its box, so it starts clear of the card over it. */}
+      <HeroGround active={ambienceVisible} centered style={ambienceVisible ? styles.doorOverArt : undefined}>
+        <FeelingDoor style={styles.emptyDoor} />
+      </HeroGround>
     </View>
   );
 }
@@ -793,30 +798,33 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
           </View>
         ) : (
           <View style={styles.heroActions}>
-            {/* The reading still to do is the one filled button on Today. Once it is read, the way back in is quiet. */}
-            <Button
-              size="lg"
-              variant={isAfter ? 'ghost' : 'primary'}
-              quiet={isAfter}
-              lit={!isAfter}
-              fullWidth
-              haptic={false}
-              label={ctaText}
-              onPress={onPress}
-              testID="home-devotional-cta"
-              accessibilityLabel={accessibilityLabel}
-            />
-            {lockedState ? (
+            {/* The reading still to do is the one filled button on Today. Once it is read, the ways back in are quiet and share a line where they fit. */}
+            <View style={isAfter && styles.heroReturns}>
               <Button
-                variant="ghost"
-                fullWidth
+                size={isAfter ? 'md' : 'lg'}
+                variant={isAfter ? 'ghost' : 'primary'}
+                quiet={isAfter}
+                lit={!isAfter}
+                fullWidth={!isAfter}
                 haptic={false}
-                label="Reflect on today"
-                onPress={() => lockedState.onReflect(continueDayNumber)}
-                accessibilityLabel="Reflect on today's reading"
-                accessibilityHint="Opens the journal for the day you completed"
+                label={ctaText}
+                onPress={onPress}
+                testID="home-devotional-cta"
+                accessibilityLabel={accessibilityLabel}
               />
-            ) : null}
+              {lockedState ? (
+                <Button
+                  variant="ghost"
+                  quiet
+                  haptic={false}
+                  label="Reflect on today"
+                  onPress={() => lockedState.onReflect(continueDayNumber)}
+                  accessibilityLabel="Reflect on today's reading"
+                  accessibilityHint="Opens the journal for the day you completed"
+                />
+              ) : null}
+            </View>
+            {isAfter ? <FeelingDoor /> : null}
           </View>
         )}
       </View>
@@ -1086,6 +1094,8 @@ const styles = StyleSheet.create({
   },
 
   emptyDoor: { marginTop: Spacing['3'] },
+  doorOverArt: { marginTop: HERO_GROUND.featherTop },
+  heroReturns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 
   heroFollowCard: {
     width: '100%',
