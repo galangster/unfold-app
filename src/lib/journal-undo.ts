@@ -6,6 +6,7 @@ import {
   noteSyncData,
 } from '@/lib/personal-data-sync-records';
 import { enqueueSyncChanges, removeSyncChangesForRecords } from '@/lib/sync-outbox';
+import { hasMeaningfulNoteContent } from '@/lib/note-html';
 import { newNoteId, unparkNotes, type DeletedNote } from '@/lib/note-merge';
 import { readWritingSyncBase, restoreWritingSyncBase, setWritingSyncBase } from '@/lib/writing-sync-base';
 import type { Note, NoteFolder } from '@/lib/store';
@@ -194,9 +195,16 @@ export function undoJournalDeletions(
   actions: JournalUndoAction[],
   clientUpdatedAt = new Date().toISOString(),
 ): { notes: Note[]; folders: NoteFolder[]; deletedNotes: DeletedNote[] } {
+  // Recently Deleted holds every deleted note but a blank one. A note that is
+  // no longer there was restored already.
+  const open = actions.filter((action) => (
+    action.type !== 'note'
+    || state.deletedNotes.some(({ note }) => note.id === action.note.id)
+    || !hasMeaningfulNoteContent({ title: action.note.title, html: action.note.content })
+  ));
   const restored = applyUndoActionsWithSync(
     { notes: state.notes, folders: state.folders },
-    actions,
+    open,
     clientUpdatedAt,
   );
   const { noteIds } = restoredUndoIds(actions);

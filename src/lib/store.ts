@@ -1267,7 +1267,10 @@ function restoreQueuedNotes(notes: Note[]): Note[] {
 /** A deletion reaches the outbox at once and the store's disk a moment later. After a crash in between, it is finished here. */
 function finishQueuedNoteDeletes(state: Pick<UnfoldState, 'notes' | 'deletedNotes'>): boolean {
   const deletes = peekSyncOutbox().filter((change) => change.table === 'notes' && change.deleted);
-  const gone = state.notes.filter((note) => deletes.some((change) => change.id === note.id));
+  // A note another device wrote in since is live again.
+  const gone = state.notes.filter((note) => (
+    deletes.some((change) => change.id === note.id && change.clientUpdatedAt > note.updatedAt)
+  ));
   if (gone.length === 0) return false;
   state.notes = state.notes.filter((note) => !gone.includes(note));
   for (const note of gone) state.deletedNotes = withDeletedNote(state.deletedNotes, note, new Date().toISOString());
@@ -2545,7 +2548,7 @@ export const useUnfoldStore = create<UnfoldState>()(
         flushUnfoldStorePersist();
       },
 
-      restoreNote: (id) =>
+      restoreNote: (id) => {
         set((state) => {
           const entry = state.deletedNotes.find((d) => d.note.id === id);
           if (!entry) return state;
@@ -2566,7 +2569,10 @@ export const useUnfoldStore = create<UnfoldState>()(
             folders: restored.folders,
             deletedNotes: state.deletedNotes.filter((d) => d !== entry),
           };
-        }),
+        });
+        // The outbox has it now. A crash must not leave it in Recently Deleted as well.
+        flushUnfoldStorePersist();
+      },
 
       getNotesForScripture: (bookId, chapter) => {
         return get().notes.filter(

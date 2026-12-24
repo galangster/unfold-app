@@ -117,7 +117,13 @@ function enqueueWriting(
 
 /** What the server is known to hold for a note on this device, for a deletion or a change that undoes one. */
 export function noteSyncBase(note: Note): WritingSyncBase {
-  return readWritingSyncBase('notes', note.id) ?? { data: noteSyncData(note), clock: note.updatedAt, sent: [] };
+  const base = readWritingSyncBase('notes', note.id);
+  if (base) return base;
+  // An unsent change queued by a version that kept no base: nothing is known.
+  const isUnsent = peekSyncOutbox().some((change) => change.table === 'notes' && change.id === note.id && !change.deleted);
+  return isUnsent
+    ? { data: null, clock: null, sent: [] }
+    : { data: noteSyncData(note), clock: note.updatedAt, sent: [] };
 }
 
 /** Whether a note's deletion can still be taken back before it leaves this device. */

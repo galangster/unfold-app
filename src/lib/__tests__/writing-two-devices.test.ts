@@ -477,6 +477,45 @@ describe('one day written on two phones', () => {
     }
   });
 
+  it.each(['a crash', 'an undo'])('restores a deleted note once, also with %s after it', async (event) => {
+    const { a, id } = await sharedNote();
+    const [note] = a.actions.notes;
+    a.actions.deleteNote(id);
+    await a.sync();
+    a.actions.restoreNote(id);
+    if (event === 'a crash') {
+      a.crash();
+      for (const deleted of a.actions.deletedNotes) a.actions.restoreNote(deleted.note.id);
+    } else {
+      a.use(({ store, undo }) => store.useUnfoldStore.setState((state) => undo.undoJournalDeletions(state, [{ type: 'note', note }])));
+    }
+    await settle(a);
+    expect(a.actions.notes).toHaveLength(1);
+  });
+
+  it('finishes a deletion the app died on, but not over a newer version from another phone', async () => {
+    const { a, b, id } = await sharedNote();
+    await settle(a, b);
+    pass(1_000);
+    const disk = new Map(mockDisks.a);
+    a.actions.deleteNote(id);
+    disk.set('unfold-sync-outbox-v1', mockDisks.a.get('unfold-sync-outbox-v1') ?? '');
+    mockDisks.a = new Map(disk);
+    a.crash();
+    expect(a.actions.notes).toEqual([]);
+    expect(a.actions.deletedNotes).toHaveLength(1);
+
+    mockDisks.a = disk;
+    a.crash();
+    a.use(({ store }) => store.useUnfoldStore.setState((state) => ({
+      notes: state.deletedNotes.map(({ note }) => ({ ...note, content: '<p>Newer from B.</p>', updatedAt: '2027-01-01T00:00:00.000Z' })),
+      deletedNotes: [],
+    })));
+    a.use(({ store }) => store.flushUnfoldStorePersist());
+    a.crash();
+    expect(a.actions.notes).toMatchObject([{ content: '<p>Newer from B.</p>' }]);
+  });
+
   it('sends writing as soon as the connection is back', async () => {
     const a = new Phone('a');
     a.write(() => 'Written offline.');
