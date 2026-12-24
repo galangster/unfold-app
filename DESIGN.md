@@ -329,6 +329,8 @@ Source: `src/components/ui`.
 | `Spinner` | Something short is on its way: `EmberDots`, small and in the accent |
 | `TapAway` | The space around a sheet or menu, which closes it |
 | `Sheet` | A bottom sheet with standard layout. The default |
+| `ActionSheet` | What can be done with one thing, such as a book on the shelf: a title and `ActionRow`s. A choice runs once the sheet is gone, so what it opens is not lost. `useChoiceAfterClose` gives that to a sheet with its own layout |
+| `ActionRow` | One choice in a sheet: an icon, a title and a word on what it does. `actionRowStyles` for a sheet that sets its rows in its own list |
 | `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet that uses `SheetFrame`. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |

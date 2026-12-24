@@ -20,12 +20,15 @@ import { Radius } from '@/constants/radius';
 export function ActiveSeriesBookHero({
   page,
   book,
+  read,
   colors,
   isDark,
   onContinue,
 }: {
   page: BookTodayPage;
   book: BookOpeningCover;
+  /** How much of the book has been read, 0 to 1. */
+  read: number;
   colors: ColorTheme;
   isDark: boolean;
   onContinue: (openingId?: string) => void;
@@ -74,7 +77,7 @@ export function ActiveSeriesBookHero({
                 </View>
               </View>
               <View ref={coverRef} testID="book-cover-capture" cssInterop={false} collapsable={false}>
-                <SeriesBookCover devotional={book} width={size.width} height={size.height} />
+                <SeriesBookCover devotional={book} width={size.width} height={size.height} read={read} />
               </View>
             </View>
           </PressFade>
