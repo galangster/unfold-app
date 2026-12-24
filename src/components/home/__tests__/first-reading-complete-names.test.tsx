@@ -13,6 +13,7 @@ import React from 'react';
 const renderer = require('react-test-renderer');
 const { act } = renderer;
 
+jest.mock('@/components/FeelingDoor', () => ({ FeelingDoor: () => 'FeelingDoor' }));
 jest.mock('react-native-mmkv', () => ({
   MMKV: jest.fn().mockImplementation(() => {
     const values = new Map<string, string>();

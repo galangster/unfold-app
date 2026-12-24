@@ -54,12 +54,14 @@ jest.mock('@/lib/store', () => ({
   },
   flushUnfoldStorePersist: () => mockFlushUnfoldStorePersist(),
   flushUnfoldStorePersistAsync: () => mockFlushUnfoldStorePersistAsync(),
-  useUnfoldStore: (selector: (state: unknown) => unknown) =>
-    selector({
+  useUnfoldStore: Object.assign(
+    (selector: (state: unknown) => unknown) => selector({
       getJournalEntry: mockGetJournalEntry,
       addJournalEntry: mockAddJournalEntry,
       updateQuestionResponse: mockUpdateQuestionResponse,
     }),
+    { subscribe: () => () => {} },
+  ),
 }));
 
 jest.mock('@/components/ui', () => ({

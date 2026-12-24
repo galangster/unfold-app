@@ -1,6 +1,7 @@
-import { normalizeSoapResponses, SOAP_FIELDS } from './journal-entry-state';
+import { EMPTY_SOAP_RESPONSES, normalizeSoapResponses, SOAP_FIELDS } from './journal-entry-state';
 import type { JournalEntry, PrayerRequest, SoapResponses } from './store';
 import { compositeId } from './sync-ids';
+import { holdsWholeWords, mergeTextThreeWay } from './text-merge';
 
 /**
  * One journal entry per (devotionalId, dayNumber).
@@ -167,57 +168,6 @@ function mergeStringList(
  * the merged text. When the base cannot be found, the draft follows the
  * merged text, so nothing is dropped.
  */
-const LETTER_OR_DIGIT = /^[\p{L}\p{N}]$/u;
-/** A combining mark: an accent, or an emoji's variation selector. It belongs to the character before it. */
-const MARK = /^\p{M}$/u;
-
-/** The whole character that ends at `end` in `text`, a surrogate pair included. */
-function characterBefore(text: string, end: number): string {
-  const code = text.charCodeAt(end - 1);
-  const pair = code >= 0xdc00 && code <= 0xdfff && end >= 2;
-  return text.slice(pair ? end - 2 : end - 1, end);
-}
-
-/** The whole character that starts at `start` in `text`. */
-function characterAt(text: string, start: number): string {
-  const point = text.codePointAt(start);
-  return point === undefined ? '' : String.fromCodePoint(point);
-}
-
-/** The character that ends at `end`, past any marks it carries: the base those marks attach to. */
-function baseBefore(text: string, end: number): string {
-  let at = end;
-  while (at > 0) {
-    const character = characterBefore(text, at);
-    if (!MARK.test(character)) return character;
-    at -= character.length;
-  }
-  return '';
-}
-
-/**
- * Whether `text` holds `part` as whole words. At an end of `part` that is a
- * letter or digit (its marks included, as in an accented letter), no letter
- * or digit runs on outside it. An end that is a space, punctuation or an
- * emoji already separates the words. Characters are read whole, so a
- * character outside the basic plane counts as one, and a mark right after
- * `part` means it stops inside a character.
- */
-function holdsWholeWords(text: string, part: string): boolean {
-  if (!part) return false;
-  const first = characterAt(part, 0);
-  const startsWithMark = MARK.test(first);
-  const startsInWord = startsWithMark || LETTER_OR_DIGIT.test(first);
-  const endsInWord = LETTER_OR_DIGIT.test(baseBefore(part, part.length));
-  for (let at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1)) {
-    const runsOnBefore = startsInWord && at > 0 && (startsWithMark || LETTER_OR_DIGIT.test(baseBefore(text, at)));
-    const after = characterAt(text, at + part.length);
-    const runsOnAfter = MARK.test(after) || (endsInWord && LETTER_OR_DIGIT.test(after));
-    if (!runsOnBefore && !runsOnAfter) return true;
-  }
-  return false;
-}
-
 export function rebaseJournalDraft(base: string, merged: string, draft: string): string {
   // The merged text already is the draft, as when the editor's own save comes back.
   if (merged === draft) return draft;
@@ -232,9 +182,7 @@ export function rebaseJournalDraft(base: string, merged: string, draft: string):
   // The merge replaced the base with the draft's own words, as when both
   // devices made the same edit. Appending the draft would repeat them.
   if (draft.trim() && holdsWholeWords(merged, draft)) return merged;
-  if (!merged.trim()) return draft;
-  if (!draft.trim()) return merged;
-  return `${merged}\n\n${draft}`;
+  return mergeTextThreeWay(base, merged, draft);
 }
 
 /** Fold `incoming` (the newer entry) into `base`, losing no user text. */
@@ -249,6 +197,57 @@ function mergePair(base: JournalEntry, incoming: JournalEntry): JournalEntry {
     deeperQuestions: mergeStringList(base.deeperQuestions, incoming.deeperQuestions),
     createdAt: [base.createdAt, incoming.createdAt].filter(Boolean).sort()[0] ?? base.createdAt,
     updatedAt: [base.updatedAt, incoming.updatedAt].filter(Boolean).sort().pop() ?? base.updatedAt,
+  };
+}
+
+const byQuestion = (entry: JournalEntry | null) => new Map(
+  (entry?.questionResponses ?? []).map((qr) => [qr.question, qr.response]),
+);
+
+/**
+ * Merge this device's unsent entry with another device's copy of the same day.
+ * `base` is the entry as both last agreed on it, or null when the day had none
+ * or it is not known. An edit or deletion only one side made is kept, and
+ * writing both sides added in one place stays from both, older copy first.
+ */
+export function mergeJournalEntryThreeWay(
+  base: JournalEntry | null,
+  local: JournalEntry,
+  remote: JournalEntry,
+): JournalEntry {
+  const [older, newer] = [local, remote].sort(byUpdatedAtAscending);
+  const mergeField = (was: string | undefined, first: string | undefined, second: string | undefined) => (
+    mergeTextThreeWay(was ?? '', first ?? '', second ?? '')
+  );
+
+  const baseSoap = normalizeSoapResponses(base?.soapResponses);
+  const olderSoap = normalizeSoapResponses(older.soapResponses);
+  const newerSoap = normalizeSoapResponses(newer.soapResponses);
+  const soapResponses = olderSoap || newerSoap ? { ...EMPTY_SOAP_RESPONSES } : undefined;
+  if (soapResponses) {
+    for (const field of SOAP_FIELDS) {
+      soapResponses[field] = mergeField(baseSoap?.[field], olderSoap?.[field], newerSoap?.[field]);
+    }
+  }
+
+  const baseAnswers = byQuestion(base);
+  const olderAnswers = byQuestion(older);
+  const newerAnswers = byQuestion(newer);
+  const questionResponses = [...new Set([...olderAnswers.keys(), ...newerAnswers.keys()])].map((question) => ({
+    question,
+    response: mergeField(baseAnswers.get(question), olderAnswers.get(question), newerAnswers.get(question)),
+  }));
+
+  return {
+    ...remote,
+    content: mergeField(base?.content, older.content, newer.content),
+    journalMode: base && newer.journalMode === base.journalMode ? older.journalMode : newer.journalMode ?? older.journalMode,
+    soapResponses,
+    questionResponses,
+    prayerRequests: mergePrayerRequests(older.prayerRequests, newer.prayerRequests),
+    deeperQuestions: mergeStringList(older.deeperQuestions, newer.deeperQuestions),
+    createdAt: [local.createdAt, remote.createdAt].filter(Boolean).sort()[0] ?? remote.createdAt,
+    updatedAt: newer.updatedAt,
   };
 }
 

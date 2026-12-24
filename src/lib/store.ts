@@ -30,7 +30,14 @@ import {
 import { newId } from './sync-ids';
 import { recordReplacedSeries } from './series-replacement';
 import { allocateBibleReadingId } from './bible-reading-ids';
-import { answerDecidedAt, canonicalJournalEntryId } from './journal-entry-merge';
+import {
+  dropSeriesDrafts, readWritingDrafts, settleWritingDrafts, type JournalDraft, type WritingDrafts,
+} from './writing-drafts';
+import { EMPTY_SOAP_RESPONSES, SOAP_FIELDS } from './journal-entry-state';
+import { asOwnNote, mergeNoteThreeWay, newNoteId, parkNote, type DeletedNote } from './note-merge';
+import { restoreWritingSyncBase } from './writing-sync-base';
+import { hasMeaningfulNoteContent } from './note-html';
+import { answerDecidedAt, canonicalJournalEntryId, rebaseJournalDraft } from './journal-entry-merge';
 import type { NudgeType, NudgeImpression } from './nudges';
 import { NUDGE_INITIAL_STATE } from './nudges';
 import { applyStreakRead, getWeekStart, reconcileStreakState } from './streak-helpers';
@@ -38,7 +45,7 @@ import { getEffectivePremiumAccessPolicy } from './premium-state';
 import { canEarnPremiumMilestone } from './premium-access-policy';
 import { repairRehydratedState } from './store-rehydrate-repair';
 import { drainSyncChange, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
-import { rememberDeletedSeries } from './deleted-series';
+import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
 import { finishConfirmedResume, forgetConfirmedResume, forgetConfirmedResumeUnlessTo } from './confirmed-series-resume';
 import type { SyncPushChange, SyncTable } from './sync-types';
 import type { WordStudy } from './word-study';
@@ -64,12 +71,14 @@ import {
   checkInSyncData,
   devotionalHighlightSyncData,
   devotionalSyncData,
+  enqueueJournalEntry,
+  enqueueNote,
   enqueuePersonalDataSyncChange,
-  journalEntrySyncData,
   methodUsageSyncData,
   noteFolderSyncData,
-  noteSyncData,
+  noteSyncBase,
   queuedJournalEntries,
+  queuedNotes,
   seriesPersonaSyncData,
   usedScriptureSyncData,
 } from './personal-data-sync-records';
@@ -900,12 +909,11 @@ interface UnfoldState {
   // Notebook
   notes: Note[];
   /** Recently Deleted retention (WR-15): soft-kept locally for 30 days. */
-  deletedNotes: { note: Note; deletedAt: string }[];
+  deletedNotes: DeletedNote[];
   addNote: (note: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateNote: (
     id: string,
     updates: Partial<Pick<Note, 'title' | 'content' | 'category' | 'tags' | 'isFavorite' | 'scriptureRefs' | 'folderId'>>,
-    resurrectOnMissing?: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>,
   ) => void;
   deleteNote: (id: string) => void;
   restoreNote: (id: string) => void;
@@ -1050,7 +1058,7 @@ const initialState = {
   ritualSessions: {} as RitualSessions,
   // Notebook
   notes: [] as Note[],
-  deletedNotes: [] as { note: Note; deletedAt: string }[],
+  deletedNotes: [] as DeletedNote[],
   folders: [] as NoteFolder[],
   // Bible Reader
   bibleHighlights: [] as BibleHighlight[],
@@ -1141,12 +1149,12 @@ function laterDecisionTime(previous: string | undefined, now: string): string {
 }
 
 /**
- * The clock for a write to a journal entry: now, or just after the entry's
+ * The clock for a write to a journal entry or a note: now, or just after its
  * own clock when that is later. A pulled row can be dated ahead of this
  * phone, and a merge repair is stamped past the rows it folds. A write
  * stamped before either would lose to it in the outbox and on the server.
  */
-function journalWriteClock(clock: string | undefined, now: string): string {
+function writingClock(clock: string | undefined, now: string): string {
   const after = clock ? Date.parse(clock) + 1 : Number.NaN;
   if (!Number.isFinite(after)) return now;
   const next = new Date(after).toISOString();
@@ -1167,7 +1175,47 @@ function latestJournalClock(rowClock: string | undefined, queuedClock: string | 
 function journalEditClock(entry: { id: string; updatedAt?: string }, now: string): string {
   const queued = peekSyncOutbox()
     .find((change) => change.table === 'journal_entries' && change.id === entry.id)?.clientUpdatedAt;
-  return journalWriteClock(latestJournalClock(entry.updatedAt, queued), now);
+  return writingClock(latestJournalClock(entry.updatedAt, queued), now);
+}
+
+/**
+ * One change to a journal entry: stamped, queued for the server, and put in
+ * place. Every edit goes through here, so none reaches the store alone.
+ */
+function changeJournalEntry(
+  state: { journalEntries: JournalEntry[] },
+  id: string,
+  patch: (entry: JournalEntry, now: string) => Partial<JournalEntry>,
+): { journalEntries?: JournalEntry[] } {
+  const entry = state.journalEntries.find((item) => item.id === id);
+  if (!entry) return {};
+  const now = new Date().toISOString();
+  const next: JournalEntry = { ...entry, ...patch(entry, now), updatedAt: journalEditClock(entry, now) };
+  enqueueJournalEntry(entry, next);
+  return { journalEntries: state.journalEntries.map((item) => (item.id === id ? next : item)) };
+}
+
+/** One prayer the reader just wrote. */
+function newPrayer(text: string, now: string): PrayerRequest {
+  return { id: `prayer-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`, text, isAnswered: false, createdAt: now };
+}
+
+/** An entry's answers with one of them changed or added. */
+function withAnswer(entry: JournalEntry, question: string, response: string): JournalEntry['questionResponses'] {
+  const existing = entry.questionResponses ?? [];
+  return existing.some((qr) => qr.question === question)
+    ? existing.map((qr) => (qr.question === question ? { question, response } : qr))
+    : [...existing, { question, response }];
+}
+
+/** The same for a note. Its clock moves past the note's own, which another device can have dated ahead. */
+function changeNote(state: { notes: Note[] }, id: string, patch: Partial<Note>): Note | null {
+  const note = state.notes.find((item) => item.id === id);
+  if (!note) return null;
+  const now = new Date().toISOString();
+  const next: Note = { ...note, ...patch, updatedAt: note.updatedAt > now ? writingClock(note.updatedAt, now) : now };
+  enqueueNote(note, next);
+  return next;
 }
 
 /**
@@ -1209,6 +1257,143 @@ function restoreQueuedJournalEntries(entries: JournalEntry[], devotionals: Devot
     restored = true;
   }
   return restored ? result : entries;
+}
+
+/** The same for notes. A note deleted since stays deleted. */
+function restoreQueuedNotes(notes: Note[]): Note[] {
+  let result = notes;
+  for (const queued of queuedNotes()) {
+    const current = result.find((note) => note.id === queued.id);
+    if (!current) result = [queued, ...result];
+    else if (current.updatedAt < queued.updatedAt) {
+      result = result.map((note) => (note === current ? { ...queued, createdAt: current.createdAt } : note));
+    }
+  }
+  return result;
+}
+
+/** A deletion reaches the outbox at once and the store's disk a moment later. After a crash in between, it is finished here. */
+function finishQueuedNoteDeletes(state: Pick<UnfoldState, 'notes' | 'deletedNotes'>): boolean {
+  const deletes = peekSyncOutbox().filter((change) => change.table === 'notes' && change.deleted);
+  // A note another device wrote in since is live again.
+  const gone = state.notes.filter((note) => (
+    deletes.some((change) => change.id === note.id && change.clientUpdatedAt > note.updatedAt)
+  ));
+  if (gone.length === 0) return false;
+  state.notes = state.notes.filter((note) => !gone.includes(note));
+  for (const note of gone) state.deletedNotes = withDeletedNote(state.deletedNotes, note, new Date().toISOString());
+  return true;
+}
+
+/** WR-15: keeps a note recoverable for 30 days. A blank one has nothing to recover. */
+function withDeletedNote(deletedNotes: DeletedNote[], note: Note, deletedAt: string): DeletedNote[] {
+  return hasMeaningfulNoteContent({ title: note.title, html: note.content })
+    ? parkNote(deletedNotes, { note, deletedAt })
+    : deletedNotes;
+}
+
+/** Drafts from the last run whose series or note is not on this phone. */
+let heldDrafts: WritingDrafts = { journal: {}, notes: {} };
+
+/**
+ * Puts back what was typed when the app last stopped and no save picked up. A
+ * draft whose series or note is not on this phone waits for a pull to bring it.
+ */
+function recoverWritingDrafts(
+  state: Pick<UnfoldState, 'journalEntries' | 'notes' | 'deletedNotes' | 'devotionals'>,
+  drafts = readWritingDrafts(),
+): boolean {
+  const settled: WritingDrafts = { journal: {}, notes: {} };
+  heldDrafts = { journal: {}, notes: {} };
+  for (const [key, draft] of Object.entries(drafts.journal)) {
+    const isHere = state.devotionals.some((devotional) => devotional.id === draft.devotionalId);
+    if (!isHere && !wasSeriesDeleted(draft.devotionalId)) {
+      heldDrafts.journal[key] = draft;
+      continue;
+    }
+    settled.journal[key] = draft;
+    if (!isHere) continue;
+    const existing = state.journalEntries
+      .find((entry) => entry.devotionalId === draft.devotionalId && entry.dayNumber === draft.dayNumber);
+    if (!existing && !draft.text.trim()) continue;
+    const now = new Date().toISOString();
+    const entry: JournalEntry = existing ?? {
+      id: canonicalJournalEntryId(draft.devotionalId, draft.dayNumber),
+      devotionalId: draft.devotionalId, dayNumber: draft.dayNumber, content: '', createdAt: now, updatedAt: now,
+    };
+    const patch = journalDraftPatch(entry, draft, now);
+    if (!patch) continue;
+    const next: JournalEntry = { ...entry, ...patch, updatedAt: journalEditClock(entry, now) };
+    enqueueJournalEntry(existing, next);
+    state.journalEntries = existing
+      ? state.journalEntries.map((item) => (item === existing ? next : item))
+      : [...state.journalEntries, next];
+  }
+  for (const draft of Object.values(drafts.notes)) {
+    const note = state.notes.find((item) => item.id === draft.id);
+    const deleted = state.deletedNotes.find((entry) => entry.note.id === draft.id)?.note;
+    if (!note && !deleted) {
+      heldDrafts.notes[draft.id] = draft;
+      continue;
+    }
+    settled.notes[draft.id] = draft;
+    const hasNewWords = draft.title !== draft.baseTitle || draft.content !== draft.base;
+    if (!note && deleted && hasNewWords && hasMeaningfulNoteContent({ title: draft.title, html: draft.content })) {
+      // Deleted on another device in the middle of a sentence. As in the open
+      // editor, the words go in a note of their own.
+      const own = asOwnNote({ ...deleted, title: draft.title, content: draft.content, updatedAt: draft.typedAt });
+      enqueueNote(undefined, own);
+      state.notes = [own, ...state.notes];
+    }
+    if (!note || (note.title === draft.title && note.content === draft.content)) continue;
+    const base: Note = { ...note, title: draft.baseTitle, content: draft.base };
+    const typed: Note = { ...base, title: draft.title, content: draft.content, updatedAt: draft.typedAt };
+    const { note: merged, otherCopy } = mergeNoteThreeWay(base, typed, note);
+    const recovered = changeNote(state, note.id, { title: merged.title, content: merged.content });
+    if (recovered) state.notes = state.notes.map((item) => (item === note ? recovered : item));
+    if (otherCopy) {
+      enqueueNote(undefined, otherCopy);
+      state.notes = [otherCopy, ...state.notes];
+    }
+  }
+  settleWritingDrafts(settled);
+  return Object.keys(settled.journal).length + Object.keys(settled.notes).length > 0;
+}
+
+/** After a pull: it may have brought the series or the note a draft waits for. */
+export function recoverHeldDrafts(): void {
+  if (Object.keys(heldDrafts.journal).length + Object.keys(heldDrafts.notes).length === 0) return;
+  const { journalEntries, notes, deletedNotes, devotionals } = useUnfoldStore.getState();
+  const next = { journalEntries, notes, deletedNotes, devotionals };
+  if (recoverWritingDrafts(next, heldDrafts)) {
+    useUnfoldStore.setState({ journalEntries: next.journalEntries, notes: next.notes });
+  }
+}
+
+/** What a draft changes in its entry, or null when the entry already holds it. */
+function journalDraftPatch(entry: JournalEntry, draft: JournalDraft, now: string): Partial<JournalEntry> | null {
+  const recovered = (saved: string) => {
+    const text = rebaseJournalDraft(draft.base, saved, draft.text);
+    return text === saved ? null : text;
+  };
+  if (draft.field === 'content') {
+    const content = recovered(entry.content);
+    return content === null ? null : { content };
+  }
+  if (draft.field === 'prayer') {
+    const text = draft.text.trim();
+    if (!text || entry.prayerRequests?.some((prayer) => prayer.text === text)) return null;
+    return { prayerRequests: [...(entry.prayerRequests ?? []), newPrayer(text, now)] };
+  }
+  const name = draft.field.slice(draft.field.indexOf(':') + 1);
+  if (draft.field.startsWith('soap:')) {
+    const field = SOAP_FIELDS.find((item) => item === name);
+    const saved = entry.soapResponses ?? EMPTY_SOAP_RESPONSES;
+    const text = field ? recovered(saved[field] ?? '') : null;
+    return field && text !== null ? { soapResponses: { ...saved, [field]: text } } : null;
+  }
+  const response = recovered(entry.questionResponses?.find((qr) => qr.question === name)?.response ?? '');
+  return response === null ? null : { questionResponses: withAnswer(entry, name, response) };
 }
 
 function enqueueDevotionalRow(devotional: Devotional): void {
@@ -1336,6 +1521,7 @@ export const useUnfoldStore = create<UnfoldState>()(
           const devotional = state.devotionals.find((d) => d.id === devotionalId);
           const now = new Date().toISOString();
           rememberDeletedSeries(devotionalId, now);
+          dropSeriesDrafts(devotionalId);
           // A delete carries no data: buildPersonalDataSyncChange drops it for
           // tombstones, so the sibling pattern of passing *SyncData(row) here
           // would only be discarded.
@@ -1357,7 +1543,7 @@ export const useUnfoldStore = create<UnfoldState>()(
             'journal_entries',
             id,
             {},
-            journalWriteClock(latestJournalClock(rowUpdatedAt, queuedClockById.get(id)), now),
+            writingClock(latestJournalClock(rowUpdatedAt, queuedClockById.get(id)), now),
             true,
           );
           const queuedOnlyJournalDeletes = queuedJournalWrites
@@ -1679,148 +1865,49 @@ export const useUnfoldStore = create<UnfoldState>()(
             createdAt: now,
             updatedAt: journalEditClock({ id: resolvedId }, now),
           };
-          enqueuePersonalDataSyncChange('journal_entries', newEntry.id, journalEntrySyncData(newEntry), newEntry.updatedAt);
+          enqueueJournalEntry(undefined, newEntry);
           return { journalEntries: [...state.journalEntries, newEntry] };
         });
         return resolvedId;
       },
 
       updateJournalEntry: (id, content) =>
-        set((state) => {
-          const now = new Date().toISOString();
-          let changed: JournalEntry | null = null;
-          const journalEntries = state.journalEntries.map((e) => {
-            if (e.id !== id) return e;
-            changed = { ...e, content, updatedAt: journalEditClock(e, now) };
-            return changed;
-          });
-          const changedEntry = changed as JournalEntry | null;
-          if (changedEntry) enqueuePersonalDataSyncChange('journal_entries', changedEntry.id, journalEntrySyncData(changedEntry), changedEntry.updatedAt ?? now);
-          return { journalEntries };
-        }),
+        set((state) => changeJournalEntry(state, id, () => ({ content }))),
 
       updateJournalMode: (id, mode) =>
-        set((state) => {
-          const now = new Date().toISOString();
-          let changed: JournalEntry | null = null;
-          const journalEntries = state.journalEntries.map((e) => {
-            if (e.id !== id) return e;
-            changed = { ...e, journalMode: mode, updatedAt: journalEditClock(e, now) };
-            return changed;
-          });
-          const changedEntry = changed as JournalEntry | null;
-          if (changedEntry) enqueuePersonalDataSyncChange('journal_entries', changedEntry.id, journalEntrySyncData(changedEntry), changedEntry.updatedAt ?? now);
-          return { journalEntries };
-        }),
+        set((state) => changeJournalEntry(state, id, () => ({ journalMode: mode }))),
 
       updateSoapResponse: (id, field, value) =>
-        set((state) => {
-          const now = new Date().toISOString();
-          let changed: JournalEntry | null = null;
-          const journalEntries = state.journalEntries.map((e) => {
-            if (e.id !== id) return e;
-            const soap = e.soapResponses ?? { scripture: '', observation: '', application: '', prayer: '' };
-            changed = {
-              ...e,
-              soapResponses: { ...soap, [field]: value },
-              updatedAt: journalEditClock(e, now),
-            };
-            return changed;
-          });
-          const changedEntry = changed as JournalEntry | null;
-          if (changedEntry) enqueuePersonalDataSyncChange('journal_entries', changedEntry.id, journalEntrySyncData(changedEntry), changedEntry.updatedAt ?? now);
-          return { journalEntries };
-        }),
+        set((state) => changeJournalEntry(state, id, (entry) => ({
+          soapResponses: { ...(entry.soapResponses ?? EMPTY_SOAP_RESPONSES), [field]: value },
+        }))),
 
       addPrayerRequest: (entryId, text) =>
-        set((state) => {
-          const now = new Date().toISOString();
-          let changed: JournalEntry | null = null;
-          const journalEntries = state.journalEntries.map((e) => {
-            if (e.id !== entryId) return e;
-            const prayers = e.prayerRequests ?? [];
-            changed = {
-              ...e,
-              prayerRequests: [
-                ...prayers,
-                {
-                  id: `prayer-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-                  text,
-                  isAnswered: false,
-                  createdAt: now,
-                },
-              ],
-              updatedAt: journalEditClock(e, now),
-            };
-            return changed;
-          });
-          const changedEntry = changed as JournalEntry | null;
-          if (changedEntry) enqueuePersonalDataSyncChange('journal_entries', changedEntry.id, journalEntrySyncData(changedEntry), changedEntry.updatedAt ?? now);
-          return { journalEntries };
-        }),
+        set((state) => changeJournalEntry(state, entryId, (entry, now) => ({
+          prayerRequests: [...(entry.prayerRequests ?? []), newPrayer(text, now)],
+        }))),
 
       togglePrayerAnswered: (entryId, prayerId) =>
-        set((state) => {
-          const now = new Date().toISOString();
-          let changed: JournalEntry | null = null;
-          const journalEntries = state.journalEntries.map((e) => {
-            if (e.id !== entryId) return e;
-            changed = {
-              ...e,
-              prayerRequests: (e.prayerRequests ?? []).map((p) =>
-                p.id === prayerId
-                  ? {
-                    ...p,
-                    isAnswered: !p.isAnswered,
-                    answeredAt: !p.isAnswered ? now : undefined,
-                    answerChangedAt: laterDecisionTime(answerDecidedAt(p), now),
-                  }
-                  : p
-              ),
-              updatedAt: journalEditClock(e, now),
-            };
-            return changed;
-          });
-          const changedEntry = changed as JournalEntry | null;
-          if (changedEntry) enqueuePersonalDataSyncChange('journal_entries', changedEntry.id, journalEntrySyncData(changedEntry), changedEntry.updatedAt ?? now);
-          return { journalEntries };
-        }),
+        set((state) => changeJournalEntry(state, entryId, (entry, now) => ({
+          prayerRequests: (entry.prayerRequests ?? []).map((p) =>
+            p.id === prayerId
+              ? {
+                ...p,
+                isAnswered: !p.isAnswered,
+                answeredAt: !p.isAnswered ? now : undefined,
+                answerChangedAt: laterDecisionTime(answerDecidedAt(p), now),
+              }
+              : p
+          ),
+        }))),
 
       updateQuestionResponse: (entryId, question, response) =>
-        set((state) => {
-          const now = new Date().toISOString();
-          let changed: JournalEntry | null = null;
-          const journalEntries = state.journalEntries.map((e) => {
-            if (e.id !== entryId) return e;
-            const existing = e.questionResponses ?? [];
-            const idx = existing.findIndex((qr) => qr.question === question);
-            let updated: { question: string; response: string }[];
-            if (idx >= 0) {
-              updated = existing.map((qr, i) => (i === idx ? { question, response } : qr));
-            } else {
-              updated = [...existing, { question, response }];
-            }
-            changed = { ...e, questionResponses: updated, updatedAt: journalEditClock(e, now) };
-            return changed;
-          });
-          const changedEntry = changed as JournalEntry | null;
-          if (changedEntry) enqueuePersonalDataSyncChange('journal_entries', changedEntry.id, journalEntrySyncData(changedEntry), changedEntry.updatedAt ?? now);
-          return { journalEntries };
-        }),
+        set((state) => changeJournalEntry(state, entryId, (entry) => ({
+          questionResponses: withAnswer(entry, question, response),
+        }))),
 
       setDeeperQuestions: (entryId, questions) =>
-        set((state) => {
-          const now = new Date().toISOString();
-          let changed: JournalEntry | null = null;
-          const journalEntries = state.journalEntries.map((e) => {
-            if (e.id !== entryId) return e;
-            changed = { ...e, deeperQuestions: questions, updatedAt: journalEditClock(e, now) };
-            return changed;
-          });
-          const changedEntry = changed as JournalEntry | null;
-          if (changedEntry) enqueuePersonalDataSyncChange('journal_entries', changedEntry.id, journalEntrySyncData(changedEntry), changedEntry.updatedAt ?? now);
-          return { journalEntries };
-        }),
+        set((state) => changeJournalEntry(state, entryId, () => ({ deeperQuestions: questions }))),
 
       getJournalEntry: (devotionalId, dayNumber) => {
         const state = get();
@@ -2441,69 +2528,64 @@ export const useUnfoldStore = create<UnfoldState>()(
 
       // Notebook actions
       addNote: (note) => {
-        const id = `note_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+        const id = newNoteId();
         const now = new Date().toISOString();
         const newNote: Note = { ...note, id, createdAt: now, updatedAt: now };
-        enqueuePersonalDataSyncChange('notes', id, noteSyncData(newNote), now);
-        set((state) => ({
-          notes: [
-            newNote,
-            ...state.notes,
-          ],
-        }));
+        enqueueNote(undefined, newNote);
+        set((state) => ({ notes: [newNote, ...state.notes] }));
         return id;
       },
 
-      updateNote: (id, updates, resurrectOnMissing) =>
+      updateNote: (id, updates) =>
         set((state) => {
-          const now = new Date().toISOString();
-          let changed: Note | null = null;
-          const notes = state.notes.map((n) => {
-            if (n.id !== id) return n;
-            changed = { ...n, ...updates, updatedAt: now };
-            return changed;
-          });
-          const changedNote = changed as Note | null;
-          if (changedNote) enqueuePersonalDataSyncChange('notes', id, noteSyncData(changedNote), now);
-          if (!changedNote && resurrectOnMissing) {
-            const resurrectedNote: Note = { ...resurrectOnMissing, id, createdAt: now, updatedAt: now };
-            enqueuePersonalDataSyncChange('notes', id, noteSyncData(resurrectedNote), now);
-            return { notes: [resurrectedNote, ...notes] };
-          }
-          return { notes };
+          const changed = changeNote(state, id, updates);
+          return changed ? { notes: state.notes.map((n) => (n.id === id ? changed : n)) } : {};
         }),
 
-      deleteNote: (id) =>
+      deleteNote: (id) => {
         set((state) => {
           const existing = state.notes.find((n) => n.id === id);
           const now = new Date().toISOString();
-          if (existing) enqueuePersonalDataSyncChange('notes', id, noteSyncData(existing), now, true);
+          if (existing) {
+            // Until the deletion is sent, a restore merges from here.
+            restoreWritingSyncBase('notes', id, noteSyncBase(existing));
+            enqueuePersonalDataSyncChange('notes', id, {}, writingClock(existing.updatedAt, now), true);
+          }
           return {
             notes: state.notes.filter((n) => n.id !== id),
-            // WR-15: keep the note recoverable locally for 30 days.
-            deletedNotes: existing
-              ? [{ note: existing, deletedAt: now }, ...state.deletedNotes]
-              : state.deletedNotes,
+            deletedNotes: existing ? withDeletedNote(state.deletedNotes, existing, now) : state.deletedNotes,
           };
-        }),
+        });
+        // Until now an unsent change held the newest words. The deletion took its
+        // place, so Recently Deleted goes to disk at once.
+        flushUnfoldStorePersist();
+      },
 
-      restoreNote: (id) =>
+      restoreNote: (id) => {
         set((state) => {
           const entry = state.deletedNotes.find((d) => d.note.id === id);
           if (!entry) return state;
+          // Restored on another device already, with other words: these come
+          // back as a note of their own.
+          const live = state.notes.find((note) => note.id === id);
+          const isLive = live?.title === entry.note.title && live.content === entry.note.content;
+          const note = live && !isLive ? asOwnNote(entry.note) : entry.note;
           // Reuse the WR-04 restore path: puts the note back AND re-enqueues a
           // non-deleted sync change so the restore wins LWW server-side.
           const restored = applyUndoActionsWithSync(
             { notes: state.notes, folders: state.folders },
-            [{ type: 'note', note: entry.note }],
+            [{ type: 'note', note }],
             new Date().toISOString(),
           );
           return {
             notes: restored.notes,
             folders: restored.folders,
-            deletedNotes: state.deletedNotes.filter((d) => d.note.id !== id),
+            deletedNotes: state.deletedNotes.filter((d) => d !== entry),
           };
-        }),
+        });
+        // The outbox has it now. A crash must not leave it in Recently Deleted as well.
+        flushUnfoldStorePersist();
+      },
 
       getNotesForScripture: (bookId, chapter) => {
         return get().notes.filter(
@@ -2583,14 +2665,12 @@ export const useUnfoldStore = create<UnfoldState>()(
           const notes = deleteNotes
             ? state.notes.filter((n) => {
                 const shouldDelete = !!n.folderId && idsToDelete.has(n.folderId);
-                if (shouldDelete) enqueuePersonalDataSyncChange('notes', n.id, noteSyncData(n), now, true);
+                if (shouldDelete) enqueuePersonalDataSyncChange('notes', n.id, {}, writingClock(n.updatedAt, now), true);
                 return !shouldDelete;
               })
             : state.notes.map((n) => {
                 if (!n.folderId || !idsToDelete.has(n.folderId)) return n;
-                const updatedNote = { ...n, folderId: undefined, updatedAt: now };
-                enqueuePersonalDataSyncChange('notes', updatedNote.id, noteSyncData(updatedNote), now);
-                return updatedNote;
+                return changeNote(state, n.id, { folderId: undefined }) ?? n;
               });
 
           return {
@@ -2601,16 +2681,8 @@ export const useUnfoldStore = create<UnfoldState>()(
 
       moveNoteToFolder: (noteId, folderId) =>
         set((state) => {
-          const now = new Date().toISOString();
-          let changed: Note | null = null;
-          const notes = state.notes.map((n) => {
-            if (n.id !== noteId) return n;
-            changed = { ...n, folderId: folderId ?? undefined, updatedAt: now };
-            return changed;
-          });
-          const changedNote = changed as Note | null;
-          if (changedNote) enqueuePersonalDataSyncChange('notes', noteId, noteSyncData(changedNote), now);
-          return { notes };
+          const moved = changeNote(state, noteId, { folderId: folderId ?? undefined });
+          return moved ? { notes: state.notes.map((n) => (n.id === noteId ? moved : n)) } : {};
         }),
 
       reorderFolders: (orderedIds) => {
@@ -2688,7 +2760,10 @@ export const useUnfoldStore = create<UnfoldState>()(
         return state.devotionals.find((d) => d.id === state.currentDevotionalId);
       },
 
-      reset: () => set(initialState),
+      reset: () => {
+        heldDrafts = { journal: {}, notes: {} };
+        set(initialState);
+      },
     }),
     {
       name: UNFOLD_STORE_NAME,
@@ -2742,6 +2817,11 @@ export const useUnfoldStore = create<UnfoldState>()(
             const restoredJournalEntries = restoreQueuedJournalEntries(state.journalEntries, state.devotionals);
             journalRecoveryNeedsCheckpoint ||= restoredJournalEntries !== state.journalEntries;
             state.journalEntries = restoredJournalEntries;
+            const restoredNotes = restoreQueuedNotes(state.notes);
+            journalRecoveryNeedsCheckpoint ||= restoredNotes !== state.notes;
+            state.notes = restoredNotes;
+            journalRecoveryNeedsCheckpoint = finishQueuedNoteDeletes(state) || journalRecoveryNeedsCheckpoint;
+            journalRecoveryNeedsCheckpoint = recoverWritingDrafts(state) || journalRecoveryNeedsCheckpoint;
             state.scripturePracticeReturn = resolvePracticeReturn(state.scripturePracticeReturn, state.devotionals, state.currentDevotionalId);
             if (repairedKeys.length > 0) {
               logger.warn('[store] Repaired invalid persisted slices:', repairedKeys.join(', '));

@@ -147,6 +147,7 @@ jest.mock('@/lib/mmkv-storage', () => {
 });
 
 import JournalHubScreen from '../../app/(tabs)/(journal)/index';
+import { EntryRow } from '@/components/journal/EntryRow';
 import { useUnfoldStore } from '@/lib/store';
 
 const DAY_1_QUESTIONS = ['Q1: What stood out to you?', 'Q1: Where do you need rest?', 'Q1: Who can you encourage?'];
@@ -267,6 +268,108 @@ describe('journal hub: the day the reflections row and badge point at', () => {
     expect(findTouchable(tree, (node) => node.props.accessibilityLabel === "Start today's reflection")).toBeUndefined();
     const dayMeta = tree.root.findAll((node: any) => node.type === Text && /^Day \d+ of \d+( · .+)?$/.test(textOf(node)));
     expect(dayMeta.length).toBe(1);
+    act(() => tree.unmount());
+  });
+});
+
+describe('journal hub: the open page', () => {
+  const page = (tree: any) => tree.root.findAll((node: any) => node.type === TouchableOpacity && node.props.testID === 'journal-open-page')[0];
+  const render = () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalHubScreen />); });
+    return tree;
+  };
+
+  beforeEach(() => {
+    mockPush.mockClear();
+    useUnfoldStore.getState().reset();
+  });
+
+  it('asks the first question of a day with nothing written, and still offers a free page', () => {
+    useUnfoldStore.setState({ devotionals: [DEVOTIONAL], currentDevotionalId: 'dev-1', journalEntries: [] });
+    const tree = render();
+    act(() => { page(tree).props.onPress(); });
+    expect(mockPush).toHaveBeenLastCalledWith(expect.objectContaining({ params: { devotionalId: 'dev-1', dayNumber: '1', focusQuestion: '0' } }));
+    act(() => { findTouchable(tree, (node) => node.props.accessibilityLabel === "Start today's reflection").props.onPress(); });
+    expect(mockPush).toHaveBeenLastCalledWith(expect.objectContaining({ params: { devotionalId: 'dev-1', dayNumber: '1' } }));
+    act(() => tree.unmount());
+  });
+
+  it('shows what was written today, and opens the answer it came from', () => {
+    const now = new Date().toISOString();
+    useUnfoldStore.setState({
+      devotionals: [DEVOTIONAL],
+      currentDevotionalId: 'dev-1',
+      journalEntries: [{ id: 'e', devotionalId: 'dev-1', dayNumber: 1, content: '', createdAt: now, updatedAt: now, questionResponses: DAY_1_QUESTIONS.map((question, index) => ({ question, response: `Answer ${index}` })) }],
+    });
+    const tree = render();
+    expect(page(tree).props.accessibilityValue).toEqual({ text: 'Answer 0' });
+    act(() => { page(tree).props.onPress(); });
+    expect(mockPush).toHaveBeenLastCalledWith(expect.objectContaining({ params: { devotionalId: 'dev-1', dayNumber: '1', focusQuestion: '0' } }));
+    act(() => tree.unmount());
+  });
+
+  it('is a new page on a new day, once the last reading has its words', () => {
+    const then = '2026-09-01T08:00:00.000Z';
+    useUnfoldStore.setState({
+      devotionals: [DEVOTIONAL],
+      currentDevotionalId: 'dev-1',
+      journalEntries: [{ id: 'e', devotionalId: 'dev-1', dayNumber: 1, content: '', createdAt: then, updatedAt: then, questionResponses: DAY_1_QUESTIONS.map((question) => ({ question, response: 'Old words' })) }],
+    });
+    const tree = render();
+    expect(page(tree).props.accessibilityValue).toBeUndefined();
+    act(() => { page(tree).props.onPress(); });
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/(tabs)/(journal)/note-detail', params: { startEditing: 'true' } });
+    act(() => tree.unmount());
+  });
+
+  it('draws a long journal a stretch at a time, down to its oldest page', () => {
+    useUnfoldStore.setState({
+      journalEntries: Array.from({ length: 60 }, (_, index) => {
+        const at = new Date(Date.UTC(2026, 5, 60 - index)).toISOString();
+        return { id: `e${index}`, devotionalId: 'dev-1', dayNumber: index + 1, content: `Page number ${index}`, createdAt: at, updatedAt: at };
+      }),
+    });
+    const tree = render();
+    const drawn = () => tree.root.findAllByType(EntryRow).length;
+    const list = () => tree.root.findAll((node: any) => typeof node.props.onScroll === 'function')[0];
+    const scrollTo = (y: number) => act(() => {
+      list().props.onScroll({ nativeEvent: { contentOffset: { y }, contentSize: { height: 4000 }, layoutMeasurement: { height: 800 } } });
+    });
+    expect(drawn()).toBe(24);
+    scrollTo(200);
+    expect(drawn()).toBe(24);
+    scrollTo(2000);
+    expect(drawn()).toBe(48);
+    scrollTo(2400);
+    scrollTo(2800);
+    expect(drawn()).toBe(60);
+    act(() => tree.unmount());
+  });
+
+  it('opens a note when there is no series to answer', () => {
+    const tree = render();
+    act(() => { page(tree).props.onPress(); });
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/(tabs)/(journal)/note-detail', params: { startEditing: 'true' } });
+    act(() => tree.unmount());
+  });
+
+  it('leaves an entry with nothing in it out of the list, and finds words in a prayer', () => {
+    const entry = (id: string, dayNumber: number, extra: object) => ({
+      id, devotionalId: 'dev-1', dayNumber, content: '', createdAt: '2026-09-01T08:00:00.000Z', updatedAt: '2026-09-01T08:00:00.000Z', ...extra,
+    });
+    useUnfoldStore.setState({
+      devotionals: [DEVOTIONAL],
+      currentDevotionalId: 'dev-1',
+      journalEntries: [
+        entry('blank', 1, {}),
+        entry('prayer', 2, { prayerRequests: [{ id: 'p', text: 'For the crossing', isAnswered: false, createdAt: '2026-09-01T08:00:00.000Z' }] }),
+      ],
+    });
+    const tree = render();
+    const rows = tree.root.findAll((node: any) => node.type === TouchableOpacity && /^Reflection, day/.test(node.props.accessibilityLabel ?? ''));
+    expect(rows).toHaveLength(1);
+    expect(tree.root.findAll((node: any) => node.type === Text && textOf(node) === 'For the crossing').length).toBeGreaterThan(0);
     act(() => tree.unmount());
   });
 });

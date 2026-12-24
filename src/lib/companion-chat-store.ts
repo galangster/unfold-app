@@ -35,6 +35,7 @@ import {
 } from './companion-chat-request';
 import { SONNET_REQUEST_MODEL } from './ai-model';
 import { crisisFailure } from './crisis-words';
+import type { CompanionActionRecord } from './companion-actions/types';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -63,6 +64,8 @@ export interface CompanionMessage {
   deepLinks?: DeepLinkData[];
   /** Earlier chats the reply looked at. Kept on this device; not synced. */
   earlierChats?: EarlierChat[];
+  /** What this reply did or offers to do in the app. Kept on this device; not synced. */
+  action?: CompanionActionRecord;
   updatedAt?: string; // ISO timestamp for sync
   /**
    * A reply that was cut off mid-stream and reconciled to `status: 'error'`

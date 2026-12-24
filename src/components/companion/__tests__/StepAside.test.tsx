@@ -2,6 +2,8 @@ import React from 'react';
 import { Text } from 'react-native';
 import { act, create } from 'react-test-renderer';
 
+import { StepAside } from '../StepAside';
+
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual('react-native');
   return {
@@ -14,8 +16,6 @@ jest.mock('react-native-reanimated', () => {
     withTiming: (value: number) => value,
   };
 });
-
-import { StepAside } from '../StepAside';
 
 it('takes no taps and is not read out while it is out of the way, and comes back', () => {
   let tree: any;

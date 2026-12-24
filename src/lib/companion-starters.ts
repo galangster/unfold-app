@@ -8,7 +8,7 @@
  */
 import type { Devotional, JournalEntry } from './store';
 
-export type StarterKind = 'reading' | 'week' | 'prayers' | 'hard' | 'passage' | 'question' | 'pray';
+export type StarterKind = 'do' | 'reading' | 'week' | 'prayers' | 'hard' | 'passage' | 'question' | 'pray';
 
 export interface CompanionStarter {
   kind: StarterKind;
@@ -21,6 +21,16 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 /** One day is not a pattern to look back on. */
 const MIN_DAYS_TO_LOOK_BACK = 2;
 const STARTER_COUNT = 4;
+
+/** Things to have done, said as a reader would. One a day, so the list stays short. */
+export const THINGS_TO_DO = [
+  'Write a prayer request',
+  'Take my readings a new direction',
+  'Start a journal entry',
+  'Remind me to read every day',
+  'Turn into a star',
+] as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function companionStarters({
   readingTitle,
@@ -54,5 +64,9 @@ export function companionStarters({
     { kind: 'passage', text: 'Help me understand a passage' },
     { kind: 'question', text: 'I have a question about my faith' },
   ];
-  return starters.filter((starter): starter is CompanionStarter => starter !== false).slice(0, STARTER_COUNT);
+  const fitting = starters.filter((starter): starter is CompanionStarter => starter !== false);
+  const toAsk = fitting.slice(0, STARTER_COUNT - 1);
+  // A hard day always has a way in, however much else there is to ask.
+  if (!toAsk.some(({ kind }) => kind === 'hard')) toAsk[toAsk.length - 1] = fitting.find(({ kind }) => kind === 'hard')!;
+  return [...toAsk, { kind: 'do', text: THINGS_TO_DO[Math.floor(now / DAY_MS) % THINGS_TO_DO.length] }];
 }

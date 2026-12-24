@@ -15,6 +15,7 @@ animationChain.duration = jest.fn(() => animationChain);
 animationChain.delay = jest.fn(() => animationChain);
 animationChain.easing = jest.fn(() => animationChain);
 
+jest.mock('@/components/FeelingDoor', () => ({ FeelingDoor: 'FeelingDoor' }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
   return {
@@ -159,6 +160,8 @@ jest.mock('@/lib/store', () => ({
 import { DevotionalCard } from '../DevotionalCard';
 import { PageMark } from '@/components/motion/PageMark';
 import { DaySky } from '@/components/light/DaySky';
+import { HERO_GROUND } from '@/constants/today-surfaces';
+import { HeroGround } from '../HeroGround';
 import { skyFigureFor } from '@/lib/sky-figures';
 import {
   beginLocalResetSession,
@@ -312,6 +315,15 @@ describe('DevotionalCard journey-complete next steps', () => {
     const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} seriesId="series" totalDays={1} readDays={[1]} />);
     expect(textContent(tree.root)).toContain(`Your day drew ${skyFigureFor('series').name}.`);
     expect(tree.root.findAllByProps({ accessibilityLabel: '1 of 1 day complete.' }).length).toBeGreaterThan(0);
+  });
+
+  it('ends with "How are you?", on a ground of its own only when art stands behind it', () => {
+    for (const ambienceVisible of [false, true]) {
+      const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} ambienceVisible={ambienceVisible} />);
+      const ground = tree.root.findAllByType(HeroGround).find((node: any) => node.findAllByType('FeelingDoor' as any).length === 1);
+      expect(ground?.props.active).toBe(ambienceVisible);
+      expect(ground?.props.style?.marginTop).toBe(ambienceVisible ? HERO_GROUND.featherTop : undefined);
+    }
   });
 
   it('leaves the sky clear when art stands behind the page', () => {
@@ -585,6 +597,16 @@ describe('DevotionalCard composer integration', () => {
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
     expect(tree.root.findByProps({ testID: 'home-devotional-cta' })).toBeTruthy();
     expect(findByLabel(tree, "Reflect on today's reading").length).toBeGreaterThan(0);
+  });
+
+  it('leads to "How are you?" only once the day is read and nothing is left to write', () => {
+    const doors = (state: DevotionalCardState) =>
+      renderInAct(<DevotionalCard state={state} />).root.findAllByType('FeelingDoor' as any).length;
+
+    expect(doors(makeCompleteTodayState({ reflectionStatus: 'complete' }))).toBe(1);
+    expect(doors(makeTomorrowLockedState({ completedDayData: null }))).toBe(1);
+    expect(doors(makeCompleteTodayState({ reflectionStatus: 'empty' }))).toBe(0);
+    expect(doors(makeCompleteTodayState({ reflectionStatus: 'started' }))).toBe(0);
   });
 
   it('autosaves the typed draft after the debounce/maxWait window elapses', () => {
@@ -1416,6 +1438,14 @@ describe('DevotionalCard meaningful motion', () => {
       now: 43,
     });
     expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
+  });
+
+  it('keeps the one filled button, and no other way on, while the reading is still to do', () => {
+    const tree = renderInAct(<DevotionalCard state={makeUnreadState()} />);
+    const cta = tree.root.findAllByProps({ testID: 'home-devotional-cta' })[0];
+    expect(cta.props).toMatchObject({ variant: 'primary', size: 'lg', lit: true, fullWidth: true });
+    expect(tree.root.findAllByType('FeelingDoor' as any)).toHaveLength(0);
+    expect(findByLabel(tree, "Reflect on today's reading")).toHaveLength(0);
   });
 
   it('marks a live preparing-to-ready transition without changing the settled progress value', () => {

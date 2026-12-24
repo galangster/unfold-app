@@ -6,8 +6,8 @@ import { IconWeight } from '@/constants/spacing';
 
 /**
  * One quiet line that opens "How are you?", where a word leads to a short
- * passage. It goes under the main thing on a page with no reading to open, so a
- * day without one still has Scripture in it.
+ * passage. It goes last under the main thing on a page with no reading left to do,
+ * so there is still Scripture to go to.
  */
 export function FeelingDoor({ style }: { style?: StyleProp<ViewStyle> }) {
   const router = useRouter();

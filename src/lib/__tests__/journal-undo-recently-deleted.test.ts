@@ -68,7 +68,7 @@ describe('hub swipe-delete → Undo → Recently Deleted', () => {
     expect(useUnfoldStore.getState().deletedNotes).toHaveLength(1);
 
     // (journal)/index.tsx handleUndoAction
-    const undoAt = '2026-09-01T12:00:00.000Z';
+    const undoAt = '2099-09-01T12:00:00.000Z';
     useUnfoldStore.setState((state) => undoJournalDeletions(state, [{ type: 'note', note }], undoAt));
     expect(useUnfoldStore.getState().notes.map((n) => n.id)).toEqual([id]);
     expect(useUnfoldStore.getState().deletedNotes).toHaveLength(0);

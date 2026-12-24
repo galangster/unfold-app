@@ -33,6 +33,7 @@ import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
 import { cancelAllScheduledNotifications } from '@/lib/notifications';
 import { useUnfoldStore } from '@/lib/store';
 import { useCompanionChatStore } from '@/lib/companion-chat-store';
+import { COMPANION_LOOK_STORAGE_KEY, useCompanionLook } from '@/lib/companion-look';
 import { COMPANION_CHAT_SHARD_PREFIX } from '@/lib/companion-chat-persist-storage';
 import {
   mmkvStorage,
@@ -104,6 +105,8 @@ import {
   cancelVoiceCheckInUploads,
   clearVoiceCheckInLocalData,
 } from '@/lib/voice-check-ins';
+import { WRITING_DRAFTS_KEY } from '@/lib/writing-drafts';
+import { WRITING_HELD_SINCE_KEY, WRITING_SYNC_BASES_KEY } from '@/lib/writing-sync-base';
 import {
   cancelSuccessCuePlayback,
   SOUND_EFFECTS_ENABLED_KEY,
@@ -120,6 +123,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   FEATURE_ANNOUNCEMENTS_KEY,
   'unfold-storage',
   'unfold-companion-chat',
+  COMPANION_LOOK_STORAGE_KEY,
   '@unfold_companion_daily',
   '@unfold_exclusive_offer_seen',
   '@unfold_onboarding_offer_seen',
@@ -132,6 +136,9 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   DELETED_SERIES_KEY,
   CONFIRMED_SERIES_RESUME_KEY,
   OUTBOX_KEY,
+  WRITING_DRAFTS_KEY,
+  WRITING_SYNC_BASES_KEY,
+  WRITING_HELD_SINCE_KEY,
   // Devotional pull cursor is scoped to the device id; rotation below would
   // already invalidate it, but a wiped store must never carry a delta cursor.
   DEVOTIONAL_PULL_CURSOR_KEY,
@@ -319,6 +326,7 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   // 2. Zustand store reset
   store.reset();
   useCompanionChatStore.getState().clearAllConversations();
+  useCompanionLook.getState().reset();
   clearCompanionDrafts();
 
   // Voice audio is stored outside Zustand. Clear ownership before the MMKV sweep

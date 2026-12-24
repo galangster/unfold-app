@@ -28,6 +28,8 @@ import {
   shouldFlushAutosaveOnAppState,
   type AutosaveController,
 } from '@/lib/autosave-controller';
+import { rebaseJournalDraft } from '@/lib/journal-entry-merge';
+import { dropJournalDraft, keepJournalDraft } from '@/lib/writing-drafts';
 import { reflectionCheckMode } from '@/lib/meaningful-motion';
 import { DrawnCheck } from '@/components/motion/DrawnCheck';
 import { Touch } from '@/lib/haptics';
@@ -123,7 +125,8 @@ export function InlineReflectionJournal({
   const [skipEntrance] = useState(!animateEntrance);
   const typography = getReflectionTypography(fontSize);
   const premiumPolicy = usePremiumAccessPolicy();
-  const editable = premiumPolicy === 'granted';
+  // Words come before the subscription check. Only a known "no" stops writing.
+  const editable = premiumPolicy !== 'denied';
 
   // Store actions
   const getJournalEntry = useUnfoldStore((s) => s.getJournalEntry);
@@ -131,11 +134,6 @@ export function InlineReflectionJournal({
   const updateQuestionResponse = useUnfoldStore((s) => s.updateQuestionResponse);
 
   const existingEntry = getJournalEntry(devotionalId, dayNumber);
-  const savedEntryRef = useRef<{
-    devotionalId: string;
-    dayNumber: number;
-    entryId: string | null;
-  }>({ devotionalId, dayNumber, entryId: existingEntry?.id ?? null });
 
   // Track which question is expanded
   // Auto-open the first question so users discover the inline journal
@@ -253,11 +251,6 @@ export function InlineReflectionJournal({
     setPersistedResponses(persisted);
     setSaveStatuses(initialStatuses);
 
-    savedEntryRef.current = {
-      devotionalId,
-      dayNumber,
-      entryId: existingEntry?.id ?? null,
-    };
     localResponsesRef.current = initial;
     setLocalResponses(initial);
   }, [devotionalId, dayNumber, questionsKey, questions, adoptFailedSave]);
@@ -287,33 +280,34 @@ export function InlineReflectionJournal({
     };
   }, [adoptFailedSave, getJournalEntry]);
 
-  // Ensure a journal entry exists to attach responses to
-  const ensureEntry = useCallback(
-    (targetDevotionalId = devotionalId, targetDayNumber = dayNumber): string | null => {
-      const saved = savedEntryRef.current;
-      if (
-        saved.devotionalId === targetDevotionalId &&
-        saved.dayNumber === targetDayNumber &&
-        saved.entryId
-      ) {
-        return saved.entryId;
-      }
-
-      // Returns the day's entry id — the existing one when it already exists.
-      const entryId = addJournalEntry({
-        devotionalId: targetDevotionalId,
-        dayNumber: targetDayNumber,
-        content: '',
-      });
-      savedEntryRef.current = {
-        devotionalId: targetDevotionalId,
-        dayNumber: targetDayNumber,
-        entryId,
-      };
-      return entryId;
-    },
-    [devotionalId, dayNumber, addJournalEntry]
-  );
+  // A sync can bring in another phone's answers while this card is open. A
+  // save writes the whole answer, so it must hold their words before the next
+  // one, and an answer that is not being written shows them.
+  useEffect(() => useUnfoldStore.subscribe((state, previous) => {
+    if (state.journalEntries === previous.journalEntries) return;
+    const answersOf = (entries: typeof state.journalEntries) => new Map(
+      (entries.find((entry) => entry.devotionalId === devotionalId && entry.dayNumber === dayNumber)?.questionResponses ?? [])
+        .map((qr) => [qr.question, qr.response]),
+    );
+    const before = answersOf(previous.journalEntries);
+    const now = answersOf(state.journalEntries);
+    const next = new Map(localResponsesRef.current);
+    questionsRef.current.forEach((question, index) => {
+      const was = before.get(question) ?? '';
+      const stored = now.get(question) ?? '';
+      if (stored === was) return;
+      const typed = next.get(index) ?? was;
+      const merged = rebaseJournalDraft(was, stored, typed);
+      if (merged === typed) return;
+      next.set(index, merged);
+      const pending = pendingResponseRef.current;
+      if (pending?.index === index) pendingResponseRef.current = { ...pending, response: merged };
+      else setSaveStatuses((current) => new Map(current).set(index, 'saved'));
+    });
+    if ([...next].every(([index, response]) => localResponsesRef.current.get(index) === response)) return;
+    localResponsesRef.current = next;
+    setLocalResponses(next);
+  }), [devotionalId, dayNumber]);
 
   const isCurrentSaveAttempt = useCallback((pending: PendingResponse): boolean => {
     const currentScope = currentScopeRef.current;
@@ -353,9 +347,14 @@ export function InlineReflectionJournal({
       };
 
       try {
-        const entryId = ensureEntry(targetDevotionalId, targetDayNumber);
-        if (!entryId) throw new Error('Journal entry unavailable');
+        // The day's entry, made now if there is none. Asked for on every save:
+        // a sync can move the day's writing to another id.
+        const entryId = addJournalEntry({ devotionalId: targetDevotionalId, dayNumber: targetDayNumber, content: '' });
         updateQuestionResponse(entryId, question, response);
+        // Unless more was typed since, which only the draft holds.
+        if (latestRevisionsRef.current.get(index) === revision || !isMountedRef.current) {
+          dropJournalDraft({ devotionalId: targetDevotionalId, dayNumber: targetDayNumber, field: `answer:${question}` });
+        }
         const wrote = await flushUnfoldStorePersistAsync();
         if (!wrote) throw new Error('Journal persistence unavailable');
 
@@ -381,7 +380,7 @@ export function InlineReflectionJournal({
         }
       }
     },
-    [devotionalId, dayNumber, ensureEntry, isCurrentSaveAttempt, updateQuestionResponse]
+    [devotionalId, dayNumber, addJournalEntry, isCurrentSaveAttempt, updateQuestionResponse]
   );
   const saveResponseRef = useRef(saveResponse);
   saveResponseRef.current = saveResponse;
@@ -405,11 +404,9 @@ export function InlineReflectionJournal({
 
   const handleResponseChange = useCallback(
     (index: number, question: string, text: string) => {
-      setLocalResponses((prev) => {
-        const next = new Map(prev);
-        next.set(index, text);
-        return next;
-      });
+      // At once, not at the next render: a save in between compares against it.
+      localResponsesRef.current = new Map(localResponsesRef.current).set(index, text);
+      setLocalResponses(localResponsesRef.current);
 
       // Debounced save
       const revision = ++revisionCounterRef.current;
@@ -425,9 +422,16 @@ export function InlineReflectionJournal({
         dayNumber,
         revision,
       };
+      keepJournalDraft({
+        devotionalId,
+        dayNumber,
+        field: `answer:${question}`,
+        base: getJournalEntry(devotionalId, dayNumber)?.questionResponses?.find((qr) => qr.question === question)?.response ?? '',
+        text,
+      });
       autoSaveControllerRef.current?.schedule();
     },
-    [devotionalId, dayNumber]
+    [devotionalId, dayNumber, getJournalEntry]
   );
 
   const handleRetrySave = useCallback((index: number) => {
