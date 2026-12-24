@@ -1,0 +1,66 @@
+/** Where the Bible reader stands, and which verse its page goes to. */
+
+/** A verse to go to. A new `key` goes there again. */
+export interface VerseTarget {
+  key: string;
+  verse: number;
+  /** The reader asked for this verse, so light falls on it. */
+  found: boolean;
+}
+
+export interface ReaderPlace {
+  /** The chapter, by its number. */
+  number: number;
+  /** The verse the route named, as it was written there. */
+  routeVerse: string | undefined;
+  /** Goes up when the reader arrives some other way than by turning a page. */
+  jumps: number;
+  moves: number;
+  target: VerseTarget | null;
+  /** The chapter a page turn is on its way to. */
+  turningTo: number | null;
+}
+
+export const NOWHERE: ReaderPlace = { number: 0, routeVerse: undefined, jumps: 0, moves: 0, target: null, turningTo: null };
+
+const goTo = (place: ReaderPlace, verse: number, found: boolean): ReaderPlace => {
+  const moves = place.moves + 1;
+  return { ...place, moves, target: { key: `${place.number}:${verse}:${moves}`, verse, found } };
+};
+
+/**
+ * The route names another place. A chapter the reader turned to opens at its top, or
+ * where they left it if the page is still beside this one. Any other way in goes to the
+ * verse it names, or else to where the reader stopped last time.
+ */
+export function followRoute(before: ReaderPlace, route: {
+  number: number;
+  routeVerse: string | undefined;
+  /** The verse in the route, or null when it names none. */
+  verse: number | null;
+  savedVerse: () => number | null;
+}): ReaderPlace {
+  const { number, routeVerse } = route;
+  const isNewChapter = before.number !== number;
+  const place: ReaderPlace = { ...before, number, routeVerse, turningTo: null };
+  if (isNewChapter && before.turningTo === number) return { ...place, target: null };
+  if (isNewChapter) place.jumps += 1;
+  const verse = route.verse ?? (isNewChapter ? route.savedVerse() : null);
+  if (verse === null) return isNewChapter ? { ...place, target: null } : place;
+  return goTo(place, verse, route.verse !== null && route.verse > 1);
+}
+
+/** The reader picked a verse of the chapter that is already open, or its top. */
+export function goToVerse(place: ReaderPlace, verse: number | undefined): ReaderPlace {
+  return goTo(place, verse ?? 1, verse !== undefined);
+}
+
+/**
+ * The verse to land on in this chapter. The two translations don't number every verse
+ * alike, so one that isn't here gives way to the one before it.
+ */
+export function nearestVerse(verses: readonly { verse: number }[], wanted: number): number {
+  let nearest = verses[0]?.verse ?? wanted;
+  for (const { verse } of verses) if (verse <= wanted && verse > nearest) nearest = verse;
+  return nearest;
+}

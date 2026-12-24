@@ -134,6 +134,7 @@ jest.mock('@/hooks/useAdaptiveLayout', () => ({
   },
 }));
 
+jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => false }));
 jest.mock('@/components/home/AmbientArtCanvas', () => ({ AmbientArtCanvas: () => null }));
 let mockDevotionalCardProps: Record<string, unknown> | null = null;
 jest.mock('@/components/home/DevotionalCard', () => ({
@@ -161,7 +162,6 @@ jest.mock('@/components/HomeOnboardingTooltips', () => ({
   },
   sameTargetRect: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
 }));
-jest.mock('@/components/RippleLoader', () => ({ RippleLoader: () => null }));
 jest.mock('@/components/StreakCelebration', () => ({ StreakCelebration: () => null }));
 let mockCheckInSheetProps: Record<string, unknown> | null = null;
 let mockCheckInSheetMounts = 0;

@@ -17,7 +17,7 @@ describe('book picker layout', () => {
     expect(bookPickerColumnCount(288, 1)).toBe(2);
     expect(bookPickerColumnCount(370, 1.18)).toBe(2);
     expect(bookPickerColumnCount(288, 1.18)).toBe(1);
-    expect(bookPickerColumnCount(370, 2.5)).toBe(1);
+    expect(bookPickerColumnCount(370, 1.9)).toBe(1);
   });
 
   it('returns one stable width for every item in incomplete rows', () => {

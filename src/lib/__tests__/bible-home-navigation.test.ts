@@ -1,4 +1,5 @@
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => null }));
+jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => null }));
 
 /**
  * The Bible tab used to router.replace() into the reader on every mount,
@@ -51,6 +52,7 @@ jest.mock('@/lib/store', () => ({
 jest.mock('@/hooks/useBibleSearch', () => ({
   useBibleSearch: () => ({ query: '', setQuery: jest.fn(), results: [], isSearching: false, error: null }),
 }));
+jest.mock('@/components/bible/ContinueReading', () => ({ ContinueReading: () => null }));
 jest.mock('@/hooks/useBibleDb', () => ({
   useBibleDb: () => ({
     isReady: true,

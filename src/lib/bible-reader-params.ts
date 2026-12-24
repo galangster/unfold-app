@@ -91,27 +91,6 @@ export function resolveInitialVerseAnchor(params: {
   return resolveTargetVerse(saved?.verse === undefined ? undefined : String(saved.verse), undefined);
 }
 
-/** Keep the current chapter anchor when settings trigger a position rewrite. */
-export function resolveRecordedVerseAnchor(params: {
-  entryVerse: number;
-  currentVerse?: number;
-  verses: readonly { verse: number }[] | null | undefined;
-}): number {
-  return resolveTargetVerse(String(params.currentVerse ?? params.entryVerse), params.verses) ?? 1;
-}
-
-/** Restore the semantic verse only when the same chapter's rendered content changes. */
-export function resolveTranslationRefreshVerse(params: {
-  hadPreviousContent: boolean;
-  previousChapterKey: string;
-  chapterKey: string;
-  persistedPosition: { chapterKey: string; verse: number } | null;
-}): number | null {
-  if (!params.hadPreviousContent || params.previousChapterKey !== params.chapterKey) return null;
-  if (params.persistedPosition?.chapterKey !== params.chapterKey) return null;
-  return params.persistedPosition.verse;
-}
-
 export function buildBibleReaderLayoutKey(input: {
   readableWidth: number;
   fontSize: number;
@@ -136,55 +115,6 @@ export function isCurrentBibleLayoutReport(params: {
 }): boolean {
   return params.reportContentKey === params.activeContentKey
     && params.reportLayoutKey === params.activeLayoutKey;
-}
-
-export type BibleVerseScrollTarget = {
-  verse: number;
-  source: 'explicit' | 'saved' | 'refresh';
-};
-
-export function shouldFlashVerseForScroll(
-  source: BibleVerseScrollTarget['source'] | null | undefined,
-): boolean {
-  return source === 'explicit';
-}
-
-export function resolveActiveVerseScrollTarget(params: {
-  routeTarget: BibleVerseScrollTarget | null;
-  refreshVerse: number | null;
-  refreshContentKey: string | null;
-  activeContentKey: string;
-  verses: readonly { verse: number }[] | null | undefined;
-}): BibleVerseScrollTarget | null {
-  if (params.routeTarget) return params.routeTarget;
-  if (params.refreshVerse === null || params.refreshContentKey !== params.activeContentKey) {
-    return null;
-  }
-  return {
-    verse: resolveTargetVerse(String(params.refreshVerse), params.verses) ?? 1,
-    source: 'refresh',
-  };
-}
-
-/**
- * Resolve one scroll target for the current render. A later explicit target
- * remains valid after the saved chapter-entry fallback has been consumed.
- */
-export function resolveVerseScrollTarget(params: {
-  routeVerse?: RouteParam;
-  explicitVerseConsumed?: boolean;
-  savedVerse: number | null;
-  savedVerseConsumed: boolean;
-  verses: readonly { verse: number }[] | null | undefined;
-}): BibleVerseScrollTarget | null {
-  const explicitVerse = resolveTargetVerse(params.routeVerse, params.verses);
-  if (explicitVerse !== null && !params.explicitVerseConsumed) {
-    return { verse: explicitVerse, source: 'explicit' };
-  }
-  if (params.savedVerseConsumed || params.savedVerse === null) return null;
-
-  const savedVerse = resolveTargetVerse(String(params.savedVerse), params.verses);
-  return savedVerse === null ? null : { verse: savedVerse, source: 'saved' };
 }
 
 /** Find the first verse visible below the fixed reader header. */

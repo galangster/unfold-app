@@ -10,14 +10,13 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { Spinner } from '@/components/ui/Spinner';
-// reanimated no longer needed — all animations removed for instant transitions
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import {
   MagnifyingGlassIcon,
   BookBookmarkIcon,
   ArrowBendUpRightIcon,
-  CaretLeftIcon,
   XIcon,
 } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
@@ -25,17 +24,23 @@ import { useTheme } from '@/lib/theme';
 import { Type, Typography } from '@/constants/typography';
 import {
   BIBLE_BOOKS,
+  BOOK_BY_ID,
+  citationBookName,
   OT_BOOKS,
   NT_BOOKS,
   referenceToRoute,
   type BibleBookInfo,
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
-import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Size, Stroke, Layer, Reach } from '@/constants/spacing';
+import { Corner } from '@/constants/radius';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Layer } from '@/constants/spacing';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
-import { useLatestRequest } from '@/hooks/useLatestRequest';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Arrive, Leave } from '@/lib/arrive';
+import { chaptersReadByBook } from '@/lib/bible-progress';
+import { useUnfoldStore } from '@/lib/store';
+import { NumberGrid } from '@/components/bible/NumberGrid';
 import type { BibleTranslation } from '@/lib/bible-db';
 import {
   BOOK_PICKER_GRID_GAP,
@@ -64,24 +69,11 @@ interface BookChapterNavigatorProps {
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
-/** Books with only 1 chapter — tap skips straight to chapter selection */
-const SINGLE_CHAPTER_BOOK_IDS = new Set([31, 57, 63, 64, 65]);
-
 const STEP_TABS = [
   { id: 'book', label: 'Book' },
   { id: 'chapter', label: 'Chapter' },
   { id: 'verse', label: 'Verse' },
 ] as const;
-
-const EMPTY_NUMBERS: number[] = [];
-
-/** 1..length, or a shared empty array when there's nothing to render. */
-function buildNumberRange(length: number): number[] {
-  if (length <= 0) return EMPTY_NUMBERS;
-  return Array.from({ length }, (_, i) => i + 1);
-}
-
-// No animations — navigator appears instantly, content swaps instantly
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
@@ -93,22 +85,21 @@ export function BookChapterNavigator({
   onSelect,
   onClose,
 }: BookChapterNavigatorProps) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, fontScale } = useWindowDimensions();
   // The tab bar lies over this layer, so the last row has to scroll clear of it.
   const scrollContentStyle = { paddingBottom: useTabBarContentHeight() + Spacing['4'] };
 
+  const { entering, exiting } = useAccessibleAnimation();
+  const chaptersRead = useUnfoldStore((state) => state.bibleChaptersRead);
+  const read = useMemo(() => chaptersReadByBook(chaptersRead), [chaptersRead]);
+
   const [mode, setMode] = useState<NavigatorMode>('books');
 
-  // The navigator stays mounted while hidden and the tabs switch mode
-  // directly, so a lookup still in flight when the user leaves chapter
-  // selection (close, tab, Back) must not reopen the verse grid later.
-  const chapterRequest = useLatestRequest();
-  useEffect(() => chapterRequest.invalidate(), [chapterRequest, visible, mode]);
   const [selectedBook, setSelectedBook] = useState<BibleBookInfo | null>(null);
-  const [selectedChapter, setSelectedChapter] = useState<number>(0);
-  const [verseCount, setVerseCount] = useState<number>(0);
+  /** How many verses the open chapter has, once it is known. */
+  const [verseCount, setVerseCount] = useState(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [bookGridWidth, setBookGridWidth] = useState(0);
   const prevVisibleRef = useRef(false);
@@ -120,25 +111,25 @@ export function BookChapterNavigator({
       // Just opened — set selected book/chapter context (mode is already 'books' from close reset)
       const currentBook = BIBLE_BOOKS.find((b) => b.id === currentBookId) ?? null;
       setSelectedBook(currentBook);
-      setSelectedChapter(currentChapter);
     } else if (!visible && prevVisibleRef.current) {
       // Just closed — reset everything so next open starts clean (no stale frame)
       setMode('books');
       setSelectedBook(null);
-      setSelectedChapter(0);
-      setVerseCount(0);
       setSearchQuery('');
     }
     prevVisibleRef.current = visible;
-  }, [visible, currentBookId, currentChapter]);
+  }, [visible, currentBookId]);
 
-  // ── Load verse count when entering verse mode ─────────────────────────
+  // ── The verses of the open chapter ────────────────────────────────────
   useEffect(() => {
-    if (mode === 'verses' && selectedBook && selectedChapter > 0) {
-      getChapterVerseCount(selectedBook.id, selectedChapter, translation as BibleTranslation)
-        .then((count) => setVerseCount(count));
-    }
-  }, [mode, selectedBook, selectedChapter, translation]);
+    if (!visible) return;
+    let current = true;
+    setVerseCount(0);
+    getChapterVerseCount(currentBookId, currentChapter, translation as BibleTranslation)
+      .then((count) => { if (current) setVerseCount(count); })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [visible, currentBookId, currentChapter, translation]);
 
   // ── Search: reference parsing ─────────────────────────────────────────
   const parsedRef = useMemo(() => {
@@ -169,88 +160,38 @@ export function BookChapterNavigator({
   // ── Tab index ─────────────────────────────────────────────────────────
   const tabIndex = mode === 'books' ? 0 : mode === 'chapters' ? 1 : 2;
 
-  // ── Number grids ──────────────────────────────────────────────────────
-  // Built once per count instead of re-allocating a 150-element array
-  // (Psalms) on every render of this sheet.
-  const chapterNumbers = useMemo(
-    () => buildNumberRange(selectedBook?.chapterCount ?? 0),
-    [selectedBook?.chapterCount],
-  );
-  const verseNumbers = useMemo(() => buildNumberRange(verseCount), [verseCount]);
+  // ── Book grid ─────────────────────────────────────────────────────────
   const estimatedBookGridWidth = Math.max(0, windowWidth - Spacing['4'] * 2);
   const resolvedBookGridWidth = bookGridWidth || estimatedBookGridWidth;
   const bookColumnCount = bookPickerColumnCount(resolvedBookGridWidth, fontScale);
   const bookChipWidth = bookPickerChipWidth(resolvedBookGridWidth, bookColumnCount);
 
-  // ── Header title removed — step tabs indicate context ──────────────────
 
   // ── Handlers ──────────────────────────────────────────────────────────
 
-  const handleBookSelect = useCallback(
-    async (book: BibleBookInfo) => {
-      Touch.tap();
-      Keyboard.dismiss();
-
-      if (SINGLE_CHAPTER_BOOK_IDS.has(book.id)) {
-        // Single-chapter books → skip to verses, pre-fetch count
-        const count = await getChapterVerseCount(book.id, 1, translation as BibleTranslation);
-        setSelectedBook(book);
-        setSelectedChapter(1);
-        setVerseCount(count);
-        setMode('verses');
-        return;
-      }
-
-      setSelectedBook(book);
-      setMode('chapters');
-    },
-    [translation],
-  );
-
-  const handleChapterSelect = useCallback(
-    async (chapter: number) => {
-      if (!selectedBook) return;
-      Touch.tap();
-      Keyboard.dismiss();
-      // Pre-fetch verse count before switching mode to avoid loading flash.
-      // Only the latest tap may commit: two quick taps resolve in any order,
-      // and a lookup that fails must not open an empty verse grid.
-      const isCurrent = chapterRequest.begin();
-      let count: number;
-      try {
-        count = await getChapterVerseCount(selectedBook.id, chapter, translation as BibleTranslation);
-      } catch {
-        return;
-      }
-      if (!isCurrent()) return;
-      setSelectedChapter(chapter);
-      setVerseCount(count);
-      setMode('verses');
-    },
-    [chapterRequest, selectedBook, translation],
-  );
-
-  const handleVerseSelect = useCallback(
-    (verse: number) => {
-      if (!selectedBook || selectedChapter === 0) return;
-      Touch.tap();
-      Keyboard.dismiss();
-      onSelect(selectedBook.id, selectedChapter, verse);
-    },
-    [selectedBook, selectedChapter, onSelect],
-  );
-
-  const handleBack = useCallback(() => {
+  const handleBookSelect = useCallback((book: BibleBookInfo) => {
     Touch.tap();
-    if (mode === 'verses') {
-      setMode('chapters');
-      setVerseCount(0);
-    } else if (mode === 'chapters') {
-      setMode('books');
-      setSelectedBook(null);
-      setSearchQuery('');
+    Keyboard.dismiss();
+    if (book.chapterCount === 1) {
+      onSelect(book.id, 1);
+      return;
     }
-  }, [mode]);
+    setSelectedBook(book);
+    setMode('chapters');
+  }, [onSelect]);
+
+  const handleChapterSelect = useCallback((chapter: number) => {
+    if (!selectedBook) return;
+    Touch.tap();
+    Keyboard.dismiss();
+    onSelect(selectedBook.id, chapter);
+  }, [selectedBook, onSelect]);
+
+  const handleVerseSelect = useCallback((verse: number) => {
+    Touch.tap();
+    Keyboard.dismiss();
+    onSelect(currentBookId, currentChapter, verse);
+  }, [currentBookId, currentChapter, onSelect]);
 
   const handleGoToRef = useCallback(() => {
     if (!parsedRef) return;
@@ -272,34 +213,21 @@ export function BookChapterNavigator({
 
   const handleTabPress = useCallback((index: number) => {
     Touch.tap();
-    if (index === 0) {
-      // Always go back to books
-      setMode('books');
-    } else if (index === 1) {
-      // Chapter tab — only if a book is selected
-      if (selectedBook) {
-        setMode('chapters');
-        setVerseCount(0);
-      }
-    } else if (index === 2) {
-      // Verse tab — only if both book and chapter are selected
-      if (selectedBook && selectedChapter > 0) {
-        setMode('verses');
-      }
-    }
-  }, [selectedBook, selectedChapter]);
-
-  // ── No content animation — instant swap, tab highlight provides feedback ──
+    setSearchQuery('');
+    if (index === 0) setMode('books');
+    else if (index === 1) setMode('chapters');
+    else setMode('verses');
+  }, []);
 
   // ── Early return ──────────────────────────────────────────────────────
   if (!visible) return null;
 
   // ── Derived values ────────────────────────────────────────────────────
+  const isSearch = searchQuery.trim() !== '';
   const hasSuggestions = parsedRef !== null || bookMatches.length > 0;
   const hasSearchResults = shouldSearch && searchResults.length > 0;
   const showSearchLoading = shouldSearch && isSearching;
 
-  const chipBg = colors.inputBackgroundFocused;
   const bookChipBg = alpha(colors.text, Tint.whisper);
 
   // ── Render: Search bar ────────────────────────────────────────────────
@@ -339,7 +267,7 @@ export function BookChapterNavigator({
             accessibilityLabel={`Go to ${BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} ${parsedRef.chapter}`}
           >
             <ArrowBendUpRightIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} style={styles.suggestionIcon} />
-            <Text style={[styles.suggestionText, { color: colors.text }]}>
+            <Text maxFontSizeMultiplier={0} style={[styles.suggestionText, { color: colors.text }]}>
               Go to {BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} {parsedRef.chapter}
               {parsedRef.verse ? `:${parsedRef.verse}` : ''}
             </Text>
@@ -356,7 +284,7 @@ export function BookChapterNavigator({
               accessibilityLabel={`Navigate to ${book.name}`}
             >
               <BookBookmarkIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} style={styles.suggestionIcon} />
-              <Text style={[styles.suggestionText, { color: colors.text }]}>{book.name}</Text>
+              <Text maxFontSizeMultiplier={0} style={[styles.suggestionText, { color: colors.text }]}>{book.name}</Text>
             </PressFade>
           ))}
 
@@ -373,8 +301,8 @@ export function BookChapterNavigator({
               style={[styles.searchResultRow, { borderBottomColor: colors.border }]}
               accessibilityLabel={`${result.reference}: ${result.text}`}
             >
-              <Text style={[styles.searchRef, { color: colors.accent }]}>{result.reference}</Text>
-              <Text style={[styles.searchSnippet, { color: colors.text }]} numberOfLines={2}>
+              <Text maxFontSizeMultiplier={0} style={[styles.searchRef, { color: colors.accent }]}>{result.reference}</Text>
+              <Text maxFontSizeMultiplier={0} style={[styles.searchSnippet, { color: colors.text }]}>
                 {result.text}
               </Text>
             </PressFade>
@@ -393,7 +321,7 @@ export function BookChapterNavigator({
 
   const renderBookChips = (books: BibleBookInfo[], sectionLabel: string) => (
     <View style={styles.bookSection}>
-      <Text accessibilityRole="header" style={[styles.sectionLabel, { color: colors.textMuted }]}>{sectionLabel}</Text>
+      <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.sectionLabel, { color: colors.textMuted }]}>{sectionLabel}</Text>
       <View style={styles.chipGrid} onLayout={handleBookGridLayout}>
         {books.map((book) => {
           const isCurrentBook = book.id === currentBookId;
@@ -416,6 +344,7 @@ export function BookChapterNavigator({
               accessibilityState={{ selected: isCurrentBook }}
             >
               <Text
+                maxFontSizeMultiplier={0}
                 style={[
                   styles.chipText,
                   { color: isCurrentBook ? colors.accent : colors.text },
@@ -439,7 +368,6 @@ export function BookChapterNavigator({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={scrollContentStyle}
     >
-      {renderSuggestions()}
       {renderBookChips(OT_BOOKS, 'Old Testament')}
       {renderBookChips(NT_BOOKS, 'New Testament')}
     </ScrollView>
@@ -450,88 +378,41 @@ export function BookChapterNavigator({
   const renderChaptersContent = () => {
     if (!selectedBook) return null;
     return (
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={scrollContentStyle}
-      >
-        <View style={styles.chipGrid}>
-          {chapterNumbers.map((ch) => {
-            const isCurrent = currentBookId === selectedBook.id && currentChapter === ch;
-            return (
-              <PressFade
-                accessibilityRole="button"
-                accessibilityState={{ selected: isCurrent }}
-                key={ch}
-                onPress={() => handleChapterSelect(ch)}
-                style={[
-                  styles.numberChip,
-                  { backgroundColor: chipBg },
-                  isCurrent && { borderWidth: Stroke.strong, borderColor: colors.accent },
-                ]}
-                accessibilityLabel={`Chapter ${ch}${isCurrent ? ', current chapter' : ''}`}
-              >
-                <Text
-                  style={[
-                    styles.numberText,
-                    { color: colors.text },
-                    isCurrent && { fontFamily: FontFamily.uiMedium },
-                  ]}
-                >
-                  {ch}
-                </Text>
-              </PressFade>
-            );
-          })}
-        </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={scrollContentStyle}>
+        <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.gridTitle, { color: colors.text }]}>{selectedBook.name}</Text>
+        <NumberGrid
+          of="Chapter"
+          count={selectedBook.chapterCount}
+          current={selectedBook.id === currentBookId ? currentChapter : undefined}
+          read={read[selectedBook.id]}
+          onSelect={handleChapterSelect}
+        />
       </ScrollView>
     );
   };
 
   // ── Render: Verses mode ───────────────────────────────────────────────
 
-  const renderVersesContent = () => {
-    if (!selectedBook || verseCount === 0) {
-      return (
-        <View style={styles.loadingContainer}>
-          <Spinner accessible accessibilityLabel="Loading verses" color={colors.textSubtle} />
-        </View>
-      );
-    }
-
-    return (
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={scrollContentStyle}
-      >
-        <View style={styles.chipGrid}>
-          {verseNumbers.map((v) => (
-            <PressFade
-              accessibilityRole="button"
-              key={v}
-              onPress={() => handleVerseSelect(v)}
-              style={[styles.numberChip, { backgroundColor: chipBg }]}
-              accessibilityLabel={`Verse ${v}`}
-            >
-              <Text style={[styles.numberText, { color: colors.text }]}>{v}</Text>
-            </PressFade>
-          ))}
-        </View>
-      </ScrollView>
-    );
-  };
+  const renderVersesContent = () => (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={scrollContentStyle}>
+      <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.gridTitle, { color: colors.text }]}>
+        {citationBookName(BOOK_BY_ID[currentBookId]?.name ?? '')} {currentChapter}
+      </Text>
+      <NumberGrid of="Verse" count={verseCount} onSelect={handleVerseSelect} />
+    </ScrollView>
+  );
 
   // ── Main render ───────────────────────────────────────────────────────
 
   return (
-    <View
+    <Animated.View
+      entering={entering(Arrive.soft())}
+      exiting={exiting(Leave.quick())}
       testID="bible-navigator"
       style={[
         styles.container,
         {
-          // Dark matches colors.background exactly; light matches colors.backgroundPure.
-          backgroundColor: isDark ? colors.background : colors.backgroundPure,
+          backgroundColor: colors.background,
           paddingTop: insets.top + Spacing['1'],
           paddingBottom: insets.bottom,
           // This layer covers the whole window, side strip included.
@@ -540,45 +421,29 @@ export function BookChapterNavigator({
         },
       ]}
     >
-      {/* Header — no title text, just back/close buttons */}
       <View style={styles.headerRow}>
-        <View style={styles.headerLeft}>
-          {mode !== 'books' && (
-            <PressScale
-              accessibilityRole="button"
-              onPress={handleBack}
-              accessibilityLabel="Back"
-              hitSlop={Reach.close}
-              style={styles.backButton}
-            >
-              <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-            </PressScale>
-          )}
-        </View>
-        <PressScale
-          accessibilityRole="button"
-          onPress={onClose}
-          accessibilityLabel="Close navigator"
-          style={[styles.closeButton, { backgroundColor: colors.inputBackgroundFocused }]}
-          hitSlop={Reach.close}
-        >
-          <XIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.small} />
+        {renderSearchBar()}
+        <PressScale accessibilityRole="button" onPress={onClose} accessibilityLabel="Close navigator" style={styles.closeButton}>
+          <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
         </PressScale>
       </View>
 
-      {/* Search bar (always visible) */}
-      {renderSearchBar()}
+      {/* The matches come from the whole Bible, so there is no step to be on. */}
+      {isSearch ? null : (
+        <SegmentTabs tabs={STEP_TABS} value={STEP_TABS[tabIndex].id} onChange={(id) => handleTabPress(STEP_TABS.findIndex((tab) => tab.id === id))} haptic={false} inset={false} style={styles.tabs} />
+      )}
 
-      {/* Step tabs (below search) */}
-      <SegmentTabs tabs={STEP_TABS} value={STEP_TABS[tabIndex].id} onChange={(id) => handleTabPress(STEP_TABS.findIndex((tab) => tab.id === id))} haptic={false} inset={false} style={styles.tabs} />
-
-      {/* Content — instant swap */}
-      <View style={styles.contentArea}>
-        {mode === 'books' && renderBooksContent()}
-        {mode === 'chapters' && renderChaptersContent()}
-        {mode === 'verses' && renderVersesContent()}
-      </View>
-    </View>
+      <Animated.View key={isSearch ? 'search' : mode} entering={entering(Arrive.quick())} style={styles.contentArea}>
+        {isSearch ? (
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={scrollContentStyle}>
+            {renderSuggestions()}
+          </ScrollView>
+        ) : null}
+        {!isSearch && mode === 'books' ? renderBooksContent() : null}
+        {!isSearch && mode === 'chapters' ? renderChaptersContent() : null}
+        {!isSearch && mode === 'verses' ? renderVersesContent() : null}
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -594,31 +459,16 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing[1],
+    gap: Spacing['1'],
     marginBottom: Spacing['3'],
   },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing[1],
-  },
-  backButton: {
-    padding: Spacing[1],
-  },
-  closeButton: {
-    width: Size.small,
-    height: Size.small,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  closeButton: { width: Size.touch, height: Size.touch, marginRight: -Spacing['2'], alignItems: 'center', justifyContent: 'center' },
 
   // Step tabs
   tabs: { marginBottom: Spacing['3'] },
 
   // Search bar
-  searchBarContainer: { marginBottom: Spacing[3] },
+  searchBarContainer: { flex: 1 },
 
   // Suggestions
   suggestionsContainer: { marginBottom: Spacing['3'] },
@@ -645,7 +495,7 @@ const styles = StyleSheet.create({
 
   // Content area
   contentArea: { flex: 1 },
-  loadingContainer: { paddingTop: Spacing[16], alignItems: 'center' },
+  gridTitle: { ...Type.line.title['2xl'], marginTop: Spacing['2'], marginBottom: Spacing['4'] },
 
   // Book sections
   bookSection: { marginBottom: Spacing['4'] },
@@ -655,7 +505,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing[1],
   },
 
-  // Shared chip grid (books, chapters, verses all use this)
   chipGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -674,17 +523,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // Number chips (chapters + verses) keep their compact flex-fill layout.
-  numberChip: {
-    minWidth: '12%',
-    flexGrow: 1,
-    paddingVertical: Spacing['3'],
-    paddingHorizontal: Spacing[1],
-    borderRadius: Corner.chipCell,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numberText: {
-    ...Type.line.text.subhead,
-  },
 });

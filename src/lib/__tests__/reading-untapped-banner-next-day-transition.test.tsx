@@ -49,6 +49,7 @@ const mockExpoNotifApi = {
   clearLastNotificationResponseAsync: jest.fn(async () => undefined),
 };
 
+jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => false }));
 jest.mock('expo-notifications', () => ({
   __esModule: true,
   setNotificationHandler: (config: { handleNotification: (notification: unknown) => Promise<unknown> }) => {

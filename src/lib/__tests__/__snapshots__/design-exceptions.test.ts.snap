@@ -179,11 +179,6 @@ src/components/home/TodayCompletionRive.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/components/bible/ReadingSettingsSheet.tsx",
-      "rules": "{"unfold/type-presets":"off","unfold/shared-parts":"off","unfold/design-tokens":["error",{"skip":["hair","layer","measure","reach","strength","cap"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/lib/store.ts, src/lib/store-migrations.ts",
       "rules": "{"unfold/type-presets":"off"}",
       "skips": "none",

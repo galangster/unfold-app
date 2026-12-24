@@ -152,10 +152,10 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
       </GestureDetector>
 
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-        <Text accessibilityRole="header" style={[styles.reference, { color: colors.accent }]}>
+        <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.reference, { color: colors.accent }]}>
           {refStr} ({active.translation})
         </Text>
-        <Text style={[styles.verseText, { color: colors.textMuted }]} numberOfLines={3}>
+        <Text maxFontSizeMultiplier={0} style={[styles.verseText, { color: colors.textMuted }]} numberOfLines={3}>
           {active.text}
         </Text>
 
@@ -172,7 +172,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
             containerStyle={styles.input}
           />
         ) : (
-          <Text style={[styles.noteBody, { color: colors.text }]}>
+          <Text maxFontSizeMultiplier={0} style={[styles.noteBody, { color: colors.text }]}>
             {active.note?.trim() || 'No note yet.'}
           </Text>
         )}

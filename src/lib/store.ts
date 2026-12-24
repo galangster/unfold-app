@@ -188,6 +188,10 @@ export interface BibleReaderSettings {
   showVerseNumbers: boolean;
   paragraphMode: boolean;
   translation: 'BSB' | 'KJV';
+  /** How the chapter is set. Paragraphs, unless the reader chose otherwise. */
+  pageLayout?: 'paragraphs' | 'verses';
+  /** The words of Jesus in red. On, unless the reader turned it off. */
+  redLetters?: boolean;
 }
 
 export interface UserProfile {
@@ -877,6 +881,8 @@ interface UnfoldState {
   // Bible Reader
   bibleHighlights: BibleHighlight[];
   bibleReadingHistory: BibleReadingPosition[];
+  /** Chapters read to the end, by their number in `bible-chapter-order`. Kept on this phone. */
+  bibleChaptersRead: number[];
   bibleReaderSettings: BibleReaderSettings;
   readerBrightness: number | null;
 
@@ -886,6 +892,7 @@ interface UnfoldState {
   updateBibleHighlightNote: (id: string, note: string) => void;
   getBibleHighlightsForChapter: (bookId: number, chapter: number) => BibleHighlight[];
   recordBibleReading: (position: Omit<BibleReadingPosition, 'lastReadAt'>) => void;
+  finishBibleChapter: (chapterNumber: number) => void;
   getLastBiblePosition: () => BibleReadingPosition | null;
   updateBibleReaderSettings: (updates: Partial<BibleReaderSettings>) => void;
   setReaderBrightness: (value: number | null) => void;
@@ -1048,6 +1055,7 @@ const initialState = {
   // Bible Reader
   bibleHighlights: [] as BibleHighlight[],
   bibleReadingHistory: [] as BibleReadingPosition[],
+  bibleChaptersRead: [] as number[],
   bibleReaderSettings: {
     fontSize: FontSize.xl,
     lineHeightMultiplier: 1.8,
@@ -2413,6 +2421,11 @@ export const useUnfoldStore = create<UnfoldState>()(
           ].slice(0, 100);
           return { bibleReadingHistory: history };
         }),
+
+      finishBibleChapter: (chapterNumber) =>
+        set((state) => (state.bibleChaptersRead.includes(chapterNumber)
+          ? state
+          : { bibleChaptersRead: [...state.bibleChaptersRead, chapterNumber] })),
 
       getLastBiblePosition: () => {
         const history = get().bibleReadingHistory;

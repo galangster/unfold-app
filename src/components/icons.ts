@@ -41,6 +41,7 @@ export { ClockCounterClockwiseIcon } from 'phosphor-react-native/src/icons/Clock
 export { CloudIcon } from 'phosphor-react-native/src/icons/Cloud';
 export { CloudRainIcon } from 'phosphor-react-native/src/icons/CloudRain';
 export { CompassIcon } from 'phosphor-react-native/src/icons/Compass';
+export { ColumnsIcon } from 'phosphor-react-native/src/icons/Columns';
 export { CopyIcon } from 'phosphor-react-native/src/icons/Copy';
 export { CreditCardIcon } from 'phosphor-react-native/src/icons/CreditCard';
 export { CrossIcon } from 'phosphor-react-native/src/icons/Cross';

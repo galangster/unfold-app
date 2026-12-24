@@ -21,7 +21,7 @@ appId: com.unfoldapp.ios
 
 # Jump to a known chapter so the target verse is always the same one.
 - tapOn:
-    id: "reader-chapter-title"
+    id: "reader-open-navigator"
 - assertVisible:
     id: "bible-navigator"
 - tapOn:

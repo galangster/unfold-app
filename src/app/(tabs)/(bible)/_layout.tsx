@@ -21,7 +21,8 @@ export default function BibleLayout() {
         }}
       >
         <Stack.Screen name="index" options={ScreenChange.fade} />
-        <Stack.Screen name="reader" options={{ ...ScreenChange.page, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        {/* A swipe across the page turns to the last chapter, so only the edge goes back. */}
+        <Stack.Screen name="reader" options={{ ...ScreenChange.page, gestureEnabled: true, fullScreenGestureEnabled: false }} />
         <Stack.Screen name="search" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
       </Stack>
       <BibleTabReturnBars />
