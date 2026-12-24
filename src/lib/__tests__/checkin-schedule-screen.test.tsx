@@ -10,6 +10,7 @@ const mockBeginOperation = jest.fn();
 const mockPermission = jest.fn();
 const mockScheduled = jest.fn();
 let mockType = 'midday';
+let mockPolicy = 'granted';
 let mockStore: { getState: () => any; setState: (next: object) => void };
 const days = () => mockStore.getState().middayCheckInByDay;
 
@@ -42,7 +43,7 @@ jest.mock('@/lib/notifications', () => ({
   getScheduledNotifications: () => mockScheduled(),
 }));
 jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => mockBack }));
-jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => 'granted' }));
+jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => mockPolicy }));
 jest.mock('@/lib/store', () => {
   const { create } = jest.requireActual('zustand');
   const useUnfoldStore = create((set: (next: any) => void) => ({
@@ -92,6 +93,7 @@ describe('check-in schedule', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockType = 'midday';
+    mockPolicy = 'granted';
     mockPermission.mockResolvedValue('granted');
     mockScheduled.mockResolvedValue([]);
     mockStore = jest.requireMock('@/lib/store').useUnfoldStore;
@@ -156,6 +158,24 @@ describe('check-in schedule', () => {
     act(() => tree.root.findByType(DateTimePicker).props.onChange({}, new Date(2026, 11, 23, 19, 7)));
     expect(mockStore.getState().user).toEqual({ reminderTime: '7:07 PM', dailyReminderEnabled: false });
     expect(mockBeginOperation).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['denied', 'unknown'])('lets a reader whose Premium is %s move the daily reminder', async (policy) => {
+    mockType = 'daily';
+    mockPolicy = policy;
+    const { tree, has } = await render();
+    expect(has('Unlock Premium')).toBe(false);
+    act(() => tree.root.findByType(HourSky).props.onCommit(6 * 60 + 40));
+    expect(mockStore.getState().user.reminderTime).toBe('6:40 AM');
+    expect(has('Reminder time, 6:40 AM')).toBe(true);
+  });
+
+  it.each(['midday', 'evening'])('keeps the %s check-in with Premium', async (kind) => {
+    mockType = kind;
+    mockPolicy = 'denied';
+    const { tree, has } = await render();
+    expect(has('Unlock Premium')).toBe(true);
+    expect(tree.root.findAllByType(HourSky)).toHaveLength(0);
   });
 
   it('shows the hour while the sun is carried and saves it when it is let go', async () => {
