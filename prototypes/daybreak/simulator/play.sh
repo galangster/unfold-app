@@ -18,7 +18,7 @@ keep_report() { # name
   sleep 20; mkdir -p "shots/$1-crash"
   cp "$reports"/Daybreak*.ips "shots/$1-crash/" 2>/dev/null || echo "$1: no crash report found"
 }
-play() { # name, device, look, flow, screen to film
+play() { # name, device, look, flow, screen to film, seconds at most
   local id film
   id=$(xcrun simctl list devices available | grep -F "    $2 (" | tail -1 | grep -oE '[0-9A-F-]{36}')
   [ -n "$id" ] || { echo "no $2"; failed=1; return; }
@@ -39,7 +39,7 @@ play() { # name, device, look, flow, screen to film
     within 120 xcrun simctl shutdown "$id"; return
   fi
   xcrun simctl io "$id" recordVideo ${5:+--display=$5} --codec h264 --force "shots/$1.mov" & film=$!
-  within 1200 maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || { echo "$1: the walk ended early ($?)"; failed=1; keep_report "$1"; }
+  within "${6:-900}" maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$4" || { echo "$1: the walk ended early ($?)"; failed=1; keep_report "$1"; }
   kill -INT $film
   for _ in {1..60}; do kill -0 $film 2>/dev/null || break; sleep 1; done
   kill -9 $film 2>/dev/null; wait $film 2>/dev/null
@@ -48,9 +48,11 @@ play() { # name, device, look, flow, screen to film
   find "shots/$1-log" -name device-simulator.log -delete
   within 120 xcrun simctl spawn "$id" log show --last 6m --style compact --predicate 'process == "Daybreak" AND messageType == error' 2>/dev/null | tail -60 > "shots/$1-errors.txt"
   within 120 xcrun simctl shutdown "$id"
+  # Kept after each walk, so a run that is stopped still has the pictures of the ones before.
+  mv ./*.png shots/ 2>/dev/null
 }
 # The Duo is the slowest, so it goes first. It starts closed, so the film is of the outside.
-play duo-light 'iPhone Duo' light story.yaml 1
+play duo-light 'iPhone Duo' light story.yaml 1 1200
 play phone-light 'iPhone 18 Pro' light story.yaml
 play phone-dark 'iPhone 18 Pro' dark story.yaml
 # What this Xcode can do to the hinge, for a walk on the open screen.

@@ -222,7 +222,7 @@ export function Daybreak() {
     const tops = PSALM.map((_, i) => at(`verse-${i}`));
     spots.modify((s) => { 'worklet'; tops.forEach((v, i) => { if (v !== undefined) s[i] = v + room.psalm; }); return s; });
   };
-  const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: hour.sky, morn: at > marks.value.gap ? ramp(marks.value.gap, Math.max(marks.value.gap + 1, marks.value.body + marks.value.dawn - f.H * NIGHT.at), at) - (1 - NIGHT.keeps) * ramp(marks.value.ask - f.H * NIGHT.ownHour[0], marks.value.ask - f.H * NIGHT.ownHour[1], at) : 0 }; };
+  const sunNow = (at: number) => { 'worklet'; return { ...sunAt(f, marks.value, at, after1.value, !dusk.value), hr: hour.sky, morn: at > marks.value.gap ? ramp(marks.value.gap, Math.max(marks.value.gap + 1, marks.value.body + marks.value.dawn - f.H * NIGHT.at), at) - (1 - NIGHT.keeps[theme.dark ? 'dark' : 'light']) * ramp(marks.value.ask - f.H * NIGHT.ownHour[0], marks.value.ask - f.H * NIGHT.ownHour[1], at) : 0 }; };
   /** They went back above the night without a morning. The promise is there again, for a jump straight past it. */
   const resets = useCallback(() => promise.current?.finish(), []);
   const dawns = useCallback((up: boolean) => {
@@ -880,7 +880,7 @@ function Beside({ told, f, on, y, marks, verse, place, kept, carried, stay, away
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: f.W / 2 }}>
       <Animated.View style={[styles.low, { bottom: SPACE[12] }, text]} accessibilityElementsHidden={held.at !== -1} importantForAccessibility={held.at === -1 ? 'auto' : 'no-hide-descendants'}>
-        <Words key={held.text + held.at} shown text={held.text} size={held.at === TITLE.at ? SIZE.title.hero.duo : held.at === -1 ? SIZE.title.beside.kept : SIZE.title.beside.line} leading={LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
+        <Words key={held.text + held.at} shown text={held.text} size={held.at === TITLE.at ? SIZE.title.hero.duo : held.at === -1 && held.text.length < BRIEF ? SIZE.title.beside.short : SIZE.title.beside.line} cap={held.at === -1 ? 1 : 1.1} leading={LEADING.verse} align="left" within={f.W / 2 - 96} color={theme.ink} theme={theme} sky={sky} still={still} />
         {/* In the dark the horizon glows behind it, where gold is too faint for words this small. */}
         <Text style={[styles.from, { color: theme.dark ? theme.ink : theme.accent }]}>{held.from}</Text>
       </Animated.View>
@@ -888,8 +888,10 @@ function Beside({ told, f, on, y, marks, verse, place, kept, carried, stay, away
   );
 }
 
+/** A verse with fewer letters than this is a short one. */
+const BRIEF = 45;
 /** A kept verse is the largest thing on the finish, and steps down so a long one still sits in four lines. */
-const heroSize = (t: string) => (t.length < 45 ? SIZE.title.verse : t.length < 66 ? SIZE.title.verseMid : SIZE.title.verseLong);
+const heroSize = (t: string) => (t.length < BRIEF ? SIZE.title.verse : t.length < 66 ? SIZE.title.verseMid : SIZE.title.verseLong);
 /** The round tools stand in the middle of the Duo's strip. */
 const beside = (f: Frame) => (f.strip - TOUCH.tool) / 2;
 /** The reading, and the verses set apart in it, against the reader's own text size. */
