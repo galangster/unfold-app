@@ -40,7 +40,7 @@ const lightAt = (at: number) => {
   return { land: up * (1 - gone * (1 - AFTERGLOW.land)), sky: up * (1 - gone * (1 - AFTERGLOW.sky)) };
 };
 
-interface Lit { now: SharedValue<number>; skip: SharedValue<number>; land: SharedValue<number>; light: string; line: string; page: string }
+interface Lit { now: SharedValue<number>; skip: SharedValue<number>; land: SharedValue<number>; /** The light left in it once the scene is over. */ end: number; light: string; line: string; page: string }
 
 const Wall = memo(function Wall({ face, lit, glow }: { face: Face; lit: Lit; glow: SharedValue<number> }) {
   const colors = useMemo(
@@ -61,8 +61,8 @@ const Wall = memo(function Wall({ face, lit, glow }: { face: Face; lit: Lit; glo
 
 /** A piece of stone stands in its place from the first, dark. Then the light comes into it. */
 const Stone = memo(function Stone({ block, lit }: { block: Block; lit: Lit }) {
-  const { now, skip, land } = lit;
-  const glow = useDerivedValue(() => between(calmly(share(now.value, block.at, block.at + LIGHTS)), 1, skip.value) * land.value);
+  const { now, skip, land, end } = lit;
+  const glow = useDerivedValue(() => between(calmly(share(now.value, block.at, block.at + LIGHTS)) * land.value, end, skip.value));
   return (
     <Group>
       {block.parts.map((part, i) => ('face' in part
@@ -123,7 +123,7 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
 
   const rest = sunRest(horizon, above);
   const kept = quiet ? REMEMBERED : 1;
-  const lands = useDerivedValue(() => between(lightAt(now.value).land, AFTERGLOW.land, skip.value) * kept);
+  const lands = useDerivedValue(() => lightAt(now.value).land * kept);
   // On paper the sun is as gold as the lines, so there they are drawn deeper.
   const lightColor = useMemo(() => {
     const [from, deeper] = [light, colors.accent].map((color) => Array.from(Skia.Color(color)));
@@ -158,7 +158,7 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
   /** And as it ends: after a tap one fades into the other, so nothing in between is played. */
   const ended = useDerivedValue(() => ({ ...fixed, u_sun: [width / 2, lightHeight(1, horizon, rest)], u_t: seconds.value, u_lit: AFTERGLOW.land * kept, u_sky: quiet ? 0 : AFTERGLOW.sky, u_told: 1 }));
   const leaving = useDerivedValue(() => 1 - skip.value);
-  const lit = useMemo<Lit>(() => ({ now, skip, land: lands, light, line: isDark ? light : colors.accent, page: colors.background }), [now, skip, lands, light, isDark, colors.accent, colors.background]);
+  const lit = useMemo<Lit>(() => ({ now, skip, land: lands, end: AFTERGLOW.land * kept, light, line: isDark ? light : colors.accent, page: colors.background }), [now, skip, lands, kept, light, isDark, colors.accent, colors.background]);
 
   if (!effect) return null;
   // A little longer than the sky, or the light behind it shows through the last row of pixels.
@@ -168,7 +168,7 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, s
     <View testID="day-land" pointerEvents="none" style={[styles.land, page]}>
       <Canvas style={StyleSheet.absoluteFill}>
         <Fill opacity={leaving}><Shader source={effect} uniforms={uniforms} /></Fill>
-        {hurried && !still ? <Fill opacity={skip} blendMode="plus"><Shader source={effect} uniforms={ended} /></Fill> : null}
+        {hurried ? <Fill opacity={skip} blendMode="plus"><Shader source={effect} uniforms={ended} /></Fill> : null}
       </Canvas>
       {stone ? (
         <Canvas style={StyleSheet.absoluteFill}>

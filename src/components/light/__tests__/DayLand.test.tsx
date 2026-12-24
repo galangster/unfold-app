@@ -99,6 +99,29 @@ it.each([400, 1500, 3000, 5200])('after a tap at %i ms the picture stops, and it
   }
 });
 
+it.each([0.5, 1])('keeps the land when Reduce Motion is turned on after a tap, %d of the way to the end', (skip) => {
+  mockStart = [Daybreak.over, skip]; mockAsked = 0;
+  const tree = draw(<DayLand name="lake" width={393} height={358} hurried still />);
+  const shares = all(tree, 'Fill').map((fill) => fill.props.opacity.value);
+  mockStart = null;
+  expect(shares).toEqual([1 - skip, skip]);
+  const [from, to] = all(tree, 'Shader').map((shader) => shader.props.uniforms.value);
+  for (const light of ['u_lit', 'u_sky', 'u_told']) expect(from[light]).toBeCloseTo(to[light], 6);
+});
+
+it.each([1200, 2600, 3700, 5200])('lights no stone brighter than it was or will be, after a tap at %i ms', (at) => {
+  const glows = (skip: number) => {
+    mockStart = [at, skip]; mockAsked = 0;
+    const tree = draw(<DayLand name="ladder" width={393} height={358} hurried />);
+    const got = all(tree, 'Group').flatMap((group) => (group.props.opacity ? [group.props.opacity.value as number] : []));
+    mockStart = null;
+    return got;
+  };
+  const [start, end] = [glows(0), glows(1)];
+  expect(start.length).toBeGreaterThan(20);
+  for (const skip of [0.25, 0.5, 0.75]) glows(skip).forEach((glow, i) => expect(glow).toBeLessThanOrEqual(Math.max(start[i], end[i]) + 1e-6));
+});
+
 it('lets the lines rest in Low Power Mode or out of sight, while the sun still comes up', () => {
   mockSeen = false;
   const tree = draw(<DayLand name="lake" width={393} height={358} />);
