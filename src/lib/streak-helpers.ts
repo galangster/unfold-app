@@ -16,6 +16,16 @@ export function startsTomorrow(streakCount: number, hasReadToday: boolean): bool
   return streakCount === 0 && hasReadToday;
 }
 
+/** The levels of a streak, and the day each one starts. */
+export const STREAK_LEVELS = [
+  { id: 'spark', name: 'Spark', minDays: 0 },
+  { id: 'glow', name: 'Glow', minDays: 7 },
+  { id: 'shine', name: 'Shine', minDays: 30 },
+  { id: 'radiance', name: 'Radiance', minDays: 90 },
+] as const;
+
+export type StreakLevel = (typeof STREAK_LEVELS)[number];
+
 /** Maximum freezes a premium user can hold (free users cannot hold any). */
 export const MAX_FREEZES = 99;
 
@@ -256,7 +266,7 @@ export function getStreakDayKey(streakLastReadDate: string | null): string | nul
 }
 
 /** The streaks worth stopping for. */
-const STREAK_MILESTONES = [7, 14, 30, 60, 100, 365] as const;
+const STREAK_MILESTONES = [7, 14, 30, 60, 90, 100, 365] as const;
 export type StreakMilestone = (typeof STREAK_MILESTONES)[number];
 
 export function isStreakMilestone(streak: number): boolean {
