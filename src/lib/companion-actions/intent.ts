@@ -92,6 +92,16 @@ const timed: Rule[2] = (_match, whole): ActionArgs => {
   const time = readTime(whole);
   return time ? { on: true, time } : { on: true };
 };
+/** "Every morning" says how often. Only a time by the clock changes the one they have. */
+const reminderAtTime: Rule[2] = (_match, whole): ActionArgs => {
+  const time = /\d|\b(?:noon|mid-?day|midnight)\b/i.test(whole) ? readTime(whole) : null;
+  return time ? { time } : {};
+};
+/** Words that name a subject. "A devotional on grief made me cry" is about one, and doesn't ask for it. */
+const asTopic = (name: string): Rule[2] => (match) => {
+  const topic = match[1].trim();
+  return topic.split(' ').length <= 5 && !/\b(?:is|was|are|were|has|had|have|says?|said|makes?|made|got|helped|scares?|scared|gave|broke|changed|hurts?|hit|spoke|really|me|us)\b/i.test(topic) ? { [name]: topic } : null;
+};
 const reminderTime: Rule[2] = (_match, whole): ActionArgs => {
   const time = readTime(whole);
   return time ? { time } : {};
@@ -254,11 +264,75 @@ const RULES: Rule[] = [
   [re('(?:how does (?:unfold|this app|the app|this) work|explain (?:unfold|this app|the app)|how (?:do i use|to use) (?:unfold|this app|the app|this))'), 'how.open'],
   [re(`(?:${OPEN}|change) ${MY}(?:app )?(?:settings|preferences)`), 'settings.open'],
   [re(`(?:${OPEN}|go|take me|back)(?: back)?(?: to)? ?(?:the )?(?:today|home screen|home page|home tab|today tab|today page|today screen)`), 'today.open'],
+
+  // Other ways people ask for the same things
+  [re(`(?:i['’]?m |i am )?(?:so )?done with (?:my |the |this )series|i (?:do not|don['’]?t) want (?:to (?:do|read|continue|keep doing) )?(?:my |the |this )(?:series|devotional) any ?more|(?:put|place) (?:my |the |this )${SERIES} on (?:hold|pause)|take a break from (?:my |the |this )${SERIES}|${STOP} (?:my |the |this )${SERIES} early|${STOP} the ${SERIES} (?:i['’]?m|i am) (?:on|in|doing|reading)|(?:pause|stop) my readings|remove (?:my |the |this )${SERIES} from today|unsubscribe (?:me )?from (?:my |the |this )${SERIES}`), 'series.pause'],
+  [re(`pick (?:my |the )?(?:last|previous|paused|old|other|earlier) ${SERIES} (?:back )?up|start (?:my |the )?(?:last|previous|paused|old|earlier) ${SERIES}|(?:resume|continue|go back to) the ${SERIES} (?:that )?i (?:paused|stopped)`), 'series.resume'],
+  [re(`list (?:all )?(?:of )?my (?:devotionals|series)|(?:what|which) (?:series|devotionals) have i (?:done|read|finished)`), 'series.library'],
+  [re(`(?:start|begin|create|make|write|give me|get me|do|generate|build)(?: me| us)? an? (?:\\d+|${NUMBERS.join('|')})[- ]days? ${SERIES}\\s+(?:about|on|for|around|through)\\s+(.+)`), 'series.new', after('topic')],
+  [re('(?:i(?:[\'’]d| would) like|i want|i need|give me|can i (?:have|get)|could i (?:have|get)) an? (?:series|devotional|devotion)\\s+(?:about|on)\\s+(.+)'), 'series.new', asTopic('topic')],
+  [re('study the book of ((?:[123] )?[a-z]+)'), 'series.new', (match) => (referenceToRoute(`${match[1]} 1`) ? { topic: `the book of ${match[1]}` } : null)],
+  [re(`(?:start over with |give me )?something new to read|start over with a new ${SERIES}`), 'series.new'],
+  [re(`(?:my |the |this )(?:series|devotionals?|readings?) to (?:be about|focus on|be more about)\\s+(.+)|(?:have|can|could) (?:my |the |this )(?:series|devotionals?|readings?) focus (?:more )?on\\s+(.+)`), 'series.redirect', (match): ActionArgs => ({ topic: (match[1] ?? match[2]).trim() })],
+  [re(`change what (?:my |the |this )(?:${SERIES}|readings?) (?:is|are) about|(?:choose|pick|take|find) (?:a )?(?:different|new|another) direction (?:for|with|in) (?:my |the |this )(?:${SERIES}|readings?)`), 'series.redirect'],
+  [re('what am i reading today|today[\'’]?s passage'), 'reading.open'],
+  [re('what was day (\\d{1,3})'), 'reading.day', (match) => (Number(match[1]) > 0 ? { day: Number(match[1]) } : null)],
+  [re(`(?:can |could )?(?:my |the )?(?:${SERIES}|readings?) (?:is |are |to be |be )(?:a bit |a little |much |way )?(?:too )?(?:long|short|shorter|longer)|(?:shorter|longer) (?:${SERIES}s?|readings?)`), 'reading.length'],
+  [re(`(?:deeper|simpler) (?:devotionals|readings)|(?:my |the )(?:series|devotionals?|readings?) (?:is |are )too (?:hard|difficult|simple|easy|shallow)(?: to (?:understand|follow))?`), 'reading.depth', (_m, whole): ActionArgs => ({ value: /simpler|hard|difficult/i.test(whole) ? 'simple' : 'theological' })],
+  [re(`(?:more )?(practical|direct|poetic|warmer|friendlier|personal) (?:devotionals|readings)`), 'reading.tone', (match): ActionArgs => ({ value: /direct|practical/i.test(match[1]) ? 'direct' : /poetic/i.test(match[1]) ? 'poetic' : 'warm' })],
+  [re('(?:sit|be still) with (?:the |today[\'’]?s )?passage'), 'stay.open', () => ({ focus: 'passage' })],
+  [re(`(?:log|note) in my (?:journal|diary) (?:that )?(i .+)|journal that (.+)|dear (?:diary|journal)\\s*[,:]\\s*(.+)`), 'journal.add', (match): ActionArgs => ({ text: (match[1] ?? match[2] ?? match[3]).trim() })],
+  [re('read my (?:old |past )?(?:journal|diary|journal entries|prayer list|prayer requests|prayers)|my prayer list|what (?:did|have) i (?:write|written) in my (?:journal|diary)'), 'journal.open'],
+  [re(`(?:i )?have a prayer request|(?:add|new) (?:a )?prayer`), 'prayer.add'],
+  [re('(?:write down|add) a prayer for (.+)'), 'prayer.add', after('text')],
+  [re('(?:one of my prayers|(?:my|a|our) prayer requests?) (?:was|got|has been|is) (?:finally )?answered'), 'prayer.answered'],
+  [re('note\\s*:\\s*(.+)|(?:write|jot|note) (?:this|that) down\\s*[:,]\\s*(.+)'), 'note.add', (match): ActionArgs => ({ text: (match[1] ?? match[2]).trim() })],
+  [re('(?:delete|remove|erase|trash) (?:that|the|this) note'), 'note.delete'],
+  [re('(?:read )?my (?:notes|notebook|folders)'), 'notes.open'],
+  [re('i (?:accidentally )?deleted (?:a|my) note(?: by (?:accident|mistake))?|get (?:my |a )?deleted notes? back|get my notes? back'), 'notes.deleted'],
+  [re(`my (?:highlights|bookmarks|favorites|favourites|saved verses|saves)|what (?:did|have) i (?:highlight|highlighted|bookmark|bookmarked)|${OPEN} (?:the |all the )?(?:verses|lines|passages) (?:that )?i(?:['’]ve)? (?:saved|highlighted)`), 'saved.open'],
+  [re('(?:search for|look up|look for|find) (?!(?:out|god|him|jesus|myself|peace)\\b)(.+) in (?:the |my )?(?:bible|scripture|scriptures)'), 'bible.search', after('query')],
+  [re('bible verses (?:about|on|for) (.+)'), 'bible.search', asTopic('query')],
+  [re('(?:the )?king james(?: version| bible)?|(?:the )?kjv(?: bible)?'), 'bible.translation', () => ({ value: 'KJV' })],
+  [re('(?:what|which) (?:bible )?translations (?:do you have|are there|can i (?:use|read))'), 'bible.translation'],
+  [re('(?:notify|nudge|wake) me (?:up )?(?:(?:every|each) (?:day|morning)|daily)(?: at .+)?|remind me (?:every|each) (?:day|morning|night) to (?:read(?: my (?:bible|devotional))?|pray|do my devotional)(?: at .+)?'), 'reminder.daily', reminderAtTime],
+  [re('check in with me (?:at (?:noon|lunch|mid-?day)|in the middle of the day|every afternoon)'), 'reminder.midday', flag(true)],
+  [re('(?:use|match|follow) my phone[\'’]?s (?:theme|setting|mode)'), 'look.theme', () => ({ value: 'system' })],
+  [re('(?:make|turn) (?:the app|everything|the whole app) ([a-z]+)'), 'look.accent', mustName(ACCENT_WORDS)],
+  [re('(?:use |try )?(?:a )?(?:different|new|another) (?:reading )?font|i (?:do not|don[\'’]?t) like (?:this|the) font'), 'look.font'],
+  [re('(?:the |this )?(?:text|words|font|letters|print) (?:is|are) (?:too|so) (?:small|tiny)'), 'look.size', () => ({ step: 1 })],
+  [re('(?:the |this )?(?:text|font|letters|print) (?:is|are) (?:too|so) (?:big|large|huge)'), 'look.size', () => ({ step: -1 })],
+  [re('mute(?: (?:the app|yourself|everything))?|no (?:sounds?|sound effects)|turn (?:the )?sounds? off'), 'look.sound', flag(false)],
+  [re('unmute(?: the app)?|turn (?:the )?sounds? (?:back )?on'), 'look.sound', flag(true)],
+  [re('how many days in a row(?: (?:have i|did i) (?:read|done|do))?|my streak'), 'streak.open'],
+  [re('(?:do not|don[\'’]?t) count (?:my )?weekends|(?:pause|rest|protect) my streak (?:on|over) (?:the )?weekends'), 'streak.weekends', flag(true)],
+  [re('i go by (.+)'), 'you.rename', (match) => (/\s/.test(match[1]) ? null : asName(match[1], /\b(?:god|jesus|christ|lord|holy|spirit|father|word|scripture|bible|faith|grace)\b/i))],
+  [re('my (?:account|profile)'), 'you.open'],
+  [re('my (?:story|progress|journey) so far'), 'story.open'],
+  [re('(?:app |my )?settings'), 'settings.open'],
+  [re(`(?:find|look for) (?:an? |my )?(?:old|earlier|past|previous) (?:chat|conversation)|(?:my |our )?(?:(?:old|past|earlier|previous) (?:chats|conversations)|chat history)|what did we talk about (?:last time|before|yesterday)`), 'chat.history'],
+  [re('keep (?:this|our) (?:chat|conversation) (?:at|on) (?:the )?top'), 'chat.pin', flag(true)],
+  [re('invite (?:a friend|friends)|invite .+ to (?:the app|this app|unfold)|tell my \\w+ about (?:unfold|this app|the app)'), 'app.share'],
+  [re('buy (?:a gift subscription|unfold for .+)'), 'gift.open'],
+  [re('(?:how much (?:is|does)|what does) (?:unfold |the )?(?:premium|subscription)(?: cost)?|what do i get with premium|what comes with premium|(?:show me|see|what are) (?:the |your )?(?:plans|prices|pricing)|start (?:my |a |the )?free trial'), 'premium.open'],
+  [re('stop charging me|(?:get )?a refund'), 'premium.cancel'],
+  [re('help with (?:the|this) app'), 'support.open'],
+  [re('what can (?:this app|the app|unfold) do|(?:give me |take )?a tour(?: of (?:the app|unfold))?'), 'how.open'],
+  [re('change (?:your )?shape'), 'companion.turn'],
+  [re('be (?:green|pink|purple)'), 'companion.tone', named(TONE_WORDS)],
+  [re('wear (?:a |the )?(?:laurel (?:crown|wreath)|crown of laurels?)'), 'companion.halo', () => ({ value: 'laurel' })],
+  [re('(?:give yourself|wear) two halos'), 'companion.halo', () => ({ value: 'twin' })],
+  [re('(?:a )?(?:new|different) halo'), 'companion.halo'],
+  [re('be (?:gentler|nicer|kinder) (?:to|with) me'), 'companion.manner', () => ({ value: 'gentle' })],
+  [re('ask me more questions'), 'companion.manner', () => ({ value: 'thoughtful' })],
 ];
 
-/** Saved words keep their own ending: "pray for me" is not "pray". */
+/** These hold the reader's own words, so they can run long. */
 const KEEPS_WORDS = new Set(['journal.add', 'prayer.add', 'note.add', 'series.redirect', 'series.new']);
 const LONGEST_COMMAND = 90;
+/** What they write is kept with its own ending: "pray for me" is not "pray". */
+const WRITES = new Set(['journal.add', 'prayer.add', 'note.add']);
+const COURTESY = /[\s,]*(?:\b(?:please|pls)\b[\s,]*)*[.!?\s]*$/i;
 
 /**
  * What a wish has to name before it is a request. "I want to start over" and
@@ -302,8 +376,9 @@ export function hearAction(text: string, companionName?: string | null): HeardAc
   const short = words.replace(TAIL, '');
   // Some requests begin like a wrapper ("how does Unfold work"), so the words as typed are tried too.
   const candidates = [...new Set([whole.replace(TAIL, ''), short])].filter(Boolean);
+  const written = [...new Set([whole.replace(COURTESY, ''), words.replace(COURTESY, '')])].filter(Boolean);
   for (const [pattern, id, read] of RULES) {
-    for (const candidate of candidates) {
+    for (const candidate of WRITES.has(id) ? [...written, ...candidates] : candidates) {
       if (candidate.length > LONGEST_COMMAND && !KEEPS_WORDS.has(id)) continue;
       const match = candidate.match(pattern);
       if (!match) continue;
