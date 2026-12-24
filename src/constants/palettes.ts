@@ -114,17 +114,12 @@ export const CARD_BACKGROUNDS = [
   { colors: ['#0E0B05', '#201808', '#1A1306', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
 ] as const;
 
-/** The accent on each of those cards. */
-export const CARD_ACCENTS = [
-  DarkColors.accent,                // Hook
-  '#D4A84B',                   // Days: warmer gold
-  DarkColors.accent,                // Archetype: classic gold
-  '#6BB3C9',                   // Scripture: teal
-  '#C97B8B',                   // Heart: rose
-  '#7BC98B',                   // Journal: sage green
-  '#D98B4B',                   // Streak: ember orange
-  DarkColors.accent,                // Closing: gold
-] as const;
+/** The pages with a color of their own. Every other page takes the reader's accent. */
+export const CARD_ACCENTS = {
+  scripture: '#6BB3C9', // teal
+  heart: '#C97B8B', // rose
+  journal: '#7BC98B', // sage green
+} as const;
 
 /** Light and shade on a drawn book cover, laid over its cloth. */
 export const BOOK_SHADING = {

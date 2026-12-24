@@ -4,6 +4,7 @@ import { Redirect, Stack } from 'expo-router';
 import { SKY_FIGURES } from '@/lib/sky-figures';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BookOpenIcon, SparkleIcon } from '@/components/icons';
+import { DaysOfLight } from '@/components/light/DaysOfLight';
 import { DaySky } from '@/components/light/DaySky';
 import { HourSky } from '@/components/light/HourSky';
 import { Kindled } from '@/components/light/Kindled';
@@ -105,6 +106,10 @@ export default function LightKit() {
             <StreakSky key={`month-${take}`} days={30} />
             <StreakSky key={`year-${take}`} days={365} />
             <StreakSky key={`toward-${take}`} days={12} toward={30} waits />
+          </View>
+          <View style={styles.row}>
+            <DaysOfLight key={`days-${take}`} days={48} size={200} />
+            <DaysOfLight key={`years-${take}`} days={600} size={200} />
           </View>
           <DaySky width={300} height={260} figure={SKY_FIGURES[0]} kept={Array.from({ length: 10 }, (_, i) => i < 6)} next={6} dawn="waits" />
         </Piece>

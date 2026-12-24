@@ -312,3 +312,29 @@ describe('the ring of a streak', () => {
     expect(ring({ days: 3, toward: 7, waits: false }).nextRests).toBe(true);
   });
 });
+
+describe('the field of every day read', () => {
+  const { daysOfLight } = real<typeof import('../DaysOfLight')>('DaysOfLight');
+  const nearest = (points: { x: number; y: number }[]) => Math.min(...points.flatMap((a, i) => points.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+
+  it.each([1, 7, 48, 365])('has a light of its own for each of %i days', (days) => {
+    const { points, dot } = daysOfLight(days, 240);
+    expect(points).toHaveLength(days);
+    // None touches another, the edge, or the sun.
+    expect(nearest(points)).toBeGreaterThan(dot * 2);
+    points.forEach(({ x, y }) => {
+      const out = Math.hypot(x - 120, y - 120);
+      expect(out + dot).toBeLessThan(120);
+      expect(out - dot).toBeGreaterThan(240 * 0.12);
+    });
+  });
+
+  it('leaves the middle clear for words when it is asked to', () => {
+    daysOfLight(300, 900, 320).points.forEach(({ x, y }) => expect(Math.hypot(x - 450, y - 450)).toBeGreaterThan(319));
+  });
+
+  it('stops adding points after years, and does nothing with none', () => {
+    expect(daysOfLight(5000, 240).points).toHaveLength(1000);
+    expect(daysOfLight(0, 240).points).toHaveLength(0);
+  });
+});
