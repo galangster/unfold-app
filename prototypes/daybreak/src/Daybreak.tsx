@@ -710,9 +710,9 @@ export function Daybreak() {
   const [meter, setMeter] = useState(false);
 
   const topBand = useMemo(() => (duo ? { from: 6, to: MELT, amount: cover } : { from: 84, to: 126, amount: cover }), [cover, duo]);
+  /** On a phone the page's strip takes the sun along when a sheet lifts the page. Lower down, as in quiet time, only the sky has it. */
+  const sunStays = useDerivedValue(() => 1 - (1 - flat.value) * cover.value * (1 - ramp(topBand.to, topBand.to + SPACE[10], sky.drawn.value.y)), [topBand]);
   // On a phone, paper from edge to edge with the band above it hides the sky, so it rests.
-  /** On a phone the page's strip has the sun, and takes it along when a sheet lifts the page. */
-  const sunStays = useDerivedValue(() => 1 - (1 - flat.value) * cover.value);
   const covered = useDerivedValue(() => {
     // While night gives way to morning the page is thin, and the dawn shows through it.
     if (duo || edge.value > 0 || dayOn.value < 1 || cover.value < 1 || (morning.value > 0 && morning.value < 1)) return false;

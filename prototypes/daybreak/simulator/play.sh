@@ -19,7 +19,7 @@ keep_report() { # name
   cp "$reports"/Daybreak*.ips "shots/$1-crash/" 2>/dev/null || echo "$1: no crash report found"
 }
 play() { # name, device, look, flow, screen to film, seconds at most
-  local id film
+  local id film code began
   id=$(xcrun simctl list devices available | grep -F "    $2 (" | tail -1 | grep -oE '[0-9A-F-]{36}')
   [ -n "$id" ] || { echo "no $2"; failed=1; return; }
   within 120 xcrun simctl boot "$id" 2>/dev/null
@@ -40,8 +40,13 @@ play() { # name, device, look, flow, screen to film, seconds at most
   fi
   xcrun simctl io "$id" recordVideo ${5:+--display=$5} --codec h264 --force "shots/$1.mov" & film=$!
   # The test driver sometimes never starts, most of all on a simulator's first boot. Then nothing has been walked yet, so it goes once more.
+  began=$SECONDS
   walk() { within "$2" maestro --device "$id" test --debug-output "shots/$1-log" -e NAME="$1" "simulator/$3"; }
-  walk "$1" "${6:-900}" "$4" || { [ -z "$(find "shots/$1-log" -type d -name "${4%.yaml}")" ] && echo "$1: the driver did not start, once more" && walk "$1" "${6:-900}" "$4"; } || { echo "$1: the walk ended early ($?)"; failed=1; keep_report "$1"; }
+  walk "$1" "${6:-900}" "$4"; code=$?
+  if [ $code != 0 ] && [ $((SECONDS - began)) -lt 400 ] && [ -z "$(find "shots/$1-log" -type d -name "${4%.yaml}")" ]; then
+    echo "$1: the driver did not start, once more"; walk "$1" "${6:-900}" "$4"; code=$?
+  fi
+  [ $code = 0 ] || { echo "$1: the walk ended early ($code)"; failed=1; keep_report "$1"; }
   kill -INT $film
   for _ in {1..60}; do kill -0 $film 2>/dev/null || break; sleep 1; done
   kill -9 $film 2>/dev/null; wait $film 2>/dev/null
