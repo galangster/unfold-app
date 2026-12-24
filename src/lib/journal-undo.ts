@@ -207,7 +207,8 @@ export function undoJournalDeletions(
     open,
     clientUpdatedAt,
   );
-  const { noteIds } = restoredUndoIds(actions);
+  // A folder's Undo only puts notes back in their folder. One deleted since stays recoverable.
+  const noteIds = new Set(actions.flatMap((action) => (action.type === 'note' ? [action.note.id] : [])));
   return {
     ...restored,
     deletedNotes: unparkNotes(state.deletedNotes, noteIds, restored.notes),

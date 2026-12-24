@@ -112,6 +112,7 @@ function mockPull(since: string | null) {
   return { changes, timestamp: serverNow() };
 }
 
+const FOLDER = { id: 'synthetic-folder', name: 'Folder', sortOrder: 0, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
 const SERIES = 'synthetic-series';
 const DAY = 3;
 
@@ -514,6 +515,42 @@ describe('one day written on two phones', () => {
     a.use(({ store }) => store.flushUnfoldStorePersist());
     a.crash();
     expect(a.actions.notes).toMatchObject([{ content: '<p>Newer from B.</p>' }]);
+  });
+
+  it('keeps a change queued by a version that remembered no starting point', async () => {
+    const { a, b, id } = await sharedNote();
+    await settle(a, b);
+    pass(1_000);
+    a.actions.updateNote(id, { content: '<p>Shared, and more.</p><p>Apples from A.</p>' });
+    mockDisks.a.delete('writing-sync-bases-v1');
+    pass(1_000);
+    b.actions.updateNote(id, { content: '<p>Shared, and more.</p><p>Bread from B.</p>' });
+    await b.sync();
+    pass(1_000);
+    a.actions.deleteNote(id);
+    a.actions.restoreNote(id);
+    await settle(a, b);
+    const words = a.actions.notes.map((note) => note.content).join();
+    expect(words).toContain('Apples from A.');
+    expect(words).toContain('Bread from B.');
+  });
+
+  it('brings a blank note back, and leaves a note deleted after its folder recoverable', () => {
+    const a = new Phone('a');
+    const blank = { title: '', content: '', category: 'general' as const, tags: [], isFavorite: false, scriptureRefs: [] };
+    const undo = (action: import('../journal-undo').JournalUndoAction) => a.use(({ store, undo: journalUndo }) => (
+      store.useUnfoldStore.setState((state) => journalUndo.undoJournalDeletions(state, [action]))
+    ));
+    a.actions.addNote(blank);
+    const [note] = a.actions.notes;
+    a.actions.deleteNote(note.id);
+    undo({ type: 'note', note });
+    expect(a.actions.notes).toHaveLength(1);
+
+    const id = a.actions.addNote({ ...blank, content: '<p>In a folder.</p>' });
+    a.actions.deleteNote(id);
+    undo({ type: 'folder', folder: FOLDER, folders: [FOLDER], affectedNoteIds: [id], noteFolderIds: { [id]: FOLDER.id } } as never);
+    expect(a.actions.deletedNotes.map((entry) => entry.note.id)).toEqual([id]);
   });
 
   it('sends writing as soon as the connection is back', async () => {
