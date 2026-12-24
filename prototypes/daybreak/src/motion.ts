@@ -84,6 +84,7 @@ export const MUSIC = { volume: 0.55, bell: 0.35, in: 1800, out: 500, away: 5000,
  * Night falls as the psalm ends, over this much of the scroll. The sun comes up at the words marked `dawn`, once they are this far up the screen,
  * and goes back down only when they are well out of view. Milliseconds for the page, seconds for the sky.
  */
-export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 1500, down: 600, sun: 1.9, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 420, dim: 0.34 };
+/** `sunset` is how unhurried the sun is on the way back down, as a share of its rising. */
+export const NIGHT = { from: 0.5, to: 0.12, at: 0.66, back: 0.9, page: 1500, down: 900, sun: 1.9, sunset: 0.4, bloom: 0.3, bloomIn: 0.9, bloomOut: 1.6, bloomFor: 900, wordsAt: 420, dim: 0.34 };
 /** Tools step away while the reader reads on, and come back on a pause or a scroll up. */
 export const TOOLS = { away: 240, back: 320, pause: 700, room: 44 };

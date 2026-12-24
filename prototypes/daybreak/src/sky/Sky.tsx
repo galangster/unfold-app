@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAnimatedReaction, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
-import { SKY as TIME } from '../motion';
+import { ramp, SKY as TIME } from '../motion';
 import { SKY } from './shader';
 
 /**
@@ -86,12 +86,6 @@ export function useSky(first: Partial<SkyValues>, still: boolean): SkyHandle {
 const program = Skia.RuntimeEffect.Make(SKY);
 if (!program) throw new Error('The sky program did not compile.');
 
-const smooth = (a: number, b: number, x: number) => {
-  'worklet';
-  const p = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return p * p * (3 - 2 * p);
-};
-
 type Uniforms = { R: number[]; px: number; T: number; rise: number; night: number; bloom: number; hr: number; veil: number; sun: number[]; fade: number[] };
 type Props = {
   sky: SkyHandle;
@@ -112,9 +106,9 @@ export function Sky({ sky, width, height, band }: Props) {
     if (amount && amount.value === 0) return null;
     const s = drawn.value;
     // While the phone unfolds the sun is held lower and the day is held back, so the hands raise it.
-    const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - smooth(0, 1, s.lift));
+    const y = s.y + Math.max(0, height * 0.93 - s.y) * 0.85 * (1 - ramp(0, 1, s.lift));
     return {
-      R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, smooth(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
+      R: [width * SHARE, height * SHARE], px: SHARE, T: s.t, rise: Math.min(s.rise, ramp(0.04, 0.8, s.lift)), night: s.night, bloom: s.bloom,
       hr: s.hr, veil: s.veil, sun: [s.x, y], fade: [band ? 1 : 0, from, to],
     };
   }, (next) => { if (next) uniforms.value = next; }, [width, height, from, to, band]);

@@ -21,6 +21,9 @@ function useLayers(morning: SharedValue<number>) {
   return { night, glow, day };
 }
 
+/** The least a view can show and still be reached by a screen reader. */
+export const LEAST = 0.02;
+
 /** Paper thinning into the sky, at a page's top or foot. */
 export function Fade({ night, day, morning, up, locations, style }: Turn & { /** The paper is at the top and thins downward. */ up?: boolean; locations?: readonly [number, number]; style?: StyleProp<ViewStyle> }) {
   const l = useLayers(morning);
@@ -40,8 +43,8 @@ export function Paper({ night, day, morning, style, children }: Turn & { style?:
   );
 }
 
-export function Ink({ night, day, morning, tone = 'ink', hidden, style, ...rest }: Turn & TextProps & { tone?: 'ink' | 'accent'; /** Unseen until the morning. */ hidden?: boolean; style?: StyleProp<TextStyle> }) {
+export function Ink({ night, day, morning, tone = 'ink', hidden, spoken, style, ...rest }: Turn & TextProps & { tone?: 'ink' | 'accent'; /** Unseen until the morning. */ hidden?: boolean; /** A screen reader is on. It passes over what can't be seen at all. */ spoken?: boolean; style?: StyleProp<TextStyle> }) {
   // The ink turns while the first light is on the paper, quickly, so the two are close for only a moment.
-  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.2, 0.36], [night[tone], day[tone]]), opacity: hidden ? ramp(0.4, 1, morning.value) : 1 }), [night, day, tone, hidden]);
+  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.23, 0.31], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(0.4, 1, morning.value)) : 1 }), [night, day, tone, hidden, spoken]);
   return <Animated.Text {...rest} style={[style, s]} />;
 }

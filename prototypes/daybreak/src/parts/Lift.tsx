@@ -76,7 +76,7 @@ export function Page({ lift, H, open, theme, inset, children }: { inset: number;
 }
 
 /** What lies under the page. A hand anywhere on it moves the page's edge. */
-export function Under({ lift, open, theme, height, children, label, wide, veil }: { /** How far the shade reaches past the page's own right edge. None without it. */ veil?: number; wide: boolean; lift: LiftHandle; open: boolean; theme: Theme; height: number; label: string; children: ReactNode }) {
+export function Under({ lift, open, theme, height, children, label, wide, veil, night }: { /** The sky behind is dark while the day's theme is light, so the words need night paper of their own. */ night?: boolean; /** How far the shade reaches past the page's own right edge. None without it. */ veil?: number; wide: boolean; lift: LiftHandle; open: boolean; theme: Theme; height: number; label: string; children: ReactNode }) {
   const { edge, full } = lift;
   const { pan } = usePull(lift);
   const words = useAnimatedStyle(() => { const q = Math.min(1, edge.value / full.value); return { opacity: Math.max(0, Math.min(1, (q - 0.12) / 0.6)), transform: [{ translateY: (1 - q) * -46 }] }; });
@@ -85,7 +85,8 @@ export function Under({ lift, open, theme, height, children, label, wide, veil }
     <GestureDetector gesture={pan}>
       <Animated.View accessibilityViewIsModal={open} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'auto' : 'no-hide-descendants'} pointerEvents={open ? 'auto' : 'none'} accessibilityLabel={label} onAccessibilityEscape={lift.close} style={[styles.under, box]}>
         {/* Over open sky there is no paper to show an edge, so what lies under is a shade apart. */}
-        {veil !== undefined ? <View pointerEvents="none" style={[styles.veil, { right: -veil, backgroundColor: theme.dark ? 'rgba(18,14,21,.34)' : 'rgba(255,253,248,.46)' }]} /> : theme.dark && wide ? <LinearGradient pointerEvents="none" colors={['rgba(10,10,10,0)', 'rgba(10,8,8,.38)']} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}
+        {night ? <LinearGradient pointerEvents="none" colors={[theme.paper0, theme.paper]} locations={[0, 0.14]} style={[StyleSheet.absoluteFill, { right: -(veil ?? 0) }]} />
+          : veil !== undefined ? <View pointerEvents="none" style={[styles.veil, { right: -veil, backgroundColor: theme.dark ? 'rgba(18,14,21,.34)' : 'rgba(255,253,248,.46)' }]} /> : theme.dark && wide ? <LinearGradient pointerEvents="none" colors={['rgba(10,10,10,0)', 'rgba(10,8,8,.38)']} locations={[0, 0.3]} style={StyleSheet.absoluteFill} /> : null}
         <Animated.View style={[{ height, paddingHorizontal: 26, paddingTop: 34 }, words]}>{children}</Animated.View>
       </Animated.View>
     </GestureDetector>

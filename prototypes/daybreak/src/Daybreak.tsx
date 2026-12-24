@@ -17,7 +17,7 @@ import { Page, useLift } from './parts/Lift';
 import { QUIET_SHEET, QuietSheet } from './parts/QuietSheet';
 import { TEXT, TextSheet } from './parts/TextSheet';
 import { Meter } from './parts/Meter';
-import { Fade, Ink, Paper } from './parts/Paper';
+import { Fade, Ink, LEAST, Paper } from './parts/Paper';
 import { Beads, LAMP_GLOW, type BeadsHandle } from './parts/Beads';
 import { Button } from './parts/Button';
 import { scripture } from './parts/Scripture';
@@ -122,6 +122,7 @@ export function Daybreak() {
   // ---- night falls after the psalm, and the reading ends in the morning
   const night = nightOf(theme);
   /** Whether the reading is under the stars, the page's own change from night to morning, and how unhurried the sun still is. */
+  const headAt = HEAD[duo ? 'duo' : 'phone'];
   const dusk = useSharedValue(false);
   const morning = useSharedValue(1);
   const slow = useSharedValue(0);
@@ -138,20 +139,24 @@ export function Daybreak() {
   }, [after, sky, still]);
   useAnimatedReaction(() => {
     const m = marks.value;
+    // While a sheet is open the page is only changing its size. The hour is told again once it closes.
+    if (edge.value > 0.5) return dusk.value;
     // By here the last of the psalm's page has gone from the top, and none of the next has come.
-    if (y.value < m.gap - (duo ? 164 : 272)) return false;
+    if (y.value < m.gap - headAt - HEAD.over) return false;
     return y.value + f.H * (dusk.value ? NIGHT.at : NIGHT.back) < m.body + m.dawn;
   }, (now) => {
     if (now === dusk.value) return;
     dusk.value = now;
     const page = y.value > marks.value.gap;
+    if (now) scheduleOnRN(dawns, false);
     morning.value = page ? withTiming(now ? 0 : 1, { duration: still ? REDUCED : now ? NIGHT.down : NIGHT.page, easing: IN_OUT }) : now ? 0 : 1;
     if (page) {
-      if (!now) slow.value = withSequence(withTiming(1, { duration: 0 }), withTiming(0, { duration: NIGHT.sun * 1200 }));
-      scheduleOnRN(dawns, !now);
+      const from = now ? NIGHT.sunset : 1;
+      slow.value = withSequence(withTiming(from, { duration: 0 }), withTiming(0, { duration: NIGHT.sun * 1200 * from }));
+      if (!now) scheduleOnRN(dawns, true);
     }
     scheduleOnRN(setDusky, now);
-  }, [dawns, duo, f.H, still]);
+  }, [dawns, f.H, headAt, still]);
 
   // ---- the sun follows the reading
   const hinge = useHingeAngle();
@@ -176,9 +181,9 @@ export function Daybreak() {
   }, [f, sky]);
   // The sun stays put while the page is lifted, and catches up if a new text size moved the words.
   useAnimatedReaction(() => edge.value, (e, was) => {
-    if (duo || was === null || e === was || away.value > 0) return;
+    if (was === null || e === was || away.value > 0) return;
     if (e <= 0.5) sky.toUI(sunNow(y.value), LIFT.sun);
-  }, [duo, f, sky]);
+  }, [f, sky]);
   // A new text size moves every line, so the page is held at the verse, or the paragraph, being read.
   const pinned = useSharedValue({ body: false, i: 0, off: 0 });
   const pinAt = (body: boolean, i: number) => { 'worklet'; return body ? marks.value.body : marks.value.psalm + (spots.value[i] ?? 0); };
@@ -447,15 +452,15 @@ export function Daybreak() {
   });
   // Words are gone before the page thins into the sky above it.
   const head = useAnimatedStyle(() => {
-    const t = y.value + (duo ? 34 : 142);
+    const t = y.value + headAt;
     const m = marks.value;
     // Read straight from the scroll, so it never trails behind the page as a band across the sky.
-    const psalm = ramp(m.psalm - band + 8, m.psalm - band + 40, y.value) * (1 - ramp(m.gap - 190, m.gap - 130, t));
-    const body = ramp(m.body + 50, m.body + 96, t) * (1 - ramp(m.ask - 190, m.ask - 130, t));
+    const psalm = ramp(m.psalm - band + 8, m.psalm - band + 40, y.value) * (1 - ramp(m.gap - HEAD.over - 60, m.gap - HEAD.over, t));
+    const body = ramp(m.body + 50, m.body + 96, t) * (1 - ramp(m.ask - HEAD.over - 60, m.ask - HEAD.over, t));
     return { opacity: Math.max(psalm, body) };
   });
   // The line belongs to the night, and goes with it when the reader turns back.
-  const lineS = useAnimatedStyle(() => ({ opacity: ramp(marks.value.gap - f.H * 0.6, marks.value.gap - f.H * 0.34, y.value) }));
+  const lineS = useAnimatedStyle(() => ({ opacity: Math.max(spoken ? LEAST : 0, ramp(marks.value.gap - f.H * 0.6, marks.value.gap - f.H * 0.34, y.value)) }), [f.H, spoken]);
   // What is left of the psalm's page goes as the night comes, once only its thinnest part is showing.
   const tailS = useAnimatedStyle(() => ({ opacity: 1 - ramp(marks.value.gap - f.H * 0.36, marks.value.gap - f.H * 0.18, y.value) }));
   const cover = useDerivedValue(() => Math.max(0, Math.min(1, (y.value - f.H * 0.5) / (f.H * 0.3))) * dayOn.value, [f.H]);
@@ -491,9 +496,9 @@ export function Daybreak() {
 
       <Animated.View style={[styles.page, { left: f.page.x, width: W + bleed }, dayS]} pointerEvents={place === 'day' ? 'auto' : 'none'} accessibilityElementsHidden={place !== 'day'} importantForAccessibility={place === 'day' ? 'auto' : 'no-hide-descendants'}>
         {which === 'text'
-          ? <TextSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={theme} size={size} onSize={setSize} onDark={setPicked} />
-          : <QuietSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={theme} still={still} music={music} minutes={staying === 'no' ? minutes : null} onMinutes={setMinutes} veil={veil ? (f.kind === 'closed' ? f.strip : 0) : undefined} />}
-        <Page lift={lift} H={f.H} open={sheet} theme={theme} inset={bleed}>
+          ? <TextSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={near} night={dusky && !theme.dark} dark={theme.dark} size={size} onSize={setSize} onDark={setPicked} />
+          : <QuietSheet lift={lift} open={sheet} wide={!duo} inset={bleed} theme={near} night={dusky && !theme.dark} still={still} music={music} minutes={staying === 'no' ? minutes : null} onMinutes={setMinutes} veil={veil ? (f.kind === 'closed' ? f.strip : 0) : undefined} />}
+        <Page lift={lift} H={f.H} open={sheet} theme={near} inset={bleed}>
         <Animated.ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={1} snapToOffsets={top ? [0, top - band] : undefined} snapToEnd={false} showsVerticalScrollIndicator={false} scrollEnabled={!sheet} keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="never">
           <View style={[styles.hero, off, { height: f.H, paddingTop: (duo ? 20 : f.top) + 12, paddingBottom: duo ? 62 : 122 }]}>
             <Leaves y={y} by={LEAVE.weekday}><Animated.Text onLongPress={() => setMeter((m) => !m)} suppressHighlighting maxFontSizeMultiplier={1.4} style={[{ ...face('title', 26), color: dim && !still ? night.ink : theme.ink }, weekday]}>{DAY.weekday}</Animated.Text></Leaves>
@@ -531,9 +536,9 @@ export function Daybreak() {
                 ? <Ink key={i} {...turn} style={[styles.read, face('read', size - 2, 1.62)]}>{b.text}</Ink>
                 : <View key={i} style={styles.inside} onLayout={b.dawn ? (e) => mark('dawn', BODY_TOP + e.nativeEvent.layout.y) : undefined}>
                   {b.dawn
-                    ? <Words ref={promise} text={b.verse} size={size + 3} role="read" leading={1.42} align="left" color={theme.ink} {...share} />
+                    ? <Words ref={promise} text={b.verse} size={size + 3} role="read" leading={1.42} align="left" cap={0} color={theme.ink} {...share} />
                     : <Ink {...turn} style={face('read', size + 3, 1.42)}>{scripture(b.verse, size + 3)}</Ink>}
-                  <Ink {...turn} tone="accent" hidden={b.dawn} style={styles.from}>{b.from}</Ink></View>))}
+                  <Ink {...turn} tone="accent" hidden={b.dawn} spoken={spoken} style={styles.from}>{b.from}</Ink></View>))}
             </Paper>
             <Fade {...turn} up style={{ height: 190 }} />
           </View>
@@ -649,6 +654,8 @@ function Beside({ f, on, y, marks, verse, place, finished, carried, stay, away, 
 const heroSize = (t: string) => (t.length < 45 ? 44 : t.length < 66 ? 38 : 33);
 /** The fade at the foot of the page: its height, and how much of that is plain paper. */
 const FOOT = { duo: { height: 74, solid: 30 }, phone: { height: 160 + TOOLS.room, solid: 84 } };
+/** The page thins at the top this far down the screen, and has gone this long before the page's own end. */
+const HEAD = { duo: 34, phone: 142, over: 130 };
 /** The paper coming in above the reading. */
 const BODY_TOP = 96;
 /** The answer grows with what is written, up to a point, then scrolls. */

@@ -6,15 +6,15 @@ import { Size, Under, type LiftHandle } from './Lift';
 
 export const TEXT = { min: 18, max: 30, start: 22, height: 214 };
 
-export function TextSheet({ lift, open, wide, inset, theme, size, onSize, onDark }: { lift: LiftHandle; open: boolean; wide: boolean; inset: number; theme: Theme; size: number; onSize: (v: number) => void; onDark: (v: boolean) => void }) {
+export function TextSheet({ lift, open, wide, inset, theme, night, dark, size, onSize, onDark }: { night: boolean; /** Which of the two the reader has, whatever hour the page is at. */ dark: boolean; lift: LiftHandle; open: boolean; wide: boolean; inset: number; theme: Theme; size: number; onSize: (v: number) => void; onDark: (v: boolean) => void }) {
   return (
-    <Under lift={lift} open={open} wide={wide} theme={theme} height={TEXT.height} label="Text">
+    <Under night={night} lift={lift} open={open} wide={wide} theme={theme} height={TEXT.height} label="Text">
       <View style={{ paddingRight: inset }}>
       <Size value={size} min={TEXT.min} max={TEXT.max} onChange={onSize} theme={theme} label="Text size"
         ends={[<Text key="a" accessible={false} style={{ ...face('read', 17), color: theme.ink }}>A</Text>, <Text key="b" accessible={false} style={{ ...face('read', 32), color: theme.ink }}>A</Text>]} />
       <View style={styles.row}>
         {[LIGHT, DARK].map((t) => {
-          const on = t.dark === theme.dark;
+          const on = t.dark === dark;
           return (
             <Pressable key={String(t.dark)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t.dark ? 'Dark' : 'Light'} onPress={() => onDark(t.dark)}
               style={[styles.ring, { borderColor: on ? theme.accent : 'transparent' }]}>

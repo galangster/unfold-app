@@ -47,7 +47,7 @@ export function quietSun(f: Frame, p: number): { x: number; y: number } {
   if (f.kind === 'closed') return { x: f.W - f.strip / 2, y: from + (f.H * (248 / 678) - from) * p };
   return { x: f.W * 0.25, y: from + (f.H * (232 / 669) - from) * p };
 }
-/** The sun is where you are in the reading. It sets as the psalm ends and stays down until `up`, when the reading reaches its morning. */
+/** The sun is where you are in the reading. It sets as the psalm ends and stays out of sight until `up`, when the reading reaches its morning. Until then it only comes nearer, and the sky pales. */
 export function sunAt(f: Frame, m: Marks, y: number, after: boolean, up: boolean): { x: number; y: number; rise: number } {
   'worklet';
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;

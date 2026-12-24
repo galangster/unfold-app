@@ -13,9 +13,9 @@ import { Size, Under, type LiftHandle } from './Lift';
 export const QUIET_SHEET = { height: 226, playing: 132 };
 
 /** What plays, and how long to stay. Both are ready before anyone opens this. */
-export function QuietSheet({ lift, open, wide, inset, theme, still, music, minutes, onMinutes, veil }: { veil?: number; lift: LiftHandle; open: boolean; wide: boolean; inset: number; theme: Theme; still: boolean; music: Music; minutes: number | null; onMinutes: (n: number) => void }) {
+export function QuietSheet({ lift, open, wide, inset, theme, still, music, minutes, onMinutes, veil, night }: { night: boolean; veil?: number; lift: LiftHandle; open: boolean; wide: boolean; inset: number; theme: Theme; still: boolean; music: Music; minutes: number | null; onMinutes: (n: number) => void }) {
   return (
-    <Under lift={lift} open={open} wide={wide} theme={theme} height={minutes === null ? QUIET_SHEET.playing : QUIET_SHEET.height} veil={veil} label={DAY.music}>
+    <Under night={night} lift={lift} open={open} wide={wide} theme={theme} height={minutes === null ? QUIET_SHEET.playing : QUIET_SHEET.height} veil={veil} label={DAY.music}>
       <View style={{ paddingRight: inset }}>
         <View style={styles.row}>
           <Animated.Text key={music.title} entering={still ? undefined : FadeIn.duration(320)} accessibilityLiveRegion="polite" numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.title, { color: theme.ink }]}>{music.title}</Animated.Text>
