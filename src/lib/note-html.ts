@@ -31,6 +31,8 @@ export function stripHtml(html: string): string {
 }
 
 const INVISIBLE = /[\u00a0\u200b-\u200d\u2060\ufeff]/g;
+/** Further in than anyone indents. A damaged note cannot ask for more. */
+const DEEPEST_ITEM = 20;
 const BLOCK_TAGS = /^(p|li|h[1-6]|blockquote|div|pre|ul|ol)$/;
 
 /** One line of a note. The mark is what a list puts in front of it, never what the reader typed. */
@@ -100,7 +102,7 @@ function noteLines(content: string): NoteLine[] {
       // Lists written on iOS are flat and say how deep each item is. The editor
       // stores an item that is not indented as level 2.
       const level = /data-level="(\d+)"/i.exec(attributes)?.[1];
-      const depth = Math.max(level === undefined ? lists.length - 1 : Number(level) - 2, 0);
+      const depth = Math.min(Math.max(level === undefined ? lists.length - 1 : Number(level) - 2, 0), DEEPEST_ITEM);
       const checked = /data-checked="(true|false)"/i.exec(attributes)?.[1];
       let bullet = '•';
       if (checked) bullet = checked === 'true' ? '☑' : '☐';
@@ -138,7 +140,7 @@ export function noteHeading({ title, content }: { title: string; content: string
   if (first.length <= TITLE_LENGTH) return { title: first, preview: rest.join('\n') };
   // A long first line is cut between words, and the rest of it goes on below.
   const space = first.lastIndexOf(' ', TITLE_LENGTH);
-  // Without a space to cut at, an emoji still stays whole.
+  // Without a space to cut at, no character is cut in half.
   const inPair = /[\uD800-\uDBFF]/.test(first[TITLE_LENGTH - 1]);
   const cut = space > 0 ? space : TITLE_LENGTH - (inPair ? 1 : 0);
   return { title: `${first.slice(0, cut)}…`, preview: [first.slice(cut).trim(), ...rest].join('\n') };

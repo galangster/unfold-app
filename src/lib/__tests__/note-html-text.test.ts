@@ -24,6 +24,7 @@ describe('noteText', () => {
       .toBe('1. a\n  a. sub\n  b. sub\n    i. deep\n2. b\n  a. sub');
     expect(noteText(`<ol>${item(1, 'a')}${item(1, 'b')}</ol>`)).toBe('1. a\n2. b');
     expect(noteText(`<ol>${item(4, 'x').repeat(14)}</ol>`).split('\n').at(-1)).toBe('    xiv. x');
+    expect(noteText(`<ol>${item(99999999999, 'x')}</ol>`)).toBe(`${' '.repeat(40)}i. x`);
     expect(noteText('<ol start="3"><li><p>c</p></li><li><p>d</p></li></ol>')).toBe('3. c\n4. d');
   });
 
