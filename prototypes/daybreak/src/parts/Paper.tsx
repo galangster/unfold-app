@@ -41,7 +41,7 @@ export function Paper({ night, day, morning, style, children }: Turn & { style?:
 }
 
 export function Ink({ night, day, morning, tone = 'ink', hidden, comes = [0, 1], spoken, style, ...rest }: Turn & TextProps & { tone?: 'ink' | 'accent'; /** Unseen until this is told. */ hidden?: SharedValue<number>; /** When in that it comes, from 0 to 1. */ comes?: readonly [number, number]; /** A screen reader is on. It passes over what can't be seen at all. */ spoken?: boolean; style?: StyleProp<TextStyle> }) {
-  // The ink turns while the page is sky, quickly, so the two are close for only a moment.
-  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.07, 0.11], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(comes[0], comes[1], hidden.value)) : 1 }), [night, day, tone, hidden, spoken]);
+  // The ink turns while the page is sky, all but at once, so the words are never lost in it.
+  const s = useAnimatedStyle(() => ({ color: interpolateColor(morning.value, [0.055, 0.065], [night[tone], day[tone]]), opacity: hidden ? Math.max(spoken ? LEAST : 0, ramp(comes[0], comes[1], hidden.value)) : 1 }), [night, day, tone, hidden, spoken]);
   return <Animated.Text {...rest} style={[style, s]} />;
 }

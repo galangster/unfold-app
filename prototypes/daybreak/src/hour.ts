@@ -8,7 +8,7 @@ export type Hour = { /** The sky's own hour: 0 dawn, 1 noon, 2 dusk. */ sky: num
 export function hourOf(date: Date): Hour {
   const t = date.getHours() + date.getMinutes() / 60;
   const part = t >= 4 && t < 12 ? DAY.parts.morning : t >= 12 && t < 17 ? DAY.parts.afternoon : t >= 17 && t < 21 ? DAY.parts.evening : DAY.parts.night;
-  const sky = t < 4 ? 2 : t < 8 ? 0 : t < 12 ? (t - 8) / 4 : t < 15 ? 1 : t < 19 ? 1 + (t - 15) / 4 : 2;
+  const sky = t < 4 ? 2 : t < 8 ? 0 : t < 12 ? (t - 8) / 4 : t < 15 ? 1 : t < 18 ? 1 + (t - 15) / 3 : 2;
   return { sky, greeting: `${DAY.weekday} ${part}` };
 }
 

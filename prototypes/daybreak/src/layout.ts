@@ -39,7 +39,7 @@ export const PAGE = {
   phone: { verse: { paddingLeft: 40, paddingRight: 24 }, read: { paddingLeft: 40, paddingRight: 24 }, hero: { top: 12, bottom: 122 }, psalm: 108, night: 90, ask: 210, prayer: 64, prayerGap: 80 },
   duo: { verse: { paddingLeft: 46, paddingRight: 28 }, read: { paddingLeft: 46, paddingRight: 28 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 24 },
   /** Open, the page's near side dissolves into the sky, so its words start further in. */
-  open: { verse: { paddingLeft: 70, paddingRight: 4 }, read: { paddingLeft: 70, paddingRight: 4 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 24 },
+  open: { verse: { paddingLeft: 70, paddingRight: 10 }, read: { paddingLeft: 70, paddingRight: 10 }, hero: { top: 32, bottom: 62 }, psalm: 84, night: 90, ask: 60, prayer: 48, prayerGap: 44 },
   /** Beside a verse, in the room its `verse` padding leaves: the number, and the lamp that takes its place. */
   beside: { number: { left: -34, top: 9, width: 20 }, lamp: { left: -25 } },
   gap: { paddingTop: 150, paddingBottom: 70 },

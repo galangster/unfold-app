@@ -1,5 +1,5 @@
 // Made by scripts/sync-sky.mjs from the design page. Change the sky there, then run the script.
-// The stars before dawn (`st`), the ring of light (`wave`) and the soft side (`side`), the sun going into its lamp (`disc`) and the moon's crisper edge were added here first, so carry them over to the page before the next run.
+// The stars before dawn (`st`), the ring of light (`wave`) and the soft side (`side`), an evening of its own (`dusk`, `ev`), the sun going into its lamp (`disc`) and the moon's crisper edge were added here first, so carry them over to the page before the next run.
 export const SKY = `
 uniform vec2 R;
 uniform float px;
@@ -32,13 +32,14 @@ float hz=clamp(y/clamp(s.y/H+.30,.26,1.15),0.,1.),up=smoothstep(0.,1.,rise),nt=n
 // colors of light, not of paint: mixed bright, then exposed like film
 vec3 dawn=g3(vec3(.26,.48,1.10),vec3(1.75,.86,.80),vec3(3.3,1.50,.80),hz);
 vec3 noon=g3(vec3(.17,.50,1.30),vec3(.70,1.22,2.05),vec3(2.9,2.25,1.65),hz);
-vec3 dusk=g3(vec3(.30,.34,.92),vec3(1.70,.62,.66),vec3(3.0,1.22,.62),hz);
+vec3 dusk=g3(vec3(.40,.27,.66),vec3(1.95,.60,.42),vec3(3.2,1.22,.42),hz);
+float ev=max(hr-1.,0.)*(1.-nt);
 vec3 day=hr<1.?mix(dawn,noon,hr):mix(noon,dusk,hr-1.);
 float em=smoothstep(.66,1.05,y);
 vec3 ngt=g3(vec3(.006,.013,.050),vec3(.022,.024,.092),vec3(.042,.020,.062),hz)+vec3(.50,.135,.030)*em*em*em;
 vec3 bef=g3(vec3(.020,.028,.090),vec3(.115,.060,.135),vec3(.62,.21,.115),hz)*mix(1.,.2,nt);
 vec3 full=mix(day,ngt,nt),c=mix(bef,full,up);
-vec3 sc=mix(mix(vec3(1.,.80,.50),vec3(1.,.93,.78),hr<1.?hr:2.-hr),vec3(1.,.46,.17),nt);
+vec3 sc=mix(mix(vec3(1.,.80,.50),vec3(1.,.93,.78),hr<1.?hr:2.-hr),vec3(1.,.46,.17),nt);sc=mix(sc,vec3(1.,.60,.24),ev);
 float pw=mix(1.7,.42,nt)*up+.25*(1.-up);
 // clouds: brighter on the side that faces the sun, and thin edges glow
 vec2 to=-d/max(r,.001);float k=dens(p),k1=dens(p+to*.035),k2=dens(p+to*.085);
@@ -53,7 +54,7 @@ c+=sc*pw*wide*mix(.05,.62,g*g)*mix(1.,1.7,bloom);
 // the sun itself: no edge, only light
 float veilc=exp(-k*2.1),core=disc*exp(-pow(r/(.044*(1.+bloom*1.4)),mix(2.,3.2,nt)));
 c+=sc*pw*.022/(r*r*12.+.016)*mix(.40,1.,veilc)*(1.+bloom*.8)*mix(.3,1.,disc);
-c+=mix(vec3(1.,.97,.90),vec3(1.,.90,.74),nt)*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
+c+=mix(mix(vec3(1.,.97,.90),vec3(1.,.72,.34),ev),vec3(1.,.90,.74),nt)*core*mix(5.5,3.4,nt)*mix(.35,1.,veilc)*up;
 c+=sc*bloom*exp(-r*r*mix(9.,1.3,bloom))*mix(1.5,.8,nt);
 float st=max(smoothstep(.4,.6,nt),1.-smoothstep(0.,.45,up));if(st>.01){vec2 z=p*52.;vec2 i=floor(z);float q=h(i);vec2 o=fract(z)-vec2(h(i+3.),h(i+7.))*.8-.1;float tw=.65+.35*sin(T*.6+q*40.);c+=st*mix(1.9,1.,nt)*vec3(.80,.86,1.)*step(mix(.90,.93,nt),q)*smoothstep(.075,0.,length(o))*tw*(.25+.9*h(i+11.))*(1.-smoothstep(.2,mix(.95,.62,up),y))*(1.-k)*smoothstep(.10,.42,r)*(1.-bloom);}
 if(wave.w>.001){float wr=length(p-wave.xy/393.)-wave.z;float wb=wave.w*exp(-wr*wr*30.);c*=1.-min(wb,1.)*vec3(0.,.07,.24);c+=vec3(1.,.66,.36)*wb*(.45+k*1.2);}

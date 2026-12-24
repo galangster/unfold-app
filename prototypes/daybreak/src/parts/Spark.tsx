@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { KEEP, ramp } from '../motion';
@@ -12,8 +12,19 @@ export type SparkHandle = { fly: (from: { x: number; y: number }) => void };
 export const Spark = forwardRef<SparkHandle, { sky: SkyHandle }>(function Spark({ sky }, ref) {
   const from = useSharedValue({ x: 0, y: 0 });
   const p = useSharedValue(1);
-  const { drawn } = sky;
-  useImperativeHandle(ref, () => ({ fly: (at) => { from.value = at; p.value = 0; p.value = withTiming(1, { duration: KEEP.fly, easing: Easing.linear }); } }), [from, p]);
+  // Its motes are there only while it flies. At rest they would still wake with every frame of the sky.
+  const [flying, setFlying] = useState(false);
+  const landed = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(landed.current), []);
+  useImperativeHandle(ref, () => ({ fly: (at) => {
+    clearTimeout(landed.current);
+    from.value = at;
+    p.value = 0;
+    setFlying(true);
+    p.value = withTiming(1, { duration: KEEP.fly, easing: Easing.linear });
+    landed.current = setTimeout(() => setFlying(false), KEEP.fly + KEEP.sunFor);
+  } }), [from, p]);
+  if (!flying) return null;
   return <>{TRAIL.map((_, i) => <Mote key={i} i={i} p={p} from={from} sky={sky} />)}</>;
 });
 
