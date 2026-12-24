@@ -3,6 +3,7 @@ import {
   getHighestContiguousRenderableDayNumber,
   selectRenderableDevotionalDay,
 } from './devotional-canonical-days';
+import { dayIndexFor } from './variation-bag';
 
 export interface DevotionalReadingProgress {
   currentDay: number;
@@ -53,6 +54,30 @@ export function getCalendarDayNumber(
   return Math.max(1, dayNumber);
 }
 
+/**
+ * How many local days an unread reading has stood open without being read: 0
+ * on the day it opens. A reading opens on its series date, or the day after
+ * the latest read when the reader is behind that date. Without the second
+ * half, one missed day would leave every later reading of the series late,
+ * however faithfully the reader came back.
+ */
+export function getDaysLeftUnread(
+  devotional: Devotional | null | undefined,
+  day: Pick<DevotionalDay, 'dayNumber' | 'isRead'> | null | undefined,
+  now = new Date(),
+): number {
+  if (!devotional || !day || day.isRead) return 0;
+  const calendarDay = getCalendarDayNumber(devotional, now);
+  if (calendarDay == null) return 0;
+
+  const today = dayIndexFor(now);
+  const opened = devotional.days.reduce((latest, { isRead, readAt }) => {
+    const readOn = isRead && readAt ? dayIndexFor(new Date(readAt)) : Number.NaN;
+    return Number.isNaN(readOn) ? latest : Math.max(latest, readOn + 1);
+  }, today - (calendarDay - day.dayNumber));
+  return Math.max(0, today - opened);
+}
+
 /** Generation time is preparation metadata, not the date a reading is due. */
 export function getReadingDayLabel(
   devotional: Devotional | null | undefined,
@@ -65,7 +90,7 @@ export function getReadingDayLabel(
   const calendarDay = getCalendarDayNumber(devotional, now);
   if (calendarDay == null) return 'Today';
   if (day.dayNumber > calendarDay) return 'Tomorrow';
-  return day.dayNumber < calendarDay ? 'Overdue' : 'Today';
+  return getDaysLeftUnread(devotional, day, now) > 0 ? 'Overdue' : 'Today';
 }
 
 export function getLatestReadDayNumberToday(

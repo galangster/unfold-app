@@ -1,6 +1,7 @@
 import {
   buildDailyReminderFingerprint,
   getDailyReminderContent,
+  hasNothingLeftToAnnounce,
 } from '../daily-reminder-content';
 import type { Devotional, DevotionalDay } from '../store';
 import {
@@ -69,12 +70,55 @@ describe('daily reminder content', () => {
     expect(overdue.body).toContain('When God Calls You Home');
   });
 
+  it('calls a reader back with the passage first, then the reading’s line, and plain lines between', () => {
+    const series = devotional({ currentDay: 6, days: [day()], seriesStartDate: new Date(2026, 4, 9, 12).toISOString() });
+    const missed = (days: number) => getDailyReminderContent({ currentDevotional: series, premiumPolicy: 'granted', now: new Date(2026, 4, 14 + days, 9), seed });
+    expect(missed(0).body).toBe(day().quotableLine);
+    expect(missed(1)).toEqual({ title: day().title, body: 'And he arose and came to his father. (Luke 15:20)' });
+    expect(missed(3)).toEqual({ title: day().title, body: day().quotableLine });
+    expect(missed(7)).toEqual(missed(1));
+    for (const plain of [2, 4, 5, 6]) expect(OVERDUE_TITLES).toContain(missed(plain).title);
+  });
+
+  it('says a plain line where the reading has no passage or no line of its own', () => {
+    const series = devotional({
+      currentDay: 6,
+      days: [day({ scriptureText: '', quotableLine: '' })],
+      seriesStartDate: new Date(2026, 4, 9, 12).toISOString(),
+    });
+    for (const at of [new Date(2026, 4, 15, 9), new Date(2026, 4, 17, 9)]) {
+      const content = getDailyReminderContent({ currentDevotional: series, premiumPolicy: 'granted', now: at, seed });
+      expect(OVERDUE_TITLES).toContain(content.title);
+    }
+  });
+
+  it('greets a reader who came back with today’s reading, not as someone still behind', () => {
+    // Day 6 was due on May 6. The reader missed some days, then read Day 5 yesterday.
+    const series = devotional({
+      currentDay: 6,
+      days: [day({ id: 'day-5', dayNumber: 5, isRead: true, readAt: new Date(2026, 4, 13, 20).toISOString() }), day()],
+      seriesStartDate: new Date(2026, 4, 1, 12).toISOString(),
+    });
+    expect(getDailyReminderContent({ currentDevotional: series, premiumPolicy: 'granted', now, seed })).toEqual({ title: day().title, body: day().quotableLine });
+  });
+
   it('refreshes notification copy when a calendar anchor arrives from sync', () => {
     const series = devotional({ currentDay: 6, days: [day()] });
     const first = buildDailyReminderFingerprint({ currentDevotional: series, premiumPolicy: 'granted', reminderTime: '08:00' });
     const synced = buildDailyReminderFingerprint({ currentDevotional: { ...series, seriesStartDate: now.toISOString() }, premiumPolicy: 'granted', reminderTime: '08:00' });
     expect(synced).not.toBe(first);
-    expect(JSON.parse(first)[0]).toBe('reading-calendar-v1');
+    expect(JSON.parse(first)[0]).toBe('reading-calendar-v2');
+  });
+
+  it('refreshes notification copy when a read from another device puts the reader back on time', () => {
+    const seriesStartDate = new Date(2026, 4, 1, 12).toISOString();
+    const dayFive = (readAt: Date) => day({ id: 'day-5', dayNumber: 5, isRead: true, readAt: readAt.toISOString() });
+    const fingerprint = (readAt: Date) => buildDailyReminderFingerprint({
+      currentDevotional: devotional({ currentDay: 6, days: [dayFive(readAt), day()], seriesStartDate }),
+      premiumPolicy: 'granted',
+      reminderTime: '08:00',
+    });
+    expect(fingerprint(new Date(2026, 4, 13, 20))).not.toBe(fingerprint(new Date(2026, 4, 6, 20)));
   });
 
   it('uses a non-generative Bible/Premium message for churned users whose next day is missing', () => {
@@ -99,7 +143,7 @@ describe('daily reminder content', () => {
   });
 
   it('gives an unread Day 1 its own lines, overdue on the device or not there yet', () => {
-    const overdue = devotional({ currentDay: 1, days: [day({ id: 'day-1', dayNumber: 1 })], seriesStartDate: new Date(2026, 4, 9, 12).toISOString() });
+    const overdue = devotional({ currentDay: 1, days: [day({ id: 'day-1', dayNumber: 1 })], seriesStartDate: new Date(2026, 4, 12, 12).toISOString() });
     const pending = devotional({ currentDay: 1, days: [] });
     for (const currentDevotional of [overdue, pending]) {
       const content = getDailyReminderContent({ currentDevotional, premiumPolicy: 'granted', now, seed });
@@ -172,6 +216,80 @@ describe('daily reminder content', () => {
     expect(content.title).toContain('When God Calls You Home');
     expect(NEXT_DAY_BODIES).toContain(content.body);
     expect(`${content.title} ${content.body}`).not.toMatch(/prepar|check back/i);
+  });
+
+  describe('after the last day', () => {
+    const readDays = (count: number) => Array.from({ length: count }, (_, index) => (
+      day({ id: `day-${index + 1}`, dayNumber: index + 1, isRead: true, readAt: new Date(2026, 4, 7 + index, 20).toISOString() })
+    ));
+    const finished = (overrides: Partial<DevotionalDay> = {}, kind: 'auto_trial' | null = 'auto_trial') => devotional({
+      currentDay: 7,
+      days: [...readDays(6), { ...readDays(7)[6], ...overrides }],
+      seriesStartDate: new Date(2026, 4, 7, 12).toISOString(),
+      seriesArc: { totalDaysPlanned: 7, seriesKind: kind } as unknown as Devotional['seriesArc'],
+    });
+    const nextPick = { theme: 'rest', themeName: 'Rest for the Weary', type: 'personal', suggestedLength: 7 as const, line: 'Because you are tired.' };
+    const morning = (series: Devotional, days: number, premiumPolicy: 'granted' | 'denied' = 'granted') => (
+      getDailyReminderContent({ currentDevotional: series, premiumPolicy, now: new Date(2026, 4, 13 + days, 9), seed })
+    );
+
+    it('never announces the reading the reader already finished', () => {
+      for (let days = 1; days <= 14; days += 1) {
+        const content = morning(finished(), days);
+        expect(content.title).toBe('When God Calls You Home');
+        expect(PAST_END_BODIES).toContain(content.body);
+      }
+    });
+
+    it('names the series picked next on the first morning, then every second one', () => {
+      const series = finished({ nextPick });
+      for (const days of [1, 3, 5]) {
+        const { title, body } = morning(series, days);
+        expect(title).toContain('Rest for the Weary');
+        // The pick's own reason speaks of the reader's life, so it stays off the lock screen.
+        expect(body).not.toContain(nextPick.line);
+      }
+      for (const days of [2, 4, 6]) expect(PAST_END_BODIES).toContain(morning(series, days).body);
+    });
+
+    it('offers a churned reader the Bible and Premium, not a next series', () => {
+      const content = morning(finished({ nextPick }), 1, 'denied');
+      expect(PAUSED_NO_SERIES_BODIES).toContain(content.body);
+    });
+
+    it('rewrites the queued reminders when the pick arrives', () => {
+      const fingerprint = (series: Devotional) => buildDailyReminderFingerprint({ currentDevotional: series, premiumPolicy: 'granted', reminderTime: '08:00' });
+      expect(fingerprint(finished({ nextPick }))).not.toBe(fingerprint(finished()));
+    });
+
+    it('names no pick where Today would show another one', () => {
+      for (let days = 1; days <= 6; days += 1) {
+        expect(PAST_END_BODIES).toContain(morning(finished({ nextPick }, null), days).body);
+      }
+    });
+
+    it('hears about a pick that arrives after sync moved the pointer past the end', () => {
+      const past = (series: Devotional) => ({ ...series, currentDay: 8 });
+      const fingerprint = (series: Devotional) => buildDailyReminderFingerprint({ currentDevotional: past(series), premiumPolicy: 'granted', reminderTime: '08:00' });
+      expect(fingerprint(finished({ nextPick }))).not.toBe(fingerprint(finished()));
+      expect(morning(past(finished({ nextPick })), 1).title).toContain('Rest for the Weary');
+    });
+
+    it('is not over while the last day is unread, and is once every day is read, wherever the pointer sits', () => {
+      expect(hasNothingLeftToAnnounce(finished({ isRead: false, readAt: undefined }))).toBe(false);
+      expect(hasNothingLeftToAnnounce(finished())).toBe(true);
+      expect(hasNothingLeftToAnnounce({ ...finished(), currentDay: 5 })).toBe(true);
+      expect(hasNothingLeftToAnnounce(devotional({ currentDay: 6, days: [day({ isRead: true })] }))).toBe(false);
+    });
+
+    it('stays quiet about the pick while an earlier day is unread', () => {
+      const series = finished({ nextPick });
+      const gap = { ...series, days: series.days.filter((candidate) => candidate.dayNumber !== 5) };
+      expect(PAST_END_BODIES).toContain(morning(gap, 1).body);
+      // Sync fills the gap with a read older than the latest one.
+      const fingerprint = (value: Devotional) => buildDailyReminderFingerprint({ currentDevotional: value, premiumPolicy: 'granted', reminderTime: '08:00' });
+      expect(fingerprint(series)).not.toBe(fingerprint(gap));
+    });
   });
 
   it('falls back to the series title when the pointer sits past the series end', () => {

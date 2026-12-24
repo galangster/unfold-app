@@ -1,5 +1,7 @@
 /**
- * The one-line verse excerpt that the UnfoldVerse Lock Screen widget shows.
+ * The one-line verse excerpt that the UnfoldVerse Lock Screen widget shows,
+ * and that the reading reminder carries after a missed day
+ * (daily-reminder-content.ts). A change of length changes both.
  *
  * Pure and side-effect free: widget-timeline.ts calls it for the "now" and
  * the "midnight" entries, so both entries share one helper. Widget bodies

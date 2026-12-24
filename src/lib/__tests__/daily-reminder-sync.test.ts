@@ -29,7 +29,7 @@ jest.mock('@/lib/device-timezone', () => ({ getDeviceTimezone: () => mockDeviceT
 
 type NativeRequest = {
   identifier: string;
-  content: { title: string; body: string };
+  content: { title: string; body: string; data?: unknown };
   trigger: { type: string; date?: Date };
 };
 
@@ -121,6 +121,7 @@ import {
   resetDailyReminderOwnershipForTesting,
 } from '../notifications';
 import * as reminderContent from '../daily-reminder-content';
+import { DAILY_REMINDER_TODAY_TYPE } from '../push-notification-helpers';
 import { NEXT_DAY_BODIES, OVERDUE_TITLES } from '@/constants/reading-reminder-messages';
 import { captureSyncSession, resetSyncSessionFenceForTesting } from '../sync-session-fence';
 import {
@@ -323,6 +324,27 @@ describe('scheduleDailyReminderHorizon', () => {
     expect(OVERDUE_TITLES).toContain(byDate[1].content.title);
     expect(byDate[1].content.body).toMatch(/\bday 6\b/i);
     expect(byDate[1].content.body).toContain('Psalm Walk');
+  });
+
+  it('opens Today, not the finished reading, once the last day is read', async () => {
+    seed({ lastRead: at(7, 8, 30), pushRegistered: false });
+    mockState.devotionals[0].totalDays = 5;
+    mockState.devotionals[0].currentDay = 5;
+
+    await scheduleDailyReminderHorizon(
+      '8:00 AM',
+      'granted',
+      captureSyncSession(),
+      beginDailyReminderOperation(),
+      at(7, 8, 35),
+    );
+
+    const written = [...mockPending.values()];
+    expect(written.length).toBeGreaterThan(0);
+    for (const { content } of written) {
+      expect(content.data).toEqual({ type: DAILY_REMINDER_TODAY_TYPE });
+      expect(content.body).not.toBe('Line 5');
+    }
   });
 
   it('rebuilds the horizon in the new zone when the zone changes during a partial write', async () => {

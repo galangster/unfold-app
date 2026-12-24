@@ -23,7 +23,7 @@ import {
   DAILY_REMINDER_TODAY_TYPE,
   pushNamesAutoTrialIntent,
 } from '@/lib/push-notification-helpers';
-import { getDailyReminderContent, type DailyReminderOwner } from '@/lib/daily-reminder-content';
+import { getDailyReminderContent, hasNothingLeftToAnnounce, type DailyReminderOwner } from '@/lib/daily-reminder-content';
 import { deferPastQuietHours } from '@/lib/quiet-hours';
 import { logEvent } from '@/lib/analytics';
 import { getMiddayActClaim, type ActReminderPlan } from '@/lib/act-reminder';
@@ -422,7 +422,8 @@ export function getNotificationContent(now?: Date): { title: string; body: strin
 function getCurrentDevotionalNotificationData(): ReturnType<typeof buildDevotionalReadyNotificationData> {
   const state = useUnfoldStore.getState();
   const currentDevotional = state.devotionals.find((d) => d.id === state.currentDevotionalId);
-  if (!currentDevotional) return null;
+  // After the last day the reminder is about what comes next, which is on Today.
+  if (!currentDevotional || hasNothingLeftToAnnounce(currentDevotional)) return null;
   return buildDevotionalReadyNotificationData(currentDevotional, currentDevotional.currentDay);
 }
 
