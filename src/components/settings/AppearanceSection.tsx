@@ -17,7 +17,7 @@ import { ACCENT_THEMES, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { SETTINGS_TITLES } from './settings-section-scroll';
+import { SETTINGS_TITLES } from './settings-sections';
 import { Type } from '@/constants/typography';
 
 interface AppearanceSectionProps {

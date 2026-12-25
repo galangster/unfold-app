@@ -6,9 +6,11 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Spinner } from '@/components/ui/Spinner';
 import { CaretDownIcon, CaretRightIcon } from '@/components/icons';
+import { alpha } from '@/components/ui/utils/alpha';
 import { OptionCard } from '@/components/ui/OptionCard';
 import { Corner } from '@/constants/radius';
 import { IconSize, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { Tint } from '@/constants/tint';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
 import { Type } from '@/constants/typography';
@@ -32,7 +34,7 @@ export function SettingsIcon({ icon: Icon, busy = false, color }: { icon: RowIco
 }
 
 /** One row of a grouped settings card that opens something. */
-export function SettingsRow({ icon, label, detail, onPress, opensLink = false, destructive = false, last = false, expanded, busy = false, testID }: {
+export function SettingsRow({ icon, label, detail, onPress, opensLink = false, destructive = false, last = false, expanded, chosen, busy = false, testID }: {
   icon: RowIcon;
   label: string;
   detail?: string;
@@ -44,10 +46,13 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, d
   last?: boolean;
   /** Set when the row opens in place: the caret points down, and up once open. */
   expanded?: boolean;
+  /** Set when the row opens a page beside it: true while that page is the one shown. */
+  chosen?: boolean;
   busy?: boolean;
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const lit = destructive ? colors.error : chosen ? colors.accent : undefined;
   return (
     <GesturePressFade
       onPress={onPress}
@@ -56,18 +61,19 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, d
       accessibilityRole={opensLink ? 'link' : 'button'}
       accessibilityLabel={label}
       accessibilityValue={detail ? { text: detail } : undefined}
-      accessibilityState={{ disabled: busy, busy, ...(expanded === undefined ? null : { expanded }) }}
+      accessibilityState={{ disabled: busy, busy, ...(expanded === undefined ? null : { expanded }), ...(chosen === undefined ? null : { selected: chosen }) }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         padding: Spacing['4'],
         borderBottomWidth: last ? 0 : Stroke.line,
         borderBottomColor: colors.border,
+        backgroundColor: chosen ? alpha(colors.accent, Tint.firm) : undefined,
       }}
     >
-      <SettingsIcon icon={icon} busy={busy} color={destructive ? colors.error : undefined} />
+      <SettingsIcon icon={icon} busy={busy} color={lit} />
       <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
-        <Text style={{ ...Type.line.text.subhead, color: destructive ? colors.error : colors.text }}>{label}</Text>
+        <Text style={{ ...Type.line.text.subhead, color: lit ?? colors.text }}>{label}</Text>
         {detail ? (
           <Text style={{ ...Type.block.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
             {detail}
@@ -75,7 +81,7 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, d
         ) : null}
       </View>
       {expanded === undefined ? (
-        <CaretRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
+        <CaretRightIcon size={IconSize.md} color={chosen ? colors.accent : colors.textMuted} weight={IconWeight.base} />
       ) : (
         <CaretDownIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }} />
       )}

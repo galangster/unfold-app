@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { PersonalContextSection } from '../PersonalContextSection';
 import { PERSONAL_CONTEXT_PENDING_SYNC_COPY } from '@/lib/support-clarity';
+import { clearPersonalContextEdit } from '@/lib/personal-context-edit';
 
 import renderer, { act, type ReactTestInstance } from 'react-test-renderer';
 
@@ -63,6 +64,7 @@ function findByTestId(node: ReactTestInstance, testID: string) {
 
 describe('PersonalContextSection', () => {
   beforeEach(() => {
+    clearPersonalContextEdit();
     profile.aboutMe = 'I want to grow in patience.';
     mockUpdateUser.mockReset();
     mockSync.mockReset();
@@ -125,6 +127,37 @@ describe('PersonalContextSection', () => {
     expect(findByTestId(tree.root, 'personal-context-pending-sync').props.children).toBe(
       PERSONAL_CONTEXT_PENDING_SYNC_COPY,
     );
+  });
+
+  it('keeps what was typed when the reader opens another group or turns the iPad, until everything is erased', async () => {
+    let tree!: ReturnType<typeof renderer.create>;
+    await act(async () => { tree = renderer.create(<PersonalContextSection />); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-toggle').props.onPress(); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-about-me').props.onChangeText('Half a thought'); });
+    await act(async () => { tree.unmount(); });
+
+    await act(async () => { tree = renderer.create(<PersonalContextSection />); });
+    expect(findByTestId(tree.root, 'personal-context-about-me').props.value).toBe('Half a thought');
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+
+    await act(async () => { clearPersonalContextEdit(); });
+    expect(findByTestId(tree.root, 'personal-context-about-me')).toBeUndefined();
+  });
+
+  it('does not close over words typed after the reader left a save and came back', async () => {
+    let release!: () => void;
+    mockSync.mockImplementation(() => new Promise<void>((resolve) => { release = resolve; }));
+    let tree!: ReturnType<typeof renderer.create>;
+    await act(async () => { tree = renderer.create(<PersonalContextSection />); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-toggle').props.onPress(); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-about-me').props.onChangeText('One'); });
+    await act(async () => { void findByTestId(tree.root, 'personal-context-save').props.onPress(); });
+    await act(async () => { tree.unmount(); });
+
+    await act(async () => { tree = renderer.create(<PersonalContextSection />); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-about-me').props.onChangeText('One and two'); });
+    await act(async () => { release(); });
+    expect(findByTestId(tree.root, 'personal-context-about-me').props.value).toBe('One and two');
   });
 
   it('disables the accordion and inputs while Save is pending', async () => {

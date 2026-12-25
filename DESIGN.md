@@ -390,8 +390,9 @@ Source: `src/components/ui`.
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet that uses `SheetFrame`. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
-| `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
-| `SettingsRow` | One row of that card: an icon, what it opens, and what is chosen now. `busy` while it works, `destructive` for what takes something away for good |
+| `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions, and for the row whose page is open beside it |
+| `SettingsRow` | One row of that card: an icon, what it opens, and what is chosen now. `busy` while it works, `destructive` for what takes something away for good, `chosen` while its page is the one open beside it |
+| `SettingsGroupPage` | One group of settings as a page. Where `resolveAdaptivePanes` gives two pages, You and Settings keep the list (`SettingsDoors` with `beside`) on the first and this on the second, and `useOpenSettingsGroup` keeps the open group in the route |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. So do the names on the lamp's roads |
 | `PressFade` | A touchable that only fades, for full-width rows, `SegmentTabs` and the number grids: a wide row that shrinks pulls away from its edges |
 | `GesturePressFade` | `PressFade` on You, in Settings and on the Premium pages, where the gesture library has to own the press or it is lost |

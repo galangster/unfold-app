@@ -14,7 +14,7 @@ import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { CompanionNameField } from './CompanionNameField';
 import { SettingsReveal, SettingsRow } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { SETTINGS_TITLES } from './settings-section-scroll';
+import { SETTINGS_TITLES } from './settings-sections';
 import { Touch } from '@/lib/haptics';
 import { Type } from '@/constants/typography';
 

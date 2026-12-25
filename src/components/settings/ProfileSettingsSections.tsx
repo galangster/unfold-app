@@ -2,9 +2,9 @@ import { DEVICE_WORD } from '@/lib/device-word';
 import { SoundEffectsRow } from './SoundEffectsSection';
 import { showDialog } from '@/lib/dialog';
 import { useCallback, useState, type ReactNode } from 'react';
-import { View, Linking, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, Linking, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { SETTINGS_SECTIONS, SETTINGS_TITLES, type SettingsSection } from '@/components/settings/settings-section-scroll';
+import { SETTINGS_SECTIONS, SETTINGS_TITLES, type SettingsSection } from '@/components/settings/settings-sections';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
 import { BookOpenTextIcon, FireIcon, NoteIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
@@ -34,21 +34,17 @@ const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Not fully erased';
 const SERVER_ERASE_NOT_CONFIRMED_MESSAGE =
   `This ${DEVICE_WORD} is clear, but the copy on Unfold’s servers may remain. Contact support to have it removed.`;
 
-export type { SettingsSection } from '@/components/settings/settings-section-scroll';
-export { useSettingsSectionScroll } from '@/components/settings/settings-section-scroll';
-
 interface ProfileSettingsSectionsProps {
   /** One group by itself, for a page that carries its name. */
   only?: SettingsSection;
-  onSectionLayout?: (target: SettingsSection) => (e: LayoutChangeEvent) => void;
 }
 
 /**
- * Every setting, or one group of them. On an open folding display all of it sits beside the profile.
+ * Every setting, or one group of them.
  * Owns reset, premium-sheet, and section composition so those are not copied.
  * What shapes the reading comes first; help, legal and data come last.
  */
-export function ProfileSettingsSections({ only, onSectionLayout }: ProfileSettingsSectionsProps) {
+export function ProfileSettingsSections({ only }: ProfileSettingsSectionsProps) {
   const router = useRouter();
   const { colors } = useTheme();
   const [premiumFeature, setPremiumFeature] = useState<'voice' | 'theme' | 'font' | 'general' | null>(null);
@@ -146,7 +142,7 @@ export function ProfileSettingsSections({ only, onSectionLayout }: ProfileSettin
   return (
     <GroupNamedByPage.Provider value={only !== undefined}>
       {shown.map((name) => (
-        <View key={name} style={styles.sectionBlock} onLayout={onSectionLayout?.(name)}>
+        <View key={name} style={styles.sectionBlock}>
           {groups[name]}
         </View>
       ))}

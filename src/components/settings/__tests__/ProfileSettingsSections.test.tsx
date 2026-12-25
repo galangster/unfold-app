@@ -89,14 +89,6 @@ describe('ProfileSettingsSections', () => {
     expect(open).toHaveBeenCalledWith('https://example.com/terms');
   });
 
-  it('tells the page where each group a door leads to is', () => {
-    const onSectionLayout = jest.fn(() => jest.fn());
-    render(<ProfileSettingsSections onSectionLayout={onSectionLayout} />);
-    for (const section of ['readings', 'companion', 'reminders', 'appearance', 'premium', 'support', 'data']) {
-      expect(onSectionLayout).toHaveBeenCalledWith(section);
-    }
-  });
-
   it('has no subscription to manage without premium', () => {
     mockPolicy = 'denied';
     render(<ProfileSettingsSections />);

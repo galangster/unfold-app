@@ -1,15 +1,17 @@
 import { View, ScrollView, useWindowDimensions } from 'react-native';
+import { FacingPanes } from '@/components/ui/FacingPanes';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
-import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
-import { useLocalSearchParams } from 'expo-router';
+import { resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
-import { ProfileSettingsSections } from '@/components/settings/ProfileSettingsSections';
-import { SETTINGS_TITLES, asSettingsSection } from '@/components/settings/settings-section-scroll';
+import { SettingsDoors } from '@/components/settings/SettingsDoors';
+import { SettingsGroupPage, useOpenSettingsGroup } from '@/components/settings/SettingsGroupPage';
+import { GroupNamedByPage } from '@/components/settings/SettingsSectionHeader';
+import { SETTINGS_TITLES } from '@/components/settings/settings-sections';
 
 /**
  * One group of settings under its own name, when a row on You or the companion
@@ -19,31 +21,36 @@ import { SETTINGS_TITLES, asSettingsSection } from '@/components/settings/settin
 export default function SettingsScreen() {
   const { fontScale } = useWindowDimensions();
   const adaptiveLayout = useAdaptiveLayout();
-  const settingsFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   const { colors } = useTheme();
-  const { section } = useLocalSearchParams<{ section?: string }>();
   const { handleBack } = useCrossTabBack();
-  const only = asSettingsSection(section);
   const paddingBottom = useAmbientPlayerScrollPadding(100);
+  // Two pages keep the list beside the group, so its name is over the group and the list has the page's.
+  const panes = resolveAdaptivePanes(adaptiveLayout);
+  const { asked, shown, show } = useOpenSettingsGroup();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="settings-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <ScreenHeader title={only ? SETTINGS_TITLES[only] : 'Settings'} onBack={handleBack} backTestID="settings-back-button" />
+        <ScreenHeader title={asked && !panes ? SETTINGS_TITLES[asked] : 'Settings'} spansPages={panes !== null} onBack={handleBack} backTestID="settings-back-button" />
 
-        <ScrollView
-          // Another group starts at its own top.
-          key={`${only ?? 'all'}-${fontScale}`}
-          automaticallyAdjustKeyboardInsets
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          contentContainerStyle={{ paddingTop: Spacing[3], paddingBottom }}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={settingsFrameStyle}>
-            <ProfileSettingsSections only={only} />
-          </View>
-        </ScrollView>
+        <FacingPanes
+          panes={panes}
+          first={panes ? (
+            <ScrollView
+              key={fontScale}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingTop: Spacing[3], paddingBottom }}
+              showsVerticalScrollIndicator={false}
+            >
+              <GroupNamedByPage.Provider value>
+                <SettingsDoors beside={{ shown, onShow: show }} />
+              </GroupNamedByPage.Provider>
+            </ScrollView>
+          ) : null}
+          // Kept through a turn or a fold, with any sheet open on it. Another group starts at its own top.
+          second={<SettingsGroupPage key={`${asked ?? 'all'}-${fontScale}`} section={panes ? shown : asked} />}
+          unpaired="stack"
+        />
       </SafeAreaView>
     </View>
   );

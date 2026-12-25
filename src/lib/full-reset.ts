@@ -45,6 +45,7 @@ import {
 } from '@/lib/mmkv-storage';
 import { clearBridgeCache } from '@/lib/bridge-service';
 import { clearCompanionDrafts } from '@/lib/companion-drafts';
+import { clearPersonalContextEdit } from '@/lib/personal-context-edit';
 import { clearStreakMilestone } from '@/lib/streak-helpers';
 import { clearExamenCache } from '@/lib/examen-service';
 import { clearScriptureExplainCache } from '@/lib/scripture-explain-api';
@@ -340,6 +341,7 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   useCompanionChatStore.getState().clearAllConversations();
   useCompanionLook.getState().reset();
   clearCompanionDrafts();
+  clearPersonalContextEdit();
 
   // Voice audio is stored outside Zustand. Clear ownership before the MMKV sweep
   // so a late upload callback cannot restore an erased draft.

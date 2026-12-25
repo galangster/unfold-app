@@ -21,13 +21,6 @@ describe('primary screens apply left and right safe-area edges', () => {
     }
   });
 
-  it('adds the Profile settings-column origin to section scroll targets', () => {
-    const you = src('app/(tabs)/(you)/index.tsx');
-    expect(you).toContain('useSettingsSectionScroll(');
-    expect(you).toContain('settingsWrapperY');
-    expect(you).toContain('setSettingsWrapperY');
-  });
-
   it('keeps the lamp inside the safe area without replacing the Tabs navigator', () => {
     const layout = src('app/(tabs)/_layout.tsx');
     expect(layout).toContain('lane={adaptiveFloatLane(adaptiveLayout)}');

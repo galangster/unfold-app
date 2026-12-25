@@ -13,7 +13,7 @@ import { useTheme } from '@/lib/theme';
 import { canGift } from './premium-group';
 import { SettingsRow } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { SETTINGS_TITLES } from './settings-section-scroll';
+import { SETTINGS_TITLES } from './settings-sections';
 
 /** The subscription and gifts, and the way back to a subscription this device has lost. */
 export function PremiumSection() {

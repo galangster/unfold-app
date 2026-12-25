@@ -29,7 +29,7 @@ import { authenticatedFetch } from '@/lib/device-credential';
 import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/revenuecatClient';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { SettingsIcon, SettingsRow } from './SettingsRow';
-import { SETTINGS_TITLES } from './settings-section-scroll';
+import { SETTINGS_TITLES } from './settings-sections';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
