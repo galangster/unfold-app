@@ -66,10 +66,6 @@ export function requireCanonicalDevotionalId(devotionalId?: string | null, conte
 type ReaderContext = Pick<Devotional, 'userContext' | 'themeCategory' | 'devotionalType' | 'studySubject'>;
 
 /**
- * Today holds no series the reader chose: none, one that is gone or
- * archived, or onboarding's first reading.
- */
-/**
  * A landing for a series the reader deleted on this phone. It neither brings
  * the series back nor ends the series it was to replace.
  */
@@ -80,7 +76,11 @@ export class DeletedSeriesResultError extends Error {
   }
 }
 
-function holdsNoChosenSeries(current: Devotional | undefined): boolean {
+/**
+ * Today holds no series the reader chose: none, one that is gone or
+ * archived, or onboarding's first reading.
+ */
+export function holdsNoChosenSeries(current: Devotional | undefined): boolean {
   return !current
     || isDevotionalArchived(current)
     || isOnboardingSampleDevotionalId(current.id)

@@ -318,3 +318,26 @@ describe('the first devotional on Today', () => {
     );
   });
 });
+
+describe('the three free days on Today', () => {
+  const day = { ...firstDay, isRead: true };
+  const actions = { onContinue: noop, onCreateNew: noop };
+
+  it('says when the next day opens, under the day just read', () => {
+    const shared = {
+      type: 'complete-today', dayData: day, dayLabel: 'Today', seriesTitle: 'Rest', progress: 33, daysCompleted: 1, totalDays: 3,
+      onReflect: noop, reflectionStatus: 'empty', freeWriteDraft: '', onSaveFreeWrite: noop, ...actions,
+    } as const;
+    const texts = renderCard({ ...shared, nextMorning: { line: 'Day two opens in the morning.', title: 'What the night is for' } }, 'complete-today');
+    expect(texts).toContain('Day two opens in the morning.');
+    expect(texts).toContain('What the night is for.');
+    expect(renderCard(shared, 'complete-today').join(' ')).not.toMatch(/morning/);
+  });
+
+  it('ends by name', () => {
+    const texts = renderCard({
+      type: 'journey-complete', seriesTitle: 'Rest', subtitle: 'Rest is complete.', firstDaysTitle: 'You finished it, Sam.', onCreateNew: noop,
+    }, 'journey-complete');
+    expect(texts).toContain('You finished it, Sam.');
+  });
+});

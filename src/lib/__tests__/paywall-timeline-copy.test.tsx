@@ -275,6 +275,8 @@ async function renderThreeStep(trialDays: number | null) {
           onSkip={jest.fn()}
           onDecideLater={jest.fn()}
           isCovered={false}
+          keepsFirstDays={false}
+          companionName="Theo"
         />
       </QueryClientProvider>,
     );

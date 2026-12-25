@@ -340,6 +340,13 @@ describe('J10 RecommendedSeriesCard start-study gate', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
+  it('says Keep going with Premium after the three free days', async () => {
+    mockPremiumPolicy = 'denied';
+    const tree = await mount({ variant: 'completion', storedPick, goesOn: true });
+    expect(renderedTexts(tree)).toContain('Keep going with Premium');
+    expect(renderedTexts(tree)).not.toContain('Start with Premium');
+  });
+
   it('says Start with Premium to a free reader on the empty card, and still sends the tap to the gate', async () => {
     mockPremiumPolicy = 'denied';
     const gateCreation = jest.fn(() => false);

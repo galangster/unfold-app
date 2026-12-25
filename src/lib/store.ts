@@ -552,7 +552,8 @@ export interface SeriesArc {
   thesisRevisedAt?: string;
   /** Named movements for series >= 14 days; groups the series-detail day list. */
   acts?: { name: string; fromDay: number; toDay: number; function: string }[];
-  seriesKind?: 'auto_trial';
+  /** Who started the series: a free trial, or setup, whose first reading goes on as three free days. */
+  seriesKind?: 'auto_trial' | 'first_days';
   /** Durable first-reading mark. Synced inside seriesArc, not inferred from title or length. */
   origin?: 'onboarding_first';
   promise?: string;

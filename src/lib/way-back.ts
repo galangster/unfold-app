@@ -3,7 +3,7 @@ import { isSeriesComplete } from './book-of-seasons';
 import { getDaysLeftUnread } from './devotional-day-access';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 import { getCurrentDevotional, hasReadAnyDayToday } from './home-devotional-state';
-import type { PremiumAccessPolicy } from './premium-access-policy';
+import { policyForSeriesDays, type PremiumAccessPolicy } from './premium-access-policy';
 import type { ReadingRoute, RevealNotificationRoute } from './push-notification-helpers';
 import type { Devotional } from './store';
 
@@ -60,7 +60,7 @@ export function resolveWayBack({
   if (!day) {
     // Past the last day with a read missing on this phone: no day to name.
     const totalDays = getServerOwnedSeriesTotalDays(devotional);
-    if (premiumPolicy === 'denied' || (totalDays > 0 && dayNumber > totalDays)) return null;
+    if (policyForSeriesDays(premiumPolicy, devotional) === 'denied' || (totalDays > 0 && dayNumber > totalDays)) return null;
     return {
       kind: 'ahead',
       note: dayNumber > 1 ? `Day ${dayNumber} is next` : 'Your series starts here',

@@ -62,6 +62,8 @@ interface RecommendedSeriesCardProps {
   renderFallback?: () => ReactNode;
   gateCreation?: () => boolean;
   storedPick?: NextPick | null;
+  /** The reader comes from the three free days, so Premium goes on with something they know. */
+  goesOn?: boolean;
 }
 
 /** Fetched JSON is unchecked, so a theme name renders only when it is text. */
@@ -161,6 +163,7 @@ export function RecommendedSeriesCard({
   renderFallback,
   gateCreation = () => true,
   storedPick,
+  goesOn = false,
 }: RecommendedSeriesCardProps) {
   const { colors } = useTheme();
   const premiumPolicy = usePremiumAccessPolicy();
@@ -311,7 +314,7 @@ export function RecommendedSeriesCard({
   // A free reader's tap opens the paywall or the offer, so the label says so.
   // Only on `denied`: a paying reader must not see it while policy is `unknown`.
   const opensPremium = premiumPolicy === 'denied';
-  const actionLabel = opensPremium ? 'Start with Premium' : 'Start';
+  const actionLabel = opensPremium ? (goesOn ? 'Keep going with Premium' : 'Start with Premium') : 'Start';
   const themeName = displayThemeName(recommendation!.themeName);
 
   return (

@@ -49,6 +49,8 @@ import {
 import {
   type AutoTrialIntentV1,
 } from '../auto-trial-intent';
+import { FIRST_DAYS_KEY } from '../first-days-record';
+import { mmkvStorage } from '../mmkv-storage';
 import { DAY_MS, QA_SIMULATED_TRIAL_APP_USER_ID } from '../trial-facts';
 import type { AutoTrialSwitchSnapshot } from '../remote-config';
 import { memoryIntentStorage } from './fixtures/memory-intent-storage';
@@ -142,6 +144,25 @@ describe('F1 precedence', () => {
     expect(storage.setItem).not.toHaveBeenCalled();
     expect(mockTrackTrialStarted).toHaveBeenCalledTimes(1);
     expect(mockTrackAutoTrialSkipped).not.toHaveBeenCalled();
+  });
+
+  it('starts no second series for a reader who has the three free days', () => {
+    (mmkvStorage.getItem as jest.Mock).mockImplementation((key: string) => (key === FIRST_DAYS_KEY
+      ? JSON.stringify({ status: 'writing', requestId: 'r', readingId: 'reading' })
+      : null));
+    const storage = memoryIntentStorage();
+    expect(handleVerifiedEntitlementExit(exitArgs({ storage }))).toEqual({ kind: 'fallback', reason: 'has_first_days' });
+    expect(storage.raw()).toBeNull();
+    (mmkvStorage.getItem as jest.Mock).mockImplementation(() => null);
+  });
+
+  it('drops days the server never said yes to when the trial starts its own series', () => {
+    (mmkvStorage.getItem as jest.Mock).mockImplementation((key: string) => (key === FIRST_DAYS_KEY
+      ? JSON.stringify({ status: 'asking', requestId: 'r', readingId: 'reading' })
+      : null));
+    expect(handleVerifiedEntitlementExit(exitArgs({ storage: memoryIntentStorage() })).kind).toBe('auto');
+    expect(mmkvStorage.setItem).toHaveBeenCalledWith(FIRST_DAYS_KEY, expect.stringContaining('"status":"refused"'));
+    (mmkvStorage.getItem as jest.Mock).mockImplementation(() => null);
   });
 
   it('abandons an expired purchased intent then returns intent_exists', () => {

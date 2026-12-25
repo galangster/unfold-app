@@ -17,6 +17,8 @@ export interface RemoteConfigV1 {
   };
   /** Weekly chapters creation switch. A missing or malformed field reads as off. */
   chapteredSeries: { enabled: boolean };
+  /** Whether a new reader's first reading goes on as three free days. A missing or malformed field reads as off. */
+  firstDays: { enabled: boolean };
   source: 'db' | 'fallback';
 }
 
@@ -61,6 +63,11 @@ function isPlatform(value: unknown): value is 'ios' | 'android' {
   return value === 'ios' || value === 'android';
 }
 
+/** A feature switch: on only when the server says so in the expected shape. */
+function isSwitchedOn(field: unknown): boolean {
+  return !!field && typeof field === 'object' && (field as { enabled?: unknown }).enabled === true;
+}
+
 export function parseRemoteConfig(json: unknown): RemoteConfigV1 | null {
   if (!json || typeof json !== 'object') return null;
   const row = json as Record<string, unknown>;
@@ -73,9 +80,6 @@ export function parseRemoteConfig(json: unknown): RemoteConfigV1 | null {
   if (typeof series.maxTrialDays !== 'number' || !ALLOWED_DAYS.has(series.maxTrialDays as AllowedTrialDays)) {
     return null;
   }
-  const chaptered = row.chapteredSeries && typeof row.chapteredSeries === 'object'
-    ? (row.chapteredSeries as Record<string, unknown>)
-    : null;
   return {
     version: 1,
     autoTrialSeries: {
@@ -83,7 +87,8 @@ export function parseRemoteConfig(json: unknown): RemoteConfigV1 | null {
       platforms: [...series.platforms],
       maxTrialDays: series.maxTrialDays as AllowedTrialDays,
     },
-    chapteredSeries: { enabled: chaptered?.enabled === true },
+    chapteredSeries: { enabled: isSwitchedOn(row.chapteredSeries) },
+    firstDays: { enabled: isSwitchedOn(row.firstDays) },
     source: row.source,
   };
 }
@@ -245,4 +250,13 @@ export function readChapteredSeriesEnabled(
 ): boolean {
   const snapshot = readConfigSnapshot(nowMs, current);
   return snapshot.kind === 'fresh' && snapshot.config.chapteredSeries.enabled;
+}
+
+/** Whether a new reader is offered three free days. Off in the same cases as the 4-week series. */
+export function readFirstDaysEnabled(
+  nowMs: number,
+  current: RemoteConfigState = state,
+): boolean {
+  const snapshot = readConfigSnapshot(nowMs, current);
+  return snapshot.kind === 'fresh' && snapshot.config.firstDays.enabled;
 }

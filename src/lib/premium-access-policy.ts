@@ -6,6 +6,8 @@
  * `premium-state.ts` and `usePremiumAccessPolicy.ts`.
  */
 
+import { isFirstDaysSeries } from './auto-trial-series';
+
 export type PremiumAccessPolicy = 'granted' | 'denied' | 'unknown';
 
 export interface PremiumAccessPolicyInputs {
@@ -26,6 +28,19 @@ export function resolvePremiumAccessPolicy(inputs: PremiumAccessPolicyInputs): P
   if (inputs.isDev) return 'granted';
   if (inputs.qaToolsEnabled && inputs.qaPremiumOverride) return 'granted';
   return inputs.isPremium ? 'granted' : 'denied';
+}
+
+/**
+ * Whether the days of a series are open to this reader. The three free days
+ * are, with or without Premium, so nothing about them is ever paused. What
+ * comes after a series, such as starting the next one, goes by the reader's
+ * own policy.
+ */
+export function policyForSeriesDays(
+  policy: PremiumAccessPolicy,
+  series: Parameters<typeof isFirstDaysSeries>[0],
+): PremiumAccessPolicy {
+  return isFirstDaysSeries(series) ? 'granted' : policy;
 }
 
 /**

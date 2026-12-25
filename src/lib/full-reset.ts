@@ -89,6 +89,7 @@ import {
 } from '@/lib/onboarding-telemetry';
 import { AUTO_TRIAL_INTENT_KEY } from '@/lib/auto-trial-intent';
 import { DYNAMIC_EXAMPLE_KEY } from '@/lib/generation-api';
+import { FIRST_DAYS_KEY } from '@/lib/first-days-record';
 import { INITIAL_GENERATION_REQUEST_ID_KEY } from '@/lib/initial-generation-request';
 import { REPLACED_SERIES_CHOSEN_AT_KEY, REPLACED_SERIES_KEY, REPLACED_SERIES_STATE_KEY, REPLACEMENT_SERIES_KEY } from '@/lib/series-replacement';
 import { CONFIRMED_SERIES_RESUME_KEY } from '@/lib/confirmed-series-resume';
@@ -129,6 +130,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   '@unfold_onboarding_offer_seen',
   'inflight-generation-job',
   INITIAL_GENERATION_REQUEST_ID_KEY,
+  FIRST_DAYS_KEY,
   REPLACED_SERIES_KEY,
   REPLACED_SERIES_STATE_KEY,
   REPLACED_SERIES_CHOSEN_AT_KEY,

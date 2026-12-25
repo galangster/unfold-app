@@ -2,7 +2,7 @@ import NetInfo from '@react-native-community/netinfo';
 
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from './api-config';
 import { authenticatedFetch } from './device-credential';
-import { asNextPick, asTrimmedString, isAutoTrialSeries, shouldInsertPulledDevotional } from './auto-trial-series';
+import { asNextPick, asTrimmedString, isAutoTrialSeries, isFirstDaysSeries, shouldInsertPulledDevotional } from './auto-trial-series';
 import { finishConfirmedResume } from './confirmed-series-resume';
 import {
   didDevotionalLifecycleChange,
@@ -20,6 +20,7 @@ import { logger } from './logger';
 import { rememberPulledProfile } from './reader-profile-restore';
 import { flushUnfoldStorePersist, flushUnfoldStorePersistAsync, recoverHeldDrafts, useUnfoldStore } from './store';
 import { drainSyncOutbox, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
+import { areFirstDaysPending, readFirstDays } from './first-days-record';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
 import {
   buildPersonalDataSyncChange,
@@ -758,6 +759,13 @@ function applyMainStoreChanges(
     const previousDevotionals = state.devotionals;
     let devotionals = previousDevotionals;
     const incomingDevotionals = changes.devotionals ?? [];
+    const firstDays = readFirstDays();
+    // Also when this phone gave up on days the server had already begun: they
+    // come with a sync, and nothing would move the reader's page to them.
+    const isReadingReplaced = areFirstDaysPending(firstDays) || (firstDays?.status === 'refused'
+      && (devotionals.some(isFirstDaysSeries) || incomingDevotionals.some((record) => (
+        !record.deleted && isFirstDaysSeries({ seriesArc: asRecord(asRecord(record.data).seriesArc) })))));
+    const replacedReadingId = isReadingReplaced ? firstDays?.readingId : undefined;
     const hasAutoTrialSeries = devotionals.some(isAutoTrialSeries)
       || incomingDevotionals.some((record) => {
         if (record.deleted) return false;
@@ -786,6 +794,9 @@ function applyMainStoreChanges(
       // pending read must not block a newer remote lifecycle decision.
       if (record.deleted) {
         if (!contentShouldApply) continue;
+        // The server replaced the setup reading with the first days, which
+        // take over what the reader left on it when they land (landFirstDays).
+        if (record.id === replacedReadingId) continue;
         acceptedSeriesDeletes.set(record.id, recordUpdatedAt(record));
         rememberDeletedSeries(record.id, record.updatedAt);
         devotionals = devotionals.filter((item) => item.id !== record.id);
@@ -833,7 +844,7 @@ function applyMainStoreChanges(
     for (const record of changes.devotional_days ?? []) {
       const day = mapDevotionalDay(record);
       const devotionalId = day?.devotionalId ?? asString(asRecord(record.data).devotionalId);
-      if (!devotionalId) continue;
+      if (!devotionalId || (record.deleted && devotionalId === replacedReadingId)) continue;
       devotionals = devotionals.map((devotional) => {
         if (devotional.id !== devotionalId) return devotional;
         const existing = devotional.days.find(

@@ -50,7 +50,10 @@ import { useMiddayNotificationOpen } from '@/hooks/useMiddayNotificationOpen';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { getPremiumNudgeCardTone } from '@/components/PremiumNudgeCard';
 import { usePremiumNudge } from '@/hooks/usePremiumNudge';
+import { useFirstDays } from '@/hooks/useFirstDays';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { FIRST_DAYS_LENGTH } from '@/lib/first-days-words';
+import { policyForSeriesDays } from '@/lib/premium-access-policy';
 import {
   CHECKIN_NOT_SAVED_REASON,
   CHECKIN_NOT_SAVED_TITLE,
@@ -82,7 +85,7 @@ import {
   type AutoTrialIntentV1,
   type AutoTrialLaunchAction,
 } from '@/lib/auto-trial-intent';
-import { isAutoTrialSeries, isOnboardingFirstReading } from '@/lib/auto-trial-series';
+import { isFirstDaysSeries, isOnboardingFirstReading, namesNextPick } from '@/lib/auto-trial-series';
 import { getDeviceId } from '@/lib/mmkv-storage';
 import { getServerOwnedSeriesTotalDays } from '@/lib/devotional-series-boundary';
 import { countReadDaysWithinBoundary } from '@/lib/series-path';
@@ -667,7 +670,7 @@ export default function HomeScreen() {
       hasCompletedOnboarding: user?.hasCompletedOnboarding === true,
       landedDevotionalIds: useUnfoldStore.getState().devotionals.map((row) => row.id),
       firstReadingIds: useUnfoldStore.getState().devotionals
-        .filter(isOnboardingFirstReading)
+        .filter((row) => isOnboardingFirstReading(row) || isFirstDaysSeries(row))
         .map((row) => row.id),
       inflightJob,
       revealGuardKey: useUIState.getState().autoTrialRevealGuardKey,
@@ -1001,11 +1004,14 @@ export default function HomeScreen() {
     devotionalId: currentDevotional?.id,
     dayNumber: currentDevotional?.currentDay,
     enabled: isPreparingCurrentDay && isTodayFocused && !readBudgetBlocked,
-    canMutate: premiumPolicy === 'granted'
+    canMutate: policyForSeriesDays(premiumPolicy, currentDevotional) === 'granted'
       && currentDevotional?.id === currentDevotionalId
       && isPreparingCurrentDay,
     onDay: addGeneratedDay,
   });
+
+  // The three free days that setup promised, if they are still on their way.
+  const firstDays = useFirstDays({ focused: isTodayFocused });
 
   // The series the reader left /generating for. It is not in the store until
   // the job finishes, so the preparing card is driven by the in-flight record
@@ -1417,7 +1423,9 @@ export default function HomeScreen() {
   const inflightMatchesAuto = Boolean(
     inflightSeries && autoIntent && inflightSeries.jobId === autoIntent.jobId,
   );
-  const autoTrialActive = isAutoTrialSeries(currentDevotional) || inflightMatchesAuto;
+  // A series that names the next one: a trial's first, and the three free days.
+  const offersStoredPick = namesNextPick(currentDevotional) || inflightMatchesAuto;
+  const areFirstDaysComing = firstDays?.status === 'writing' && currentDevotional?.id === firstDays.readingId;
   const storedNextPick = currentDevotional?.days?.find((row) => row.dayNumber === totalDays)?.nextPick ?? null;
   const homeDayData = getHomeDevotionalDayData(currentDevotional, clockNow);
   const activeCurrentDayData = currentDevotional?.days.find((day) => day.dayNumber === currentDevotional.currentDay) ?? null;
@@ -1997,7 +2005,9 @@ export default function HomeScreen() {
     reflectionStatus: currentDayReflectionStatus,
     freeWriteDraft: currentDayFreeWriteDraft,
     onSaveFreeWrite: handleSaveFreeWrite,
-    autoTrialActive,
+    autoTrialActive: offersStoredPick,
+    areFirstDaysComing,
+    readerName: user?.name,
   });
 
   // During reveal → reading transition, keep one small sun to
@@ -2065,13 +2075,13 @@ export default function HomeScreen() {
                 screenFocused={isTodayFocused}
                 readDays={readDays}
                 // A new series being written has no stars yet, whatever series came before it.
-                totalDays={isPreparingInflightSeries ? 0 : totalDays}
+                totalDays={isPreparingInflightSeries ? 0 : areFirstDaysComing ? FIRST_DAYS_LENGTH : totalDays}
                 stars={stars}
                 pageHeight={pageHeight}
                 scrollY={scrollY}
                 isReturningUser={isReturningUser && !isQaPreparingLoadingPreview}
                 gateCreation={gate}
-                storedPick={autoTrialActive ? storedNextPick : undefined}
+                storedPick={offersStoredPick ? storedNextPick : undefined}
                 nonblockingResume={keptInflightResume
                   ?? (pendingInitialResume === 'offer-nonblocking-resume'
                     ? { onResume: handleResumePendingInitial }

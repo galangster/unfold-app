@@ -175,6 +175,7 @@ jest.mock('@/lib/devotional-service', () => ({
   generateMirrorBackText: jest.fn(),
 }));
 jest.mock('@/lib/generation-api', () => ({ submitGenerationJob: jest.fn() }));
+jest.mock('@/lib/first-days', () => ({ beginFirstDays: jest.fn(), runFirstDays: jest.fn() }));
 jest.mock('@/lib/generation-session', () => ({
   captureSyncSession: jest.fn(),
   isSyncSessionCurrent: () => true,

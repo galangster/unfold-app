@@ -1,6 +1,6 @@
 import type { DayContext } from '@/constants/check-in-messages';
 import type { Devotional, DevotionalDay } from '@/lib/store';
-import type { PremiumAccessPolicy } from './premium-access-policy';
+import { policyForSeriesDays, type PremiumAccessPolicy } from './premium-access-policy';
 import { getCalendarDayNumber, getLockedTodayDayNumber, getLatestReadDayNumberToday } from './devotional-day-access';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 
@@ -161,7 +161,7 @@ export function shouldAutoPrepareCurrentDevotionalDay(
   premiumPolicy: PremiumAccessPolicy,
   now = new Date(),
 ): boolean {
-  if (premiumPolicy !== 'granted') return false;
+  if (policyForSeriesDays(premiumPolicy, devotional) !== 'granted') return false;
   return shouldPrepareCurrentDevotionalDay(devotional, now);
 }
 

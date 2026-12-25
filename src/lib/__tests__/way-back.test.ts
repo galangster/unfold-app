@@ -101,3 +101,12 @@ describe('resolveWayBack', () => {
     expect(wayBack(series(), now, 'denied')?.kind).toBe('ready');
   });
 });
+
+it('never pauses the three free days, but goes quiet once they are over without Premium', () => {
+  const seriesArc = { totalDaysPlanned: 3, overarchingTheme: '', narrativeShape: '', dayHints: [], isOpenEnded: false, createdAt: '', seriesKind: 'first_days' as const };
+  const yesterday = new Date(2026, 4, 13, 8);
+  const waiting = series({ totalDays: 3, currentDay: 2, days: [read(1, yesterday)], seriesArc });
+  expect(wayBack(waiting, now, 'denied')).toMatchObject({ kind: 'ahead', note: 'Day 2 is next' });
+  const finished = series({ totalDays: 3, currentDay: 3, days: [read(1, yesterday), read(2, yesterday), read(3, yesterday)], seriesArc });
+  expect(wayBack(finished, now, 'denied')).toBeNull();
+});

@@ -32,8 +32,8 @@ describe('PR4 onboarding de-slop', () => {
       expect(advanceControl).toContain("variant={isOptionalAndEmpty ? 'ghost' : 'primary'}");
       expect(advanceControl).toContain('quiet={isOptionalAndEmpty}');
       expect(advanceControl).toContain('shouldShowOnboardingContinue({ canProceed: canProceed()');
-      // It must still be one control that says Continue / Create.
-      expect(advanceControl).toContain("isLastStep ? 'Create my series' : 'Continue'}");
+      // It must still be one control that says Continue / Create, or what the reminder brings.
+      expect(advanceControl).toContain("step.id === 'reminderTime' && keepsFirstDays ? FIRST_DAYS_REMINDER.button : isLastStep ? 'Create my series' : 'Continue'}");
       // It follows the step content, so it is read and reached after the question.
       expect(source.indexOf('{canStepShowContinue(step.type, step.id) && !rowsMoveOn ? (')).toBeGreaterThan(
         source.indexOf('{showMirrorBackActions && renderMirrorBackActions()}'),

@@ -170,7 +170,11 @@ import { ReminderBeforeLeaving } from '@/components/onboarding/ReminderBeforeLea
 import { REMINDER_TIME_OPTIONS } from '@/lib/reminder-time-options';
 import { ABOUT_ME_OPENERS, NO_PICKS, hopeOf, isPickableStepId, toggleOpener, togglePick, wholeAnswer, type PickedAnswers } from '@/lib/onboarding-answers';
 import { getPurchaseConfirmationCopy } from '@/lib/purchase-confirmation-copy';
-import { refreshRemoteConfig } from '@/lib/remote-config';
+import { readFirstDaysEnabled, refreshRemoteConfig } from '@/lib/remote-config';
+import { beginFirstDays } from '@/lib/first-days';
+import { areFirstDaysPending, hasFirstDays, markWentOnWithoutFirstDays, readFirstDays } from '@/lib/first-days-record';
+import { useFirstDays, useFirstDaysRecord } from '@/hooks/useFirstDays';
+import { FirstDays } from '@/components/onboarding/FirstDays';
 import { seriesLengthOptions } from '@/lib/series-length-options';
 import type { DevotionalLength } from '@/lib/series-length';
 import { useChapteredSeriesSwitch } from '@/hooks/useChapteredSeriesEnabled';
@@ -416,6 +420,8 @@ const ALL_STEPS = [
   { id: 'readDevotional', question: '', subtext: '', type: 'readDevotional' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // CELEBRATION: Emotional payoff after first devotional
   { id: 'celebration', question: '', subtext: '', type: 'celebration' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
+  // FIRST DAYS: in the celebration's place when the first reading goes on as three free days
+  { id: 'firstDays', question: '', subtext: '', type: 'firstDays' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // COMMITMENT 1: Self-identification question
   { id: 'commitment1', question: "How committed are you to making space for this?", subtext: '', type: 'commitment1' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // COMMITMENT 2: Personalized affirmation
@@ -443,10 +449,17 @@ const ALL_STEPS = [
   { id: 'reminderTime', question: 'When should the\u00A0reminder\u00A0come?', subtext: 'A gentle nudge to pause and reflect. You can change\u00A0this\u00A0anytime.', type: 'timeChoice' as const, placeholder: '', adaptive: false, skipIfHasValue: true, hasVariations: false, options: REMINDER_TIME_OPTIONS },
 ];
 
+/** The one question of setup with three free days: the reading they have, then when the next one comes. */
+const FIRST_DAYS_REMINDER = {
+  question: 'When should day\u00A0two\u00A0come?',
+  subtext: 'You can change this\u00A0anytime.',
+  button: 'Bring me day two',
+};
+
 /** One card of a choice step. Only the length cards carry their own VoiceOver label. */
 type ChoiceOption = { value: string | number; label: string; description?: string; time?: string; accessibilityLabel?: string };
 
-type StepId = 'hook' | 'solution' | 'unfoldIntro' | 'name' | 'aboutMe' | 'stylePreferences1' | 'lifeStage' | 'stylePreferences2' | 'contentDepth' | 'relationshipWithGod' | 'bibleFrequency' | 'shockStat' | 'growthGraph' | 'growthGoals' | 'obstacles' | 'keyPeople' | 'aspiration' | 'vulnerabilityValidation' | 'mirrorBack' | 'featureSummary' | 'founderNote' | 'devotionalSegue' | 'readDevotional' | 'celebration' | 'commitment1' | 'commitment2' | 'threeStepPaywall' | 'purchaseConfirmation' | 'themeType' | 'studySubject' | 'currentSituation' | 'diagnosticRound' | 'spiritualSeeking' | 'upcomingEvent' | 'readingDuration' | 'devotionalLength' | 'reminderTime';
+type StepId = 'hook' | 'solution' | 'unfoldIntro' | 'name' | 'aboutMe' | 'stylePreferences1' | 'lifeStage' | 'stylePreferences2' | 'contentDepth' | 'relationshipWithGod' | 'bibleFrequency' | 'shockStat' | 'growthGraph' | 'growthGoals' | 'obstacles' | 'keyPeople' | 'aspiration' | 'vulnerabilityValidation' | 'mirrorBack' | 'featureSummary' | 'founderNote' | 'devotionalSegue' | 'readDevotional' | 'celebration' | 'firstDays' | 'commitment1' | 'commitment2' | 'threeStepPaywall' | 'purchaseConfirmation' | 'themeType' | 'studySubject' | 'currentSituation' | 'diagnosticRound' | 'spiritualSeeking' | 'upcomingEvent' | 'readingDuration' | 'devotionalLength' | 'reminderTime';
 
 const ALL_STEP_IDS: readonly string[] = ALL_STEPS.map((step) => step.id);
 
@@ -534,7 +547,7 @@ export interface OnboardingData {
 // celebration payoff aren't "steps toward a finish line" and showing
 // percent-complete there would read as a countdown to a sales pitch.
 // While the first reading is written, a half-full bar reads as how much of it is done.
-const PROGRESS_HIDDEN_STEP_TYPES = new Set(['devotionalSegue', 'threeStepPaywall', 'purchaseConfirmation', 'celebration']);
+const PROGRESS_HIDDEN_STEP_TYPES = new Set(['devotionalSegue', 'threeStepPaywall', 'purchaseConfirmation', 'celebration', 'firstDays']);
 
 // Progress indicator component — a thin, quiet line so onboarding never feels
 // like a form. Hidden on the paywall and celebration steps (see
@@ -615,6 +628,14 @@ function OnboardingFlow() {
       && intent?.status === 'purchased'
       && intent.entry === 'onboarding';
   });
+  // The three free days take the celebration's place, unless the server's
+  // answer never came while the reader waited for it.
+  const isFirstRun = !isNewSeriesFlow && existingUser?.hasCompletedOnboarding !== true;
+  const firstDays = useFirstDaysRecord();
+  const keepsFirstDays = isFirstRun && hasFirstDays(firstDays);
+  // Setup takes the way of the first days once the server has said yes, and
+  // stays on it when they were promised and then couldn't be written.
+  const firstDaysActive = isFirstRun && !firstDays?.wentOnWithout && (hasFirstDays(firstDays) || firstDays?.promised === true);
   useEffect(() => {
     const nowMs = Date.now();
     const intent = readAutoTrialIntent();
@@ -770,7 +791,8 @@ function OnboardingFlow() {
     // One filter pass for both decisions below — it was being computed here and
     // again inside getInitialOnboardingStepId.
     const filteredStepIds = getFilteredOnboardingSteps(ALL_STEPS, existingUser, {
-      autoTrialActive: autoTrialMode,
+      // Closed while the page still waited for the server's answer: it waits again.
+      firstDaysActive: firstDaysActive || (restoredDraft?.stepId === 'firstDays' && !firstDays?.wentOnWithout && areFirstDaysPending(firstDays)),
       hopeAlreadyGiven: wholeAnswer(data, 'aspiration') !== '',
     }).map(
       (step) => step.id,
@@ -1220,6 +1242,9 @@ function OnboardingFlow() {
 
   const hopeAlreadyGiven = wholeAnswer(data, 'aspiration') !== '';
 
+  // Waiting for the answer, or refused while its page is up: the page itself moves on.
+  const isOnFirstDaysPage = currentStepId === 'firstDays';
+
   const STEPS = useMemo(() => {
     // Dev: bypass all filtering to show every screen
     if (__DEV__ && devShowAllSteps) return ALL_STEPS;
@@ -1227,11 +1252,11 @@ function OnboardingFlow() {
     return getFilteredOnboardingSteps(ALL_STEPS, existingUser, {
       selectedMainOption: data.selectedMainOption,
       selectedType: data.selectedType,
-      autoTrialActive: autoTrialMode,
+      firstDaysActive: firstDaysActive || isOnFirstDaysPage,
       wentOnWithoutFirstReading,
       hopeAlreadyGiven,
     });
-  }, [existingUser, data.selectedMainOption, data.selectedType, autoTrialMode, devShowAllSteps, wentOnWithoutFirstReading, hopeAlreadyGiven]);
+  }, [existingUser, data.selectedMainOption, data.selectedType, firstDaysActive, isOnFirstDaysPage, devShowAllSteps, wentOnWithoutFirstReading, hopeAlreadyGiven]);
 
   // Find current step from filtered STEPS array
   const step = useMemo(() => STEPS.find((s) => s.id === currentStepId), [STEPS, currentStepId]);
@@ -1287,6 +1312,7 @@ function OnboardingFlow() {
   // Get display text for current step (adaptive or default)
   const getStepQuestion = () => {
     if (!step) return '';
+    if (step.id === 'reminderTime' && keepsFirstDays) return FIRST_DAYS_REMINDER.question;
     // Character study gets "Who" instead of "Which"
     if (step.id === 'studySubject' && data.selectedType === 'character_study') {
       return 'Who would you like to study?';
@@ -1301,6 +1327,7 @@ function OnboardingFlow() {
 
   const getStepSubtext = () => {
     if (!step) return '';
+    if (step.id === 'reminderTime' && keepsFirstDays) return FIRST_DAYS_REMINDER.subtext;
     if (step.id === 'diagnosticRound') {
       return diagnosticQuestions?.[diagnosticIndex]?.subtext ?? '';
     }
@@ -1352,7 +1379,7 @@ function OnboardingFlow() {
     }
 
     // Mirror-back, AI consent, founder note, companion naming, style preferences, cinematic steps, and three-step paywall always allow proceeding
-    if (step.type === 'mirrorBack' || step.type === 'founderNote' || step.type === 'featureSummary' || step.type === 'devotionalSegue' || step.type === 'readDevotional' || step.type === 'stylePreferences1' || step.type === 'lifeStage' || step.type === 'stylePreferences2' || step.type === 'contentDepth' || step.type === 'threeStepPaywall' || step.type === 'purchaseConfirmation' || step.type === 'shockStat' || step.type === 'growthGraph' || step.type === 'vulnerabilityValidation' || step.type === 'celebration' || step.type === 'commitment1' || step.type === 'commitment2') {
+    if (step.type === 'mirrorBack' || step.type === 'founderNote' || step.type === 'featureSummary' || step.type === 'devotionalSegue' || step.type === 'readDevotional' || step.type === 'stylePreferences1' || step.type === 'lifeStage' || step.type === 'stylePreferences2' || step.type === 'contentDepth' || step.type === 'threeStepPaywall' || step.type === 'purchaseConfirmation' || step.type === 'shockStat' || step.type === 'growthGraph' || step.type === 'vulnerabilityValidation' || step.type === 'celebration' || step.type === 'firstDays' || step.type === 'commitment1' || step.type === 'commitment2') {
       return true;
     }
 
@@ -1527,7 +1554,9 @@ function OnboardingFlow() {
   }, [autoTrialMode, navigateCompletion, persistFirstReading, retireDraftAutosave, saveOnboardingData]);
 
   /**
-   * Finishes setup without Premium, after "I'll decide later" on the paywall.
+   * Finishes setup on Today, with the first reading and no series asked for:
+   * after "I'll decide later" on the plans, and whenever the three free days
+   * are the reader's series already.
    *
    * The paywall used to have no exit but a purchase, so anyone who wanted time
    * to think had to force-quit — and lost every answer with it. This lands them
@@ -1536,9 +1565,7 @@ function OnboardingFlow() {
    * useCreationGate, and re-entering onboarding later skips the marketing steps
    * for a completed user and asks only what is still missing.
    */
-  const finishWithoutPremium = useCallback(() => {
-    // A purchase can still go through while the reminder question is open.
-    if (premiumArrivedRef.current) return;
+  const finishToToday = useCallback(() => {
     void runOnboardingCompletion(completionStateRef.current, 'deferred', {
       retireDraftAutosave,
       clearSampleJob: () => {
@@ -1565,17 +1592,28 @@ function OnboardingFlow() {
     saveOnboardingData,
   ]);
 
+  const finishWithoutPremium = useCallback(() => {
+    // A purchase can still go through while the reminder question is open.
+    if (premiumArrivedRef.current) return;
+    finishToToday();
+  }, [finishToToday]);
+
   /**
    * The step that sets a reminder comes after the plans, so a reader who goes on
    * without Premium was never asked, and nothing ever brought them back. They are
-   * asked here. With notifications already refused there is nothing to ask.
+   * asked here. With notifications already refused there is nothing to ask, and
+   * with the three free days it was asked before the plans.
    */
   const handleDecideLater = useCallback(async () => {
+    if (firstDaysActive) {
+      finishWithoutPremium();
+      return;
+    }
     const canAsk = await canAskForNotifications().catch(() => false);
     if (!onboardingMountedRef.current || premiumArrivedRef.current) return;
     if (canAsk) setAskingForReminder(true);
     else finishWithoutPremium();
-  }, [finishWithoutPremium]);
+  }, [finishWithoutPremium, firstDaysActive]);
 
   const remindAndFinish = useCallback(async (time: string) => {
     await askNotificationPermissionInContext({ trigger: 'reminder_time', registration: 'background' })
@@ -1591,7 +1629,22 @@ function OnboardingFlow() {
     finishWithoutPremium();
   }, [finishWithoutPremium]);
 
-  const completeOnboarding = proceedToGeneration;
+  // Read when setup ends: a yes that came late still makes these days the reader's series.
+  const completeOnboarding = useCallback(() => {
+    if (isFirstRun && hasFirstDays(readFirstDays())) finishToToday();
+    else proceedToGeneration();
+  }, [finishToToday, isFirstRun, proceedToGeneration]);
+
+  const showStep = useCallback((stepId: StepId) => {
+    easeLayout(reducedMotion);
+
+    setCurrentStepId(stepId);
+    setScreenReady(false);
+    setShowStillWord(false);
+    setShowInput(false);
+    setShowListScrollHint(true);
+    inputOpacity.value = 0;
+  }, [inputOpacity, reducedMotion]);
 
   // Advance to next step
   const advanceToNextStep = useCallback(() => {
@@ -1602,17 +1655,42 @@ function OnboardingFlow() {
       return;
     }
 
-    const nextStepId = STEPS[currentIdx + 1].id as StepId;
+    showStep(STEPS[currentIdx + 1].id as StepId);
+  }, [STEPS, currentStepId, showStep, completeOnboarding]);
 
-    easeLayout(reducedMotion);
+  // The server is asked for days two and three the moment the first reading is
+  // finished, and again whenever the app comes back while setup waits.
+  useFirstDays({
+    focused: isFirstRun,
+    profile: () => ({
+      ...dataRef.current,
+      emotionalState: '',
+      spiritualSeeking: hopeOf(dataRef.current),
+      keyPeople: shapeKeyPeople(dataRef.current.keyPeople),
+      upcomingEvent: shapeUpcomingEvent(dataRef.current.upcomingEvent),
+      writingStyle: {
+        tone: dataRef.current.tone,
+        depth: dataRef.current.depth,
+        faithBackground: dataRef.current.faithBackground,
+        lifeStage: dataRef.current.lifeStage,
+      },
+    }),
+  });
 
-    setCurrentStepId(nextStepId);
-    setScreenReady(false);
-    setShowStillWord(false);
-    setShowInput(false);
-    setShowListScrollHint(true);
-    inputOpacity.value = 0;
-  }, [STEPS, currentStepId, inputOpacity, completeOnboarding]);
+  const finishFirstReading = useCallback(() => {
+    const canGoOn = isFirstRun && onboardingDevotionalId !== ''
+      && isUsableSampleDevotionalDay(onboardingDevotionalDay)
+      && readFirstDaysEnabled(Date.now());
+    if (canGoOn) beginFirstDays(onboardingDevotionalId);
+    const record = readFirstDays();
+    if (canGoOn && !record?.wentOnWithout && (hasFirstDays(record) || areFirstDaysPending(record))) showStep('firstDays');
+    else advanceToNextStep();
+  }, [advanceToNextStep, isFirstRun, onboardingDevotionalDay, onboardingDevotionalId, showStep]);
+
+  const goOnWithoutFirstDays = useCallback(() => {
+    markWentOnWithoutFirstDays();
+    showStep('celebration');
+  }, [showStep]);
 
   const handleOnboardingPurchaseSuccess = useCallback(async (exit: VerifiedEntitlementExit) => {
     // Before the wait below, so no tap on the reminder question ends setup without Premium.
@@ -2106,7 +2184,7 @@ function OnboardingFlow() {
     }
 
     if (step.type === 'purchaseConfirmation') {
-      const confirmation = getPurchaseConfirmationCopy(autoTrialMode ? 'auto_trial' : 'setup');
+      const confirmation = getPurchaseConfirmationCopy(keepsFirstDays ? 'first_days' : autoTrialMode ? 'auto_trial' : 'setup');
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <View style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['4'], paddingBottom: continueBarInset + Spacing['1'] }}>
@@ -3511,10 +3589,21 @@ function OnboardingFlow() {
           devotionalDay={onboardingDevotionalDay}
           devotionalId={onboardingDevotionalId}
           colors={colors}
-          onComplete={advanceToNextStep}
+          onComplete={finishFirstReading}
           onRetry={() => {
             setCurrentStepId('devotionalSegue');
           }}
+        />
+      );
+    }
+
+    if (step.type === 'firstDays') {
+      return (
+        <FirstDays
+          colors={colors}
+          readingTitle={onboardingDevotionalDay?.title ?? ''}
+          onContinue={advanceToNextStep}
+          onWithout={goOnWithoutFirstDays}
         />
       );
     }
@@ -3774,11 +3863,11 @@ function OnboardingFlow() {
               onPurchaseSuccess={handleOnboardingPurchaseSuccess}
               onDecideLater={handleDecideLater}
               isCovered={askingForReminder}
+              keepsFirstDays={firstDaysActive && keepsFirstDays}
+              companionName={resolveCompanionDisplayName(companionNameInput)}
               onSkip={() => {
-                setCurrentStepId('themeType');
-                setScreenReady(false);
-                setShowInput(false);
-                inputOpacity.value = 0;
+                if (firstDaysActive) finishWithoutPremium();
+                else showStep('reminderTime');
               }}
             />
           </View>
@@ -3930,9 +4019,10 @@ function OnboardingFlow() {
       {/* Above the gradient, which would dim the button at the foot of the page. */}
       <SafeAreaView style={{ flex: 1, zIndex: Layer.over }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: Size.field }}>
-            {currentStepId === 'purchaseConfirmation' ? (
-              // Already paid: the page before this one is the offer.
+          {/* Above the page: the light of the plans' page reaches behind it. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: Size.field, zIndex: Layer.above }}>
+            {currentStepId === 'purchaseConfirmation' || currentStepId === 'firstDays' ? (
+              // Already paid, or already read: the page before this one is done.
               <View style={{ width: Size.medium, height: Size.medium }} />
             ) : currentStepIndex > 0 ? (
               <PressScale activeOpacity={PressOpacity.none}
@@ -4134,7 +4224,7 @@ function OnboardingFlow() {
                   quiet={isOptionalAndEmpty}
                   haptic={false}
                   disabled={!shouldShowOnboardingContinue({ canProceed: canProceed(), stepType: step.type, stepId: step.id })}
-                  label={isOptionalAndEmpty ? 'Skip for now' : isLastStep ? 'Create my series' : 'Continue'}
+                  label={isOptionalAndEmpty ? 'Skip for now' : step.id === 'reminderTime' && keepsFirstDays ? FIRST_DAYS_REMINDER.button : isLastStep ? 'Create my series' : 'Continue'}
                   onPress={handleNext}
                 />
               </View>

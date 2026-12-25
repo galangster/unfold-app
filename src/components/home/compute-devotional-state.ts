@@ -7,8 +7,9 @@
  */
 
 import type { DevotionalDay, Devotional } from '@/lib/store';
-import { seriesDisplayNames } from '@/lib/auto-trial-series';
-import type { PremiumAccessPolicy } from '@/lib/premium-access-policy';
+import { isFirstDaysSeries, seriesDisplayNames } from '@/lib/auto-trial-series';
+import { FIRST_DAYS_LENGTH, firstDaysNextMorning, nextMorning, type NextMorning } from '@/lib/first-days-words';
+import { policyForSeriesDays, type PremiumAccessPolicy } from '@/lib/premium-access-policy';
 import type { ReflectionStatus } from '@/lib/reflection-status';
 import type { DailyGenerationRecoveryState } from '@/lib/daily-generation-recovery';
 import { readSeriesWeeks, type SeriesWeeks } from '@/lib/series-weeks';
@@ -70,6 +71,8 @@ export type DevotionalCardState =
       freeWriteDraft: string;
       /** Persist inline free-write for the completed day. */
       onSaveFreeWrite: (dayNumber: number, text: string) => void;
+      /** The three free days only: the day that comes next, before it is on the phone. */
+      nextMorning?: NextMorning;
     }
   | {
       type: 'tomorrow-locked';
@@ -95,6 +98,8 @@ export type DevotionalCardState =
       onCreateNew: () => void;
       /** Persist inline free-write for the completed day. */
       onSaveFreeWrite: (dayNumber: number, text: string) => void;
+      /** The three free days only: takes the place of "Tomorrow". */
+      nextMorning?: NextMorning;
     }
   | {
       type: 'reveal-ready';
@@ -112,6 +117,8 @@ export type DevotionalCardState =
       seriesTitle: string;
       /** The finished sentence under the series name. */
       subtitle: string;
+      /** The end of the three free days for a reader without Premium: the title, by name. */
+      firstDaysTitle?: string;
       onCreateNew: () => void;
     };
 
@@ -159,6 +166,12 @@ export interface ComputeInput {
   freeWriteDraft?: string;
   onSaveFreeWrite?: (dayNumber: number, text: string) => void;
   autoTrialActive?: boolean;
+  readerName?: string;
+  /**
+   * The current series is the reading from setup, and the server is writing
+   * the three free days it goes on as.
+   */
+  areFirstDaysComing?: boolean;
 }
 
 // ─── State machine ──────────────────────────────────────────────
@@ -191,6 +204,7 @@ export function inReadingOrder(days: readonly DevotionalDay[]): DevotionalDay[] 
  * 2. !hasReadToday && (preparing/no data)   -> preparing
  * 3. No day data (fallback)                 -> preparing
  * 4. isJourneyComplete                      -> journey-complete
+ *    (the setup reading, while its next days are written: complete-today, or preparing day 2)
  * 5. hasReadToday & next day unread         -> tomorrow-locked
  *    (carries the day completed today so the reflect composer still renders)
  * 6. dayData.isRead                         -> complete-today
@@ -224,6 +238,8 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
     freeWriteDraft = '',
     onSaveFreeWrite = () => {},
     autoTrialActive = false,
+    areFirstDaysComing = false,
+    readerName,
   } = input;
 
   // 0. A series the reader is waiting on from Today. It is not in the store,
@@ -259,24 +275,51 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
   const weeks = readSeriesWeeks(currentDevotional.seriesArc, { totalDays });
   const weekFraming = weeks ? { weeks } : {};
 
+  // The reading from setup is day one of three, though its row still says one
+  // day. "Complete" would end what has just begun.
+  const finishedDay = findMostRecentlyReadDay(currentDevotional.days);
+  if (areFirstDaysComing && isJourneyComplete && finishedDay) {
+    if (!hasReadToday) {
+      return { type: 'preparing', progress: 0, seriesTitle, dayNumber: 2, activity: 'active', onCreateNew };
+    }
+    return {
+      type: 'complete-today',
+      dayData: finishedDay,
+      dayLabel,
+      seriesTitle,
+      progress: 100 / FIRST_DAYS_LENGTH,
+      daysCompleted: 1,
+      totalDays: FIRST_DAYS_LENGTH,
+      onContinue,
+      onReflect,
+      onCreateNew,
+      reflectionStatus,
+      freeWriteDraft,
+      onSaveFreeWrite,
+      nextMorning: nextMorning(2),
+    };
+  }
+
   // Auto trial: journey-complete wins over premium-denied (TS-6).
   if (
     isJourneyComplete
     && (autoTrialActive || hasReadToday || currentDayData != null || premiumPolicy !== 'denied')
   ) {
+    const name = readerName?.trim();
     // One quiet line. A free reader has no next study until they unlock one.
     const nextLine = premiumPolicy === 'denied' ? ' Unlock your next study whenever you’re ready.' : '';
     return {
       type: 'journey-complete',
       seriesTitle,
       subtitle: `${devotionalTitle} is complete.${nextLine}`,
+      ...(premiumPolicy === 'denied' && isFirstDaysSeries(currentDevotional) ? { firstDaysTitle: name ? `You finished it, ${name}.` : 'You finished it.' } : {}),
       onCreateNew,
     };
   }
 
   // 2. Confirmed churned users should not see generation-progress copy for a
   // missing next day. The series is paused, not being prepared.
-  if (!hasReadToday && !currentDayData && premiumPolicy === 'denied') {
+  if (!hasReadToday && !currentDayData && policyForSeriesDays(premiumPolicy, currentDevotional) === 'denied') {
     return {
       type: 'premium-paused',
       seriesTitle,
@@ -312,6 +355,9 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
     });
   }
 
+  const morning = hasReadToday && finishedDay ? firstDaysNextMorning(currentDevotional, finishedDay.dayNumber) : null;
+  const morningAhead = morning ? { nextMorning: morning } : {};
+
   // After completion, preserve reflection and keep the next reading locked until tomorrow.
   if (hasReadToday && !currentDayData.isRead) {
     return ({
@@ -330,6 +376,7 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
       onCreateNew,
       onSaveFreeWrite,
       ...weekFraming,
+      ...morningAhead,
     });
   }
 
@@ -350,6 +397,7 @@ export function computeDevotionalState(input: ComputeInput): DevotionalCardState
       freeWriteDraft,
       onSaveFreeWrite,
       ...weekFraming,
+      ...morningAhead,
     });
   }
 

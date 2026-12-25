@@ -1,6 +1,7 @@
 import {
   ONBOARDING_FIRST_READING_SERIES_NAME,
   isAutoTrialSeries,
+  isFirstDaysSeries,
   isOnboardingFirstReading,
   isOnboardingSampleDevotionalId,
   withOnboardingFirstReadingArc,
@@ -112,6 +113,9 @@ export function persistOnboardingFirstReading(input: {
   if (!id) return false;
 
   const store = useUnfoldStore.getState();
+  // The reading is already day one of the free first days, so a second copy of
+  // it would come back beside them.
+  if (store.devotionals.some(isFirstDaysSeries)) return true;
   const existingSameId = store.devotionals.find((row) => row.id === id);
   if (!isUsableSampleDevotionalDay(input.day)) {
     return isOnboardingFirstReading(existingSameId)

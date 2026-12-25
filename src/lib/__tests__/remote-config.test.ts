@@ -8,13 +8,14 @@ import {
   hasRemoteConfigSettled,
   parseRemoteConfig,
   readChapteredSeriesEnabled,
+  readFirstDaysEnabled,
   readAutoTrialSwitchSnapshot,
   refreshRemoteConfig,
   resetRemoteConfigForTesting,
   type RemoteConfigV1,
 } from '../remote-config';
 
-const VALID_BODY: Omit<RemoteConfigV1, 'chapteredSeries'> & { ttlSeconds?: number } = {
+const VALID_BODY: Omit<RemoteConfigV1, "chapteredSeries" | "firstDays"> & { ttlSeconds?: number } = {
   version: 1,
   autoTrialSeries: { enabled: true, platforms: ['ios'], maxTrialDays: 7 },
   source: 'db',
@@ -52,6 +53,7 @@ describe('E1 remote-config outcomes', () => {
         version: 1,
         autoTrialSeries: { enabled: true, platforms: ['ios'], maxTrialDays: 7 },
         chapteredSeries: { enabled: false },
+        firstDays: { enabled: false },
         source: 'db',
       },
       fetchedAtMs: 1_000,
@@ -282,5 +284,40 @@ describe('chapteredSeries switch (weekly chapters, unreadable means off)', () =>
     await refreshRemoteConfig({ fetchImpl: jest.fn(async () => jsonResponse({ ...VALID_BODY, chapteredSeries: { enabled: true } })), nowMs: 0 });
     expect(readChapteredSeriesEnabled(60 * 60_000)).toBe(true);
     expect(readChapteredSeriesEnabled(60 * 60_000 + 1)).toBe(false);
+  });
+});
+
+describe('firstDays switch (three free days, unreadable means off)', () => {
+  beforeEach(() => {
+    resetRemoteConfigForTesting();
+  });
+
+  it('reads firstDays.enabled from a db body', async () => {
+    const fetchImpl = jest.fn(async () => jsonResponse({ ...VALID_BODY, firstDays: { enabled: true } }));
+    const state = await refreshRemoteConfig({ fetchImpl, nowMs: 1_000 });
+    expect(state.status === 'ok' && state.config.firstDays).toEqual({ enabled: true });
+    expect(readFirstDaysEnabled(1_000)).toBe(true);
+  });
+
+  it('keeps the auto-trial switch and reads the free days off when the field is missing or malformed', () => {
+    expect(parseRemoteConfig(VALID_BODY)?.firstDays).toEqual({ enabled: false });
+    expect(parseRemoteConfig({ ...VALID_BODY, firstDays: { enabled: 'true' } })?.firstDays).toEqual({ enabled: false });
+    expect(parseRemoteConfig({ ...VALID_BODY, firstDays: true })?.firstDays).toEqual({ enabled: false });
+    expect(parseRemoteConfig({ ...VALID_BODY, firstDays: true })?.autoTrialSeries.enabled).toBe(true);
+  });
+
+  it('reads off before a fetch, after a failed fetch, for a fallback body, and when stale', async () => {
+    expect(readFirstDaysEnabled(0)).toBe(false);
+    await refreshRemoteConfig({ fetchImpl: jest.fn(async () => { throw new Error('offline'); }), nowMs: 0 });
+    expect(readFirstDaysEnabled(0)).toBe(false);
+
+    resetRemoteConfigForTesting();
+    await refreshRemoteConfig({ fetchImpl: jest.fn(async () => jsonResponse({ ...VALID_BODY, source: 'fallback', firstDays: { enabled: true } })), nowMs: 0 });
+    expect(readFirstDaysEnabled(0)).toBe(false);
+
+    resetRemoteConfigForTesting();
+    await refreshRemoteConfig({ fetchImpl: jest.fn(async () => jsonResponse({ ...VALID_BODY, firstDays: { enabled: true } })), nowMs: 0 });
+    expect(readFirstDaysEnabled(60 * 60_000)).toBe(true);
+    expect(readFirstDaysEnabled(60 * 60_000 + 1)).toBe(false);
   });
 });

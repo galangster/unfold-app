@@ -12,12 +12,27 @@ export function isAutoTrialSeries(
 }
 
 /**
+ * The three free days a new reader gets: the reading finished during setup is
+ * day one, and the server writes days two and three without Premium.
+ */
+export function isFirstDaysSeries(
+  d?: { seriesArc?: { seriesKind?: unknown } | null } | null,
+): boolean {
+  return d?.seriesArc?.seriesKind === 'first_days';
+}
+
+/** Series whose last day comes with a pick for the next one. */
+export function namesNextPick(d?: { seriesArc?: { seriesKind?: unknown } | null } | null): boolean {
+  return isAutoTrialSeries(d) || isFirstDaysSeries(d);
+}
+
+/**
  * The series picked for after this one, which comes with its last day. Today
- * offers the stored pick for an auto-trial series only, and asks the server
- * for one after any other, so nothing else may name it either.
+ * offers the stored pick after a trial's series and the free first days only,
+ * and asks the server for one after any other, so nothing else may name it.
  */
 export function getStoredNextPick(devotional: Devotional): NextPick | null {
-  if (!isAutoTrialSeries(devotional)) return null;
+  if (!namesNextPick(devotional)) return null;
   const totalDays = getServerOwnedSeriesTotalDays(devotional);
   return devotional.days.find((day) => day.dayNumber === totalDays)?.nextPick ?? null;
 }

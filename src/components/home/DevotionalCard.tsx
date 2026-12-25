@@ -596,9 +596,10 @@ function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void 
   );
 }
 
-function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation, storedPick, room, total }: {
+function JourneyCompleteState({ seriesTitle, subtitle, firstDaysTitle, onCreateNew, gateCreation, storedPick, room, total }: {
   seriesTitle: string;
   subtitle: string;
+  firstDaysTitle?: string;
   onCreateNew: () => void;
   gateCreation?: () => boolean;
   storedPick?: NextPick | null;
@@ -607,6 +608,7 @@ function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation
 }) {
   const pictured = isPictureWhole(total, room.readDays);
   const { begun } = useContext(Stars);
+  const picture = pictured ? `Your ${total === 1 ? 'day' : 'days'} drew ${skyFigureFor(room.seriesKey, begun).name}.` : null;
   return (
     <View>
       <QuietScene
@@ -615,8 +617,8 @@ function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation
         daysRead={room.readDays?.length ?? total}
         dawn="rests"
         whole={pictured}
-        title={pictured ? `Your ${total === 1 ? 'day' : 'days'} drew ${skyFigureFor(room.seriesKey, begun).name}.` : seriesTitle}
-        line={subtitle}
+        title={firstDaysTitle ?? picture ?? seriesTitle}
+        line={firstDaysTitle && picture ? picture : subtitle}
       />
       {/* The recommendation carries the next step, with one link to create a
           series instead. Create series stands alone only when no
@@ -628,6 +630,7 @@ function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation
           renderFallback={() => <JourneyCompleteCreateAction onCreateNew={onCreateNew} />}
           gateCreation={gateCreation}
           storedPick={storedPick}
+          goesOn={firstDaysTitle !== undefined}
         />
       </View>
       <FeelingDoor style={styles.emptyDoor} />
@@ -732,6 +735,9 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
   // One line stays from the day that was read. Without one, its title does.
   const readDay = completedState ? dayData : lockedCompletedDay;
   const carried = lineToCarry(readDay) || (readDay ? titleWithPeriod(readDay.title) : '');
+  // The three free days say what the morning brings, also before that day is on the phone.
+  const ahead = ('nextMorning' in state && state.nextMorning) || (isTomorrowLocked ? { line: 'Tomorrow', title: dayData.title } : null);
+  const aheadTitle = ahead?.title ? titleWithPeriod(smartQuotes(ahead.title)) : null;
   const sizes = [styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact];
 
   return (
@@ -762,12 +768,14 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
                 maxFontSizeMultiplier={TextCap.display}
               />
             ) : null}
-            {isTomorrowLocked ? (
-              <View style={styles.heroTomorrow} accessible accessibilityLabel={`Tomorrow. ${dayData.title}`}>
-                <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>Tomorrow</Text>
-                <Text style={[styles.heroTomorrowTitle, { color: colors.text }]} numberOfLines={3} maxFontSizeMultiplier={TextCap.display}>
-                  {titleWithPeriod(smartQuotes(dayData.title))}
-                </Text>
+            {ahead ? (
+              <View style={styles.heroTomorrow} accessible accessibilityLabel={[titleWithPeriod(ahead.line), ahead.title].filter(Boolean).join(' ')}>
+                <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>{ahead.line}</Text>
+                {aheadTitle ? (
+                  <Text style={[styles.heroTomorrowTitle, { color: colors.text }]} numberOfLines={3} maxFontSizeMultiplier={TextCap.display}>
+                    {aheadTitle}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
           </>
@@ -1014,6 +1022,7 @@ export function DevotionalCard({
         <JourneyCompleteState
           seriesTitle={cardState.seriesTitle}
           subtitle={cardState.subtitle}
+          firstDaysTitle={cardState.firstDaysTitle}
           onCreateNew={cardState.onCreateNew}
           gateCreation={gateCreation}
           storedPick={storedPick}
