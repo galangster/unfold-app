@@ -21,6 +21,7 @@ import { TapAway } from '@/components/ui/TapAway';
 import { Hold, Move } from '@/constants/animations';
 import { Flow, LampMove, LightMove } from '@/constants/light';
 import { Tracking } from '@/constants/fonts';
+import { Veil } from '@/constants/tint';
 import { PressOpacity, Size, Spacing } from '@/constants/spacing';
 import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -39,7 +40,6 @@ export type LampItem = {
   /** The place the reader is in. */
   lit: boolean;
   onPress: () => void;
-  onLongPress: () => void;
 };
 
 /** The lamp answers a finger this far around it. */
@@ -48,8 +48,6 @@ const NAME_WIDTH = 124;
 /** A name and, under it, the sign drawn at the end of its road. */
 const NAME_HEIGHT = 88;
 const SIGN_HEIGHT = Spacing['10'];
-/** The veil laid on the whole page; the light's own field adds the rest around the roads. */
-const VEIL = 0.8;
 /** What a move of the lamp is, to the hand and to the ear. */
 const felt = {
   open: () => { Touch.soft(); LampSound.open(); },
@@ -108,7 +106,6 @@ const Name = memo(function Name({ item, index, left, top, open, near, sent, reac
         testID={item.testID}
         onPressIn={() => onPoint(index)}
         onPress={() => onChoose(index)}
-        onLongPress={item.onLongPress}
         style={styles.nameInside}
       >
         <AnimatedText numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.control} style={[styles.nameText, ink]}>
@@ -201,13 +198,16 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
     return () => cancelAnimationFrame(frame);
   }, [lit, uncover]);
 
+  // The places as they are now, so that a new list of them makes no new gestures.
+  const latest = useRef(items);
+  useEffect(() => { latest.current = items; }, [items]);
   const arrive = useCallback((index: number) => {
-    const item = items[index];
+    const item = latest.current[index];
     if (!item) return uncover();
     if (waiting.current) clearTimeout(waiting.current);
     waiting.current = setTimeout(uncover, item.lit ? 0 : Hold.pause);
     item.onPress();
-  }, [items, uncover]);
+  }, [uncover]);
 
   const moves = useMemo(() => {
     const aim = (index: number) => {
@@ -304,27 +304,27 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       moves.slide(finger.x, finger.up);
     };
     return Gesture.Pan()
-    .minDistance(0)
-    .maxPointers(1)
-    .shouldCancelWhenOutside(false)
-    .onBegin((event) => {
-      wasOpen.value = opened.value;
-      slid.value = false;
-      landedX.value = event.absoluteX;
-      landedUp.value = event.absoluteY;
-      press.value = withSpring(1, LampMove.press);
-      moves.light();
-    })
-    .onUpdate((event) => follow(event.absoluteX, event.absoluteY))
-    .onFinalize((event, done) => {
-      press.value = withSpring(0, LampMove.press);
-      // The quickest flick is over before any of it was told, so its end counts too.
-      if (done) follow(event.absoluteX, event.absoluteY);
-      // The phone took the touch for something of its own, or a second finger came.
-      if (event.state === State.CANCELLED || (slid.value && !done)) moves.letBe();
-      else if (slid.value) moves.settle();
-      else if (wasOpen.value) moves.letBe();
-    });
+      .minDistance(0)
+      .maxPointers(1)
+      .shouldCancelWhenOutside(false)
+      .onBegin((event) => {
+        wasOpen.value = opened.value;
+        slid.value = false;
+        landedX.value = event.absoluteX;
+        landedUp.value = event.absoluteY;
+        press.value = withSpring(1, LampMove.press);
+        moves.light();
+      })
+      .onUpdate((event) => follow(event.absoluteX, event.absoluteY))
+      .onFinalize((event, done) => {
+        press.value = withSpring(0, LampMove.press);
+        // The quickest flick is over before any of it was told, so its end counts too.
+        if (done) follow(event.absoluteX, event.absoluteY);
+        // The phone took the touch for something of its own, or a second finger came.
+        if (event.state === State.CANCELLED || (slid.value && !done)) moves.letBe();
+        else if (slid.value) moves.settle();
+        else if (wasOpen.value) moves.letBe();
+      });
   }, [atX, atY, landedUp, landedX, moves, opened, press, slid, wasOpen]);
 
   // Opened with a tap, a finger may also slide anywhere on the page.
@@ -371,7 +371,8 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
     };
   });
 
-  const veil = useAnimatedStyle(() => ({ opacity: Math.max(Math.min(1, Math.max(0, open.value) * 1.35) * VEIL, cover.value) }));
+  // Laid on the whole page; the light's own field adds the rest around the roads.
+  const veil = useAnimatedStyle(() => ({ opacity: Math.max(Math.min(1, Math.max(0, open.value) * 1.35) * Veil.glass, cover.value) }));
   const labelLook = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, Math.max(0, open.value) * 2.2)) * (1 - Math.min(1, Math.max(0, sunk.value))) }));
 
   return (

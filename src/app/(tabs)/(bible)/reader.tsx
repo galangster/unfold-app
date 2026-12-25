@@ -140,13 +140,13 @@ export default function BibleReaderScreen() {
   const pagerRef = useRef<ChapterPagerHandle>(null);
 
   const showActions = selectedVerses.size > 0;
+  const isFocused = useIsFocused();
   const screenReader = useScreenReaderEnabled();
   const { chrome, away, isAway, bringBack } = useReaderBars({
-    choosing: showActions, hasSideRail: Boolean(sideRail), fixed: screenReader,
+    choosing: showActions, hasSideRail: Boolean(sideRail), fixed: screenReader, inFront: isFocused,
   });
   const clearSelection = useCallback(() => { setSelectedVerses(NO_VERSES); }, []);
 
-  const isFocused = useIsFocused();
   useLampRead(chrome.progress, isFocused);
   const stayAwake = useIdleKeepAwake({ tag: 'unfold-bible', forMs: READING_AWAKE_MS, active: isFocused });
 

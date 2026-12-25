@@ -31,7 +31,7 @@ interface ReflectionFacingPageProps {
   animateEntrance?: boolean;
   /** Lets the reader scroll this page, for example from the Contents sheet. */
   scrollViewRef: RefObject<ScrollView | null>;
-  /** Clearance below the last question for the tab bar and home indicator. */
+  /** Clearance below the last question for the lamp and home indicator. */
   bottomInset: number;
 }
 

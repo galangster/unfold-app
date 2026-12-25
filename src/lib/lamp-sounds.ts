@@ -95,8 +95,11 @@ export function loadLampSounds(): () => void {
     screenReader = on;
     if (on) hush();
   });
+  // Nothing is held while the app is away, where a call may come.
+  const away = AppState.addEventListener('change', (state) => { if (state === 'background') letGo(); });
   return () => {
     reader.remove();
+    away.remove();
     lamps -= 1;
     if (lamps > 0) return;
     letGo();

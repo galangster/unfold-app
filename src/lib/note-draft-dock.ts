@@ -2,29 +2,21 @@ import { create } from 'zustand';
 import { Spacing } from '@/constants/spacing';
 import { TAB_BAR_CONTENT_HEIGHT } from '@/lib/side-rail';
 
-const DOCK_VISIBLE_TAB_BAR_OFFSET = TAB_BAR_CONTENT_HEIGHT + Spacing['2'];
-const DOCK_HIDDEN_TAB_BAR_GAP = Spacing['3'];
-/** Clear of the lamp where it has sunk to the foot of the page. */
-const DOCK_SUNK_LAMP_GAP = Spacing['10'];
+const FOOT_GAP = Spacing['3'];
 
-export function getNoteDraftDockOffset({
-  safeAreaBottom,
-  tabBarHidden,
-  tabBarContentHeight = TAB_BAR_CONTENT_HEIGHT,
-}: {
+/** The dock is laid out above a lamp that is up, and moves down from there as the lamp makes room. */
+export function getNoteDraftDockOffset({ safeAreaBottom, lampRoom, tabBarContentHeight = TAB_BAR_CONTENT_HEIGHT }: {
   safeAreaBottom: number;
-  tabBarHidden: boolean;
+  /** What the lamp takes right now (`useLampRoom`). */
+  lampRoom: number;
   /** 0 when the tabs sit in the side rail. */
   tabBarContentHeight?: number;
 }): { bottom: number; translateY: number } {
-  if (tabBarContentHeight === 0) {
-    return { bottom: Math.max(safeAreaBottom, 8) + DOCK_HIDDEN_TAB_BAR_GAP, translateY: 0 };
-  }
-  const bottom = Math.max(safeAreaBottom, 8) + DOCK_VISIBLE_TAB_BAR_OFFSET;
-  return {
-    bottom,
-    translateY: tabBarHidden ? DOCK_VISIBLE_TAB_BAR_OFFSET - DOCK_SUNK_LAMP_GAP : 0,
-  };
+  const foot = Math.max(safeAreaBottom, Spacing['2']);
+  if (tabBarContentHeight === 0) return { bottom: foot + FOOT_GAP, translateY: 0 };
+  const above = (room: number) => foot + (room > 0 ? room + Spacing['2'] : FOOT_GAP);
+  const bottom = above(tabBarContentHeight);
+  return { bottom, translateY: bottom - above(lampRoom) };
 }
 
 export type NoteDraftDock = {

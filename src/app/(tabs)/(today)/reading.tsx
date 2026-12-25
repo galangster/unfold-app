@@ -2775,7 +2775,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             )}
           </View>
 
-          {/* Bottom buttons - reserve space above the absolute tab bar */}
+          {/* Bottom buttons - reserve space above the lamp */}
           {!isRetrying && (
             <View style={{ paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
               {continuationDay !== null && (

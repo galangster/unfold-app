@@ -2,6 +2,7 @@ import {
   buildNoteDraftDockPreview,
   getNoteDraftDockOffset,
 } from '@/lib/note-draft-dock';
+import { LAMP_ROOM } from '@/lib/side-rail';
 
 describe('buildNoteDraftDockPreview', () => {
   it('uses the explicit title and normalized preview text', () => {
@@ -31,16 +32,23 @@ describe('buildNoteDraftDockPreview', () => {
 
 describe('getNoteDraftDockOffset', () => {
   it('keeps the dock above the lamp', () => {
-    expect(getNoteDraftDockOffset({ safeAreaBottom: 34, tabBarHidden: false })).toEqual({
+    expect(getNoteDraftDockOffset({ safeAreaBottom: 34, lampRoom: LAMP_ROOM.up })).toEqual({
       bottom: 114,
       translateY: 0,
     });
   });
 
-  it('moves the dock down when the lamp sinks or is gone without changing layout bottom', () => {
-    expect(getNoteDraftDockOffset({ safeAreaBottom: 34, tabBarHidden: true })).toEqual({
+  it('moves the dock down when the lamp sinks, but not onto it', () => {
+    expect(getNoteDraftDockOffset({ safeAreaBottom: 34, lampRoom: LAMP_ROOM.low })).toEqual({
       bottom: 114,
-      translateY: 40,
+      translateY: 36,
+    });
+  });
+
+  it('moves the dock to the foot of the page when the lamp is gone', () => {
+    expect(getNoteDraftDockOffset({ safeAreaBottom: 34, lampRoom: LAMP_ROOM.gone })).toEqual({
+      bottom: 114,
+      translateY: 68,
     });
   });
 });

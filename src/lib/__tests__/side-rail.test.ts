@@ -1,4 +1,4 @@
-import { foldsSideRail, resolveSideRail } from '@/lib/side-rail';
+import { foldsSideRail, LAMP_ROOM, resolveSideRail } from '@/lib/side-rail';
 import { getNoteDraftDockOffset } from '@/lib/note-draft-dock';
 
 const window = (width: number, height: number, insets: Partial<Record<'insetLeft' | 'insetRight' | 'insetBottom', number>> = {}) =>
@@ -26,8 +26,8 @@ describe('resolveSideRail', () => {
 
 describe('note dock beside the side rail', () => {
   it('drops to the home indicator and does not move when a sheet hides the tabs', () => {
-    for (const tabBarHidden of [false, true]) {
-      expect(getNoteDraftDockOffset({ safeAreaBottom: 34, tabBarHidden, tabBarContentHeight: 0 })).toEqual({ bottom: 46, translateY: 0 });
+    for (const lampRoom of [LAMP_ROOM.up, LAMP_ROOM.gone]) {
+      expect(getNoteDraftDockOffset({ safeAreaBottom: 34, lampRoom, tabBarContentHeight: 0 })).toEqual({ bottom: 46, translateY: 0 });
     }
   });
 });

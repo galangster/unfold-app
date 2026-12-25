@@ -11,11 +11,13 @@ import { useUIState } from '@/lib/ui-state';
  * turn back: the lamp sinks, and it is gone while verses are chosen. The scroll runs on
  * the UI thread and only crosses to JS when a bar leaves or returns.
  */
-export function useReaderBars({ choosing, hasSideRail, fixed }: {
+export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
   choosing: boolean;
   hasSideRail: boolean;
   /** A screen reader can't reach a bar that has left, so they stay. */
   fixed: boolean;
+  /** The reader's page is the one on screen. */
+  inFront: boolean;
 }) {
   const { reducedMotion } = useAccessibleAnimation();
   const setTabBarHidden = useUIState((state) => state.setTabBarHidden);
@@ -26,7 +28,7 @@ export function useReaderBars({ choosing, hasSideRail, fixed }: {
   const away = useSharedValue(0);
   const [isAway, setIsAway] = useState(false);
   const tabBarHiddenRef = useRef(false);
-  // Whether scrolling had already put the tab bar away before verses were chosen.
+  // Whether scrolling had already sunk the lamp before verses were chosen.
   const wasScrolledAwayRef = useRef(false);
 
   const applyTabBar = useCallback((next: boolean, mode?: 'slide' | 'instant') => {
@@ -47,7 +49,13 @@ export function useReaderBars({ choosing, hasSideRail, fixed }: {
     onHidden(false);
   }, [onHidden]);
 
-  // Only a bar that this reader put away: it may leave from under another page.
+  // The sunk lamp leads to other places, and it is up again there.
+  useEffect(() => {
+    if (!inFront) return;
+    return () => { if (tabBarHiddenRef.current && !held.value) bringBack(); };
+  }, [bringBack, held, inFront]);
+
+  // Only a lamp that this reader put away: it may leave from under another page.
   useEffect(() => () => { if (tabBarHiddenRef.current) setTabBarHidden(false); }, [setTabBarHidden]);
 
   useEffect(() => {
@@ -59,7 +67,7 @@ export function useReaderBars({ choosing, hasSideRail, fixed }: {
       return;
     }
     if (choosing) wasScrolledAwayRef.current = tabBarHiddenRef.current;
-    // At once, not sliding: the tray stands where the tabs were.
+    // At once: the tray stands where the lamp was.
     const next = nextBibleTabBarStateAfterActions({
       showActions: choosing,
       wasScrollHiddenBeforeActions: wasScrolledAwayRef.current,

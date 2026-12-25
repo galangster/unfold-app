@@ -62,7 +62,7 @@ const AT = { x: WINDOW.width / 2, y: WINDOW.height - 34 - LAMP_RISE };
 const went = jest.fn();
 const items = (lit = 0): LampItem[] => NAMES.map((label, index) => ({
   key: label, label, accessibilityLabel: `${label} tab`, testID: `bottom-tab-${label.toLowerCase()}`,
-  lit: index === lit, onPress: () => went(label), onLongPress: jest.fn(),
+  lit: index === lit, onPress: () => went(label),
 }));
 const lamp = (props: Partial<React.ComponentProps<typeof Lamp>> = {}) => (
   <Lamp items={items()} lane={{ left: 0, width: WINDOW.width }} quiet={false} gone={false} onRect={jest.fn()} {...props} />

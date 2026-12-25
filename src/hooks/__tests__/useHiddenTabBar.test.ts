@@ -12,6 +12,8 @@ it('puts the lamp away while the page is in front, and brings it back', () => {
   jest.mocked(useSideRail).mockReturnValue(null as never);
   const { unmount } = renderHook(() => useHiddenTabBar());
   expect(hidden()).toBe(true);
+  // Any other way it would only sink.
+  expect(useUIState.getState().tabBarHideMode).toBe('instant');
   unmount();
   expect(hidden()).toBe(false);
 });

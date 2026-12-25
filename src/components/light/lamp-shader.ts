@@ -1,4 +1,4 @@
-import { ROAD_BEND } from '@/lib/lamp';
+import { LAMP_REACH, ROAD_BEND } from '@/lib/lamp';
 import { FIELD_KIT, lineEffect } from './light-lines';
 
 /**
@@ -154,7 +154,7 @@ half4 main(float2 p) {
   float2 v = float2(p.x - u_at.x, u_at.y - p.y);
   float r = length(v);
   // The page steps back behind the roads, over the plain veil laid on all of it, and always under the lamp's own foot.
-  float veil = min(1.0, u_open * 1.35) * 0.975 * smoothstep(u_at.y - 440.0, u_at.y - 330.0, p.y);
+  float veil = min(1.0, u_open * 1.35) * 0.975 * smoothstep(u_at.y - ${LAMP_REACH.toFixed(1)}, u_at.y - ${(LAMP_REACH * 0.75).toFixed(1)}, p.y);
   float foot = smoothstep(-44.0, -2.0, -v.y) * 0.985 * (1.0 - u_quiet);
   // While someone reads, only the words right under it make room.
   float cover = max(max(veil, foot), exp(-r * r / 420.0) * 0.96 * u_quiet);

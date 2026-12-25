@@ -126,7 +126,7 @@ The Today tab home screen. Key UI elements visible:
 - The current devotional series card showing a custom title (e.g., "Finding Rest in the Unfinished — Day 4 of 7") with the gold accent progress bar partially filled
 - The midday check-in card below it with a message like "Quick pulse check. How's today landing?" and the five mood response options (sun, cloud, moon icons)
 - The ember particle field visible in the background if the day's reading is completed (subtle warm gold particles rising)
-- The custom tab bar at the bottom (Today, Bible, Ask, Journal) with frosted glass blur
+- The lamp at the foot of the page: one small gold light with "Today" under it
 
 **Design Direction:**
 The headline is the star here. The UI underneath should be clearly readable but the headline does the work. The key visual idea to communicate: this app knows this specific person's name and this specific series title is not "30 Days of Hope" — it is something personal and specific that no one else has.

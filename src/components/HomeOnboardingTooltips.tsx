@@ -218,8 +218,8 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const [tooltipHeight, setTooltipHeight] = useState(TOOLTIP_ESTIMATED_HEIGHT);
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const tabBarRowRect = useUIState((s) => s.tabBarRowRect);
-  // The tabs step and the visible area come from the measured tab bar row, so
-  // the tour waits for it unless the tab bar is hidden.
+  // The tabs step and the visible area come from the measured lamp, or the rail's row, so
+  // the tour waits for it unless it is hidden.
   const tabBarRow = tabBarHidden ? null : tabBarRowRect;
   const waitingForTabBar = !tabBarHidden && !tabBarRowRect;
   const hasLamp = !(tabBarRowRect && isSideRailRow(tabBarRowRect));
@@ -303,7 +303,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   }, [needsReveal, stepIndex]);
   const waitingForReveal = needsReveal && revealTimedOutStep !== stepIndex;
 
-  // Don't render if already seen or dismissed, or before the tab bar reports its row
+  // Don't render if already seen or dismissed, or before the lamp says where it stands
   if (hasSeenHomeTooltips || !isVisible || !step || waitingForTabBar) return null;
 
   // Don't render until we have the current step's target measured
@@ -580,7 +580,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
     </Animated.View>
   );
 
-  // A Modal draws above the tab bar, so the dim and the spotlight reach the tabs.
+  // A Modal draws above the lamp, so the dim and the spotlight reach it.
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
       {/* The fade-out sits on this wrapper and the fade-in on the overlay. On one

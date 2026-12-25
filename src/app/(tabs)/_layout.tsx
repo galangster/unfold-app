@@ -11,9 +11,9 @@ import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 import { litTabGroup } from '@/lib/lit-tab';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { Lamp } from '@/components/navigation/Lamp';
-import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
+import { useLampRoom, useLampStand } from '@/hooks/useLampStand';
 import { foldsSideRail } from '@/lib/side-rail';
-import { HouseIcon, BookBookmarkIcon, BookOpenIcon, UserIcon, ChatCircleIcon, StepsIcon } from '@/components/icons';
+import { HouseIcon, BookBookmarkIcon, BookOpenIcon, ChatCircleIcon, StepsIcon } from '@/components/icons';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
@@ -47,11 +47,10 @@ function NoteDraftDock() {
   const reducedMotion = useReducedMotion();
   const draft = useNoteDraftDock((s) => s.draft);
   const clearDraft = useNoteDraftDock((s) => s.clearDraft);
-  const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const dockOffset = getNoteDraftDockOffset({
     tabBarContentHeight: useTabBarContentHeight(),
     safeAreaBottom: insets.bottom,
-    tabBarHidden,
+    lampRoom: useLampRoom(),
   });
   const dockTranslateY = useSharedValue(dockOffset.translateY);
 
@@ -127,9 +126,7 @@ function NoteDraftDock() {
 function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const { colors } = useTheme();
   const adaptiveLayout = useAdaptiveLayout();
-  const screenReader = useScreenReaderEnabled();
-  const tabBarHidden = useUIState((s) => s.tabBarHidden);
-  const tabBarHideMode = useUIState((s) => s.tabBarHideMode);
+  const stand = useLampStand();
   const sideRail = useSideRail();
   const sideRailFolded = foldsSideRail(useSegments());
   const { from } = useGlobalSearchParams<{ from?: string }>();
@@ -213,8 +210,6 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           return <BookOpenIcon {...iconProps} />;
         case '(study)':
           return <StepsIcon {...iconProps} />;
-        case '(you)':
-          return <UserIcon {...iconProps} />;
         default:
           return <HouseIcon {...iconProps} />;
       }
@@ -245,8 +240,8 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
       onLongPress,
     }];
   });
-  // At once: a sheet or a tray stands where the lamp does. A page being read only asks for quiet.
-  const gone = tabBarHidden && tabBarHideMode === 'instant';
+  // A sheet or a tray stands where the lamp does. A page being read only asks for quiet.
+  const gone = stand === 'gone';
 
   if (sideRail) {
     return (
@@ -266,7 +261,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
       items={places}
       // On an open folding phone it stands in the middle of the second page, never on the fold.
       lane={adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout))}
-      quiet={tabBarHidden && !gone && !screenReader}
+      quiet={stand === 'low'}
       gone={gone}
       onRect={publishLampRect}
     />

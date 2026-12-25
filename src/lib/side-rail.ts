@@ -7,6 +7,8 @@
  * wide side inset, not a device name. No other iPhone or iPad reports that.
  */
 
+import { Spacing } from '@/constants/spacing';
+
 /** A phone's landscape cutout insets are about 60pt, so the strip has to be wider. */
 export const SIDE_RAIL_MIN_INSET = 72;
 export const SIDE_RAIL_MAX_WINDOW_WIDTH = 560;
@@ -22,6 +24,16 @@ export const SIDE_RAIL_MIN_HEIGHT = 384;
 
 /** Room the lamp takes above the home indicator (`LAMP_RISE` to its middle, and its light above that). */
 export const TAB_BAR_CONTENT_HEIGHT = 72;
+
+/** `low` while someone reads: sunk to the foot of the page, and still there to touch. `gone` when something stands in its place. */
+export type LampStand = 'up' | 'low' | 'gone';
+
+/** The room the lamp takes above the home indicator, for anything that floats over it. */
+export const LAMP_ROOM: Record<LampStand, number> = {
+  up: TAB_BAR_CONTENT_HEIGHT,
+  low: Spacing['9'],
+  gone: 0,
+};
 
 export type SideRail = {
   top: number;
