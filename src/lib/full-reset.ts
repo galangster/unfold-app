@@ -97,6 +97,7 @@ import { REPLACED_SERIES_CHOSEN_AT_KEY, REPLACED_SERIES_KEY, REPLACED_SERIES_STA
 import { CONFIRMED_SERIES_RESUME_KEY } from '@/lib/confirmed-series-resume';
 import { clearDeletedSeriesCache, DELETED_SERIES_KEY } from '@/lib/deleted-series';
 import { COPY_MEMORY_KEY_PREFIX } from '@/lib/copy-variation';
+import { RECENT_SEARCHES_KEY } from '@/lib/bible-recent-searches';
 import { RATE_LIMIT_STORAGE_KEY } from '@/lib/rate-limit';
 import {
   beginLocalResetSession,
@@ -168,6 +169,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   VOICE_CHECK_IN_DRAFT_KEY,
   SOUND_EFFECTS_ENABLED_KEY,
   SUCCESS_CUE_LEDGER_KEY,
+  RECENT_SEARCHES_KEY,
   // NOTE: 'unfold-trial-notification' is an MMKV INSTANCE id, not a key here — cleared via clearTrialNotificationMirror() below (REVM-8).
 ] as const;
 

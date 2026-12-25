@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { VerseRow } from '@/components/bible/VerseRow';
 import { AppText as Text } from '@/components/ui/AppText';
 import { LinkIcon } from '@/components/icons';
 import { Page, Spacing } from '@/constants/spacing';
@@ -10,7 +11,7 @@ import type { BibleTranslation } from '@/lib/bible-db';
 import { passageReference, versePlace, type PassageSpan, type VerseId } from '@/lib/bible-study';
 import { useTheme } from '@/lib/theme';
 import { StudyFailed } from './StudyFailed';
-import { VerseRow } from './VerseRow';
+
 
 type Row = { key: string; heading: string } | { key: string; passage: PassageSpan };
 

@@ -10,8 +10,13 @@ jest.mock('@/lib/bible-db', () => ({
 }));
 
 jest.mock('@/hooks/useBibleSearch', () => ({
-  useBibleSearch: () => ({ query: '', setQuery: jest.fn(), results: [], isSearching: false }),
+  useBibleSearch: () => {
+    const [query, setQuery] = jest.requireActual('react').useState('');
+    const books = query === 'rom' ? [{ id: 45, name: 'Romans', abbreviation: 'Rom', chapterCount: 16 }] : [];
+    return { query, setQuery, reference: null, books, counts: [], results: [], isSearching: false };
+  },
 }));
+jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react-native').FlatList }));
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -119,6 +124,14 @@ describe('BookChapterNavigator', () => {
     expect(pressable(root, 'Verse tab, 3 of 3')).toBeUndefined();
     await act(async () => { root.findAll((node) => typeof node.props.onChangeText === 'function')[0].props.onChangeText(''); });
     expect(pressable(root, 'Verse tab, 3 of 3')).toBeDefined();
+  });
+
+  it('goes on to the chapters of a book that the search names', async () => {
+    const { root } = await open();
+    await act(async () => { root.findAll((node) => typeof node.props.onChangeText === 'function')[0].props.onChangeText('rom'); });
+    await tap(root, 'Go to Romans');
+    await tap(root, 'Chapter 8');
+    expect(onSelect).toHaveBeenCalledWith(45, 8);
   });
 
   it('never shows one chapter the verses of another when lookups finish out of order', async () => {

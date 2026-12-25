@@ -1,15 +1,20 @@
 import { FlatList, StyleSheet, View } from 'react-native';
+import { CountLine } from '@/components/bible/CountLine';
+import { VerseRow } from '@/components/bible/VerseRow';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Radius } from '@/constants/radius';
-import { Page, Spacing, Stroke } from '@/constants/spacing';
+import { Page, Spacing } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 import { useOriginalWord } from '@/hooks/useBibleStudy';
-import { passageReference, type OriginalWord, type VerseId } from '@/lib/bible-study';
+import type { TextRun } from '@/lib/bible-search';
+import { passageReference, type OriginalWord, type VerseId, type VersePiece } from '@/lib/bible-study';
 import { useTheme } from '@/lib/theme';
 import { StudyFailed } from './StudyFailed';
-import { VerseRow } from './VerseRow';
 
 const times = (count: number) => (count === 1 ? 'once' : count === 2 ? 'twice' : `${count.toLocaleString('en-US')} times`);
+
+/** The pieces of a verse as one text, with those that stand for the word lit. */
+const litPieces = (pieces: readonly VersePiece[]): TextRun[] =>
+  pieces.map((piece, index) => ({ text: `${index > 0 ? ' ' : ''}${piece.text}`, isLit: piece.span !== null }));
 
 function About({ word }: { word: OriginalWord }) {
   const { colors } = useTheme();
@@ -26,15 +31,7 @@ function About({ word }: { word: OriginalWord }) {
         <View style={styles.group}>
           <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.heading, { color: colors.text }]}>In English</Text>
           {word.renderings.map(({ said, times: count }) => (
-            <View key={said} accessible accessibilityLabel={`${said}, ${times(count)}`} style={styles.rendering}>
-              <View style={styles.renderingLine}>
-                <Text maxFontSizeMultiplier={0} style={[styles.said, { color: colors.text }]}>{said}</Text>
-                <Text maxFontSizeMultiplier={0} style={[styles.said, { color: colors.textMuted }]}>{count.toLocaleString('en-US')}</Text>
-              </View>
-              <View style={[styles.track, { backgroundColor: colors.border }]}>
-                <View style={[styles.share, { backgroundColor: colors.accent, width: `${(count / most) * 100}%` }]} />
-              </View>
-            </View>
+            <CountLine key={said} label={said} count={count} most={most} accessible accessibilityLabel={`${said}, ${times(count)}`} />
           ))}
         </View>
       ) : null}
@@ -61,7 +58,7 @@ export function WordDetail({ strong, bottom, onOpen }: { strong: string; bottom:
       onEndReachedThreshold={1.5}
       testID="bible-study-word"
       renderItem={({ item }) => (
-        <VerseRow reference={passageReference({ start: item.id, end: item.id })} pieces={item.pieces} onPress={() => onOpen(item.id)} />
+        <VerseRow reference={passageReference({ start: item.id, end: item.id })} runs={litPieces(item.pieces)} onPress={() => onOpen(item.id)} />
       )}
     />
   );
@@ -76,9 +73,4 @@ const styles = StyleSheet.create({
   meaning: { ...Type.read.text.body },
   group: { gap: Spacing['3'] },
   heading: { ...Type.line.strong.base, marginTop: Spacing['2'] },
-  rendering: { gap: Spacing['1.5'] },
-  renderingLine: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing['4'] },
-  said: { ...Type.block.text.sm },
-  track: { height: Stroke.ring, borderRadius: Radius.full, overflow: 'hidden' },
-  share: { height: '100%', borderRadius: Radius.full },
 });

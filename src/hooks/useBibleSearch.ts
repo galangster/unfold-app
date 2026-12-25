@@ -1,198 +1,153 @@
-/**
- * useBibleSearch — Debounced FTS5 Bible Search Hook
- *
- * Provides a debounced search interface for the offline Bible database.
- * Uses FTS5 full-text search with the Porter stemmer for English-aware matching.
- *
- * Supports two calling conventions:
- *
- * 1. Options object (manages query state internally):
- *   const { query, setQuery, results, isSearching } = useBibleSearch({
- *     translation: 'BSB',
- *   });
- *
- * 2. Positional args (external query state):
- *   const { results, isSearching } = useBibleSearch(query, 'BSB');
- */
-
-import { useState, useEffect, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import {
-  searchBible,
-  type BibleSearchResult as BibleSearchResultRaw,
-  type BibleTranslation,
-} from '@/lib/bible-db';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { countMatches, searchBible, type BibleSearchResult, type BibleTranslation } from '@/lib/bible-db';
 import { failEmptyReadWithoutDb } from '@/lib/bible-db-read';
-import { BOOK_BY_ID, formatScriptureReference } from '@/lib/bible-constants';
-import { logger } from '@/lib/logger';
+import { BIBLE_BOOKS, BOOK_BY_ID, formatScriptureReference, referenceToRoute, resolveBookName, type BibleBookInfo, type ParsedReference } from '@/lib/bible-constants';
+import { countIn, litRuns, type BookCount, type SearchOrder, type SearchPlace, type TextRun } from '@/lib/bible-search';
 import { useBibleDb } from './useBibleDb';
 
-// ─── Types ──────────────────────────────────────────────────────────────────
+const PAGE = 50;
+const SHORTEST = 2;
+const MOST_BOOKS = 5;
+/** The Bible is on the phone, so being offline must not hold a search back. */
+const KEPT = { networkMode: 'always', staleTime: 5 * 60 * 1000, gcTime: 10 * 60 * 1000 } as const;
+const NO_COUNTS: BookCount[] = [];
 
-/** Search result with book name and formatted reference appended */
-export interface BibleSearchResultWithMeta extends BibleSearchResultRaw {
-  /** Book name for display (e.g., "John") */
-  bookName: string;
-  /** Formatted reference (e.g., "John 3:16") */
+export interface FoundVerse extends BibleSearchResult {
+  /** "John 3:16" */
   reference: string;
+  /** The verse, cut at the words that were looked for. */
+  runs: TextRun[];
 }
 
-// Re-export under both names for backward compatibility
-export type BibleSearchResult = BibleSearchResultWithMeta;
-
-export interface UseBibleSearchOptions {
+interface UseBibleSearchOptions {
+  translation: BibleTranslation;
+  /** What the search opens with. */
+  opensWith?: string;
   /** Share readiness with a caller that manages the Bible download. */
   databaseReady?: boolean;
-  /** Filter results to a specific translation, or omit for both */
-  translation?: BibleTranslation;
-  /** Maximum number of results (defaults to 50) */
-  limit?: number;
-  /** Debounce delay in ms (defaults to 300) */
+  /** How long typing has to rest, in milliseconds. */
   debounceMs?: number;
 }
 
-// ─── Query key factory ───────────────────────────────────────────────────────
+export interface BibleSearch {
+  /** What is in the field. */
+  query: string;
+  setQuery: (query: string) => void;
+  /** What the results are for: the field, once typing rests. */
+  searched: string;
+  results: FoundVerse[];
+  /** The place in the Bible that the field names, such as "John 3". */
+  reference: ParsedReference | null;
+  /** Books whose name starts with what is in the field. */
+  books: BibleBookInfo[];
+  /** Verses with these words, book by book. Empty for a reference. */
+  counts: BookCount[];
+  /** Verses with these words in the chosen place. */
+  total: number;
+  place: SearchPlace;
+  setPlace: (place: SearchPlace) => void;
+  order: SearchOrder;
+  setOrder: (order: SearchOrder) => void;
+  readMore: () => void;
+  isSearching: boolean;
+  /** Nothing could be read. */
+  isError: boolean;
+  /** The verses so far are there, but the count or the next verses failed. */
+  isIncomplete: boolean;
+  /** Reads again what failed. */
+  retry: () => void;
+}
 
-export const bibleSearchKeys = {
-  all: ['bible-search'] as const,
-  search: (query: string, translation: BibleTranslation | undefined, limit: number) =>
-    ['bible-search', query, translation ?? 'all', limit] as const,
-};
+/** "Jo" is Joshua, Job, Joel, Jonah and John, and "Jn" is John. */
+function booksNamed(typed: string): BibleBookInfo[] {
+  const start = typed.trim().toLowerCase();
+  if (!start) return [];
+  const known = resolveBookName(start);
+  return BIBLE_BOOKS.filter((book) => book.id === known || book.name.toLowerCase().startsWith(start)).slice(0, MOST_BOOKS);
+}
 
-// ─── Debounce hook ───────────────────────────────────────────────────────────
-
-function useDebouncedValue<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState<T>(value);
-
+function useRested(value: string, delayMs: number): string {
+  const [rested, setRested] = useState(value);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebounced(value);
-    }, delayMs);
-
+    const timer = setTimeout(() => setRested(value), delayMs);
     return () => clearTimeout(timer);
   }, [value, delayMs]);
-
-  return debounced;
+  return rested;
 }
 
-// ─── Core search logic ──────────────────────────────────────────────────────
-
-function useBibleSearchCore(
-  rawQuery: string,
-  translation: BibleTranslation | undefined,
-  limit: number,
-  debounceMs: number,
-  databaseReady?: boolean,
-) {
+/** Looks for words or a reference in the Bible on the phone, while someone types. */
+export function useBibleSearch({ translation, opensWith = '', databaseReady, debounceMs = 300 }: UseBibleSearchOptions): BibleSearch {
   const { isReady: localReady } = useBibleDb();
-  const isReady = databaseReady ?? localReady;
-  const debouncedQuery = useDebouncedValue(rawQuery.trim(), debounceMs);
+  const [query, setQuery] = useState(opensWith);
+  const searched = useRested(query.trim(), debounceMs);
+  const isSettled = query.trim() === searched;
+  const enabled = (databaseReady ?? localReady) && searched.length >= SHORTEST;
 
-  // Minimum query length for search (avoid overly broad queries)
-  const isQueryValid = debouncedQuery.length >= 2;
+  // A place belongs to the words and translation it was chosen for. Others start with the whole Bible.
+  const looksFor = `${translation} ${searched}`;
+  const [chosen, setChosen] = useState<{ looksFor: string; place: SearchPlace }>({ looksFor: '', place: 'all' });
+  const place = chosen.looksFor === looksFor ? chosen.place : 'all';
+  const [order, setOrder] = useState<SearchOrder>('best');
+  const isReference = referenceToRoute(searched) !== null;
 
-  const { data, isLoading, isError, error, refetch } = useQuery<BibleSearchResultRaw[]>({
-    queryKey: bibleSearchKeys.search(debouncedQuery, translation, limit),
-    queryFn: async () => {
-      logger.log('[useBibleSearch] Searching:', debouncedQuery);
-      return failEmptyReadWithoutDb(await searchBible(debouncedQuery, translation, limit));
+  const found = useInfiniteQuery({
+    ...KEPT,
+    queryKey: ['bible-search', searched, translation, place, order],
+    queryFn: async ({ pageParam }) => {
+      const verses = await searchBible(searched, translation, PAGE, { place, order, offset: pageParam });
+      return pageParam === 0 ? failEmptyReadWithoutDb(verses) : verses;
     },
-    enabled: isReady && isQueryValid,
-    networkMode: 'always', // The Bible is on the phone
-    staleTime: 5 * 60 * 1000, // Cache search results for 5 minutes
-    gcTime: 10 * 60 * 1000,
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => (isReference || last.length < PAGE ? undefined : pages.length * PAGE),
+    // Another place or order for the same words: the verses stay until the new ones are there.
+    placeholderData: (before, query) => (query?.queryKey[1] === searched && query.queryKey[2] === translation ? before : undefined),
+    enabled,
+  });
+  const counted = useQuery({
+    ...KEPT,
+    queryKey: ['bible-search-counts', searched, translation],
+    queryFn: async () => failEmptyReadWithoutDb(await countMatches(searched, translation)),
+    enabled: enabled && !isReference,
   });
 
-  const hasCurrentData = rawQuery.trim() === debouncedQuery;
+  const results = useMemo<FoundVerse[]>(() => {
+    if (!isSettled) return [];
+    return (found.data?.pages ?? []).flat().map((verse) => ({
+      ...verse,
+      reference: formatScriptureReference(BOOK_BY_ID[verse.bookId]?.name ?? `Book ${verse.bookId}`, verse.chapter, verse.verse),
+      runs: litRuns(verse.marked),
+    }));
+  }, [found.data, isSettled]);
 
-  // Enrich results with book names and formatted references
-  const enrichedResults = useMemo<BibleSearchResultWithMeta[]>(() => {
-    if (!data || !hasCurrentData) return [];
-
-    return data.map((result) => {
-      const book = BOOK_BY_ID[result.bookId];
-      const bookName = book?.name ?? `Book ${result.bookId}`;
-      const reference = formatScriptureReference(bookName, result.chapter, result.verse);
-
-      return {
-        ...result,
-        bookName,
-        reference,
-      };
-    });
-  }, [data, hasCurrentData]);
+  const counts = isSettled && !isReference ? counted.data ?? NO_COUNTS : NO_COUNTS;
+  const reference = useMemo(() => referenceToRoute(query), [query]);
+  const books = useMemo(() => booksNamed(query), [query]);
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = found;
 
   return {
-    results: enrichedResults,
-    isSearching: (isLoading && isQueryValid) || rawQuery.trim() !== debouncedQuery,
-    isPending: rawQuery.trim() !== debouncedQuery,
-    error: isError && error instanceof Error ? error.message : null,
-    /** Runs the same search again after it failed. */
-    retry: () => void refetch(),
-    debouncedQuery,
-  };
-}
-
-// ─── Hook ────────────────────────────────────────────────────────────────────
-
-/**
- * Debounced FTS5 Bible search.
- *
- * Options-object form (internal query state):
- *   useBibleSearch({ translation: 'BSB' })
- *   Returns: { query, setQuery, results, isSearching, ... }
- *
- * Positional form (external query state):
- *   useBibleSearch(query, translation, limit)
- *   Returns: { results, isSearching, data, ... }
- */
-export function useBibleSearch(
-  queryOrOptions: string | UseBibleSearchOptions,
-  translationArg?: BibleTranslation,
-  limitArg?: number,
-) {
-  // Determine if we're in "managed query state" mode (options object)
-  // or "external query" mode (positional args)
-  const isOptionsMode = typeof queryOrOptions !== 'string';
-
-  // Internal query state for options-object mode
-  const [internalQuery, setInternalQuery] = useState<string>('');
-
-  // Resolve parameters based on calling convention
-  const rawQuery = isOptionsMode ? internalQuery : queryOrOptions;
-  const translation = isOptionsMode
-    ? (queryOrOptions as UseBibleSearchOptions).translation
-    : translationArg;
-  const limit = isOptionsMode
-    ? ((queryOrOptions as UseBibleSearchOptions).limit ?? 50)
-    : (limitArg ?? 50);
-  const debounceMs = isOptionsMode
-    ? ((queryOrOptions as UseBibleSearchOptions).debounceMs ?? 300)
-    : 300;
-
-  const core = useBibleSearchCore(
-    rawQuery, translation, limit, debounceMs,
-    isOptionsMode ? queryOrOptions.databaseReady : undefined,
-  );
-
-  // Clear function for options mode
-  const clear = () => {
-    setInternalQuery('');
-  };
-
-  return {
-    // Always returned
-    results: core.results,
-    isSearching: core.isSearching,
-    isPending: core.isPending,
-    error: core.error,
-    retry: core.retry,
-    debouncedQuery: core.debouncedQuery,
-    data: core.results,
-
-    // Only meaningful in options-object mode, but always returned for type safety
-    query: rawQuery,
-    setQuery: isOptionsMode ? setInternalQuery : (() => {}),
-    clear,
+    query,
+    setQuery,
+    searched,
+    results,
+    reference,
+    books,
+    counts,
+    total: countIn(counts, place),
+    place,
+    setPlace: useCallback((next: SearchPlace) => setChosen({ looksFor, place: next }), [looksFor]),
+    order,
+    setOrder,
+    readMore: useCallback(() => {
+      if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]),
+    isSearching: !isSettled || found.isLoading,
+    isError: found.isError && results.length === 0,
+    isIncomplete: results.length > 0 && (found.isError || counted.isError),
+    retry: () => {
+      if (found.isFetchNextPageError) void fetchNextPage();
+      else if (found.isError) void found.refetch();
+      if (counted.isError) void counted.refetch();
+    },
   };
 }
