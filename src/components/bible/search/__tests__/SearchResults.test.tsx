@@ -26,7 +26,7 @@ const loved: FoundVerse = {
   runs: [{ text: 'God so ', isLit: false }, { text: 'loved', isLit: true }, { text: ' the world', isLit: false }],
 };
 const search = (more: Partial<BibleSearch> = {}): BibleSearch => ({
-  query: 'love', setQuery: jest.fn(), searched: 'love', results: [loved], reference: null, books: [],
+  isReady: true, query: 'love', setQuery: jest.fn(), searched: 'love', results: [loved], reference: null, books: [],
   counts: [{ bookId: 19, count: 1201 }, { bookId: 43, count: 40 }], total: 1241,
   place: 'all', setPlace: jest.fn(), order: 'best', setOrder: jest.fn(),
   readMore: jest.fn(), isSearching: false, isError: false, isIncomplete: false, retry: jest.fn(), ...more,
@@ -51,7 +51,7 @@ it('lights the words that were looked for and opens the verse', () => {
   const lit = tree.root.findAll((node) => node.props.children === 'loved' && node.props.style);
   expect(lit[0].props.style).toEqual({ color: '#ddaa55' });
   // A long verse is not cut, or its lit words could be past the end.
-  expect(tree.root.findAll((node) => node.props.numberOfLines !== undefined && node.findAll((inner: ReactTestInstance) => inner === lit[0]).length > 0)).toEqual([]);
+  expect(tree.root.findAll((node) => node.props.numberOfLines !== undefined && node.findAll((inner: ReactTestInstance) => inner === lit[0]).length > 0)).toHaveLength(0);
   press('John 3:16 BSB. God so loved the world');
   expect(onOpen).toHaveBeenCalledWith(43, 3, 16);
   expect(recentSearches()).toEqual(['love']);
@@ -98,8 +98,11 @@ it('tells nothing found from a search that failed', () => {
   press('Try again');
   expect(failed.retry).toHaveBeenCalled();
   act(() => tree.unmount());
-  show(search({ ...none, query: 'l' }));
-  expect(shown()).not.toContain('No verses found');
+  for (const nothingAsked of [{ query: 'l' }, { isReady: false }]) {
+    show(search({ ...none, ...nothingAsked }));
+    expect(shown()).not.toContain('No verses found');
+    act(() => tree.unmount());
+  }
 });
 
 it('offers what was looked for lately until it is cleared', () => {

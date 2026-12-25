@@ -27,6 +27,7 @@ import {
 } from '@/constants/bible-hub-category-palette';
 import { Sheet } from '@/components/ui';
 import { WayBackRow } from '@/components/WayBackRow';
+import { AlsoReading } from '@/components/bible/AlsoReading';
 import { ContinueReading } from '@/components/bible/ContinueReading';
 import { NumberGrid } from '@/components/bible/NumberGrid';
 import { bookShare, bookShareInWords, chaptersReadByBook } from '@/lib/bible-progress';
@@ -163,6 +164,10 @@ export default function BibleHomeScreen() {
     Touch.tap();
     router.push(`/(tabs)/(bible)/reader?bookId=${lastPosition.bookId}&chapter=${lastPosition.chapter}&verse=${lastPosition.verse ?? 1}`);
   }, [lastPosition, router]);
+
+  const handlePlace = useCallback((bookId: number, chapter: number, verse = 1) => {
+    router.push(`/(tabs)/(bible)/reader?bookId=${bookId}&chapter=${chapter}&verse=${verse}`);
+  }, [router]);
 
   const handleFound = useCallback((bookId: number, chapter: number, verse = 1) => {
     router.push(`/(tabs)/(bible)/reader?bookId=${bookId}&chapter=${chapter}&verse=${verse}&fromSearch=true`);
@@ -329,6 +334,7 @@ export default function BibleHomeScreen() {
               translation={bibleReaderSettings.translation as BibleTranslation}
               onPress={handleContinueReading}
             />
+            <AlsoReading openBookId={lastPosition.bookId} onOpen={handlePlace} />
           </Animated.View>
         )}
 

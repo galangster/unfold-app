@@ -372,7 +372,7 @@ Grant premium first or the note surfaces stay locked.
    flowdeck ui simulator tap --by-id "reader-open-navigator"
    flowdeck ui simulator tap --by-id "bible-navigator-search"
    flowdeck ui simulator type "Genesis 1"
-   flowdeck ui simulator tap --by-id "bible-navigator-goto"
+   flowdeck ui simulator tap --by-id "bible-search-goto"
    flowdeck ui simulator tap --by-id "bible-verse-1"
    flowdeck ui simulator tap --by-id "bible-verse-action-note"
    # ...compose, then dismiss by swiping the sheet DOWN:

@@ -120,6 +120,8 @@ const verses = (from: number, count: number, bookId = 19) => Array.from({ length
   id: from + index, bookId, chapter: 1, verse: 1 + index, text: 'love', translation: 'BSB', marked: '\u0002love\u0003',
 }));
 
+afterEach(() => onlineManager.setOnline(true));
+
 async function opened(words: string, opensWith?: string) {
   jest.useFakeTimers();
   mockSearchBible.mockReset().mockResolvedValue([]);
@@ -199,7 +201,6 @@ it('opens with the words it was given, also offline', async () => {
   expect(mockSearchBible).toHaveBeenCalledWith('grace', 'BSB', 50, { place: 'all', order: 'best', offset: 0 });
   expect(latest.total).toBe(100);
   page.close();
-  onlineManager.setOnline(true);
 });
 
 it('gives up a chosen place with the translation it was chosen in', async () => {

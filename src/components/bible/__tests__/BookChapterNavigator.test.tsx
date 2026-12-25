@@ -29,7 +29,13 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true, entering: () => undefined, exiting: () => undefined }) }));
 jest.mock('@/lib/arrive', () => ({ Arrive: { soft: () => undefined, quick: () => undefined }, Leave: { quick: () => undefined } }));
 jest.mock('@/lib/store', () => ({
-  useUnfoldStore: (selector: (state: { bibleChaptersRead: number[] }) => unknown) => selector({ bibleChaptersRead: [] }),
+  useUnfoldStore: (selector: (state: object) => unknown) => selector({
+    bibleChaptersRead: [],
+    bibleReadingHistory: [
+      { bookId: 43, bookName: 'John', chapter: 3, translation: 'BSB', lastReadAt: '' },
+      { bookId: 19, bookName: 'Psalms', chapter: 23, verse: 4, translation: 'BSB', lastReadAt: '' },
+    ],
+  }),
 }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -102,6 +108,12 @@ describe('BookChapterNavigator', () => {
     await tap(root, 'Romans');
     await tap(root, 'Chapter 8');
     expect(onSelect).toHaveBeenCalledWith(45, 8);
+  });
+
+  it('goes back to another book where it was left', async () => {
+    const { root } = await open();
+    await tap(root, 'Continue reading Psalm 23');
+    expect(onSelect).toHaveBeenCalledWith(19, 23, 4);
   });
 
   it('opens a book of one chapter at once', async () => {
