@@ -7,6 +7,9 @@ import { currentSeries } from './readings';
 import type { ActionHref, ActionOutcome, CompanionActionDefinition } from './types';
 import { tidy } from './values';
 
+/** As long as the notebook lets one be typed. */
+const LONGEST_FOLDER_NAME = 40;
+
 const state = () => useUnfoldStore.getState();
 const journalTab = (segment: string): ActionHref => ({ pathname: '/(tabs)/(journal)', params: { segment, at: String(Date.now()) } });
 const noteHref = (noteId: string): ActionHref => ({ pathname: '/(tabs)/(journal)/note-detail', params: { noteId } });
@@ -39,6 +42,7 @@ function saveNote(text: string, category: 'general' | 'prayer'): string {
 export const WRITING_ACTIONS: CompanionActionDefinition[] = [
   {
     id: 'journal.write',
+    member: true,
     group: 'journal',
     icon: 'pencil',
     title: 'Start a journal entry',
@@ -55,6 +59,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
   },
   {
     id: 'journal.add',
+    member: true,
     group: 'journal',
     icon: 'pencil',
     title: 'Write something in my journal',
@@ -118,6 +123,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
   },
   {
     id: 'prayer.add',
+    member: true,
     group: 'journal',
     icon: 'pray',
     title: 'Write a prayer request',
@@ -185,6 +191,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
   },
   {
     id: 'note.add',
+    member: true,
     group: 'journal',
     icon: 'note',
     title: 'Write a note',
@@ -262,12 +269,13 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
   },
   {
     id: 'folder.add',
+    member: true,
     group: 'journal',
     icon: 'plus',
     title: 'Make a notebook folder',
     example: 'Make a folder called Sermons',
     run: ({ name }, { gate }) => {
-      const called = tidy(String(name ?? ''));
+      const called = tidy(String(name ?? '')).slice(0, LONGEST_FOLDER_NAME);
       if (!called) {
         return { state: 'asking', ask: 'name', text: 'What shall we call it?', title: 'New folder', keep: 'Never mind', mood: 'listening' };
       }

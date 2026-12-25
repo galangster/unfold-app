@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ACTION_GROUPS, COMPANION_ACTIONS, companionAction } from '../registry';
+import { ACTION_GROUPS, COMPANION_ACTIONS, companionAction, MEMBER_ACTION_IDS } from '../registry';
 import { hearAction } from '../intent';
 import { THINGS_TO_DO } from '@/lib/companion-starters';
 
@@ -99,6 +99,12 @@ describe('everything the companion can do', () => {
 
   it('hears every thing to do that a new chat offers', () => {
     for (const text of THINGS_TO_DO) expect(hearAction(text)).not.toBeNull();
+  });
+
+  it('knows what only members can do', () => {
+    expect([...MEMBER_ACTION_IDS].sort()).toEqual([
+      'folder.add', 'journal.add', 'journal.write', 'look.accent', 'look.font', 'note.add', 'prayer.add', 'reminder.evening', 'reminder.midday', 'series.new',
+    ]);
   });
 
   it('reaches every screen of the app, so a new screen needs a way to ask for it', () => {

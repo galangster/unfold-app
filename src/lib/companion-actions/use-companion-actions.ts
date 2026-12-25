@@ -17,15 +17,20 @@ import { conversationCrisis, namesCrisis } from '@/lib/crisis-words';
 import { logger } from '@/lib/logger';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
+import type { AskedAction, AskedByReply } from './asked';
 import { hearCue } from './cue';
 import { asksToUndo, hearAction, hearAnswer } from './intent';
-import { companionAction } from './registry';
+import { ASKABLE_ACTION_IDS, companionAction, MEMBER_ACTION_IDS } from './registry';
 import type { ActionCall, ActionContext, ActionOutcome, CompanionActionRecord } from './types';
+
+export { ASKABLE_ACTION_IDS };
 
 /** Long enough to see the companion take it in, too short to wait for. */
 const LISTEN_MS = 420;
 /** The answer is read before the page changes. */
 const LEAVE_MS = 900;
+/** A reply of its own is longer to read than an action's few words. */
+const LEAVE_AFTER_REPLY_MS = 1800;
 /** A screen reader needs longer to say it. */
 const LEAVE_AFTER_SPEECH_MS = 3200;
 const HOLD_FORM_MS = 4200;
@@ -33,11 +38,40 @@ const HOLD_FORM_MS = 4200;
 const RECENT_TURNS = 12;
 /** These leave the chat they are asked in, so no turn is written there. */
 const SILENT = new Set(['chat.new']);
+/** A new try at a reply puts these in new words, and must not save them again. */
+const SAVES_WORDS = new Set(['journal.add', 'prayer.add', 'note.add', 'folder.add']);
+/** Of a card's detail, what is read out. The card itself holds the rest. */
+const SPOKEN_CHARS = 120;
 
 const NEW_ACTION = 'action:';
 const PHONE_SETTINGS = 'settings:';
 
 const activeMessages = () => selectActiveMessages(useCompanionChatStore.getState());
+
+/** The reply that led to an action, and whether its card goes under it. */
+interface FromReply {
+  replyId: string;
+  attach: boolean;
+  /** It takes back what the card under the reply says. */
+  undoes?: boolean;
+}
+
+/** The card of an action, as it is kept with a message. */
+function cardOf({ text: _text, go: _go, form: _form, mood: _mood, reaction: _reaction, wordsMatter: _wordsMatter, ...card }: ActionOutcome, call: ActionCall): CompanionActionRecord {
+  return { ...card, id: call.id, ...(call.args ? { args: call.args } : {}) };
+}
+
+/** Its card says it all, so a reply that already spoke of it needs no second one. */
+const isPlainlyDone = ({ state, go, wordsMatter }: ActionOutcome) => !wordsMatter && (state === 'done' || (state === 'opened' && Boolean(go)));
+
+/** What is read out of a card whose detail may be a whole journal entry. */
+const spoken = (detail: string | undefined) => (detail && detail.length > SPOKEN_CHARS ? `${detail.slice(0, SPOKEN_CHARS).trimEnd()}…` : detail);
+
+/** It asks the reader something, and what they say next is the answer. */
+const isWaiting = ({ state }: { state: CompanionActionRecord['state'] }) => state === 'offered' || state === 'asking';
+
+/** Said after the reply that is being read out, not over it. */
+const announceNext = (words: string) => AccessibilityInfo.announceForAccessibilityWithOptions(words, { queue: true });
 
 /** The card that is still waiting, if the newest reply holds one. */
 function waitingCard(messages: readonly CompanionMessage[]): CompanionMessage | undefined {
@@ -56,7 +90,8 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
   isReplying: boolean;
 }) {
   const router = useRouter();
-  const isPremium = usePremiumAccessPolicy() === 'granted';
+  const premium = usePremiumAccessPolicy();
+  const isPremium = premium === 'granted';
   // Only what is asked for here can meet the gate. Talking never does.
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
   const startNewSeries = useStartNewSeries(gate);
@@ -93,27 +128,38 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     };
   }, []);
 
-  const latest = useRef({ gate, newChat, stopReply, openChatHistory, startNewSeries, isPremium });
-  latest.current = { gate, newChat, stopReply, openChatHistory, startNewSeries, isPremium };
+  const latest = useRef({ gate, newChat, stopReply, openChatHistory, startNewSeries, isPremium, premium, isOffering: showExclusiveOffer });
+  latest.current = { gate, newChat, stopReply, openChatHistory, startNewSeries, isPremium, premium, isOffering: showExclusiveOffer };
 
-  const say = useCallback((outcome: ActionOutcome, call: ActionCall, messageId?: string) => {
-    const { text, go, form, mood, reaction, ...card } = outcome;
+  const say = useCallback((outcome: ActionOutcome, call: ActionCall, messageId?: string, afterReplyIsRead = false) => {
+    const { text, form, mood, reaction } = outcome;
     if (form || mood || reaction) signalCompanion({ form, mood, reaction, holdMs: HOLD_FORM_MS });
     if (!text) return;
-    const action: CompanionActionRecord = { ...card, id: call.id, ...(call.args ? { args: call.args } : {}) };
+    const action = cardOf(outcome, call);
     const store = useCompanionChatStore.getState();
     if (messageId) store.updateMessage(messageId, { content: text, action });
     else {
       store.addMessage({ id: uuidv4(), role: 'companion', content: text, timestamp: Date.now(), status: 'complete', suggestions: [], action });
     }
-    AccessibilityInfo.announceForAccessibility([text, card.detail].filter(Boolean).join(' '));
+    const words = [text, spoken(action.detail)].filter(Boolean).join(' ');
+    if (afterReplyIsRead) announceNext(words);
+    else AccessibilityInfo.announceForAccessibility(words);
   }, []);
 
   const go = useCallback((href: { pathname: string; params?: Record<string, string> }) => {
     router.navigate(href as Href);
   }, [router]);
 
-  const perform = useCallback(async (call: ActionCall, conversationId: string | null, tappedId?: string): Promise<ActionOutcome | null> => {
+  /** Leaves the card under a reply that keeps its own words. */
+  const attach = useCallback((outcome: ActionOutcome, call: ActionCall, { replyId, undoes }: FromReply) => {
+    const { form, mood, reaction } = outcome;
+    if (form || mood || reaction) signalCompanion({ form, mood, reaction, holdMs: HOLD_FORM_MS });
+    useCompanionChatStore.getState().updateMessage(replyId, { action: { ...cardOf(outcome, call), follows: true } });
+    announceNext([outcome.title, spoken(outcome.detail), outcome.state === 'done' ? (undoes ? 'Undone' : 'Done') : null].filter(Boolean).join(', '));
+  }, []);
+
+  /** `tappedId` is the card that was tapped. `from` is the reply that said it would do this. */
+  const perform = useCallback(async (call: ActionCall, conversationId: string | null, tappedId?: string, from?: FromReply): Promise<ActionOutcome | null> => {
     const definition = companionAction(call.id);
     // Waited its turn, and they have left the chat they asked in.
     if (!definition || useCompanionChatStore.getState().activeConversationId !== conversationId) return null;
@@ -123,8 +169,12 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     const answer = (outcome: ActionOutcome) => {
       // A reader who moved to another chat gets no words there. What was done stays done.
       if (useCompanionChatStore.getState().activeConversationId !== conversationId) return;
-      if (tapped?.action?.follows) useCompanionChatStore.getState().updateMessage(tapped.id, { action: undefined });
-      say(outcome, call, messageId);
+      if (from?.attach && isPlainlyDone(outcome)) {
+        attach(outcome, call, from);
+        return;
+      }
+      if (tapped?.action?.follows && !from?.attach) useCompanionChatStore.getState().updateMessage(tapped.id, { action: undefined });
+      say(outcome, call, messageId, Boolean(from));
     };
     if (tappedId) setWorkingId(tappedId);
     const isCurrent = () => inFront.current && useCompanionChatStore.getState().activeConversationId === conversationId;
@@ -142,28 +192,45 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
       const outcome = await definition.run(call.args ?? {}, context);
       answer(outcome);
       const href = outcome.open?.href;
-      if (outcome.go && href) later(() => { if (isCurrent()) go(href); }, screenReaderOn ? LEAVE_AFTER_SPEECH_MS : LEAVE_MS);
+      if (outcome.go && href) later(() => { if (isCurrent() && !latest.current.isOffering) go(href); }, screenReaderOn ? LEAVE_AFTER_SPEECH_MS : from ? LEAVE_AFTER_REPLY_MS : LEAVE_MS);
       return outcome;
     } catch (error) {
       logger.warn('[companion-actions] failed', call.id, error instanceof Error ? error.message : error);
-      answer({ state: 'failed', text: 'That didn’t work. Try again in a moment.', title: definition.title, options: [{ label: 'Try again', call }] });
-      return null;
+      const outcome: ActionOutcome = { state: 'failed', text: 'That didn’t work. Try again in a moment.', title: definition.title, options: [{ label: 'Try again', call }] };
+      answer(outcome);
+      return outcome;
     } finally {
       setWorkingId(null);
     }
-  }, [go, later, say, screenReaderOn]);
+  }, [attach, go, later, say, screenReaderOn]);
 
-  const run = useCallback((call: ActionCall, messageId?: string): Promise<ActionOutcome | null> => {
+  /** Null when it was not tried: a second tap, or a reader who left the chat it was asked in. */
+  const run = useCallback((call: ActionCall, messageId?: string, from?: FromReply, chatId?: string | null): Promise<ActionOutcome | null> => {
     // A second tap on the same card, not a second wish.
     if (messageId && working.current.has(messageId)) return Promise.resolve(null);
     if (messageId) working.current.add(messageId);
-    const { activeConversationId } = useCompanionChatStore.getState();
-    const result = line.current.then(() => perform(call, activeConversationId, messageId)).finally(() => {
+    const asked = chatId === undefined ? useCompanionChatStore.getState().activeConversationId : chatId;
+    const result = line.current.then(() => perform(call, asked, messageId, from)).finally(() => {
       if (messageId) working.current.delete(messageId);
     });
     line.current = result;
     return result;
   }, [perform]);
+
+  /**
+   * Goes on with what else was asked for. It stops at a page that opens and
+   * at a question, and then the rest waits on the card that asks.
+   */
+  const goOn = useCallback(async (outcome: ActionOutcome | null, call: ActionCall, rest: readonly ActionCall[], chatId: string | null, from?: FromReply): Promise<void> => {
+    const [next, ...others] = rest;
+    if (!outcome || outcome.go || !next || useCompanionChatStore.getState().activeConversationId !== chatId) return;
+    if (isWaiting(outcome)) {
+      const card = activeMessages().filter(({ action }) => action?.id === call.id && isWaiting(action)).at(-1);
+      if (card?.action) useCompanionChatStore.getState().updateMessage(card.id, { action: { ...card.action, then: [...rest] } });
+      return;
+    }
+    await goOn(await run(next, undefined, from, chatId), next, others, chatId, from);
+  }, [run]);
 
   /** Writes the reader's words, lets the companion take them in, and answers. */
   const turn = useCallback((text: string, answer: () => unknown) => {
@@ -184,6 +251,11 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     if (message?.action) useCompanionChatStore.getState().updateMessage(message.id, { action: { ...message.action, state } });
   }, []);
 
+  /** Its question was answered with a yes, so it no longer counts as one that was turned down. */
+  const taken = useCallback(({ id, action }: CompanionMessage) => {
+    if (action) useCompanionChatStore.getState().updateMessage(id, { action: { ...action, state: 'dismissed', options: undefined, then: undefined } });
+  }, []);
+
   const keep = useCallback((messageId: string) => {
     settle(activeMessages().find(({ id }) => id === messageId));
     signalCompanion({ reaction: 'nod' });
@@ -195,13 +267,14 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     const definition = action?.undo && companionAction(action.undo.id);
     if (!action?.undo || !definition) return;
     const undoCall = action.undo;
-    void run(undoCall, messageId).then((outcome) => {
+    const { follows } = action;
+    void run(undoCall, messageId, follows ? { replyId: messageId, attach: true, undoes: true } : undefined).then((outcome) => {
       if (outcome?.state !== 'done') return;
       const after = activeMessages().find(({ id }) => id === messageId);
       // The way back worked, so the card says that and offers nothing more.
       if (after?.action?.state === 'done') {
         useCompanionChatStore.getState().updateMessage(messageId, {
-          action: { id: action.id, title: action.title, detail: after.action.detail, state: 'undone', open: after.action.open },
+          action: { id: action.id, ...(action.args ? { args: action.args } : {}), title: action.title, detail: after.action.detail, state: 'undone', open: after.action.open, ...(follows ? { follows } : {}) },
         });
       }
     });
@@ -215,18 +288,20 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     const action = activeMessages().find(({ id }) => id === messageId)?.action;
     const call = action?.options?.[index]?.call;
     if (!call) return;
+    const { then = [] } = action;
+    const { activeConversationId: asked } = useCompanionChatStore.getState();
+    const carryOut = () => run(call, messageId, undefined, asked).then((outcome) => goOn(outcome, call, then, asked));
     if (!action.follows || !replying.current) {
-      void run(call, messageId);
+      void carryOut();
       return;
     }
     // This one answers below everything else, so a reply that is coming in finishes first.
-    const { activeConversationId: asked } = useCompanionChatStore.getState();
     setWorkingId(messageId);
     afterReply.current = () => {
-      if (useCompanionChatStore.getState().activeConversationId === asked) void run(call, messageId);
+      if (useCompanionChatStore.getState().activeConversationId === asked) void carryOut();
       else setWorkingId(null);
     };
-  }, [run]);
+  }, [goOn, run]);
 
   const open = useCallback((messageId: string) => {
     const href = activeMessages().find(({ id }) => id === messageId)?.action?.open?.href;
@@ -250,6 +325,11 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     // Words that name a crisis always go to the companion's own reply.
     if (namesCrisis(conversationCrisis([...messages, { role: 'user', content: text }]))) return false;
     const waiting = waitingCard(messages);
+    /** The answer to a card, and then what waited on it. */
+    const carryOut = (call: ActionCall, rest: readonly ActionCall[] = []) => {
+      const { activeConversationId: chatId } = useCompanionChatStore.getState();
+      return run(call, undefined, undefined, chatId).then((outcome) => goOn(outcome, call, rest, chatId));
+    };
     const { user, companionName } = useUnfoldStore.getState();
     const name = resolveCompanionDisplayName(user?.companionName, companionName);
     const heard = hearAction(text, name);
@@ -271,18 +351,18 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
       if (answer.kind === 'choose') {
         const { call } = card.options![answer.option];
         turn(text, () => {
-          settle(waiting);
-          return run(call);
+          taken(waiting);
+          return carryOut(call, card.then);
         });
         return true;
       }
       // It asked for words. A new request or a question back is not the answer.
       if (!heard && !text.trim().endsWith('?')) {
         turn(text, () => {
-          settle(waiting);
+          taken(waiting);
           const direct = card.options?.[0]?.call;
           const next = direct ?? { id: card.id, args: card.args };
-          return run({ id: next.id, args: { ...next.args, [card.ask!]: text.trim() } });
+          return carryOut({ id: next.id, args: { ...next.args, [card.ask!]: text.trim() } }, card.then);
         });
         return true;
       }
@@ -290,7 +370,8 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
 
     // Said later in the talk, "undo that" means the last thing that was done.
     if (asksToUndo(text)) {
-      const done = messages.slice(-RECENT_TURNS).reverse().find(({ action }) => action?.state === 'done' && action.undo);
+      const done = messages.slice(-RECENT_TURNS).reverse().find(({ action }) => action?.state === 'done');
+      // The last thing has no way back. An older one is not what they mean.
       if (done?.action?.undo) {
         const call = done.action.undo;
         turn(text, () => takeBack(done, call));
@@ -310,36 +391,86 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     }
     const call: ActionCall = { id: heard.id, ...(heard.args ? { args: heard.args } : {}) };
     turn(text, () => {
-      if (waiting?.action && (waiting.action.state === 'offered' || waiting.action.state === 'asking')) settle(waiting);
+      if (waiting?.action && isWaiting(waiting.action)) settle(waiting);
       if (!heard.offer) return run(call);
       return say({
         state: 'offered', text: 'I can do that right here.', title: definition.title, options: [{ label: 'Do it', call }], keep: 'Not now', mood: 'joyful',
       }, call);
     });
     return true;
-  }, [run, say, settle, takeBack, turn]);
+  }, [goOn, run, say, settle, takeBack, taken, turn]);
 
   /** Puts a reply in today's journal, and says so. */
   const keepReply = useCallback((text: string) => {
     turn('Keep that in my journal', () => run({ id: 'journal.add', args: { text: buildCompanionJournalBlock({ question: '', reply: text }) } }));
   }, [run, turn]);
 
-  /** After a reply: leaves an action under it when the reader's words made room for one. */
-  const follow = useCallback((text: string) => {
+  /**
+   * After a reply that named what to do. It is done only in front of the
+   * reader. If they have left, it waits as a button under the reply.
+   */
+  const doAsked = useCallback(({ replyId, actions = [] }: AskedByReply) => {
+    const store = useCompanionChatStore.getState();
+    const home = store.conversations.find(({ messages }) => messages.some(({ id }) => id === replyId));
+    const reply = home?.messages.find(({ id }) => id === replyId);
+    if (!home || reply?.status !== 'complete' || namesCrisis(conversationCrisis(home.messages))) return;
+    const before = reply.action;
+    // A second try at the reply does nothing twice, and nothing they took back.
+    const isAgain = ({ id, args }: AskedAction) => before?.id === id && (before.state === 'done' || before.state === 'undone')
+      && (SAVES_WORDS.has(id) || JSON.stringify(before.args ?? {}) === JSON.stringify(args ?? {}));
+    const known = actions.filter((action) => ASKABLE_ACTION_IDS.includes(action.id) && !isAgain(action)
+      // Nobody is offered what they would have to pay for.
+      && (action.wanted || latest.current.premium === 'granted' || !MEMBER_ACTION_IDS.has(action.id)));
+    const callOf = ({ id, args }: AskedAction): ActionCall => ({ id, ...(args ? { args } : {}) });
+    const wanted = known.filter((action) => action.wanted).map(callOf);
+    const isHere = inFront.current && home.id === store.activeConversationId && home.messages.at(-1)?.id === replyId;
+    if (wanted.length > 0 && isHere) {
+      const [first, ...rest] = wanted;
+      // A yes in words to a card that offered this. Its button must not do it a second time.
+      home.messages
+        .filter(({ id, action }) => id !== replyId && action?.follows && action.state === 'offered' && wanted.some((call) => call.id === action.id))
+        .forEach(taken);
+      void run(first, undefined, { replyId, attach: !before }, home.id).then((outcome) => goOn(outcome, first, rest, home.id, { replyId, attach: false }));
+      return;
+    }
+    const [call, ...then] = wanted.length > 0 ? wanted : known.slice(0, 1).map(callOf);
+    const definition = call && companionAction(call.id);
+    if (!definition || before) return;
+    const detail = [call.args?.text, call.args?.topic, call.args?.reference].find((value) => typeof value === 'string') as string | undefined;
+    store.updateMessage(replyId, {
+      action: {
+        id: call.id, follows: true, state: 'offered', title: definition.title, ...(detail ? { detail } : {}),
+        options: [{ label: 'Do it', call }], keep: 'Not now', ...(then.length > 0 ? { then } : {}),
+      },
+    }, home.id);
+    if (isHere) announceNext(`${definition.title}?`);
+  }, [goOn, run, taken]);
+
+  /**
+   * After a reply: does what it says it will, or leaves an action under it
+   * when the reader's words made room for one. The companion decides. From a
+   * server that leaves this to the phone, the reader's words alone do.
+   */
+  const follow = useCallback((text: string, asked?: AskedByReply | null) => {
+    if (asked?.actions) {
+      doAsked(asked);
+      return;
+    }
     const messages = activeMessages();
     const last = messages[messages.length - 1];
     if (last?.role !== 'companion' || last.status !== 'complete' || last.action) return;
+    if (asked && asked.replyId !== last.id) return;
     // They may have opened another chat while the reply came in. The card belongs under the answer to these words.
-    const asked = messages[messages.length - 2];
-    if (asked?.role !== 'user' || asked.content !== text) return;
+    const question = messages[messages.length - 2];
+    if (question?.role !== 'user' || question.content !== text) return;
     if (namesCrisis(conversationCrisis(messages))) return;
     const cue = hearCue(text);
     if (!cue) return;
     useCompanionChatStore.getState().updateMessage(last.id, {
       action: { id: cue.call.id, follows: true, state: 'offered', title: cue.title, detail: cue.detail, options: [{ label: cue.label, call: cue.call }], keep: 'Not now' },
     });
-    AccessibilityInfo.announceForAccessibility(`${cue.label}?`);
-  }, []);
+    announceNext(`${cue.label}?`);
+  }, [doAsked]);
 
   const offer = useMemo(
     () => ({ visible: showExclusiveOffer, dismissOffer, handleOfferVerifiedExit }),

@@ -9,6 +9,8 @@ import { currentSeries } from './readings';
 import type { ActionHref, ActionOutcome, CompanionActionDefinition } from './types';
 import { tidy } from './values';
 
+/** As long as a chat's or a folder's name can be typed. */
+const LONGEST_NAME = 60;
 const SHARE_MESSAGE = 'A daily reading, written for you: https://unfoldapp.co';
 
 /** An action that only takes the reader somewhere. */
@@ -151,7 +153,7 @@ export const PLACE_ACTIONS: CompanionActionDefinition[] = [
       const { conversations, updateConversation, ...store } = useCompanionChatStore.getState();
       const activeConversationId = asked ? String(asked) : store.activeConversationId;
       if (!activeConversationId) return { state: 'failed', text: 'There’s no chat to name yet.', title: 'This chat' };
-      const title = tidy(String(name ?? ''));
+      const title = tidy(String(name ?? '')).slice(0, LONGEST_NAME);
       if (!title) return { state: 'asking', ask: 'name', text: 'What shall we call it?', title: 'This chat', keep: 'Never mind' };
       const before = conversations.find((chat) => chat.id === activeConversationId)?.title;
       updateConversation(activeConversationId, { title });

@@ -43,6 +43,8 @@ export interface CompanionActionRecord {
   keep?: string;
   /** The argument the reader's next words fill. On an offer, only words that name something do. */
   ask?: string;
+  /** What else was asked for with it, done once the reader has answered this. */
+  then?: ActionCall[];
   undo?: ActionCall;
   open?: { label: string; href: ActionHref };
 }
@@ -50,6 +52,8 @@ export interface CompanionActionRecord {
 /** What an action answers with: words for the companion, and its card. */
 export interface ActionOutcome extends Omit<CompanionActionRecord, 'id' | 'args'> {
   text: string;
+  /** The words say something the card does not, so a reply of the companion's own never replaces them. */
+  wordsMatter?: boolean;
   /** Leave for `open` as soon as the words have been seen. */
   go?: boolean;
   form?: CompanionForm;
@@ -90,5 +94,7 @@ export interface CompanionActionDefinition {
   example: string;
   /** Kept out of the list: another action uses it, for example to undo. */
   internal?: boolean;
+  /** Only members can do it, so a reply never offers it to anyone else unasked. */
+  member?: boolean;
   run: (args: ActionArgs, context: ActionContext) => ActionOutcome | Promise<ActionOutcome>;
 }

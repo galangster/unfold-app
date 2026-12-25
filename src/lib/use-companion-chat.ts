@@ -34,6 +34,8 @@ import { copySeed } from '@/lib/copy-variation';
 import { getTodayDayNumber } from '@/lib/home-devotional-state';
 import type { Devotional } from '@/lib/store';
 import { SONNET_REQUEST_MODEL } from './ai-model';
+import { readAskedActions, type AskedAction, type AskedByReply } from './companion-actions/asked';
+import { companionKnows } from './companion-knows';
 import { readEarlierChats, type EarlierChat } from './companion-earlier-chats';
 import { readSuggestionList, replySuggestions, suggestionsForConversation } from './companion-suggestions';
 
@@ -159,7 +161,7 @@ interface SSECallbacks {
   onToken: (text: string) => void;
   onThinking: () => void;
   /** `suggestions` is undefined when the done frame carried no list. */
-  onDone: (suggestions: string[] | undefined, cleanText?: string, earlierChats?: EarlierChat[]) => void;
+  onDone: (suggestions: string[] | undefined, cleanText?: string, earlierChats?: EarlierChat[], asked?: AskedAction[]) => void;
   onError: (message: string) => void;
   onActivity: () => void;
 }
@@ -279,7 +281,7 @@ async function consumeSSE(
     }
     if (typeof event.t === 'string' && event.t) onToken(event.t);
     if (event.d) {
-      onDone(readSuggestionList(event.s), typeof event.ct === 'string' ? event.ct : undefined, readEarlierChats(event.lb));
+      onDone(readSuggestionList(event.s), typeof event.ct === 'string' ? event.ct : undefined, readEarlierChats(event.lb), readAskedActions(event.a));
       return 'done';
     }
     if (event.error) {
@@ -376,8 +378,9 @@ async function fallbackNonStreaming(
   headers: Record<string, string>,
   companionContext: Record<string, unknown>,
   chatMessages: { role: 'user' | 'assistant'; content: string }[],
+  appActions: readonly string[] | undefined,
   signal: AbortSignal,
-): Promise<{ responseText: string; suggestions: string[] | undefined }> {
+): Promise<{ responseText: string; suggestions: string[] | undefined; asked: AskedAction[] | undefined }> {
   // Call companion/chat with stream:false — gets full JSON response
   // with the proper system prompt and companion personality.
   const response = await raceWithAbort(
@@ -388,6 +391,7 @@ async function fallbackNonStreaming(
         model: SONNET_REQUEST_MODEL,
         context: companionContext,
         messages: chatMessages,
+        appActions,
         stream: false,
       }),
       signal,
@@ -402,12 +406,16 @@ async function fallbackNonStreaming(
 
   const data = await raceWithAbort(response.json(), signal);
   const rawText = data?.content ?? data?.text ?? '';
-  return { responseText: rawText, suggestions: readSuggestionList(data?.suggestions) };
+  return { responseText: rawText, suggestions: readSuggestionList(data?.suggestions), asked: readAskedActions(data?.a) };
 }
 
 // ── Hook ───────────────────────────────────────────────────────────────────────
 
-export function useCompanionChat() {
+/**
+ * `canDo` names the actions that a reply may ask the app for. Without any, the
+ * server is not told of them and never asks.
+ */
+export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string[]; isPremium?: boolean } = {}) {
   const messages = useCompanionChatStore(selectActiveMessages);
   const suggestions = useMemo(() => suggestionsForConversation(messages), [messages]);
   const addMessage = useCompanionChatStore((s) => s.addMessage);
@@ -428,6 +436,7 @@ export function useCompanionChat() {
     /** The app went to the background while this reply was on its way. */
     leftApp: boolean;
   }>());
+  const askedRef = useRef<AskedByReply | null>(null);
   const appInFrontRef = useRef(true);
   const whenBackRef = useRef<(() => void)[]>([]);
   const [, setStreamVersion] = useState(0);
@@ -553,6 +562,8 @@ export function useCompanionChat() {
           deepLinks: [],
           interrupted: false,
           errorCopy: undefined,
+          // An offer nobody took goes with the words that made it. What was done stays.
+          ...(regenerate.originalMessage.action?.state === 'offered' ? { action: undefined } : {}),
         }, streamConversationId);
       } else {
         // User message — uuid ids: Date.now() collides when two messages land
@@ -669,7 +680,8 @@ export function useCompanionChat() {
         };
         // The finish both reply paths share: the deep links out of the text,
         // the chips, the stored reply and the announcement.
-        const completeReply = (rawText: string, sent: string[] | undefined, earlierChats?: EarlierChat[]) => {
+        const completeReply = (rawText: string, sent: string[] | undefined, earlierChats?: EarlierChat[], actions?: AskedAction[]) => {
+          askedRef.current = { replyId: companionId, actions };
           const { cleanContent, deepLinks } = parseDeepLinks(rawText);
           const suggestions = replySuggestions(sent, cleanContent, chipDraw);
           updateMessage(companionId, {
@@ -688,14 +700,23 @@ export function useCompanionChat() {
           maxChars: COMPANION_MESSAGE_MAX_CHARS,
         });
 
-        const companionContext = buildCompanionContext(
-          userName,
-          companionName,
-          currentDevotional,
-          streakDays ?? 0,
-          companionPersonality,
-          regenerate
-        );
+        // Words about harm that are too far back to be sent still hold actions
+        // off here, so the reply must not say it will do something.
+        const held = namesCrisis(conversationCrisis(streamConversation?.messages ?? []))
+          && !namesCrisis(conversationCrisis(chatMessages.map(({ role, content }) => ({ role: role === 'user' ? role : 'companion', content }))));
+        const appActions = held ? undefined : canDo;
+
+        const companionContext = {
+          ...buildCompanionContext(
+            userName,
+            companionName,
+            currentDevotional,
+            streakDays ?? 0,
+            companionPersonality,
+            regenerate
+          ),
+          ...companionKnows(useUnfoldStore.getState(), streamConversation?.messages ?? [], isPremium),
+        };
         const headers = await raceWithAbort(getAuthHeaders(), abortController.signal);
 
         // ── Try SSE streaming (Phase 3) ──────────────────────────────────
@@ -719,6 +740,7 @@ export function useCompanionChat() {
               // This app names the earlier chats a reply looked at, so the
               // server may look. It must not for an app that cannot say so.
               showsEarlierChats: true,
+              appActions,
             }),
             abortController.signal,
             {
@@ -743,10 +765,10 @@ export function useCompanionChat() {
                 searchingIndicatorOn = true;
                 if (isStreamConversationVisible()) setIsSearching(true);
               },
-              onDone: (sug, cleanText, earlierChats) => {
+              onDone: (sug, cleanText, earlierChats, asked) => {
                 cancelThrottle();
                 if (isStreamConversationVisible()) setIsSearching(false);
-                completeReply(cleanText || accumulatedText, sug, earlierChats);
+                completeReply(cleanText || accumulatedText, sug, earlierChats, asked);
               },
               onError: (msg) => {
                 serverErrorMessage = companionFacingError(msg);
@@ -830,10 +852,11 @@ export function useCompanionChat() {
             headers,
             companionContext,
             chatMessages,
+            appActions,
             abortController.signal,
           );
           cancelThrottle();
-          completeReply(result.responseText, result.suggestions);
+          completeReply(result.responseText, result.suggestions, undefined, result.asked);
         }
 
         // Generate title after first exchange (user + companion) — scoped to
@@ -967,6 +990,8 @@ export function useCompanionChat() {
       currentDevotional,
       streakDays,
       bumpStreamVersion,
+      canDo,
+      isPremium,
     ]
   );
 
@@ -1056,6 +1081,13 @@ export function useCompanionChat() {
     }
   }, []);
 
+  /** What the newest reply asked of the app, once. */
+  const takeAsked = useCallback((): AskedByReply | null => {
+    const asked = askedRef.current;
+    askedRef.current = null;
+    return asked;
+  }, []);
+
   return {
     messages,
     activeConversationId,
@@ -1067,6 +1099,7 @@ export function useCompanionChat() {
     sendMessage,
     answerLastMessage,
     regenerateReply,
+    takeAsked,
     stopGeneration,
     startNewConversation,
   };

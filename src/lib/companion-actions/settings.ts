@@ -44,7 +44,7 @@ function setting<T extends string>({ id, title, ask, choices, read, write, text,
   free?: T;
 }): CompanionActionDefinition {
   return {
-    id, group, icon, title, example,
+    id, group, icon, title, example, member: Boolean(needsPremium),
     run: ({ value }, { isPremium }) => {
       if (needsPremium && !isPremium && value !== free) return premium(title, needsPremium);
       const next = choices.find((choice) => choice.value === value);
@@ -97,7 +97,7 @@ function checkIn(kind: 'midday' | 'evening'): CompanionActionDefinition {
   const id = `reminder.${kind}`;
   const title = kind === 'midday' ? 'Midday check-in' : 'Evening wind-down';
   return {
-    id, group: 'reminders', icon: kind === 'midday' ? 'sun' : 'moon', title,
+    id, group: 'reminders', icon: kind === 'midday' ? 'sun' : 'moon', title, member: true,
     example: kind === 'midday' ? 'Turn on my midday check-in' : 'Remind me to wind down at 9 pm',
     run: async (args, { isPremium }) => {
       if (!isPremium) return premium(title, kind === 'midday' ? 'A midday check-in comes with Premium.' : 'The evening wind-down comes with Premium.');
@@ -119,6 +119,7 @@ function checkIn(kind: 'midday' | 'evening'): CompanionActionDefinition {
       const varies = on && byDay !== null && Object.values(byDay).some((at) => at !== wasAt);
       return {
         state: 'done', title, detail: on ? (args.time ? said(args.time) : 'On') : 'Off',
+        wordsMatter: varies,
         text: varies ? 'It’s on. Some days have a time of their own, and those stay.' : on ? 'I’ll look out for you.' : 'It’s off. You can bring it back any time.',
         undo: { id, args: { on: wasOn, clock: wasAt, undo: true, ...(byDay ? { days: JSON.stringify(byDay) } : {}) } },
         open: { label: 'Schedule', href: { pathname: '/(tabs)/(you)/checkin-schedule', params: { type: kind } } },
@@ -186,7 +187,7 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
       const at = SIZES.indexOf(before);
       const next = step ? SIZES[Math.min(SIZES.length - 1, Math.max(0, at + Number(step)))] : SIZES.find((size) => size === value);
       if (!next) return choose('look.size', 'Text size', 'How big?', SIZES.map((size) => ({ label: SIZE_LABELS[size], value: size })));
-      if (next === before) return { state: 'done', title: 'Text size', detail: SIZE_LABELS[next], text: step && Number(step) > 0 ? 'That’s as large as it goes.' : 'It’s already that size.' };
+      if (next === before) return { state: 'done', title: 'Text size', detail: SIZE_LABELS[next], wordsMatter: true, text: step && Number(step) > 0 ? 'That’s as large as it goes.' : 'It’s already that size.' };
       update({ fontSize: next });
       return {
         state: 'done', title: 'Text size', detail: SIZE_LABELS[next], text: SIZES.indexOf(next) > at ? 'Bigger.' : 'Smaller.',
