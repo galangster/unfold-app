@@ -24,6 +24,7 @@ import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
 import { useCrossReferenceWords } from '@/hooks/useCrossReferenceWords';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { dayTitleStyle } from './day-title';
+import type { UnfoldFrom } from './PassageUnfolds';
 import { ScriptureVerseBlock } from './ScriptureVerseBlock';
 import { DevotionalWebView } from './DevotionalWebView';
 import type { DevotionalWebViewCommands, HighlightsChangedEvent } from './DevotionalWebView';
@@ -63,6 +64,8 @@ export interface DisplayedScripture {
 }
 
 interface DevotionalContentProps {
+  /** The passage opens into its chapter from where it stands. Without it, or without the Bible on the phone, `onScriptureTap` answers. */
+  onUnfold?: (from: UnfoldFrom) => void;
   day: DevotionalDay;
   fontSize: FontSize;
   isBookmarked?: boolean;
@@ -115,6 +118,8 @@ interface DevotionalContentProps {
    * as in the first reading of onboarding.
    */
   oneThing?: OneThing;
+  /** The reader answered more than the first question, so all of them end the reading. */
+  everyQuestion?: boolean;
   /** When the act returns as a reminder, in words. */
   actComesBack?: string | null;
   /** The reader's answer to the one question, shown above the prayer. */
@@ -203,12 +208,14 @@ export function DevotionalContent({
   onStayWithPassage,
   methodEntry,
   oneThing,
+  everyQuestion = false,
   actComesBack,
   ownWords,
   hardDay,
   onGoToPrayer,
   readingProgress,
   settled = false,
+  onUnfold,
 }: DevotionalContentProps) {
   const { colors, isDark } = useTheme();
   const method = day.studyMethod ? BIBLE_STUDY_METHODS[day.studyMethod] : undefined;
@@ -271,6 +278,7 @@ export function DevotionalContent({
   const scriptureBlockTopRef = useRef<number | null>(null);
   const devotionalWebViewTopRef = useRef(0);
   const contentRootRef = useRef<View>(null);
+  const wordsRef = useRef<View>(null);
   const scriptureSectionRef = useRef<View>(null);
   const devotionalSectionRef = useRef<View>(null);
   const reflectionSectionRef = useRef<View>(null);
@@ -390,12 +398,13 @@ export function DevotionalContent({
     transform: [{ scale: bookmarkScale.value }],
   }));
 
-  // Only the first question ends the reading. Kept as one array, because the
+  // Only the first question ends the reading, unless others hold the reader's words. Kept as one array, because the
   // journal reloads its answers when the list changes.
+  const oneQuestion = Boolean(oneThing) && !everyQuestion;
   const allQuestions = day.reflectionQuestions;
   const shownQuestions = useMemo(
-    () => (oneThing ? allQuestions?.slice(0, 1) : allQuestions) ?? [],
-    [allQuestions, oneThing],
+    () => (oneQuestion ? allQuestions?.slice(0, 1) : allQuestions) ?? [],
+    [allQuestions, oneQuestion],
   );
   const goToPrayer = onGoToPrayer && day.closingPrayer && !day.isRead ? (
     <Button
@@ -489,7 +498,8 @@ export function DevotionalContent({
           <PressFade
             onPress={() => {
               Touch.tap();
-              onScriptureTap?.(day.scriptureReference);
+              if (!passage || !onUnfold || !wordsRef.current) return onScriptureTap?.(day.scriptureReference);
+              wordsRef.current.measureInWindow((left, top, width, height) => onUnfold({ left, top, width, height, passage, textStyle: scriptureTextStyle }));
             }}
             hitSlop={{ left: Reach.close, right: Reach.close }}
             style={dcStyles.scriptureRefLink}
@@ -524,7 +534,7 @@ export function DevotionalContent({
 
         {/* Scripture text — fontSize is dynamic. Verse-by-verse when the
             local Bible DB supplied the passage, so each verse is highlightable. */}
-        <View>
+        <View ref={wordsRef} collapsable={false}>
           <LightOver playKey={displayScripture && !settled ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
           {passage ? (
             <ScriptureVerseBlock passage={passage} textStyle={scriptureTextStyle} mutedColor={colors.textMuted} isDark={isDark} />
@@ -641,7 +651,7 @@ export function DevotionalContent({
           collapsable={false}
           onLayout={(event) => onSectionLayout?.('reflection', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
-          {oneThing ? (
+          {oneQuestion ? (
             <View style={dcStyles.oneThing}><OneThingLabel /></View>
           ) : (
             <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
@@ -650,7 +660,7 @@ export function DevotionalContent({
           {devotionalId && dayNumber && onOpenJournal ? (
             <InlineReflectionJournal
               questions={shownQuestions}
-              single={Boolean(oneThing)}
+              single={oneQuestion}
               devotionalId={devotionalId}
               dayNumber={dayNumber}
               onOpenFullJournal={onOpenJournal}

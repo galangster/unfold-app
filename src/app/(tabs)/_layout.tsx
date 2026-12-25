@@ -10,7 +10,9 @@ import { useOneSetOfTabs } from '@/hooks/useOneSetOfTabs';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { Lamp } from '@/components/navigation/Lamp';
+import { WelcomeBack } from '@/components/welcome/WelcomeBack';
 import { TodayTour } from '@/components/tour/TodayTour';
+import { useLampLeads, type Leads } from '@/lib/lamp-leads';
 import { useLampRoom, useLampStand } from '@/hooks/useLampStand';
 import { foldsSideRail } from '@/lib/side-rail';
 import { BookOpenIcon } from '@/components/icons';
@@ -124,6 +126,7 @@ function NoteDraftDock() {
 function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & { front: boolean }) {
   const adaptiveLayout = useAdaptiveLayout();
   const stand = useLampStand();
+  const leads = useLampLeads((s) => s.leads);
   const sideRail = useSideRail();
   const sideRailFolded = foldsSideRail(useSegments());
   // The first-run Today tour points at the lamp, so it says where it stands.
@@ -185,14 +188,17 @@ function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & {
 
   const places = state.routes.map((route, index) => {
     const { options, label, isFocused, onPress, onLongPress } = describeTab(route, index);
+    // The rail has no room to say where it would lead, so there a place stays itself.
+    const lead = sideRail ? undefined : leads[route.name as keyof Leads];
     return {
       key: route.key,
       label,
+      line: lead?.line,
       accessibilityLabel: `${options.tabBarAccessibilityLabel ?? label} tab`,
       testID: `bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`,
       lit: isFocused,
       face: route.name === '(you)',
-      onPress,
+      onPress: lead?.go ?? onPress,
       onLongPress,
     };
   });
@@ -295,6 +301,7 @@ export default function TabLayout() {
         />
       </Tabs>
       <NoteDraftDock />
+      <WelcomeBack />
     </View>
   );
 }

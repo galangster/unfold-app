@@ -8,10 +8,10 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useFloatingPlace } from '@/hooks/useFloatingPlace';
 import { Arrive, Leave } from '@/lib/arrive';
 
-/** The way back to the verse the reader left for a linked passage. It leaves with the reader's bars and returns with them. */
-export function WayBack({ reference, away, isAway, inPage, onBack, onClose }: {
-  /** "John 3:16" */
-  reference: string;
+/** The way back to where the reader came from: a verse they left for a linked passage, or their reading. It leaves with the reader's bars and returns with them. */
+export function WayBack({ label, away, isAway, inPage, onBack, onClose }: {
+  /** "Back to John 3:16" */
+  label: string;
   /** 0 with the reader's bars in place, 1 once they have left. */
   away: SharedValue<number>;
   isAway: boolean;
@@ -25,7 +25,7 @@ export function WayBack({ reference, away, isAway, inPage, onBack, onClose }: {
   const leaving = useAnimatedStyle(() => ({ opacity: 1 - away.value, transform: [{ translateY: away.value * Spacing['4'] }] }));
   const bar = (
     <FloatingBar testID="bible-way-back" placed={inPage} onClose={onClose} closeLabel="Stay here">
-      <Button variant="soft" size="md" shape="pill" haptic={false} icon={<ArrowBendUpLeftIcon />} label={`Back to ${reference}`} onPress={onBack} />
+      <Button variant="soft" size="md" shape="pill" haptic={false} icon={<ArrowBendUpLeftIcon />} label={label} onPress={onBack} />
     </FloatingBar>
   );
   return (

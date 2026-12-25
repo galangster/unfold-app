@@ -78,7 +78,7 @@ Checkbox = covered by a completed walkthrough pass (all unchecked at synthesis t
 | 64 | ExclusiveOfferSheet (contexts onboarding 50% / churned 25%) | paywall | Loading price; offeringFailed → fallback link → /paywall; purchasing; error; restore; one-shot MMKV flags; churned context disabled in 218 (env flag unset) | [ ] |
 | 65 | ScriptureExplainSheet | api-clients | idle/loading/success (4 fields)/per-code errors (INVALID_INPUT hides retry); MMKV cache instant repeats | [ ] |
 | 66 | ScriptureTapSheet | api-clients/bible | Local SQLite → bible-api.com fallback; cache-hit/fetching/timeout/not-found; Explain; Open in Bible | [ ] |
-| 67 | BookChapterNavigator (full-screen overlay in reader) | bible-tab | books→chapters→verses modes; step tabs; search (reference or book first, then every verse, as in row 36; opens at the verse); single-chapter skip; close resets | [ ] |
+| 67 | PlacePicker (place button and full-screen picker in reader) | bible-tab | all 66 books on one page→chapters→verses, by taps or one slide; VerseStrip after a jump to a chapter; search (reference or book first, then every verse, as in row 36; opens at the verse); single-chapter skip; close resets | [ ] |
 | 68 | ReadingSettingsSheet (`bible-reader-preferences-sheet`) | bible-tab | Theme/brightness/font size/reading font (premium)/line height/translation BSB-KJV/saved-highlights row | [ ] |
 | 69 | BibleNoteSheet | bible-tab | View/edit/delete (delete keeps highlight if colored); drag-dismiss 80px | [ ] |
 | 70 | DownloadBibleSheet (home + reader) | bible-tab | idle/downloading %/error+retry; "~14 MB" copy mismatch; NaN progress if no Content-Length | [ ] |

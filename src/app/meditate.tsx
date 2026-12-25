@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
-import { Redirect, useNavigation } from 'expo-router';
+import { Redirect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CaretLeftIcon, MagnifyingGlassIcon } from '@/components/icons';
@@ -70,6 +70,7 @@ const leftOf = (visit: Visit): string => {
 
 function MeditateScreen() {
   const leavePage = useGuardedBack();
+  const { one: asked, devotionalId, dayNumber } = useLocalSearchParams<{ one?: string; devotionalId?: string; dayNumber?: string }>();
   const navigation = useNavigation();
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
@@ -96,7 +97,7 @@ function MeditateScreen() {
   const breath = useSharedValue(0);
   const come = useComing();
   const calm = useSharedValue(0);
-  const home = useSharedValue(1);
+  const home = useSharedValue(findMeditation(asked) ? 0 : 1);
   const visits = useMeditationChoices((state) => state.visits);
   const left = unfinished(visits);
   const leftOne = findMeditation(left?.id);
@@ -167,14 +168,29 @@ function MeditateScreen() {
     void begin(one, visit);
   }, [begin, enter]);
 
+  // Opened on a passage from somewhere else in the app.
+  const router = useRouter();
+  const begun = useRef(false);
+  useEffect(() => {
+    const one = findMeditation(asked);
+    if (!one || begun.current) return;
+    begun.current = true;
+    enter(homeOf(one), null, one, true);
+    void begin(one);
+  }, [asked, begin, enter]);
+
   // Whatever is open closes first: the search, the session, the sky.
   const back = useCallback((): boolean => {
     if (finding) setFinding(false);
-    else if (inside) { leaveMeditation(); leaveSession(false); }
+    else if (inside) {
+      leaveMeditation();
+      if (findMeditation(asked)) leavePage();
+      else leaveSession(false);
+    }
     else if (place) goHome();
     else return false;
     return true;
-  }, [finding, goHome, inside, leaveSession, place]);
+  }, [asked, finding, goHome, inside, leavePage, leaveSession, place]);
   useEffect(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', back);
     return () => listener.remove();
@@ -284,7 +300,8 @@ function MeditateScreen() {
           lane={lane}
           insetTop={insets.top}
           insetBottom={insets.bottom}
-          onLeave={leaveSession}
+          onLeave={(heard) => (findMeditation(asked) ? leavePage() : leaveSession(heard))}
+          onWrite={devotionalId && dayNumber ? () => router.dismissTo({ pathname: '/(tabs)/(today)/journal', params: { devotionalId, dayNumber } }) : undefined}
         />
       ) : null}
 

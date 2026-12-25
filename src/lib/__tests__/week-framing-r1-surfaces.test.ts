@@ -29,8 +29,8 @@ describe('R1 pure day templates keep the day number only', () => {
   });
 
   it('row 34: selection share names the day, not the week', () => {
-    const text = formatSelectionShareText({ text: 'A synthetic line', seriesTitle: SERIES, dayNumber: 10, dayTitle: 'Synthetic day' });
-    expect(text).toContain('Excerpt from Synthetic Series, Day 10: Synthetic day');
+    const text = formatSelectionShareText({ text: 'A synthetic line', dayNumber: 10, dayTitle: 'Synthetic day' });
+    expect(text).toContain('Excerpt from Day 10: Synthetic day');
     expect(text).not.toMatch(/week/i);
   });
 });

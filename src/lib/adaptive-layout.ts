@@ -150,7 +150,7 @@ export type AdaptivePaneAxis = 'row' | 'column';
 /**
  * Two panes that meet on the window midline. Sizes run along the axis:
  * widths for a row, heights for a column. `lead` is the space before the
- * first pane, measured from the safe-area edge.
+ * nearest pane, measured from the safe-area edge.
  */
 export type AdaptivePanes = {
   axis: AdaptivePaneAxis;
@@ -158,6 +158,8 @@ export type AdaptivePanes = {
   first: number;
   second: number;
   gutter: number;
+  /** The first pane stands on the far side: right in a row, below in a column. Its size goes with it. */
+  swapped?: boolean;
 };
 
 type PaneInput = Pick<
@@ -245,25 +247,34 @@ export function adaptivePaneLane(
   let laneLeft = layout.insetLeft;
   let laneWidth = layout.availableWidth;
   if (row) {
-    laneLeft += pane === 'first' ? row.lead : row.lead + row.first + row.gutter;
-    laneWidth = pane === 'first' ? row.first : row.second;
+    const near = row.swapped ? 'second' : 'first';
+    laneLeft += pane === near ? row.lead : row.lead + row[near] + row.gutter;
+    laneWidth = row[pane];
   }
   const width = Math.max(0, Math.min(laneWidth - margin * 2, maxWidth));
   return { left: laneLeft + (laneWidth - width) / 2, width };
 }
 
 /**
+ * The two pages of a window that may have a fold between them, or null. An iPad
+ * never folds, at any window size. Elsewhere a paired window under
+ * FOLD_MAX_WIDTH may be an open folding phone.
+ */
+export function adaptiveFoldPanes(layout: AdaptiveLayout): AdaptivePanes | null {
+  const panes = !onIPad() && layout.width < FOLD_MAX_WIDTH ? resolveAdaptivePanes(layout) : null;
+  return panes?.axis === 'row' ? panes : null;
+}
+
+/**
  * The lane for a control that floats over any page, such as the lamp: the
- * middle of the window, and never the fold. An iPad never folds, at any window
- * size. Elsewhere a paired window under FOLD_MAX_WIDTH may be an open folding
- * phone, so there the control stands in the second page.
+ * middle of the window, and never the fold. On an open folding phone it stands
+ * in the second page.
  */
 export function adaptiveFloatLane(
   layout: AdaptiveLayout,
   options: { margin?: number; maxWidth?: number } = {},
 ): { left: number; width: number } {
-  const mayFold = !onIPad() && layout.width < FOLD_MAX_WIDTH;
-  return adaptivePaneLane(layout, mayFold ? resolveAdaptivePanes(layout) : null, options);
+  return adaptivePaneLane(layout, adaptiveFoldPanes(layout), options);
 }
 
 export function adaptiveFrameStyle(maxWidth: number): AdaptiveFrameStyle {
@@ -274,7 +285,7 @@ export function adaptiveFrameStyle(maxWidth: number): AdaptiveFrameStyle {
   };
 }
 
-/** The widest a line of a reading gets, on one page or on the first of two that face each other. */
+/** The widest a line of a reading gets, on one page or on its own of two that face each other. */
 export function readingMeasure(layout: Pick<AdaptiveLayout, 'readableMaxWidth'>, panes: AdaptivePanes | null): number {
   return panes?.axis === 'row'
     ? Math.min(panes.first - READER_PAGE_PADDING * 2, ADAPTIVE_READABLE_MEASURE)

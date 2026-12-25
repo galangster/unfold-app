@@ -1,8 +1,10 @@
 import { JOURNAL_LOCK_KEY, resetJournalLock } from '@/lib/journal-lock';
+import { WELCOME_BACK_KEY, forgetReturn } from '@/lib/welcome-back';
 import { disposeAmbientAudio } from './ambient-audio';
 import { AMBIENT_AUDIO_PERSIST_NAME, AMBIENT_AUDIO_INITIAL_STATE, useAmbientAudioState } from './ambient-audio-state';
 import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
 import { leaveMeditation } from './meditation/player';
+import { YEAR_CHOICE_DEFAULTS, YEAR_CHOICE_KEY, useYearChoice } from './church-year-choice';
 import { MEDITATION_DEFAULTS, MEDITATION_STORAGE_KEY, useMeditationChoices } from './meditation/state';
 /**
  * Canonical full data reset.
@@ -127,6 +129,7 @@ import {
 export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   AMBIENT_AUDIO_PERSIST_NAME,
   MEDITATION_STORAGE_KEY,
+  YEAR_CHOICE_KEY,
   FEATURE_ANNOUNCEMENTS_KEY,
   'unfold-storage',
   'unfold-companion-chat',
@@ -172,6 +175,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   VOICE_CHECK_IN_DRAFT_KEY,
   SOUND_EFFECTS_ENABLED_KEY,
   JOURNAL_LOCK_KEY,
+  WELCOME_BACK_KEY,
   SUCCESS_CUE_LEDGER_KEY,
   RECENT_SEARCHES_KEY,
   TOUCH_ENABLED_KEY,
@@ -294,6 +298,7 @@ export function performFullLocalReset(options: FullResetOptions = {}): Promise<F
   useAmbientAudioState.getState().patch({ ...AMBIENT_AUDIO_INITIAL_STATE });
   leaveMeditation();
   useMeditationChoices.setState(MEDITATION_DEFAULTS);
+  useYearChoice.setState(YEAR_CHOICE_DEFAULTS);
   invalidateRevenueCatIdentityReadiness();
   useUIState.getState().clearRevenueCatResolved();
   let tracked: Promise<FullResetResult>;
@@ -344,6 +349,7 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   clearCompanionDrafts();
   clearPersonalContextEdit();
   resetJournalLock();
+  forgetReturn();
 
   // Voice audio is stored outside Zustand. It goes before the MMKV sweep, which
   // would forget where it is.

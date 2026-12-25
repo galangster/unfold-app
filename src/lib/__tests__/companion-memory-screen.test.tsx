@@ -150,8 +150,15 @@ it('switches off, and says so', async () => {
   await fireEvent(screen.getByTestId('companion-memory-toggle'), 'valueChange', false);
   expect(companionMemory().on).toBe(false);
   expect(screen.getByText('Nothing new is kept.')).toBeTruthy();
-  await React.act(async () => useUnfoldStore.getState().updateUser({ companionMemory: { on: false, notes: [{ id: 'a', text: 'You sing.', at: 1 }] } }));
+  await React.act(async () => useUnfoldStore.getState().updateUser({ companionMemory: { on: false, readsNotes: true, notes: [{ id: 'a', text: 'You sing.', at: 1 }] } }));
   expect(screen.getByText('Nothing new is kept, and these notes are not used.')).toBeTruthy();
+});
+
+it('keeps the highlights and notes from the companion, and leaves the memory on', async () => {
+  await render(<CompanionMemoryScreen />);
+  await fireEvent(screen.getByTestId('companion-reads-notes-toggle'), 'valueChange', false);
+  expect(companionMemory()).toMatchObject({ on: true, readsNotes: false });
+  expect(screen.getByText(/^From this \w+, Grace can’t see .* Your journal and what you mark in readings are still seen\.$/)).toBeTruthy();
 });
 
 it('starts a chat from the empty page in the tabs that are there', async () => {

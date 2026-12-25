@@ -131,6 +131,7 @@ export const PLACE_ACTIONS: CompanionActionDefinition[] = [
     },
   },
   place({ id: 'doors.open', group: 'readings', icon: 'compass', title: 'See what’s next', example: 'What should I read next?' }, 'Five doors, picked for you.', { pathname: '/doors' }, { mood: 'wonder' }),
+  place({ id: 'year.open', group: 'you', icon: 'sun', title: 'The church year', example: 'Show me the church year' }, 'Here’s the year, from today.', { pathname: '/year' }, { form: 'sun', mood: 'wonder' }),
   place({ id: 'story.open', group: 'you', icon: 'spark', title: 'See my story so far', example: 'Show my story' }, 'Look how far you’ve come.', { pathname: '/unfolded' }, { form: 'star', mood: 'wonder' }),
   place({ id: 'sky.open', group: 'you', icon: 'spark', title: 'See my sky', example: 'Show my sky' }, 'Every star is a day you read.', { pathname: '/(tabs)/(you)/past-devotionals' }, { form: 'star', mood: 'wonder' }),
   place({ id: 'you.open', group: 'you', icon: 'user', title: 'Open my profile', example: 'Open my profile' }, 'This is you.', { pathname: '/(tabs)/(you)' }),

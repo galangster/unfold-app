@@ -69,6 +69,22 @@ half4 lay(float2 p, float glow, float line) {
 }
 `;
 
+/** Small stars that beat slowly, for a sky with depth. Goes after `FIELD_KIT`. */
+export const DUST_KIT = `
+float hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+
+// One star in some of the squares of a grid.
+float dust(float2 p, float size, float far) {
+  float2 cell = floor(p / size);
+  float much = hash(cell + far);
+  if (much < 0.52) { return 0.0; }
+  float2 spot = (cell + 0.15 + 0.7 * float2(hash(cell + far + 3.1), hash(cell + far + 7.7))) * size;
+  float r = length(p - spot);
+  float beat = 0.72 + 0.28 * sin(u_t * (0.5 + much) + much * 40.0);
+  return ink(r, 1.0 + (much - 0.52) * 2.8) * (much - 0.2) * beat;
+}
+`;
+
 const made = new Map<string, SkRuntimeEffect | null>();
 
 /** Made once for each source; `name` is for the report if it fails. Null on a phone that can't make it, where the screen goes without. */

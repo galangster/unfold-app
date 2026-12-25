@@ -31,7 +31,7 @@ describe('keeping notes', () => {
     expect(rememberNotes(['You have a dog.'])).toEqual([]);
     expect(texts()).toEqual(['You sing in the choir.']);
     forgetEverything();
-    expect(companionMemory()).toEqual({ on: false, notes: [] });
+    expect(companionMemory()).toEqual({ on: false, readsNotes: true, notes: [] });
   });
 });
 
@@ -53,7 +53,7 @@ describe('what a reply asks of them', () => {
     expect(outcome.detail).toContain('You work days now');
     expect(texts()).toHaveLength(1);
     run(outcome.undo!.id, outcome.undo!.args);
-    expect(companionMemory()).toEqual({ on: false, notes: [] });
+    expect(companionMemory()).toEqual({ on: false, readsNotes: true, notes: [] });
   });
 
   it('makes room for a note that comes back', () => {
@@ -61,6 +61,26 @@ describe('what a reply asks of them', () => {
     restoreNote({ id: 'old', text: 'You sing.', at: 1 });
     expect(texts()).toHaveLength(60);
     expect(texts()[0]).toBe('You sing.');
+  });
+});
+
+describe('the look at their highlights and notes', () => {
+  it('switches off and back on, and leaves what is remembered alone', () => {
+    rememberNotes(['You sing.'], 1);
+    const outcome = run('memory.notes', { on: false });
+    expect(companionMemory()).toMatchObject({ on: true, readsNotes: false });
+    expect(outcome.text).toContain('I still see your journal');
+    expect(texts()).toEqual(['You sing.']);
+    setRemembering(false);
+    expect(companionMemory()).toMatchObject({ on: false, readsNotes: false });
+    run(outcome.undo!.id, outcome.undo!.args);
+    expect(companionMemory().readsNotes).toBe(true);
+  });
+
+  it.each([[true, {}], [false, {}], [true, { on: 'false' }], [false, { on: 'true' }]])('opens its page and changes nothing where nobody said which way: %s, %p', (was, args) => {
+    run('memory.notes', { on: was });
+    expect(run('memory.notes', args)).toMatchObject({ state: 'opened', open: { href: { pathname: '/companion-memory' } } });
+    expect(companionMemory().readsNotes).toBe(was);
   });
 });
 

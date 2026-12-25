@@ -35,3 +35,30 @@ export function clearOfFoot(chosen: readonly VerseSpan[], page: PageView, covere
   const hidden = shown[shown.length - 1].bottom + page.header - (page.y + page.height - covered);
   return Math.max(page.y, Math.min(page.y + hidden, shown[0].top));
 }
+
+/** The verse a hold reaches from: the far end of what was chosen already, or the verse itself. */
+export function holdsFrom(chosen: ReadonlySet<number>, verse: number): number {
+  if (chosen.size === 0) return verse;
+  const first = Math.min(...chosen);
+  return verse < first ? Math.max(...chosen) : first;
+}
+
+/** Every verse from one to the other, whichever comes first. */
+export function versesBetween(from: number, to: number): ReadonlySet<number> {
+  const first = Math.min(from, to);
+  return new Set(Array.from({ length: Math.abs(to - from) + 1 }, (_, index) => first + index));
+}
+
+/** This close to the head or the foot of the screen, the page goes along with a held finger. */
+const EDGE = 64;
+/** The most it goes, in points a second. */
+const EDGE_SPEED = 720;
+
+/** How fast the page goes along with a finger at `y`, faster the nearer it is to the edge. */
+export function edgeSpeed(y: number, top: number, bottom: number): number {
+  'worklet';
+  const under = (y - (bottom - EDGE)) / EDGE;
+  if (under > 0) return EDGE_SPEED * Math.min(1, under) ** 1.5;
+  const over = (top + EDGE - y) / EDGE;
+  return over > 0 ? -EDGE_SPEED * Math.min(1, over) ** 1.5 : 0;
+}

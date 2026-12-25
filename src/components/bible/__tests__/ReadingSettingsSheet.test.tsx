@@ -219,13 +219,27 @@ describe('ReadingSettingsSheet', () => {
     const tree = renderSheet();
     act(() => {
       tree.root.findByProps({ accessibilityLabel: 'Close line height' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'Wide margins' }).props.onPress();
       tree.root.findByProps({ accessibilityLabel: 'Verse by verse' }).props.onPress();
       tree.root.findAllByProps({ accessibilityLabel: 'Verse numbers' })[0].props.onValueChange(false);
       tree.root.findAllByProps({ accessibilityLabel: 'Words of Jesus in red' })[0].props.onValueChange(false);
     });
     expect(mockUpdateBibleReaderSettings.mock.calls).toEqual([
-      [{ lineHeightMultiplier: 1.55 }], [{ pageLayout: 'verses' }], [{ showVerseNumbers: false }], [{ redLetters: false }],
+      [{ lineHeightMultiplier: 1.55 }], [{ margin: 'wide' }], [{ pageLayout: 'verses' }], [{ showVerseNumbers: false }], [{ redLetters: false }],
     ]);
+  });
+
+  it('starts at medium margins and marks the ones the reader chose', () => {
+    const chosen = () => ['Narrow', 'Medium', 'Wide'].filter((name) => renderSheet().root
+      .findByProps({ accessibilityLabel: `${name} margins` }).props.selected);
+    expect(chosen()).toEqual(['Medium']);
+    const before = mockStoreState;
+    mockStoreState = { ...before, bibleReaderSettings: { ...before.bibleReaderSettings, margin: 'narrow' } as typeof before.bibleReaderSettings };
+    try {
+      expect(chosen()).toEqual(['Narrow']);
+    } finally {
+      mockStoreState = before;
+    }
   });
 
   it('delegates locked reading fonts and saved verses to the parent', () => {

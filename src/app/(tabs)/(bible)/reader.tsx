@@ -6,6 +6,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { DEFAULT_READING_MARGIN, READING_MARGINS } from '@/lib/reading-margins';
 import { useIsFocused, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -33,21 +34,23 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useBibleChapter } from '@/hooks/useBibleChapter';
 import { buildBibleReaderLayoutKey, resolveBibleReaderLocation, resolveInitialVerseAnchor, resolveTargetVerse } from '@/lib/bible-reader-params';
 import { useBibleDb } from '@/hooks/useBibleDb';
-import { BIBLE_BOOKS, citationBookName, getNextChapter, getPreviousChapter, formatScriptureReference, quoteVerses } from '@/lib/bible-constants';
-import { chapterNumber } from '@/lib/bible-chapter-order';
-import { followRoute, goToVerse, NOWHERE } from '@/lib/bible-place';
+import { BIBLE_BOOKS, citationBookName, formatScriptureReference, quoteVerses } from '@/lib/bible-constants';
+import { chapterAt, chapterNumber } from '@/lib/bible-chapter-order';
+import { holdsFrom, versesBetween } from '@/lib/bible-chosen-verses';
+import { followRoute, goToVerse, NOWHERE, turnsOver, turnsTo } from '@/lib/bible-place';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { passageReference, verseId, type VersePlace } from '@/lib/bible-study';
 import { endUnlessAt, followPassage, goBack, lastLeft, NO_TRAIL, turnPage } from '@/lib/bible-trail';
-import { ChapterPage } from '@/components/bible/ChapterPage';
+import { ChapterPage, type ChapterPageHandle } from '@/components/bible/ChapterPage';
 import { ChapterPager, type ChapterPagerHandle } from '@/components/bible/ChapterPager';
 import { Study, type StudiedPassage } from '@/components/bible/study/StudySheet';
+import { useReaderStory } from '@/components/bible/useReaderStory';
 import { WayBack } from '@/components/bible/WayBack';
 import { ReaderHeader } from '@/components/bible/ReaderHeader';
 import type { ReaderInks } from '@/components/bible/ReaderBlock';
 import { VerseActions } from '@/components/bible/VerseActions';
 import { ReadingSettingsSheet } from '@/components/bible/ReadingSettingsSheet';
-import { BookChapterNavigator } from '@/components/bible/BookChapterNavigator';
+import { PlacePicker } from '@/components/bible/PlacePicker';
 import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
 import { BibleNoteSheet } from '@/components/bible/BibleNoteSheet';
 import type { BibleHighlight, BibleHighlightColor } from '@/lib/store';
@@ -58,6 +61,7 @@ import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { beginQuestionAbout } from '@/lib/ask-companion';
 import { buildSelectedPassageForExplanation } from '@/lib/bible-reader-explain';
 import type { ScriptureExplainRequest } from '@/lib/scripture-explain-api';
+import { WORDS_ON_INK } from '@/constants/bible-highlight-colors';
 import { Fixed } from '@/constants/colors';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
@@ -82,6 +86,9 @@ type NotedVerses = Pick<BibleHighlight, 'bookId' | 'bookName' | 'chapter' | 'ver
 // own the first time a chapter opens. Persisted so it shows once.
 const bibleReaderHints = new MMKV({ id: 'unfold-bible-reader-hints' });
 const HAS_SEEN_SWIPE_HINT_KEY = 'hasSeenChapterSwipeHint';
+const HAS_USED_PLACE_KEY = 'hasUsedPlaceButton';
+/** The route has shown every page turn by now. */
+const TURNS_OVER_MS = 1000;
 
 export default function BibleReaderScreen() {
   const { colors, isDark } = useTheme();
@@ -89,7 +96,7 @@ export default function BibleReaderScreen() {
   const adaptiveLayout = useAdaptiveLayout();
   const router = useRouter();
   const guardedBack = useGuardedBack();
-  const params = useLocalSearchParams<{ bookId: string; chapter: string; verse?: string; fromSearch?: string }>();
+  const params = useLocalSearchParams<{ bookId: string; chapter: string; verse?: string; visit?: string; fromSearch?: string }>();
   // P3-4: clamp to the canon (1–66) and to the book's real chapter count so an
   // out-of-range deep link lands on the nearest real chapter, not an empty query.
   const { bookId, chapter } = resolveBibleReaderLocation(params);
@@ -150,7 +157,7 @@ export default function BibleReaderScreen() {
   const isFocused = useIsFocused();
   const screenReader = useScreenReaderEnabled();
   const { chrome, away, isAway, bringBack } = useReaderBars({
-    choosing: showActions, hasSideRail: Boolean(sideRail), fixed: screenReader, inFront: isFocused,
+    choosing: showActions || showNavigator, hasSideRail: Boolean(sideRail), fixed: screenReader, inFront: isFocused,
   });
   const clearSelection = useCallback(() => setChosen((before) => ({ ...before, verses: NO_VERSES })), []);
 
@@ -158,14 +165,16 @@ export default function BibleReaderScreen() {
   const stayAwake = useIdleKeepAwake({ tag: 'unfold-bible', forMs: READING_AWAKE_MS, active: isFocused });
 
   // ─── Where the page opens ─────────────────────────────────────────────────
-  const [routeVerse] = [params.verse].flat();
+  const [verse] = [params.verse].flat();
+  // A reading can ask for the same verse again after the reader has scrolled away from it.
+  const routeVerse = params.visit ? `${verse} ${params.visit}` : verse;
   const [lastPlace, setPlace] = useState(NOWHERE);
   let place = lastPlace;
   if (place.number !== number || place.routeVerse !== routeVerse) {
     place = followRoute(lastPlace, {
       number,
       routeVerse,
-      verse: resolveTargetVerse(routeVerse, undefined),
+      verse: resolveTargetVerse(verse, undefined),
       savedVerse: () => resolveInitialVerseAnchor({ bookId, chapter, history: useUnfoldStore.getState().bibleReadingHistory }),
     });
     setPlace(place);
@@ -253,28 +262,33 @@ export default function BibleReaderScreen() {
 
   const writingRef = useRef(false);
   useEffect(() => { writingRef.current = noteOn !== null; }, [noteOn]);
+  // PERF: these two stay the same from chapter to chapter. A new one would draw every
+  // verse of the pages beside this one again, just as a page is turning.
+  const chosenRef = useRef({ number, verses: selectedVerses });
+  chosenRef.current = { number, verses: selectedVerses };
   const handleVersePress = useCallback((verseNum: number) => {
     if (writingRef.current) return;
     Touch.tap();
     stayAwake();
+    const page = chosenRef.current.number;
     setChosen((before) => {
-      const verses = new Set(before.number === number ? before.verses : NO_VERSES);
+      const verses = new Set(before.number === page ? before.verses : NO_VERSES);
       if (!verses.delete(verseNum)) verses.add(verseNum);
-      return { number, verses };
+      return { number: page, verses };
     });
-  }, [number, stayAwake]);
+  }, [stayAwake]);
 
-  /** Holding a verse takes everything from the verses already chosen up to it. */
-  const handleVerseHold = useCallback((verseNum: number) => {
+  /** Holding a verse takes everything from the verses already chosen up to it, and on to where the finger goes. */
+  const heldFromRef = useRef(1);
+  const handleVerseHold = useCallback((verseNum: number, starts: boolean) => {
     if (writingRef.current) return;
-    Touch.press();
-    setChosen((before) => {
-      const others = before.number === number ? before.verses : NO_VERSES;
-      const from = Math.min(verseNum, ...others);
-      const to = Math.max(verseNum, ...others);
-      return { number, verses: new Set(Array.from({ length: to - from + 1 }, (_, index) => from + index)) };
-    });
-  }, [number]);
+    stayAwake();
+    if (starts) {
+      Touch.press();
+      heldFromRef.current = holdsFrom(chosenRef.current.verses, verseNum);
+    }
+    setChosen({ number: chosenRef.current.number, verses: versesBetween(heldFromRef.current, verseNum) });
+  }, [stayAwake]);
 
   const showToast = useCallback((message: string) => setToast((last) => ({ message, made: (last?.made ?? 0) + 1 })), []);
   const hideToast = useCallback(() => setToast(null), []);
@@ -388,17 +402,22 @@ export default function BibleReaderScreen() {
     setTimeout(() => noteInputRef.current?.focus(), 100);
   }, [verses, selectedVerses, book, bookId, chapter, translation, highlights, clearSelection]);
 
+  const openNoteRef = useRef<NotedVerses | null>(null);
+  useEffect(() => { openNoteRef.current = noteOn; }, [noteOn]);
   /** Writes the note in the composer to its verses. Returns their reference. */
   const commitNote = useCallback(() => {
-    if (!noteOn) return null;
-    const { highlightId, ...passage } = noteOn;
+    // Two turns can come before the first is drawn, and a note is written once.
+    const open = openNoteRef.current;
+    if (!open) return null;
+    openNoteRef.current = null;
+    const { highlightId, ...passage } = open;
     const note = noteTextRef.current.trim();
     const isStillThere = useUnfoldStore.getState().bibleHighlights.some((h) => h.id === highlightId);
     if (highlightId && isStillThere) updateBibleHighlightNote(highlightId, note);
     // No color: a marker next to the verse number, and no highlight on the words.
     else if (note) addBibleHighlight({ ...passage, color: null, note });
     return formatScriptureReference(passage.bookName, passage.chapter, passage.verseStart, passage.verseEnd);
-  }, [noteOn, addBibleHighlight, updateBibleHighlightNote]);
+  }, [addBibleHighlight, updateBibleHighlightNote]);
 
   const handleSaveNote = useCallback(() => {
     const refStr = commitNote();
@@ -453,25 +472,36 @@ export default function BibleReaderScreen() {
     [book, chapter, selectedVerses, showActions],
   );
 
+  // ─── What the reader already has here ─────────────────────────────────────
+
+  const story = useReaderStory({
+    bookId, chapter, bookName: book?.name ?? '', verses, translation, chosen: selectedVerses,
+    locked: journalLocked, inFront: isFocused, onLeaveVerses: clearSelection,
+  });
+
   // ─── Chapter navigation ───────────────────────────────────────────────────
 
-  const nextChapter = useMemo(() => getNextChapter(bookId, chapter), [bookId, chapter]);
-  const prevChapter = useMemo(() => getPreviousChapter(bookId, chapter), [bookId, chapter]);
-
   /** The pager has turned the page. The route follows it. */
-  const navigateChapter = useCallback((dir: -1 | 1) => {
-    const beside = dir === 1 ? nextChapter : prevChapter;
-    if (!beside) return;
+  const navigateChapter = useCallback((turningTo: number, from: number) => {
+    const beside = chapterAt(turningTo);
     Touch.soft();
     stayAwake();
     keepUnsavedNote();
     clearSelection();
     bringBack();
-    const turningTo = chapterNumber(beside);
-    setPlace((before) => ({ ...before, turningTo }));
-    setTrail((before) => turnPage(before, number, turningTo));
+    setPlace((before) => turnsTo(before, turningTo));
+    setTrail((before) => turnPage(before, from, turningTo));
     router.setParams({ bookId: String(beside.bookId), chapter: String(beside.chapter), verse: '1' });
-  }, [nextChapter, prevChapter, router, number, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
+  }, [router, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
+
+  const isTurning = place.turning.length > 0;
+  const isTurningRef = useRef(isTurning);
+  isTurningRef.current = isTurning;
+  useEffect(() => {
+    if (!isTurning) return;
+    const timer = setTimeout(() => setPlace(turnsOver), TURNS_OVER_MS);
+    return () => clearTimeout(timer);
+  }, [isTurning, number]);
 
   // Another tab can open a chapter here while verses of this one are chosen.
   const leaveVerses = useRef<() => void>(() => {});
@@ -484,15 +514,31 @@ export default function BibleReaderScreen() {
   }, [bringBack, clearSelection, keepUnsavedNote]);
   useEffect(() => { leaveVerses.current(); }, [number]);
 
-  const openNavigator = useCallback(() => setShowNavigator(true), []);
+  // The place button says what it does until it has been used.
+  const [teaches, setTeaches] = useState(() => !(bibleReaderHints.getBoolean(HAS_USED_PLACE_KEY) ?? false));
+  const openNavigator = useCallback(() => {
+    Keyboard.dismiss();
+    setShowNavigator(true);
+    setTeaches(false);
+    bibleReaderHints.set(HAS_USED_PLACE_KEY, true);
+  }, []);
+  const pageRef = useRef<ChapterPageHandle>(null);
+  const scrubTo = useCallback((verse: number, rests: boolean) => {
+    stayAwake();
+    pageRef.current?.follow(verse, rests);
+  }, [stayAwake]);
+  const closeNavigator = useCallback(() => setShowNavigator(false), []);
   const goToNextChapter = useCallback(() => pagerRef.current?.turn(1), []);
 
   const jumpTo = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
     keepUnsavedNote();
     clearSelection();
     bringBack();
+    // This isn't one of the turns still on their way.
+    setPlace(turnsOver);
     const selected = chapterNumber({ bookId: selectedBookId, chapter: selectedChapter });
-    if (selected === number) {
+    // From the ref, so a turned page doesn't draw the picker's books again.
+    if (selected === chosenRef.current.number) {
       setPlace((before) => goToVerse(before, verse));
       return;
     }
@@ -501,7 +547,7 @@ export default function BibleReaderScreen() {
       chapter: String(selectedChapter),
       verse: String(verse ?? 1),
     });
-  }, [router, number, clearSelection, bringBack, keepUnsavedNote]);
+  }, [router, clearSelection, bringBack, keepUnsavedNote]);
 
   const handleNavigatorSelect = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
     setShowNavigator(false);
@@ -512,9 +558,10 @@ export default function BibleReaderScreen() {
   // ─── The way back from a linked passage ───────────────────────────────────
 
   const wayBack = lastLeft(trail, number);
-  const showsWayBack = wayBack !== null && !showActions && !showNavigator;
+  const showsWayBack = (wayBack !== null || story.back !== null) && !showActions && !showNavigator;
   // A chapter reached some other way ends it for good, also if the reader returns here later.
-  useEffect(() => setTrail((before) => endUnlessAt(before, number)), [number]);
+  // While pages are still turning, the trail is ahead of the page.
+  useEffect(() => { if (!isTurningRef.current) setTrail((before) => endUnlessAt(before, number)); }, [number]);
 
   const handleFollow = useCallback((to: VersePlace) => {
     if (!studied) return;
@@ -548,19 +595,21 @@ export default function BibleReaderScreen() {
   const { fontScale } = adaptiveLayout;
   const width = adaptiveLayout.width - studyWidth;
   const pageRoom = width - pageInsets.left - pageInsets.right;
-  const readableMaxWidth = Math.min(adaptiveLayout.readableMaxWidth, pageRoom);
+  const margin = READING_MARGINS[bibleReaderSettings.margin ?? DEFAULT_READING_MARGIN];
+  const readableMaxWidth = Math.min(margin.measure, pageRoom);
   // A screen reader moves from verse to verse, so each verse has to stand alone.
   const pageLayout = screenReader ? 'verses' : bibleReaderSettings.pageLayout ?? 'paragraphs';
   const showNumbers = bibleReaderSettings.showVerseNumbers;
   const layoutKey = `${buildBibleReaderLayoutKey({
     readableWidth: readableMaxWidth, fontSize, lineHeightMultiplier, fontScale, fontFamily: readingFont.body,
-  })}:${showNumbers}`;
+  })}:${showNumbers}:${margin.side}`;
   const inks = useMemo<ReaderInks>(() => ({
     isDark,
     text: colors.text,
     number: colors.textMuted,
     accent: colors.accent,
     red: isDark ? Fixed.redLetterDark : Fixed.redLetterLight,
+    onInk: isDark ? WORDS_ON_INK.dark : WORDS_ON_INK.light,
   }), [colors.accent, colors.text, colors.textMuted, isDark]);
   const readerFrameStyle = useMemo<ViewStyle>(() => adaptiveFrameStyle(readableMaxWidth), [readableMaxWidth]);
   const contentStyle = useMemo<ViewStyle>(() => ({
@@ -591,6 +640,7 @@ export default function BibleReaderScreen() {
               onPeeked={handlePeeked}
               renderPage={({ number: page, active, settled, scrollGesture }) => (
                 <ChapterPage
+                  ref={active ? pageRef : undefined}
                   number={page}
                   active={active}
                   settled={settled}
@@ -601,10 +651,12 @@ export default function BibleReaderScreen() {
                   inks={inks}
                   layoutKey={layoutKey}
                   width={Math.min(width, readableMaxWidth)}
+                  side={margin.side}
                   frameStyle={readerFrameStyle}
                   contentStyle={contentStyle}
                   chosen={active ? selectedVerses : NO_VERSES}
                   coveredBelow={active && showActions ? trayHeight + trayLift : 0}
+                  story={active ? story.parts : undefined}
                   target={active ? place.target : null}
                   chrome={chrome}
                   scrollGesture={scrollGesture}
@@ -650,24 +702,11 @@ export default function BibleReaderScreen() {
             covered={showNavigator}
             onOpenNavigator={openNavigator}
             onHeight={setHeaderHeight}
-            leading={(
-              <>
-                {params.fromSearch === 'true' ? (
-                  <PressScale onPress={guardedBack} style={styles.headerButton} accessibilityRole="button" accessibilityLabel="Back to search">
-                    <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-                  </PressScale>
-                ) : null}
-                <PressScale
-                  onPress={openNavigator}
-                  style={styles.headerButton}
-                  testID="reader-open-navigator"
-                  accessibilityRole="button"
-                  accessibilityLabel="Books and chapters"
-                >
-                  <ListBulletsIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-                </PressScale>
-              </>
-            )}
+            leading={params.fromSearch === 'true' ? (
+              <PressScale onPress={guardedBack} style={styles.headerButton} accessibilityRole="button" accessibilityLabel="Back to search">
+                <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
+              </PressScale>
+            ) : null}
             trailing={(
               <>
                 {chapterNotebookNotes.length > 0 && (
@@ -706,6 +745,7 @@ export default function BibleReaderScreen() {
             reference={selectedReference}
             color={existingHighlightColor}
             isPremium={isPremium}
+            line={story.line}
             onHighlight={handleHighlight}
             onRemoveHighlight={handleRemoveHighlight}
             onLockedColor={() => {
@@ -733,14 +773,14 @@ export default function BibleReaderScreen() {
           />
         )}
 
-        {wayBack && showsWayBack ? (
+        {showsWayBack ? (
           <WayBack
-            reference={passageReference({ start: verseId(wayBack), end: verseId(wayBack) })}
+            label={wayBack ? `Back to ${passageReference({ start: verseId(wayBack), end: verseId(wayBack) })}` : 'Back to your reading'}
             away={away}
             isAway={isAway}
             inPage={studiesBeside}
-            onBack={handleWayBack}
-            onClose={() => { Touch.tap(); setTrail(NO_TRAIL); }}
+            onBack={wayBack ? handleWayBack : () => story.back?.go()}
+            onClose={wayBack ? () => { Touch.tap(); setTrail(NO_TRAIL); } : () => story.back?.stay()}
           />
         ) : null}
       </View>
@@ -785,13 +825,21 @@ export default function BibleReaderScreen() {
       />
 
       {/* Book & Chapter Navigator */}
-      <BookChapterNavigator
-        visible={showNavigator}
-        currentBookId={bookId}
-        currentChapter={chapter}
-        translation={bibleReaderSettings.translation}
-        onSelect={handleNavigatorSelect}
-        onClose={() => setShowNavigator(false)}
+      <PlacePicker
+        bookId={bookId}
+        chapter={chapter}
+        translation={translation}
+        open={showNavigator}
+        onOpen={openNavigator}
+        onClose={closeNavigator}
+        onGo={handleNavigatorSelect}
+        onScrub={scrubTo}
+        teaches={teaches && !showsWayBack}
+        away={away}
+        isAway={isAway}
+        inFront={isFocused}
+        hidden={showActions || !isDbReady}
+        beside={studyWidth}
       />
 
       <Toast message={toast?.message ?? null} offer={toast?.made} raised={showsWayBack} onHide={hideToast} />
@@ -838,6 +886,7 @@ export default function BibleReaderScreen() {
           );
         })}
       </Sheet>
+      {story.sheet}
       {/* The note already on the chosen verses */}
       <BibleNoteSheet
         highlight={noteSheetHighlight}

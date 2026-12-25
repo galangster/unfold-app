@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { GearSixIcon } from '@/components/icons';
 import { ReaderBottomSheet } from '@/components/reader/ReaderBottomSheet';
 import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceControls';
+import { ReadingPagesControl } from '@/components/reader/ReadingPagesControl';
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
@@ -18,6 +19,8 @@ interface DevotionalReaderPreferencesSheetProps {
   isPremium: boolean;
   onLockedFontPress: () => void;
   bottomInset?: number;
+  /** Whether the open day has a reflection to stand beside the reading. */
+  hasReflection?: boolean;
 }
 
 export function DevotionalReaderPreferencesSheet({
@@ -27,6 +30,7 @@ export function DevotionalReaderPreferencesSheet({
   isPremium,
   onLockedFontPress,
   bottomInset = 84,
+  hasReflection,
 }: DevotionalReaderPreferencesSheetProps) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -57,6 +61,7 @@ export function DevotionalReaderPreferencesSheet({
           onResetBrightness={readerBrightness.resetBrightness}
           fontSizeKind={fontSize}
           onFontSizeKindChange={(value: FontSize) => updateUser({ fontSize: value })}
+          pages={<ReadingPagesControl hasReflection={hasReflection} />}
           readingFont={readingFont}
           onReadingFontChange={(font: ReadingFontId) => updateUser({ readingFont: font })}
           isPremium={isPremium}

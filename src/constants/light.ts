@@ -111,7 +111,7 @@ export const LightMove = {
   /** The sun going down at the end of the evening. */
   set: { duration: 4200, easing: Ease.loop },
   /** One line of ink being drawn. */
-  ink: { duration: 380, easing: Ease.glide },
+  ink: { duration: 300, easing: Ease.glide },
   /** Half of one slow breath. */
   breath: { duration: 3200, easing: Ease.loop },
 } as const;
@@ -125,7 +125,7 @@ export const LightStep = {
   /** Days in a row. */
   day: 90,
   /** Lines of ink: the pen lifts, comes back and starts the next one. */
-  ink: 300,
+  ink: 200,
 } as const;
 
 /** One second, for what is told once a second and moves on in between (ms). */
@@ -312,6 +312,27 @@ export const Dayspring = {
   fades: 0.5,
 } as const;
 
+/** Coming back after days away: `WelcomeScene` (seconds, as its clock counts them). */
+export const Homecoming = {
+  /** The page gives way to the scene. */
+  covers: 0.9,
+  /** The light comes into it. */
+  comes: 3,
+  /** Someone who only watches is taken along from here on, once their hand has been still this long. */
+  leads: { after: 5.5, idle: 2.2 },
+  /** The light has come all the way, and the verse follows it. */
+  meets: 2.4,
+  verse: { after: 0.7, over: 2.8 },
+  /** How long the verse can be read before the page comes by itself. A touch brings it sooner. */
+  stays: 8,
+  /** The scene goes home: each star takes its place, and then Today is there. */
+  goes: 2.6,
+  star: { after: 0.4, apart: 0.24, over: 1.1 },
+  clears: { after: 1.7, over: 1.5 },
+  /** The same after Skip. */
+  skips: 0.7,
+} as const;
+
 /** The lamp (`components/navigation/Lamp`). Springs that take up a finger's speed and never swing past. */
 export const LampMove = {
   /** The roads opening, and going once a place is chosen or let be. */
@@ -360,6 +381,24 @@ export const Night = {
   /** And begin to draw their threads. */
   draws: [1800, 11000],
   lasts: 11000,
+} as const;
+
+/** The year as a circle (`components/year`). */
+export const YearMove = {
+  /** The light comes round from the top until the ring is whole (ms). */
+  comes: 3600,
+  /** From the whole year to one day, and back. */
+  near: { duration: 2600, easing: Ease.glide },
+  /** The ring makes room for the choice under it. */
+  aside: { duration: 1100, easing: Ease.glide },
+  /** One way of keeping the year turning into another. */
+  changes: { duration: 1200, easing: Ease.glide },
+  /** Coming to rest on a day after the finger has let go. */
+  settles: { duration: 900, easing: Ease.out },
+  /** Going to a day far off, such as today. */
+  returns: { duration: 1800, easing: Ease.glide },
+  /** A day has to stay at the top this long before its verse comes (ms). */
+  rests: 260,
 } as const;
 
 /** What a finger does in a way to study (components/methods). */

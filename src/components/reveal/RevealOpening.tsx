@@ -152,7 +152,7 @@ export function RevealOpening({ name, series, title, dayLabel, day, devotionalId
       }
     }
   }, [hear, keepPage, onOpened, share]);
-  const { state, frame, flow, gesture, open } = useReveal({ name, place, still, active, flowing: seen && !still, enabled: !plain, ready, onAnswers });
+  const { state, flow, gesture, open } = useReveal({ name, place, still, active, flowing: seen && !still, enabled: !plain, ready, onAnswers });
   useEffect(() => {
     if (!opening) return;
     const timer = setTimeout(() => { ready.value = true; }, PAGE_LIMIT);
@@ -169,20 +169,15 @@ export function RevealOpening({ name, series, title, dayLabel, day, devotionalId
     open();
   }, [onOpen, open]);
 
-  const asking = useAnimatedStyle(() => {
-    void frame.value;
-    return { opacity: state.value.ask };
-  });
-  const leaving = useAnimatedStyle(() => {
-    void frame.value;
-    return { opacity: state.value.phase === 'wait' ? 1 : Math.max(0, 1 - state.value.opened * 3) };
-  });
+  const asking = useAnimatedStyle(() => ({ opacity: state.value.ask }));
+  const leaving = useAnimatedStyle(() => ({
+    opacity: state.value.phase === 'wait' ? 1 : Math.max(0, 1 - state.value.opened * 3),
+  }));
 
   // Under words that are read as they are, the scene stays faint until it opens.
-  const under = useAnimatedStyle(() => {
-    void frame.value;
-    return { opacity: plain ? 1 - Veil.muted * Math.max(0, 1 - state.value.opened * 3) : 1 };
-  }, [plain]);
+  const under = useAnimatedStyle(() => ({
+    opacity: plain ? 1 - Veil.muted * Math.max(0, 1 - state.value.opened * 3) : 1,
+  }), [plain]);
 
   const said = { series, title, day: dayLabel, fontSize };
   return (
@@ -211,7 +206,6 @@ export function RevealOpening({ name, series, title, dayLabel, day, devotionalId
               width={width}
               height={height}
               state={state}
-              frame={frame}
               flow={flow}
               place={place}
               setting={setting}

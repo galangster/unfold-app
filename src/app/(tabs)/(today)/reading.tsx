@@ -12,7 +12,8 @@ import { View, AccessibilityInfo, StyleSheet, Keyboard, ScrollView, UIManager, t
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
-import { adaptiveFrameStyle, adaptivePaneLane, READING_PROGRESS_BAR_HEIGHT, readerPageTop, readingMeasure, resolveAdaptivePanes, stacksReaderHeader } from '@/lib/adaptive-layout';
+import { adaptiveFrameStyle, adaptivePaneLane, READING_PROGRESS_BAR_HEIGHT, readerPageTop, readingMeasure, stacksReaderHeader } from '@/lib/adaptive-layout';
+import { hasReadingPagesChoice, resolveReadingPanes, windowHold } from '@/lib/reading-pages';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { PressFade } from '@/components/ui/PressFade';
 import { Spinner } from '@/components/ui/Spinner';
@@ -152,6 +153,11 @@ import { requestReviewAfterCompletion } from '@/lib/review-prompt';
 import type { ReviewCompletion } from '@/lib/review-prompt-policy';
 import { countReadDaysWithinBoundary } from '@/lib/series-path';
 import { beginQuestionAbout } from '@/lib/ask-companion';
+import { PassageUnfolds, type UnfoldFrom } from '@/components/reading/PassageUnfolds';
+import { useLeadsFrom, useReadingBehind, type Leads } from '@/lib/lamp-leads';
+import { fetchVerseLocal } from '@/lib/bible-api';
+import { parseCitationSpans } from '@/lib/bible-constants';
+import type { BibleTranslation } from '@/lib/bible-db';
 import { ScriptureTapSheet, type SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { findBookmarkByIdentity } from '@/lib/bookmark-identity';
 import { DevotionalReaderPreferencesSheet } from '@/components/reading/DevotionalReaderPreferencesSheet';
@@ -558,14 +564,17 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   );
   const currentDayData = renderableDay.status === 'ready' ? renderableDay.day : undefined;
 
-  // The facing page (DESIGN.md, accepted 2026-09-14): on a paired window the
-  // reflection questions and the response sit beside the reading, or below it
-  // in a tall window. A row pairs every ready day, so the layout holds from
-  // day to day. A day without questions faces a quiet page. A stacked column
-  // pairs only when the inline journal would render.
+  // The facing page: a window held sideways has the reflection questions and
+  // the response beside the reading, and one held upright is a single page,
+  // unless the reader chose otherwise under Aa. A row pairs every ready day,
+  // so the layout holds from day to day. A day without questions faces a quiet
+  // page. A stacked column pairs only when the inline journal would render.
   const hasReflectionQuestions = Boolean(currentDayData?.reflectionQuestions?.length);
   const canFaceReading = Boolean(currentDayData && effectiveDevotionalId && viewingDay);
-  const facingPanes = canFaceReading ? resolveAdaptivePanes(adaptiveLayout, { stacked: hasReflectionQuestions }) : null;
+  const readingPages = useUnfoldStore((s) => s.readingPages);
+  const facingPanes = canFaceReading ? resolveReadingPanes(adaptiveLayout, readingPages, { stacked: hasReflectionQuestions }) : null;
+  // The way back stays at the window's top left, so it goes with the reflection when that is first.
+  const backBesideReflection = facingPanes?.swapped === true;
   // The journal moves one commit after the panes change. The outgoing journal
   // saves its pending words on unmount first, so the incoming one reads them.
   const [reflectionFacing, setReflectionFacing] = useState(false);
@@ -591,7 +600,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   // A tall window gives reflection the space above the keyboard when the
   // keyboard would leave its pane too short to write in. Reading stays mounted.
   const { panes: displayedPanes, folded: reflectionDeskRaised } = useKeyboardFoldedPanes(facingPanes, {
-    enabled: reflectionFacing && reflectionToolbar !== null,
+    // On top, the reflection is clear of the keyboard already.
+    enabled: reflectionFacing && reflectionToolbar !== null && !facingPanes?.swapped,
     keep: readerHeaderHeight + READING_PROGRESS_BAR_HEIGHT,
     insetBottom: adaptiveLayout.insetBottom,
     reducedMotion,
@@ -723,10 +733,24 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   if (ownWords) answeredScopeRef.current = reflectionScope;
   const answeredHere = answeredScopeRef.current === reflectionScope;
 
+  // Turned to one page, a window with room for two keeps every answer that was
+  // written beside the reading, also past the first question.
+  const keepsAnswers = facingPanes === null && hasReadingPagesChoice(adaptiveLayout);
+  const wroteMore = useMemo(() => {
+    const later = new Set(currentDayData?.reflectionQuestions?.slice(1));
+    return currentDayEntries.some((entry) => entry.questionResponses?.some((row) => later.has(row.question) && row.response?.trim()));
+  }, [currentDayData, currentDayEntries]);
+  const wroteMoreScopeRef = useRef<string | null>(null);
+  if (wroteMore) wroteMoreScopeRef.current = reflectionScope;
+  const everyQuestion = keepsAnswers && wroteMoreScopeRef.current === reflectionScope;
+  const keptWords = everyQuestion || (keepsAnswers && answeredHere);
+
   // What this reading ends with. A finished day asks for nothing new: it keeps
   // the reader's own words, or the act when its reminder brought them here.
   const oneThing = useMemo<OneThing>(() => {
     if (!currentDayData || !effectiveDevotionalId) return 'none';
+    const openedForAct = params.focus === 'act' && requestedDayNumber === viewingDay;
+    if (keptWords && !openedForAct && reflectionPlacement === 'inline') return 'question';
     return chooseEnding({
       day: currentDayData,
       devotionalId: effectiveDevotionalId,
@@ -735,11 +759,11 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       checkIns,
       canWrite: premiumPolicy === 'granted',
       now: calendarNow,
-      openedForAct: params.focus === 'act' && requestedDayNumber === viewingDay,
+      openedForAct,
       answered: answeredHere,
       questionsBeside: reflectionPlacement === 'facing',
     });
-  }, [currentDayData, effectiveDevotionalId, params.focus, requestedDayNumber, viewingDay, answeredHere, devotionals, journalEntries, checkIns, premiumPolicy, calendarNow, reflectionPlacement]);
+  }, [currentDayData, effectiveDevotionalId, params.focus, requestedDayNumber, viewingDay, answeredHere, keptWords, devotionals, journalEntries, checkIns, premiumPolicy, calendarNow, reflectionPlacement]);
 
   const hardDay = useMemo(() => hadHardDay(checkIns, calendarNow), [checkIns, calendarNow]);
 
@@ -891,6 +915,35 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       },
     });
   }, [isViewingActiveSeries, effectiveDevotionalId, currentDevotional, currentDayData?.title, setResumeContext, router, hostTab, viewingDay]);
+
+  const [unfolded, setUnfolded] = useState<UnfoldFrom | null>(null);
+  const closeUnfolded = useCallback(() => setUnfolded(null), []);
+  // It belongs to the day it was opened on.
+  useEffect(() => setUnfolded(null), [effectiveDevotionalId, viewingDay]);
+  const dayReference = currentDayData?.scriptureReference ?? '';
+  const daySpan = useMemo(() => parseCitationSpans(dayReference)?.[0], [dayReference]);
+  const openPassageSheet = useCallback(() => setScriptureSheetRef({ reference: dayReference }), [dayReference]);
+  const openPassage = useCallback(() => {
+    if (!daySpan) return;
+    setUnfolded(null);
+    const { bookId, chapter, verse = 1 } = daySpan;
+    if (effectiveDevotionalId) useReadingBehind.setState({ reading: { devotionalId: effectiveDevotionalId, dayNumber: viewingDay, tab: readingTab, bookId, chapter } });
+    router.navigate({ pathname: '/(tabs)/(bible)/reader', params: { bookId: String(bookId), chapter: String(chapter), verse: String(verse), visit: String(Date.now()) } });
+  }, [daySpan, effectiveDevotionalId, readingTab, router, viewingDay]);
+  // The lamp leads on from the day's passage.
+  const readerTranslation = useUnfoldStore((s) => s.bibleReaderSettings.translation) as BibleTranslation;
+  const askAboutPassage = useCallback(async () => {
+    const found = await fetchVerseLocal(dayReference, readerTranslation).catch(() => null);
+    beginQuestionAbout({ reference: dayReference, text: found?.text ?? currentDayData?.scriptureText ?? '', translation: found ? readerTranslation : '' }, readingTab);
+    router.navigate('/(tabs)/(ask)');
+  }, [currentDayData?.scriptureText, dayReference, readerTranslation, readingTab, router]);
+  const leads = useMemo((): Leads => (daySpan ? {
+    '(bible)': { line: dayReference, go: openPassage },
+    '(ask)': { line: 'Ask about this', go: () => { void askAboutPassage(); } },
+    '(journal)': { line: 'Write about this', go: () => handleOpenJournal() },
+  } : {}), [askAboutPassage, dayReference, daySpan, handleOpenJournal, openPassage]);
+  useLeadsFrom(leads, isReadingFocused);
+  useEffect(() => { if (isReadingFocused) useReadingBehind.setState({ reading: null }); }, [isReadingFocused]);
 
   const openStay = useCallback((focus: 'prayer' | 'passage') => {
     if (!effectiveDevotionalId) return;
@@ -1191,6 +1244,19 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     }
   }, [availableDays, contentOpacity, cancelContinuation]);
 
+  // Another choice of pages comes up softly in its new place. Turning the
+  // device has its own motion.
+  const hold = windowHold(adaptiveLayout);
+  const standing = facingPanes ? `${facingPanes.axis}${facingPanes.swapped ? ' swapped' : ''}` : 'one';
+  const shownPages = useRef({ hold, pages: readingPages[hold], standing });
+  useLayoutEffect(() => {
+    const before = shownPages.current;
+    shownPages.current = { hold, pages: readingPages[hold], standing };
+    if (reducedMotion || before.hold !== hold || before.pages === readingPages[hold] || before.standing === standing) return;
+    contentOpacity.value = 0;
+    contentOpacity.value = withTiming(1, Move.settle);
+  }, [contentOpacity, hold, readingPages, reducedMotion, standing]);
+
   const handlePrevious = useCallback(() => {
     if (viewingDay > 1) {
       Touch.tap();
@@ -1325,7 +1391,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       // Reserve the leading edge for the native stack back gesture.
       .hitSlop({ left: -24 })
       .activeOffsetX([-20, 20])
-      .enabled(reflectionToolbar === null)
+      .enabled(reflectionToolbar === null && unfolded === null)
       .onStart(() => {
         runOnJS(dismissKeyboardForSwipe)();
       })
@@ -1359,7 +1425,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           translateX.value = withTiming(0, Move.arrive);
         }
       }),
-    [viewingDay, availableDays, reflectionToolbar, handlePrevious, handleNext, dismissKeyboardForSwipe, sayDayIsNotOpen]
+    [viewingDay, availableDays, reflectionToolbar, unfolded, handlePrevious, handleNext, dismissKeyboardForSwipe, sayDayIsNotOpen]
   );
 
   const handleShare = useCallback(() => {
@@ -2736,6 +2802,17 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     });
   };
 
+  const backButton = (
+    <PressScale activeOpacity={PressOpacity.default}
+      onPress={handleReaderBack}
+      accessibilityRole="button"
+      accessibilityLabel="Go back"
+      style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
+    </PressScale>
+  );
+
   // Tappable, opens the day-menu sheet. It sits in the header, or at the top of the page beside the side rail.
   const dayIndicator = (
     <PressFade
@@ -2770,7 +2847,12 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <FacingPanes
               panes={displayedPanes}
               first={
-            <View style={reflectionDeskRaised ? { flex: 1, overflow: 'hidden' } : { flex: 1 }}>
+            <>
+            <View
+              accessibilityElementsHidden={unfolded !== null}
+              importantForAccessibility={unfolded ? 'no-hide-descendants' : 'auto'}
+              style={reflectionDeskRaised ? { flex: 1, overflow: 'hidden' } : { flex: 1 }}
+            >
             {/* Header */}
             <View key={adaptiveLayout.fontScale} testID="reader-header" onLayout={handleReaderHeaderLayout} style={[adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth), { backgroundColor: colors.background }]}>
               {sideRail ? null : (
@@ -2784,15 +2866,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   paddingVertical: Spacing['2.5'],
                 }}
               >
-              {/* Left: Back button */}
-              <PressScale activeOpacity={PressOpacity.default}
-                onPress={handleReaderBack}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-                style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
-              </PressScale>
+              {/* Left: Back button, or its room */}
+              {backBesideReflection ? <View style={{ width: Size.touch }} /> : backButton}
 
               {dayIndicator}
 
@@ -2842,6 +2917,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             {/* The scroll viewport's frame, for the selection bar (neither Reanimated ref can be measured). */}
             <View ref={readerViewportRef} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />
             <Animated.ScrollView
+              // The passage opens from where it stood when it was touched.
+              scrollEnabled={unfolded === null}
               ref={scrollViewRef}
               style={{ flex: 1 }}
               contentContainerStyle={{
@@ -2903,6 +2980,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 focusAct={params.focus === 'act'}
                 onActLocated={handleTargetHighlightLocated}
                 onActOutcome={handleActOutcome}
+                onUnfold={daySpan?.verse ? setUnfolded : undefined}
                 onScriptureTap={(ref, savedPassage) => {
                   setScriptureSheetRef({ reference: ref, savedPassage });
                 }}
@@ -2911,13 +2989,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 onOpenJournal={handleOpenJournal}
                 reflectionPlacement={reflectionPlacement}
                 reflectionInitialExpandedIndex={initialExpandedReflection}
-                onReflectionExpandedIndexChange={handleInlineReflectionShown}
+                onReflectionExpandedIndexChange={everyQuestion ? handleExpandedReflectionChange : handleInlineReflectionShown}
                 reflectionAnimateEntrance={reflectionAnimateEntrance}
                 // At every width, so closing the device keeps it.
                 onStayWithPrayer={handleStayWithPrayer}
                 onStayWithPassage={handleStayWithPassage}
                 methodEntry={methodEntry}
                 oneThing={oneThing}
+                everyQuestion={everyQuestion}
                 actComesBack={actComesBack}
                 hardDay={hardDay}
                 ownWords={ownWords}
@@ -3058,8 +3137,23 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             />
             </Animated.View>
             </View>
+            {unfolded ? (
+              <PassageUnfolds
+                from={unfolded}
+                readableWidth={readableWidth}
+                onClosed={closeUnfolded}
+                onOpenBible={openPassage}
+                onMore={openPassageSheet}
+                onFailed={() => { setUnfolded(null); openPassageSheet(); }}
+              />
+            ) : null}
+            </>
               }
               second={displayedPanes && effectiveDevotionalId ? (
+                <View style={{ flex: 1 }}>
+                {backBesideReflection ? (
+                  <View style={[adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth), { paddingHorizontal: Spacing['4'], paddingVertical: Spacing['2.5'] }]}>{backButton}</View>
+                ) : null}
                 <Animated.View style={[{ flex: 1 }, scrollContentStyle]}>
                   {reflectionFacing ? (
                     <ReflectionFacingPage
@@ -3079,6 +3173,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                     />
                   ) : null}
                 </Animated.View>
+                </View>
               ) : undefined}
             />
           </SafeAreaView>
@@ -3126,7 +3221,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         <KeyboardStickyView
           testID="reflection-keyboard-toolbar"
           accessible={false}
-          offset={{ closed: -(insets.bottom + REFLECTION_TOOLBAR_CLEARANCE), opened: 0 }}
+          offset={{
+            // With no keyboard on the screen it stands at the foot of the reflection, which may be the upper page.
+            closed: displayedPanes?.axis === 'column' && displayedPanes.swapped
+              ? -(insets.bottom + displayedPanes.first + displayedPanes.gutter)
+              : -(insets.bottom + REFLECTION_TOOLBAR_CLEARANCE),
+            opened: 0,
+          }}
           style={[
             { position: 'absolute', left: insets.left, right: insets.right, bottom: 0, backgroundColor: colors.background },
             // Beside the reading, the toolbar belongs to the facing page only.
@@ -3221,6 +3322,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         onClose={() => setShowReadingSettings(false)}
         onOpenSavedContent={() => openSaved({ source: 'devotional' })}
         isPremium={isPremium}
+        hasReflection={hasReflectionQuestions}
         onLockedFontPress={() => {
           setPremiumFeature('general');
           setShowPremiumSheet(true);

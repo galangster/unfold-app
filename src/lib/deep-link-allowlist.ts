@@ -126,6 +126,7 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
   // plain paywall only.
   '/paywall': { params: {} },
   '/life-update': { params: {} },
+  '/year': { params: {} },
   // Any id, not the current list: the screen ignores ids it does not know, so a
   // link built from newer content still opens the list.
   '/feelings': { params: { feeling: id() } },

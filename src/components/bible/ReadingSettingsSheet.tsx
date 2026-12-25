@@ -4,9 +4,11 @@ import { useRouter } from 'expo-router';
 import { GearSixIcon } from '@/components/icons';
 import { ReaderBottomSheet } from '@/components/reader/ReaderBottomSheet';
 import { ReaderAppearanceControls } from '@/components/reader/ReaderAppearanceControls';
+import { MarginsControl } from '@/components/reader/MarginsControl';
 import { ReaderLibraryRow } from '@/components/reader/ReaderLibraryRow';
 import { useReaderBrightness } from '@/hooks/useReaderBrightness';
 import { Spacing, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { DEFAULT_READING_MARGIN } from '@/lib/reading-margins';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { Toggle } from '@/components/ui/Toggle';
@@ -101,6 +103,8 @@ export function ReadingSettingsSheet({
               })}
             </View>
           </View>
+
+          <MarginsControl value={settings.margin ?? DEFAULT_READING_MARGIN} onChange={(margin) => updateSettings({ margin })} />
 
           <View style={styles.controlGroup}>
             <Text style={[styles.label, { color: colors.text }]}>Page</Text>

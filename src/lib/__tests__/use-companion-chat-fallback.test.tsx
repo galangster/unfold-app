@@ -45,7 +45,7 @@ jest.mock('@/lib/logger', () => ({
 const mockRemember = jest.fn((_notes: readonly string[]): string[] => []);
 const mockForget = jest.fn();
 jest.mock('../companion-memory', () => ({
-  companionMemory: () => ({ on: true, notes: [] }),
+  companionMemory: () => ({ on: true, readsNotes: false, notes: [] }),
   rememberNotes: (notes: readonly string[]) => mockRemember(notes).map((id) => ({ id, text: id, at: 1 })),
   forgetNotes: (ids: readonly string[]) => mockForget(ids),
 }));
@@ -1982,7 +1982,7 @@ describe('a finished reply', () => {
 
       await act(async () => { await hook().sendMessage('I had that interview today'); });
 
-      expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({ showsEarlierChats: true });
+      expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({ showsEarlierChats: true, readsNotes: false });
       expect(companionReplies()[0]).toMatchObject({
         status: 'complete',
         earlierChats: [{ conversationId: 'conv-sunday', at: 1234 }],

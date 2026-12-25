@@ -40,6 +40,6 @@ describe('primary screens apply left and right safe-area edges', () => {
     expect(reader).toContain('adaptiveFrameStyle(readableMaxWidth)');
     expect(reader).toContain('paddingLeft: pageInsets.left');
     expect(reader).toContain('paddingRight: pageInsets.right');
-    expect(src('components/bible/ChapterPage.tsx')).toContain('style={[frameStyle, styles.column]}');
+    expect(src('components/bible/ChapterPage.tsx')).toContain('style={[frameStyle, { paddingHorizontal: side }]}');
   });
 });

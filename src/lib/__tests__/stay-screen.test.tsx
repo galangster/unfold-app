@@ -48,11 +48,13 @@ jest.mock('@/lib/bible-api', () => ({
   fetchVerseLocal: (reference: string, translation: string) => mockFetchVerseLocal(reference, translation),
   fetchVerse: jest.fn(async () => null),
 }));
+const mockReadingPages: ReadingPagesChoice = { ...DEFAULT_READING_PAGES };
 jest.mock('@/lib/store', () => ({
   FONT_SIZE_VALUES: { medium: { scripture: 21, body: 17, title: 32 } },
   useUnfoldStore: (selector: (state: unknown) => unknown) => selector({
     user: { fontSize: 'medium' },
     bibleReaderSettings: { translation: 'BSB' },
+    readingPages: mockReadingPages,
     devotionals: [{
       id: 'devo',
       days: [
@@ -81,6 +83,8 @@ jest.mock('@/lib/devotional-canonical-days', () => ({
 import { StyleSheet } from 'react-native';
 // eslint-disable-next-line import/first
 import StayScreen from '@/app/stay';
+// eslint-disable-next-line import/first
+import { DEFAULT_READING_PAGES, type ReadingPagesChoice } from '@/lib/reading-pages';
 
 const KEEP_AWAKE_MS = 15 * 60 * 1000;
 const OPEN_DUO = { width: 951, height: 669, insetTop: 24, insetBottom: 20 };
@@ -141,6 +145,7 @@ describe('StayScreen', () => {
     mockActivate.mockClear();
     mockDeactivate.mockClear();
     Object.assign(mockWindow, { width: 390, height: 844, insetTop: 47, insetBottom: 34 });
+    Object.assign(mockReadingPages, DEFAULT_READING_PAGES);
     mockParams.dayNumber = '2';
     delete mockParams.focus;
   });
@@ -241,12 +246,28 @@ describe('StayScreen', () => {
     expect(style(host(tree, 'stay-prayer')).fontSize).toBe(21);
   });
 
+  it('is one page on an upright Duo', () => {
+    Object.assign(mockWindow, UPRIGHT_DUO);
+    const tree = render();
+    expect(hosts(tree, 'stay-passage')).toHaveLength(0);
+    expect(paneOf(host(tree, 'stay-done'))).toBe('first');
+  });
+
   it('puts the focused text at the top of a stacked upright Duo', () => {
     Object.assign(mockWindow, UPRIGHT_DUO);
+    mockReadingPages.upright = 'reading-first';
     const tree = render();
     expect(paneOf(host(tree, 'stay-prayer'))).toBe('first');
     expect(paneOf(host(tree, 'stay-passage'))).toBe('second');
     expect(paneOf(host(tree, 'stay-done'))).toBe('second');
+  });
+
+  it('gives the focused text the side the reading is on', () => {
+    Object.assign(mockWindow, OPEN_DUO);
+    mockReadingPages.sideways = 'reading-second';
+    const tree = render();
+    expect(style(host(tree, 'stay-panes'))).toMatchObject({ flexDirection: 'row-reverse' });
+    expect(paneOf(host(tree, 'stay-prayer'))).toBe('first');
   });
 
   it('leaves only the title and Done on the second page when the other text is missing', () => {

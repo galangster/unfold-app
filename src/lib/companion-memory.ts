@@ -12,6 +12,7 @@ export const companionMemory = (): CompanionMemory => resolveCompanionMemory(use
 const save = (companionMemoryNow: CompanionMemory) => useUnfoldStore.getState().updateUser({ companionMemory: companionMemoryNow });
 
 export const setRemembering = (on: boolean) => save({ ...companionMemory(), on });
+export const setReadsNotes = (readsNotes: boolean) => save({ ...companionMemory(), readsNotes });
 
 /** Keeps new notes and gives them back. What it already knows is not kept twice. */
 export function rememberNotes(texts: readonly string[], at = Date.now()): CompanionNote[] {
