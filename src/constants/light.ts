@@ -383,6 +383,54 @@ export const Night = {
   lasts: 11000,
 } as const;
 
+/** The evening's five lights and the sky that keeps them: `EveningSky` (seconds, as its clock counts them). */
+export const Kept = {
+  /** The sky comes, and then the lights, one after another. */
+  comes: 4,
+  lights: { after: 1.6, apart: 0.28, over: 2.2 },
+  /** Let go, a light climbs this long to its place. Where nothing may move, it goes out here and comes up there. */
+  climbs: 4.2,
+  fades: 0.9,
+  /** And is a star this long after it was let go. */
+  lands: 3.1,
+  /** The sky darkens this slowly with each one. */
+  darkens: 4,
+  /** After the last one all stars draw their way. */
+  trails: 16,
+  /** The page goes to black: after this, over this. */
+  sleeps: { after: 3.4, over: 11 },
+  /** How fast the sky turns (radians a second), before and after the last light. */
+  turns: { from: 0.01, to: 0.085 },
+  /** It comes to rest this slowly on a page left open. */
+  rests: 6,
+  /** Points a light has to be lifted, or how fast it has to rise (points a second), to be let go. */
+  lift: 70,
+  flick: 60,
+  /** How far a finger may be from a light to take it. */
+  reach: 46,
+} as const;
+
+/** The words of an evening (ms). They come late and leave slowly (`Leave.hush`), so nothing on the page hurries. */
+export const KeptWords = {
+  opens: 1000,
+  /** After a light was let go. */
+  follows: 900,
+  /** What to do is said, and said again after a quiet while. */
+  asks: 3200,
+  asksAgain: 5500,
+  /** Words that take a while to come are asked after this long. */
+  gathers: 2600,
+  /** The verse comes once the last words had this long, or longer if there are more of them (ms a word). */
+  verse: { least: 9000, word: 450 },
+  /** The way to end it comes under the verse. */
+  goodnight: 4400,
+  /** Those last words stand this long. */
+  night: 7000,
+} as const;
+
+/** The color a kept light's night is drawn in, beside the page's own gold. */
+export const Moonlit = { sky: '#6B8CAB', line: '#A8B5CC' } as const;
+
 /** The year as a circle (`components/year`). */
 export const YearMove = {
   /** The light comes round from the top until the ring is whole (ms). */
