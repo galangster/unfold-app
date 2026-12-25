@@ -19,17 +19,12 @@ import { addAppBreadcrumb } from '@/lib/sentry';
 import { BookOfSeasonsView } from '@/components/book/BookOfSeasonsView';
 import { FinishedSeries } from '@/components/book/FinishedSeries';
 import { StartSeriesAction } from '@/components/home/StartSeriesAction';
-import { markShelfContentsReady } from '@/lib/shelf-opening';
-import { getSeriesCover } from '@/lib/series-cover';
 import { seriesReadingProgress } from '@/lib/bookshelf';
 import { isPausedSeries } from '@/lib/devotional-day-access';
-import { IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
-import { alpha } from '@/components/ui/utils/alpha';
-import { LIBRARY_PALETTE } from '@/constants/library-palette';
+import { IconSize, Spacing, Size, Page } from '@/constants/spacing';
 import { MissingContent } from '@/components/MissingContent';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
 import { Type } from '@/constants/typography';
 
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
@@ -56,7 +51,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   // Keep the archive link under the contents page, off the midline.
   const archiveStyle = spread ? { marginLeft: spread.first + spread.gutter, width: spread.second } : undefined;
   const router = useRouter();
-  const { id: paramId, shelfOpening, inSky } = useLocalSearchParams<{ id?: string; shelfOpening?: string; inSky?: string }>();
+  const { id: paramId } = useLocalSearchParams<{ id?: string }>();
   const { colors, isDark } = useTheme();
   const { handleBack } = useCrossTabBack();
   const devotionals = useUnfoldStore(s => s.devotionals);
@@ -65,12 +60,10 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   const now = useCalendarNow();
   const id = paramId ?? (chrome === 'tabRoot' ? currentDevotionalId : undefined);
   const devotional = useMemo(() => devotionals.find(d => d.id === id) ?? null, [devotionals, id]);
-  const paper = (isDark ? LIBRARY_PALETTE.dark : LIBRARY_PALETTE.light).paper;
-  const cover = getSeriesCover(id ?? '');
   const openPastSeries = useCallback(() => {
     router.push({ pathname: resolveStackRoute('(study)', 'past-devotionals'), params: { from: 'study' } });
   }, [router]);
-  const handleDayPress = useCallback((dayNumber: number, openingId?: string) => {
+  const handleDayPress = useCallback((dayNumber: number, highlightId?: string) => {
     if (!devotional) return;
     addAppBreadcrumb('series', 'opened-day');
     Touch.tap();
@@ -78,22 +71,15 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
       pathname: resolveStackRoute(hostTab, 'reading'),
       params: {
         devotionalId: devotional.id, dayNumber: String(dayNumber),
-        ...(openingId ? { bookOpening: openingId } : {}),
+        ...(highlightId ? { highlightId } : {}),
         ...(chrome !== 'tabRoot' ? { readOnly: '1' } : {}),
       },
     });
   }, [devotional, router, hostTab, chrome]);
 
-  const openSky = () => {
-    // Opened from the sky, the picture leads back to it instead of to a second one.
-    if (inSky) { handleBack(); return; }
-    Touch.tap();
-    router.push({ pathname: resolveStackRoute(hostTab, 'your-sky') });
-  };
-
   if (!devotional) return <View style={{ flex: 1, backgroundColor: colors.background }}>
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-      <View style={[frameStyle, { flex: 1 }]} onLayout={() => markShelfContentsReady(shelfOpening)}>
+      <View style={[frameStyle, { flex: 1 }]}>
         {chrome === 'tabRoot' ? <View style={styles.emptyHeader}><ProfileEntryButton from="study" testID="study-profile-button" /></View>
           : <ScreenHeader onBack={handleBack} />}
         {chrome !== 'tabRoot' ? <MissingContent
@@ -114,24 +100,20 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   const progress = seriesReadingProgress(devotional);
   const begun = new Date(devotional.seriesStartDate || devotional.createdAt);
   const dateLabel = Number.isFinite(begun.getTime()) ? begun.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
-  return <View style={{ flex: 1, backgroundColor: chrome === 'tabRoot' ? colors.background : paper }}>
+  return <View style={{ flex: 1, backgroundColor: colors.background }}>
     <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
       <View style={[bookFrameStyle, { flex: 1 }]}>
-        {chrome !== 'tabRoot' && <ScreenHeader onBack={handleBack} spansPages={spread !== null} backLabel="Close book" right={<Text style={{ paddingLeft: Spacing[3], paddingRight: Spacing[3], flexShrink: 1, textAlign: 'right', ...Type.line.text.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>}>
+        {chrome !== 'tabRoot' && <ScreenHeader onBack={handleBack} spansPages={spread !== null} right={<Text style={{ paddingLeft: Spacing[3], paddingRight: Spacing[3], flexShrink: 1, textAlign: 'right', ...Type.line.text.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>}>
           <Text style={{ ...Type.line.text.footnote, color: colors.textMuted }}>Your library</Text>
         </ScreenHeader>}
-        <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onContentSizeChange={() => markShelfContentsReady(shelfOpening)}
+        <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: spread ? 0 : Page.gutter, paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>
-          {chrome !== 'tabRoot' && <View style={[{ borderTopWidth: Stroke.line, borderColor: alpha(cover.gold, Tint.bold), paddingTop: Spacing[5], marginBottom: Spacing['3.5'] }, edgeStyle]}>
-            {dateLabel ? <Text style={{ ...Type.line.text.xs, color: colors.textMuted }}>Begun {dateLabel}</Text> : null}
-          </View>}
+          {chrome !== 'tabRoot' && dateLabel ? <Text style={[styles.begun, { color: colors.textMuted }, edgeStyle]}>Begun {dateLabel}</Text> : null}
           <BookOfSeasonsView key={`book-of-seasons-${layout.fontScale}`} devotional={devotional} seriesPaused={isPausedSeries(devotional, currentDevotionalId)} premiumPolicy={premiumPolicy} showAllReadings={chrome !== 'tabRoot'} spread={bookSpread} now={now} colors={colors} isDark={isDark} onOpenDay={handleDayPress}
             seriesAction={currentDevotionalId === devotional.id && !progress.complete ? <StartSeriesAction /> : undefined}
-            finished={chrome !== 'tabRoot' && progress.complete ? <FinishedSeries devotional={devotional} paper={paper} onOpenDay={handleDayPress} onOpenSky={openSky} /> : undefined}
+            finished={chrome !== 'tabRoot' && progress.complete ? <FinishedSeries devotional={devotional} onOpenDay={handleDayPress} /> : undefined}
             headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton from="study" testID="study-profile-button" /> : undefined} />
-          {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : <View style={[{ borderTopWidth: Stroke.hair, borderColor: alpha(cover.gold, Tint.bold), marginTop: Spacing[6], paddingTop: Spacing[5], alignItems: 'center' }, edgeStyle]}>
-            <Text style={{ ...Type.line.title.lg, color: colors.textMuted }}>Unfold</Text>
-          </View>}
+          {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : null}
         </ScrollView>
       </View>
     </SafeAreaView>
@@ -140,6 +122,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
 export default function SeriesDetailScreen() { return <SeriesArcScreen />; }
 
 const styles = StyleSheet.create({
+  begun: { ...Type.line.text.xs, marginBottom: Spacing['3.5'] },
   spreadEdge: { marginHorizontal: Page.gutter },
   seriesTitle: { ...Type.block.title.headline },
   emptyHeader: { alignItems: 'flex-end', paddingHorizontal: Spacing[5], paddingTop: Spacing[3] },

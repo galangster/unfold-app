@@ -217,18 +217,6 @@ export function touchSky(figure: SkyFigure, shown: boolean[], whole: boolean, pl
   return { stars: stars.map(place), shown, threads: threads.map((ends) => ends.map(place)) };
 }
 
-/** The sky of a phone's page, and the tallest one on a page with more room. */
-export const SKY_HEIGHT = 280;
-const SKY_TALLEST = 440;
-/** The width where a sky of `SKY_HEIGHT` still shows its figure at full size. */
-const SKY_LEVEL_WIDTH = 600;
-
-/** How tall a sky wider than a phone's is: two fifths of the window, and always tall enough that its longer horizon never shrinks the figure. */
-export function wideSkyHeight(width: number, windowHeight: number): number {
-  const least = SKY_HEIGHT + horizonDrop(width) - horizonDrop(SKY_LEVEL_WIDTH);
-  return Math.round(Math.max(least, Math.min(SKY_TALLEST, windowHeight * 0.4)));
-}
-
 /** Where everything stands in a sky of this size. Today and the finish share it, so the sun lands where Today keeps its star. */
 export function skyGeometry(width: number, height: number, above = 0) {
   const horizon = above + height - GROUND - horizonDrop(width);

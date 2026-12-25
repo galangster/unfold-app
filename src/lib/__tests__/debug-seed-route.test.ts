@@ -16,8 +16,8 @@ describe('debug seed routes', () => {
     path.join(__dirname, '../../hooks/useRevenueCatSync.ts'),
     'utf-8',
   );
-  const pastDevotionalsSource = fs.readFileSync(
-    path.join(__dirname, '../../app/(tabs)/(you)/past-devotionals.tsx'),
+  const seriesOptionsSource = fs.readFileSync(
+    path.join(__dirname, '../../components/library/useSeriesOptions.tsx'),
     'utf-8',
   );
   // The QA tools section moved out of (you)/index.tsx into the dedicated
@@ -76,9 +76,9 @@ describe('debug seed routes', () => {
   });
 
   it('routes premium UI actions through the access policy instead of persisted user mirror', () => {
-    expect(pastDevotionalsSource).toContain("import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';");
-    expect(pastDevotionalsSource).toContain('const premiumPolicy = usePremiumAccessPolicy();');
-    expect(pastDevotionalsSource).toContain("if (premiumPolicy !== 'granted')");
-    expect(pastDevotionalsSource).not.toContain('user?.isPremium');
+    expect(seriesOptionsSource).toContain("import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';");
+    expect(seriesOptionsSource).toContain('const premiumPolicy = usePremiumAccessPolicy();');
+    expect(seriesOptionsSource).toContain("if (premiumPolicy !== 'granted')");
+    expect(seriesOptionsSource).not.toContain('user?.isPremium');
   });
 });

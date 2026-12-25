@@ -23,7 +23,6 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useReturningReader } from '@/hooks/useReturningReader';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
-import { heroBookSize } from '@/lib/book-opening';
 import { rememberFreshStart } from '@/lib/returning-reader';
 import { useUnfoldStore } from '@/lib/store';
 import { getOnboardingDraft } from '@/lib/onboarding-draft-store';
@@ -36,8 +35,8 @@ import { getCompletedUserRedirectDisposition, HYDRATION_WAIT_MS } from '@/lib/pu
 
 // The offer can replace the welcome's one button while a thumb is on its way to it.
 const SWAP_GUARD_MS = 600;
-/** Two buttons and the place they left off share this page with the book. */
-const WELCOME_BOOK_SHARE = 0.72;
+/** How much of the page their book may take. Two buttons and the place they left off share it. */
+const WELCOME_BOOK_SHARE = 0.34;
 /** The book and the words around it take a returning reader's page, so nothing moves behind them. */
 const AT_THE_FOOT = { x: 0.5, y: 1 };
 const TAGLINE = 'The world’s most personal\nBible experience';
@@ -86,7 +85,7 @@ export default function WelcomeScreen() {
   const { colors, isDark } = useTheme();
   const adaptiveLayout = useAdaptiveLayout();
   const { width, height, fontScale } = useWindowDimensions();
-  const bookWidth = heroBookSize(width, height, fontScale).width * WELCOME_BOOK_SHARE;
+  const bookRoom = useMemo(() => ({ width: Math.min(width * 0.8, 360), height: (height * WELCOME_BOOK_SHARE) / Math.min(Math.max(fontScale, 1), 1.75) }), [fontScale, height, width]);
   const welcomeFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   // The light stands on the button and opens around the words, wherever the type puts them.
   const insets = useSafeAreaInsets();
@@ -216,7 +215,7 @@ export default function WelcomeScreen() {
               <ReaderText accessibilityRole="header" style={[styles.welcomeBack, { color: colors.accent }]}>
                 {`Welcome back, ${returning.name}.`}
               </ReaderText>
-              <ReturningSeriesSummary series={returning.series} bookWidth={bookWidth} />
+              <ReturningSeriesSummary series={returning.series} room={bookRoom} />
             </>
           ) : (
             <>

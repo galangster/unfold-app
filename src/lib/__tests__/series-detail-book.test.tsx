@@ -7,12 +7,6 @@ import { skyFigureFor } from '../sky-figures';
 import type { Devotional, DevotionalDay } from '../store';
 
 jest.mock('react-native-gesture-handler', () => ({ GestureDetector: ({ children }: { children: React.ReactNode }) => children }));
-jest.mock('@/components/book/useBookPageOpening', () => ({
-  useBookPageOpening: ({ onContinue }: { onContinue: () => void }) => ({ open: onContinue, gesture: {}, showHint: false, hidden: false, onLayout: jest.fn() }),
-}));
-jest.mock('@/components/bookshelf/SeriesBookCover', () => ({
-  SeriesBookCover: 'SeriesBookCover',
-}));
 
 const renderer = require('react-test-renderer');
 const { act } = renderer;
@@ -20,7 +14,6 @@ const { act } = renderer;
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockNavigate = jest.fn();
-const mockBack = jest.fn();
 const mockSetCurrentDevotional = jest.fn();
 let mockParams: { id?: string } = {};
 let mockDevotionals: Devotional[] = [];
@@ -83,6 +76,9 @@ function withActs(over: Partial<Devotional> = {}): Devotional {
 
 jest.mock('@/hooks/useCalendarNow', () => ({ useCalendarNow: () => new Date() }));
 
+jest.mock('@/lib/pdf-export', () => ({ exportDevotionalToPDF: jest.fn(async () => true), isPDFExportSupported: () => true }));
+jest.mock('@/components/library/SeriesShareSheet', () => ({ SeriesShareSheet: 'SeriesShareSheet' }));
+jest.mock('@/components/ui/ActionSheet', () => ({ ActionSheet: () => null }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ canGoBack: () => true, push: mockPush, replace: mockReplace, back: jest.fn(), navigate: (...args: unknown[]) => mockNavigate(...args) }),
   useSegments: () => [],
@@ -91,18 +87,20 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => 'granted' }));
-jest.mock('@/lib/store', () => ({
-  useUnfoldStore: (selector: (state: unknown) => unknown) =>
-    selector({
-      devotionals: mockDevotionals,
-      currentDevotionalId: mockCurrentDevotionalId,
-      setCurrentDevotional: mockSetCurrentDevotional,
-      ...mockKept,
-    }),
-}));
+jest.mock('@/lib/store', () => {
+  const getState = () => ({
+    devotionals: mockDevotionals,
+    currentDevotionalId: mockCurrentDevotionalId,
+    setCurrentDevotional: mockSetCurrentDevotional,
+    bibleReaderSettings: { translation: 'BSB' },
+    checkIns: [],
+    ...mockKept,
+  });
+  return { useUnfoldStore: Object.assign((selector: (state: unknown) => unknown) => selector(getState()), { getState }) };
+});
 
 jest.mock('@/hooks/useCrossTabBack', () => ({
-  useCrossTabBack: () => ({ handleBack: () => mockBack() }),
+  useCrossTabBack: () => ({ handleBack: jest.fn() }),
 }));
 
 jest.mock('@/hooks/useAdaptiveLayout', () => ({
@@ -180,7 +178,9 @@ jest.mock('phosphor-react-native', () => ({
   CheckIcon: 'CheckIcon',
   LockSimpleIcon: 'LockSimpleIcon',
   CircleIcon: 'CircleIcon',
- 
+  UploadSimpleIcon: 'UploadSimpleIcon',
+  FilePdfIcon: 'FilePdfIcon',
+  TrashIcon: 'TrashIcon',
 }));
 
 jest.mock('@/components/ProfileEntryButton', () => ({
@@ -202,7 +202,9 @@ jest.mock('@/components/icons', () => ({
   CheckIcon: 'CheckIcon',
   LockSimpleIcon: 'LockSimpleIcon',
   CircleIcon: 'CircleIcon',
- 
+  UploadSimpleIcon: 'UploadSimpleIcon',
+  FilePdfIcon: 'FilePdfIcon',
+  TrashIcon: 'TrashIcon',
 }));
 
 const { SeriesArcScreen } = require('@/app/(tabs)/(you)/series-detail');
@@ -301,17 +303,17 @@ describe('Book of Seasons open-book spread', () => {
     let tree!: ReactTestRenderer;
     const screen = () => React.createElement(SeriesArcScreen);
     act(() => { tree = renderer.create(screen()); });
-    const page = tree.root.findByProps({ testID: 'book-page-capture' });
+    const page = tree.root.findByProps({ testID: 'book-current-page' });
     const contents = tree.root.findByProps({ testID: 'book-contents-page' });
 
     mockPairedLayout = duoOpen;
     act(() => { tree.update(screen()); });
-    expect(tree.root.findByProps({ testID: 'book-page-capture' })).toBe(page);
+    expect(tree.root.findByProps({ testID: 'book-current-page' })).toBe(page);
     expect(tree.root.findByProps({ testID: 'book-contents-page' })).toBe(contents);
 
     mockPairedLayout = null;
     act(() => { tree.update(screen()); });
-    expect(tree.root.findByProps({ testID: 'book-page-capture' })).toBe(page);
+    expect(tree.root.findByProps({ testID: 'book-current-page' })).toBe(page);
     expect(tree.root.findAllByProps({ testID: 'book-day-1' }).length).toBeGreaterThan(0);
   });
 });
@@ -481,7 +483,7 @@ describe('Book of Seasons tab root', () => {
       const text = allRenderedText(tree);
       expect(text).toContain('Finished ');
       expect(text).toContain('You kept 2 highlights and 1 bookmark from it.');
-      expect(tree.root.findAllByProps({ testID: 'book-page-capture' })).toHaveLength(0);
+      expect(tree.root.findAllByProps({ testID: 'active-series-book' })).toHaveLength(0);
       act(() => { tree.root.findAll((n) => n.props.label === 'Read again from Day 1')[0].props.onPress(); });
       expect(mockPush.mock.calls.at(-1)?.[0].params.dayNumber).toBe('1');
     });
@@ -507,22 +509,26 @@ describe('Book of Seasons tab root', () => {
       });
     });
 
-    it.each([['(today)', '../../app/(tabs)/(today)/series-detail'], ['(study)', '../../app/(tabs)/(study)/series-detail'], ['(you)', '../../app/(tabs)/(you)/series-detail']])('opens the reader’s whole sky in %s, and goes back to one that is already open', (tab, file) => {
+    it.each([['(today)', '../../app/(tabs)/(today)/series-detail'], ['(study)', '../../app/(tabs)/(study)/series-detail'], ['(you)', '../../app/(tabs)/(you)/series-detail']])('can be shared and kept as a book from its own page in %s', async (_tab, file) => {
       const Screen = jest.requireActual(file).default;
+      const { exportDevotionalToPDF } = jest.requireMock('@/lib/pdf-export');
       mockDevotionals = [finished];
-      const press = (params: { id: string; inSky?: string }) => {
-        mockParams = params;
-        let tree!: ReactTestRenderer;
-        act(() => { tree = renderer.create(React.createElement(Screen)); });
-        act(() => { tree.root.findAll((n) => n.props.accessibilityLabel === 'Your sky')[0].props.onPress(); });
-      };
-      mockPush.mockClear();
-      mockBack.mockClear();
-      press({ id: 'devo-1' });
-      expect(mockPush).toHaveBeenLastCalledWith({ pathname: `/(tabs)/${tab}/your-sky` });
-      press({ id: 'devo-1', inSky: '1' });
-      expect(mockPush).toHaveBeenCalledTimes(1);
-      expect(mockBack).toHaveBeenCalledTimes(1);
+      mockParams = { id: 'devo-1' };
+      let tree!: ReactTestRenderer;
+      act(() => { tree = renderer.create(React.createElement(Screen)); });
+      act(() => { tree.root.findAllByProps({ testID: 'finished-share' })[0].props.onPress(); });
+      expect(tree.root.findByType('SeriesShareSheet' as never).props).toMatchObject({ series: finished });
+      await act(async () => { tree.root.findAllByProps({ testID: 'finished-book' })[0].props.onPress(); });
+      expect(exportDevotionalToPDF).toHaveBeenLastCalledWith(finished, expect.objectContaining({ translation: 'BSB' }));
+    });
+
+    it('brings back a line the reader marked, and opens it where it stands', () => {
+      mockKept = { highlights: [{ id: 'h1', devotionalId: 'devo-1', dayNumber: 2, highlightedText: 'Held fast', createdAt: start }], bookmarks: [], journalEntries: [] };
+      const tree = open();
+      const line = tree.root.findAllByProps({ testID: 'shelf-line' })[0].props;
+      expect(line.accessibilityLabel).toBe('You marked this on Day 2, Day 2 title. Held fast');
+      act(() => { line.onPress(); });
+      expect(mockPush.mock.calls.at(-1)?.[0].params).toMatchObject({ dayNumber: '2', readOnly: '1', highlightId: 'h1' });
     });
 
     it('speaks of one day after a series of one', () => {
@@ -587,16 +593,14 @@ describe('Book of Seasons tab root', () => {
 });
 
 
-it('shows the hardcover on the active tab and paper in archived contents', () => {
-  const tab = renderTab();
-  expect(tab.root.findAllByProps({ testID: 'active-series-cover' }).length).toBeGreaterThan(0);
-  expect(tab.root.findAllByProps({ testID: 'book-page-capture' })).toHaveLength(0);
-
+it('names the series once, on the tab and on its own page', () => {
+  const named = (tree: { root: { findAll: (match: (node: any) => boolean) => unknown[] } }) => tree.root.findAll((node) => node.type === 'Text' && node.props.children === 'Ordinary Hours');
+  expect(named(renderTab() as never)).toHaveLength(1);
   mockParams = { id: 'devo-1' };
   let tree!: ReactTestRenderer;
   act(() => { tree = renderer.create(React.createElement(SeriesArcScreen)); });
-  expect(tree.root.findAllByProps({ testID: 'book-page-capture' }).length).toBeGreaterThan(0);
-  expect(tree.root.findAllByProps({ testID: 'active-series-cover' })).toHaveLength(0);
+  expect(tree.root.findAllByProps({ testID: 'active-series-cover' }).length).toBeGreaterThan(0);
+  expect(named(tree as never)).toHaveLength(1);
 });
 
 it('uses the planned series total for history progress', () => {

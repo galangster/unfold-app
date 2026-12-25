@@ -6,10 +6,6 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 jest.mock('react-native-gesture-handler', () => ({ GestureDetector: ({ children }: { children: React.ReactNode }) => children }));
-jest.mock('@/components/book/useBookPageOpening', () => ({
-  useBookPageOpening: ({ onContinue }: { onContinue: () => void }) => ({ open: onContinue, gesture: {}, showHint: false, hidden: false, onLayout: jest.fn() }),
-}));
-jest.mock('@/components/bookshelf/SeriesBookCover', () => ({ SeriesBookCover: 'SeriesBookCover' }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: 'Animated.View' },
@@ -173,9 +169,9 @@ describe('series detail heading and rows (rows 22-26)', () => {
 
   it('keeps the current page free of an unplanned week name', () => {
     const screen = view(chaptered(['planned', 'outline', 'outline', 'outline']));
-    expect(screen.queryByText('Synthetic Week Two')).toBeNull();
+    expect(screen.queryByText(/Synthetic Week Two/)).toBeNull();
     const planned = view(chaptered(['planned', 'planned', 'outline', 'outline']));
-    expect(planned.getAllByText('Synthetic Week Two').length).toBeGreaterThan(0);
+    expect(planned.getByText('Day 10 of 28 · Synthetic Week Two')).toBeTruthy();
   });
 
   it('updates a row when a pull turns its week to planned (APP-3.6)', () => {

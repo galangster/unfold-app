@@ -4,8 +4,6 @@ import { showDialog } from '@/lib/dialog';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 /** @jsxImportSource react */
 import { emitDayCompletionCueAfterSave } from '@/lib/day-completion-cue';
-import { clearBookOpening } from '@/lib/book-opening';
-import { markBookReaderReadyWithSnapshot } from '@/lib/book-opening-capture';
 import { isRevealHandoff, markRevealReaderReady } from '@/lib/reveal-handoff';
 import { acknowledgeDailyGenerationResume, acknowledgeVerifiedDailyGenerationResume, hasDailyGenerationReadOnlyVerdict } from '@/lib/daily-generation-recovery';
 import { getDailyGenerationNotice, getPausedSeriesDayNotice } from '@/lib/daily-generation-messages';
@@ -538,7 +536,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const readerScrollYRef = useRef(0);
   const userScrollActiveRef = useRef(false);
   const layoutGenerationRef = useRef(1);
-  const readerRootRef = useRef<View>(null);
   const sectionLocationsRef = useRef(createVersionedSectionLocations(1));
   const paragraphLocationsRef = useRef(createVersionedParagraphLocations());
   const reflowAnchorRef = useRef<ReaderScrollAnchor | null>(null);
@@ -2454,31 +2451,25 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   useEffect(() => {
     if (!params.bookOpening || !isReadingFocused) return;
-    const openingId = params.bookOpening;
     const previous = useUIState.getState();
     previous.setTabBarHidden(true, 'instant');
     return () => {
-      clearBookOpening(openingId);
       useUIState.getState().setTabBarHidden(previous.tabBarHidden, previous.tabBarHideMode);
     };
   }, [isReadingFocused, params.bookOpening]);
 
-  const captureBookReader = useCallback((openingId: string | undefined) => {
-    markBookReaderReadyWithSnapshot(openingId, readerRootRef);
-    markRevealReaderReady(openingId);
-  }, []);
   // A new day's reveal ends on a picture of this page, with everything on it in place.
   const [revealedDay] = useState(() => (isRevealHandoff(params.bookOpening) ? params.dayNumber : undefined));
 
   const handleBookContentReady = useCallback((generation: number) => {
-    if (isReadingFocused && generation === layoutGenerationRef.current) captureBookReader(params.bookOpening);
-  }, [captureBookReader, isReadingFocused, params.bookOpening]);
+    if (isReadingFocused && generation === layoutGenerationRef.current) markRevealReaderReady(params.bookOpening);
+  }, [isReadingFocused, params.bookOpening]);
 
   useEffect(() => {
     if (!params.bookOpening || currentDayData || !isReadingFocused) return;
-    const frame = requestAnimationFrame(() => captureBookReader(params.bookOpening));
+    const frame = requestAnimationFrame(() => markRevealReaderReady(params.bookOpening));
     return () => cancelAnimationFrame(frame);
-  }, [captureBookReader, params.bookOpening, currentDayData, isReadingFocused]);
+  }, [params.bookOpening, currentDayData, isReadingFocused]);
 
   // Early returns after all hooks
   if (!currentDevotional) {
@@ -2964,7 +2955,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   );
 
   return (
-    <View ref={readerRootRef} collapsable={false} style={{ flex: 1, backgroundColor: colors.background }} testID="devotional-reader-screen">
+    <View style={{ flex: 1, backgroundColor: colors.background }} testID="devotional-reader-screen">
       <GestureDetector gesture={panGesture}>
         <Animated.View style={[{ flex: 1 }, contentStyle]}>
           <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'left', 'right']}>

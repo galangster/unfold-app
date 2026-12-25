@@ -131,7 +131,7 @@ export const PLACE_ACTIONS: CompanionActionDefinition[] = [
     },
   },
   place({ id: 'story.open', group: 'you', icon: 'spark', title: 'See my story so far', example: 'Show my story' }, 'Look how far you’ve come.', { pathname: '/unfolded' }, { form: 'star', mood: 'wonder' }),
-  place({ id: 'sky.open', group: 'you', icon: 'spark', title: 'See my sky', example: 'Show my sky' }, 'Every star is a day you read.', { pathname: '/(tabs)/(you)/your-sky' }, { form: 'star', mood: 'wonder' }),
+  place({ id: 'sky.open', group: 'you', icon: 'spark', title: 'See my sky', example: 'Show my sky' }, 'Every star is a day you read.', { pathname: '/(tabs)/(you)/past-devotionals' }, { form: 'star', mood: 'wonder' }),
   place({ id: 'you.open', group: 'you', icon: 'user', title: 'Open my profile', example: 'Open my profile' }, 'This is you.', { pathname: '/(tabs)/(you)' }),
   {
     id: 'chat.new', group: 'companion', icon: 'chat', title: 'Start a new chat', example: 'Start a new chat',

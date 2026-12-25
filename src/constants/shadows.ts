@@ -66,8 +66,6 @@ export const Glow = {
   strong: { shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 8 },
   /** Halo behind the picture a reader shares. */
   halo: { shadowOffset: { width: 0, height: 0 }, shadowOpacity: Platform.OS === 'ios' ? 1 : 0, shadowRadius: 34, elevation: 18 },
-  /** Under a book on the shelf, whose cover sets the rest. */
-  book: { shadowOpacity: 0.21 },
   none: { shadowOpacity: 0, elevation: 0 },
 } as const;
 

@@ -43,20 +43,6 @@ export function yourSky(devotionals: readonly Devotional[], currentDevotionalId:
   };
 }
 
-/** The line under the picture being drawn. It never says what the picture is. */
-export function drawingLine(read: number, total: number): string {
-  const left = total - read;
-  if (read === 0) return `${total === 1 ? 'One day' : `${total} days`} will draw this one.`;
-  return left === 1 ? 'One more day and you see what it is.' : `${read} of ${total} stars.\nThe last one shows what they draw.`;
-}
-
-/** What the page says of itself on You, or null before the first star. */
-export function yourSkyLabel({ different, drawing }: YourSky): string | null {
-  if (different > 0) return different === 1 ? 'One picture so far' : `${different} pictures so far`;
-  if (!drawing || drawing.read === 0) return null;
-  return `${drawing.read} of ${drawing.kept.length} stars in your first picture`;
-}
-
 /** How far through all the pictures there are. */
 export function picturesLine(different: number): string {
   return different === SKY_FIGURES.length ? `All ${different} pictures are in your sky` : `${different} of ${SKY_FIGURES.length} pictures from scripture`;

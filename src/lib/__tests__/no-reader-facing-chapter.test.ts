@@ -33,7 +33,7 @@ const CHANGED_FILES = [
   'lib/completion-next-step.ts',
   'lib/generating-wait-copy.ts',
   'lib/generation-poll-outcome.ts',
-  'lib/pdf-export.ts',
+  'lib/series-book.ts',
   'lib/remote-config.ts',
   'lib/series-length-copy.ts',
   'lib/series-length-options.ts',

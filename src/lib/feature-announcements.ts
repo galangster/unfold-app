@@ -29,8 +29,8 @@ export const FEATURE_ANNOUNCEMENT_CATALOG: readonly FeatureAnnouncementPage[] = 
   {
     id: BOOKSHELF_LIBRARY_ANNOUNCEMENT_ID,
     kind: 'bookshelf',
-    title: 'Your new bookshelf.',
-    body: 'Tap or swipe your book in the Devotional tab to open your reading. Find finished books and your first devotional in Your library, on Today. Share book covers there, too.',
+    title: 'Your library is a sky.',
+    body: 'Every day you read lights a star, and a finished series becomes a picture from scripture. Find them all in Your library, where you can share a picture or keep a series as a book.',
   },
   {
     id: COMPANION_ANNOUNCEMENT_ID,

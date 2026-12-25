@@ -10,7 +10,7 @@ import { useTheme } from '@/lib/theme';
 import { ReturningReaderActions, ReturningSeriesSummary } from './ReturningReaderOffer';
 
 /** Small enough that the buttons show without scrolling. */
-const SHEET_BOOK_WIDTH = 120;
+const SHEET_BOOK = { width: 240, height: 200 };
 
 // A purchase, or the reading it opens, is never interrupted.
 const QUIET_STEPS: readonly string[] = [
@@ -48,7 +48,7 @@ export function ReturningReaderSheet({ stepId, onContinue }: { stepId: string; o
       <ReaderText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         Your series is here
       </ReaderText>
-      <ReturningSeriesSummary series={returning.series} bookWidth={SHEET_BOOK_WIDTH} />
+      <ReturningSeriesSummary series={returning.series} room={SHEET_BOOK} />
       <View style={styles.actions}>
         <ReturningReaderActions
           freshLabel="Start again"

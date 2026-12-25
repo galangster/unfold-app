@@ -9,7 +9,7 @@ describe('Phase 9 design source contracts', () => {
   it('removes thick side-tab accent borders from note detail and PDF callouts', () => {
     const sources = [
       ['note-detail', readSource('src/app/(tabs)/(journal)/note-detail.tsx')],
-      ['pdf-export', readSource('src/lib/pdf-export.ts')],
+      ['pdf-export', readSource('src/lib/series-book.ts')],
     ] as const;
 
     const bannedSideTabPatterns: RegExp[] = [
@@ -27,7 +27,7 @@ describe('Phase 9 design source contracts', () => {
 
   it('reduces obvious uppercase tracked scaffolding in touched design surfaces', () => {
     const noteDetailSource = readSource('src/app/(tabs)/(journal)/note-detail.tsx');
-    const pdfExportSource = readSource('src/lib/pdf-export.ts');
+    const pdfExportSource = readSource('src/lib/series-book.ts');
     const drawerSource = readSource('src/components/companion/CompanionDrawer.tsx');
 
     expect(noteDetailSource).not.toContain('currentFolder.name.toUpperCase()');

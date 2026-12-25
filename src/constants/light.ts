@@ -208,6 +208,33 @@ export const SceneMove = {
   clears: { duration: 3200, easing: Ease.loop },
 } as const;
 
+/** A series as an open book with its days going up from it: `SeriesPlate`. */
+export const Plate = {
+  /** From the first light on the fold to the finished picture (ms). The parts below are shares of it. */
+  comes: { duration: 5200, easing: Ease.steady },
+  /** The light goes out over the pages. */
+  opens: [0, 0.3],
+  /** One leaf is turned meanwhile. */
+  turns: [0.1, 0.46],
+  /** The first days leave the fold, and the last ones start this much later. */
+  leaves: [0.26, 0.28],
+  /** A day is on its way to its star for this long. */
+  climbs: 0.34,
+  /** The stars are joined, one line after another. */
+  joins: [0.74, 1],
+  /** Afterwards one small light goes from the book to its star in this long (seconds, as its clock counts them). */
+  carries: 7,
+} as const;
+
+/** The sky of a reader's library: `LibrarySky`. */
+export const River = {
+  /** The light runs along the river, and each picture comes out as it passes (ms). */
+  comes: { duration: 2100, easing: Ease.steady },
+  /** Pictures on the far bank go a little slower than the finger, and those on the near one a little faster. */
+  far: -0.06,
+  near: 0.05,
+} as const;
+
 /** How a new day opens: `RevealScene` (seconds, as its clock counts them). */
 export const Dayspring = {
   /** The light comes into the scene over this long. */
