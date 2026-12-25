@@ -1,21 +1,20 @@
 /** @jsxImportSource react */
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type NativeSyntheticEvent, type TextLayoutEventData, type TextStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { BibleVerseText } from '@/components/bible/BibleVerseText';
-import { INK_DRIES, InkStroke } from '@/components/light/InkStroke';
+import { INK_DRIES } from '@/components/light/InkStroke';
+import { MarkerInk } from '@/components/light/MarkerInk';
 import { AppText as Text } from '@/components/ui/AppText';
 import { alpha } from '@/components/ui';
 import { Move } from '@/constants/animations';
-import { highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
+import { strokeFitFor } from '@/constants/bible-highlight-colors';
 import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
 import { PressOpacity, Spacing, Stroke } from '@/constants/spacing';
 import { Veil } from '@/constants/tint';
 import type { BibleBlock } from '@/lib/bible-layout';
 import { blockRuns, markLines, verseAt, verseTop, type BibleRun, type BibleSetLine } from '@/lib/bible-lines';
-import { getBibleHighlightStrokeStyle, HIGHLIGHT_STROKE_INSET } from '@/lib/bible-reader-visuals';
 import type { BibleHighlightColor } from '@/lib/store';
 
 /** A finger that moves further than this is turning the page or scrolling, not choosing a verse. */
@@ -51,6 +50,8 @@ export interface ReaderInks {
   number: string;
   accent: string;
   red: string;
+  /** Words that lie on a highlight. */
+  onInk: { text: string; red: string };
 }
 
 export type VersePlace = { verse: number; opens: boolean; top: number; bottom: number };
@@ -79,7 +80,7 @@ interface ReaderBlockProps extends ReaderPageType {
 }
 
 const NO_LINES: BibleSetLine[] = [];
-const numbers = (list: string): ReadonlySet<number> => new Set(list ? list.split(',').map(Number) : []);
+const numbers = (list: string): ReadonlySet<number> => new Set(list ? list.split(',').map((entry) => parseInt(entry, 10)) : []);
 
 /** Words set out of sight, to learn how wide they are. */
 function Measured({ runs, style, fontSize, fontFamily, onWidth }: {
@@ -138,9 +139,9 @@ function withName(text: string, fontSize: number, fontFamily: string) {
 const numberSize = (fontSize: number) => Math.max(FontSize.micro, Math.round(fontSize * 0.55));
 const numberType = (fontSize: number) => ({ fontSize: numberSize(fontSize), fontFamily: FontFamily.uiMedium });
 
-type Ink = { key: string; line: number; order: number; color: BibleHighlightColor; fresh: boolean; before: BibleRun[] | null; through: BibleRun[] | null };
+type Ink = { key: string; seed: number; line: number; order: number; color: BibleHighlightColor; fresh: boolean; before: BibleRun[] | null; through: BibleRun[] | null };
 
-/** The felt-tip strokes behind the words, one for each line a highlight covers. */
+/** The marker's strokes behind the words, one for each line a highlight covers. */
 function BlockInk({ inks, lines, type, fontSize, isDark, fontFamily }: {
   inks: Ink[];
   lines: BibleSetLine[];
@@ -162,27 +163,23 @@ function BlockInk({ inks, lines, type, fontSize, isDark, fontFamily }: {
         const line = lines[ink.line];
         const start = ink.before ? widths[nameOf(ink.before)] : 0;
         const end = ink.through ? widths[nameOf(ink.through)] : line?.width;
-        const stroke = highlighterStrokeGradientFor(ink.color, isDark);
         return (
           <React.Fragment key={ink.key}>
             {[ink.before, ink.through].map((runs, index) => (runs ? (
               <Measured key={index} runs={runs} style={type} fontSize={fontSize} fontFamily={fontFamily} onWidth={(width) => learn(nameOf(runs), width)} />
             ) : null))}
             {line && start !== undefined && end !== undefined && end > start ? (
-              <InkStroke
-                line={ink.order}
-                width={end - start + HIGHLIGHT_STROKE_INSET * 2}
+              <MarkerInk
+                line={{ ...line, x: line.x + start, width: end - start }}
+                fontSize={fontSize}
+                fit={fit}
+                color={ink.color}
+                isDark={isDark}
+                seed={ink.seed}
+                order={ink.order}
                 drawn={ink.fresh}
-                style={getBibleHighlightStrokeStyle({ ...line, x: line.x + start, width: end - start }, fontSize, fit)}
-              >
-                <LinearGradient
-                  colors={stroke.colors}
-                  locations={stroke.locations}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0.18 }} // ≈ the CSS stroke's 100deg
-                  style={StyleSheet.absoluteFill}
-                />
-              </InkStroke>
+                snug={ink.before !== null}
+              />
             ) : null}
           </React.Fragment>
         );
@@ -204,6 +201,7 @@ export const ReaderBlock = React.memo(function ReaderBlock({
   const poetry = block.kind === 'line';
   const chosenVerses = useMemo(() => numbers(chosen), [chosen]);
   const notedVerses = useMemo(() => numbers(noted), [noted]);
+  const inked = useMemo(() => numbers(marked), [marked]);
   const holdsChosen = chosen !== '';
 
   // A psalm's numbers stand in the margin, so its lines start at one edge. Larger
@@ -293,7 +291,7 @@ export const ReaderBlock = React.memo(function ReaderBlock({
       else groups.push({ from: verse, to: verse, color, fresh, order: block.pieces.find((piece) => piece.verse === verse)?.part ?? 0 });
     }
     return groups.flatMap((group) => markLines(runs, lines, group.from, group.to).map((mark, index): Ink => ({
-      ...mark, key: `${group.from}:${mark.line}:${group.color}`, order: group.order + index, color: group.color, fresh: group.fresh,
+      ...mark, key: `${group.from}:${mark.line}:${group.color}`, seed: group.from * 31 + mark.line, order: group.order + index, color: group.color, fresh: group.fresh,
     })));
   }, [block.pieces, dry, lines, marked, runs]);
 
@@ -337,7 +335,8 @@ export const ReaderBlock = React.memo(function ReaderBlock({
   ), [answer, press]);
 
   const colorOf = ({ verse, said }: BibleRun) => {
-    const ink = said ? inks.red : inks.text;
+    const { red, text } = inked.has(verse) ? inks.onInk : inks;
+    const ink = said ? red : text;
     return holdsChosen && !chosenVerses.has(verse) ? alpha(ink, RESTING_INK) : ink;
   };
   const numberColorOf = (verse: number) => (chosenVerses.has(verse) ? inks.accent : inks.number);

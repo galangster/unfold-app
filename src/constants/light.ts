@@ -111,7 +111,7 @@ export const LightMove = {
   /** The sun going down at the end of the evening. */
   set: { duration: 4200, easing: Ease.loop },
   /** One line of ink being drawn. */
-  ink: { duration: 380, easing: Ease.glide },
+  ink: { duration: 300, easing: Ease.glide },
   /** Half of one slow breath. */
   breath: { duration: 3200, easing: Ease.loop },
 } as const;
@@ -125,7 +125,7 @@ export const LightStep = {
   /** Days in a row. */
   day: 90,
   /** Lines of ink: the pen lifts, comes back and starts the next one. */
-  ink: 300,
+  ink: 200,
 } as const;
 
 /** One second, for what is told once a second and moves on in between (ms). */

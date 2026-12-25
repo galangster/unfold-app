@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import renderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { BibleVerseText } from '@/components/bible/BibleVerseText';
 import { ReaderBlock } from '@/components/bible/ReaderBlock';
-import { InkStroke } from '@/components/light/InkStroke';
+import { MarkerInk } from '@/components/light/MarkerInk';
 import type { BibleBlock } from '@/lib/bible-layout';
 
 jest.mock('react-native-gesture-handler', () => {
@@ -38,7 +38,7 @@ const PROSE: BibleBlock = {
   ],
 };
 const SETTING = {
-  inks: { isDark: true, text: '#ffffff', number: '#888888', accent: '#c8a55c', red: '#ee8e80' },
+  inks: { isDark: true, text: '#ffffff', number: '#888888', accent: '#c8a55c', red: '#ee8e80', onInk: { text: '#fffcf7', red: '#ffbaae' } },
   verseByVerse: false, showNumbers: true, chosen: '', marked: '', noted: '',
   dim: { value: 0 } as never,
   contentKey: '43:3:BSB:paragraphs', layoutKey: 'phone', side: 32, rootRef: { current: null },
@@ -58,7 +58,12 @@ describe('ReaderBlock', () => {
   };
   const words = () => tree.root.findByType(BibleVerseText);
   const setLines = () => act(() => words().props.onTextLayout({ nativeEvent: { lines: LINES } }));
-  const strokes = () => tree.root.findAllByType(InkStroke);
+  /** The verse number before the words has been laid out, so the pen knows where to start. */
+  const setNumbers = () => act(() => {
+    tree.root.findAll((node) => (node.type as unknown) === 'Text' && Boolean(node.props.onLayout) && text(node).trim() === '17')
+      .forEach((node) => node.props.onLayout({ nativeEvent: { layout: { width: 14 } } }));
+  });
+  const strokes = () => tree.root.findAllByType(MarkerInk);
   const text = (node: ReactTestInstance): string => node.children.map((child) => (typeof child === 'string' ? child : text(child))).join('');
 
   beforeEach(() => { tree = undefined as never; });
@@ -70,15 +75,28 @@ describe('ReaderBlock', () => {
     expect(strokes()).toHaveLength(0);
     // No new onTextLayout comes when a color is chosen, since no word moved.
     draw({ marked: '17:yellow' });
+    setNumbers();
     expect(strokes()).toHaveLength(1);
-    expect(strokes()[0].props.drawn).toBe(true);
+    expect(strokes()[0].props).toMatchObject({ drawn: true, snug: true, line: { x: 14, width: 286 } });
   });
 
   it('shows a highlight that was already there without drawing it again', () => {
     draw({ marked: '17:yellow' });
     setLines();
+    setNumbers();
     expect(strokes()).toHaveLength(1);
     expect(strokes()[0].props.drawn).toBe(false);
+  });
+
+  it('turns the words on a highlight brighter, and only those', () => {
+    const said = { ...PROSE, pieces: [{ ...PROSE.pieces[0], said: [[0, 27]] as const }, PROSE.pieces[1]] };
+    const colorOf = (part: string) => StyleSheet.flatten(
+      words().findAll((node) => text(node).startsWith(part) && node.props.style)[0].props.style,
+    ).color;
+    draw({ block: said, marked: '17:yellow' });
+    expect([colorOf('For God so'), colorOf('For God did')]).toEqual(['#ee8e80', '#fffcf7']);
+    draw({ block: said, marked: '16:yellow' });
+    expect([colorOf('For God so'), colorOf('For God did')]).toEqual(['#ffbaae', '#ffffff']);
   });
 
   it('sets the words again after a new size, page, or note', () => {

@@ -62,7 +62,7 @@ describe('ChapterPage', () => {
     const element = (
       <ChapterPage
         number={PSALM_117} active settled translation="BSB" pageLayout="paragraphs" showNumbers redLetters
-        inks={{ isDark: true, text: '#fff', number: '#888', accent: '#c8a55c', red: '#e88' }}
+        inks={{ isDark: true, text: '#fff', number: '#888', accent: '#c8a55c', red: '#e88', onInk: { text: '#fff', red: '#fbb' } }}
         layoutKey="phone" width={390} side={32} frameStyle={{}} contentStyle={{}} chosen={noVerses} coveredBelow={0} target={null}
         chrome={chrome} scrollGesture={{} as never} onPressVerse={() => {}} onHoldVerse={() => {}} onReadTo={onReadTo}
         onNext={() => {}} onOpenNavigator={() => {}} fontSize={20} lineHeight={36} fontFamily="SourceSerif" fontScale={1}

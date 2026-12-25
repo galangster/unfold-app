@@ -59,6 +59,7 @@ import { ScriptureExplainSheet } from '@/components/ScriptureExplainSheet';
 import { beginQuestionAbout } from '@/lib/ask-companion';
 import { buildSelectedPassageForExplanation } from '@/lib/bible-reader-explain';
 import type { ScriptureExplainRequest } from '@/lib/scripture-explain-api';
+import { WORDS_ON_INK } from '@/constants/bible-highlight-colors';
 import { Fixed } from '@/constants/colors';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
@@ -563,6 +564,7 @@ export default function BibleReaderScreen() {
     number: colors.textMuted,
     accent: colors.accent,
     red: isDark ? Fixed.redLetterDark : Fixed.redLetterLight,
+    onInk: isDark ? WORDS_ON_INK.dark : WORDS_ON_INK.light,
   }), [colors.accent, colors.text, colors.textMuted, isDark]);
   const readerFrameStyle = useMemo<ViewStyle>(() => adaptiveFrameStyle(readableMaxWidth), [readableMaxWidth]);
   const contentStyle = useMemo<ViewStyle>(() => ({
