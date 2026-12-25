@@ -12,7 +12,7 @@ export function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-const NAMED_ENTITIES = new Map([['nbsp', ' '], ['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"]]);
+const NAMED_ENTITIES = new Map([['nbsp', ' '], ['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"], ['zwnj', '\u200c'], ['zwj', '\u200d']]);
 
 /** Reads each entity once, so words about "&lt;" are not read twice. */
 function decodeEntities(text: string): string {
@@ -36,6 +36,9 @@ export function stripHtml(html: string): string {
 }
 
 const INVISIBLE = /[\u00a0\u200b-\u200d\u2060\ufeff]/g;
+
+/** Whether nothing in the text can be seen. */
+export const isBlank = (text: string) => !text.replace(INVISIBLE, '').trim();
 /** Further in than anyone indents. A damaged note cannot ask for more. */
 const DEEPEST_ITEM = 20;
 const BLOCK_TAGS = /^(p|li|h[1-6]|blockquote|div|pre|ul|ol)$/;
@@ -137,7 +140,7 @@ const TITLE_LENGTH = 60;
 
 /** A note's name and the words after it. A note without a title goes by its first line. */
 export function noteHeading({ title, content }: { title: string; content: string }): { title: string; preview: string } {
-  const lines = noteLines(content).filter(({ text }) => text.replace(INVISIBLE, '').trim());
+  const lines = noteLines(content).filter(({ text }) => !isBlank(text));
   if (title.trim()) return { title: title.trim(), preview: lines.map(lineText).join('\n') };
   if (lines.length === 0) return { title: 'Untitled', preview: '' };
   const rest = lines.slice(1).map(lineText);
@@ -155,7 +158,7 @@ export function noteHeading({ title, content }: { title: string; content: string
 export function noteShare({ title, content }: { title: string; content: string }): { title: string; message: string } {
   const name = title.trim();
   const words = noteText(content);
-  return { title: name || 'Note', message: [name, words.replace(INVISIBLE, '').trim() && words].filter(Boolean).join('\n\n') };
+  return { title: name || 'Note', message: [name, isBlank(words) ? '' : words].filter(Boolean).join('\n\n') };
 }
 
 /** How much of a note's checklist is done, or null when it has none. */
@@ -163,23 +166,6 @@ export function noteChecklist(content: string): { done: number; total: number } 
   const boxes = content.match(/<li\b[^>]*data-checked="(true|false)"/gi) ?? [];
   if (boxes.length === 0) return null;
   return { done: boxes.filter((box) => /data-checked="true"/i.test(box)).length, total: boxes.length };
-}
-
-const MATCH_LEAD = 32;
-const MATCH_TAIL = 160;
-
-/** The words around the first match, for a search result. Null when they are not in the text. */
-export function noteMatch(content: string, query: string): { before: string; match: string; after: string } | null {
-  const wanted = query.trim().replace(/\s+/g, ' ');
-  if (!wanted) return null;
-  const words = plainNoteWords(content);
-  // Matched by position in the text itself: lowercasing can change its length.
-  const found = new RegExp(wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').exec(words);
-  if (!found) return null;
-  const end = found.index + found[0].length;
-  let start = Math.max(0, found.index - MATCH_LEAD);
-  if (start > 0) start = Math.min(found.index, words.indexOf(' ', start) + 1 || found.index);
-  return { before: `${start > 0 ? '…' : ''}${words.slice(start, found.index)}`, match: found[0], after: words.slice(end, end + MATCH_TAIL) };
 }
 
 /** A note's words on one line, whichever way it was stored. */

@@ -12,6 +12,7 @@ import type { SyncPushChange } from '@/lib/sync-types';
 import { bookmarkKind, EXCERPT_BOOKMARK_LABEL } from '@/lib/bookmark-identity';
 import { unwrapQuotes } from '@/lib/selection-share';
 import { labelReference } from '@/lib/bible-translations';
+import { foldWords, holdsWords } from '@/lib/word-search';
 
 /**
  * Journal › Saved: one list over devotional highlights, Bible highlights,
@@ -96,7 +97,7 @@ function savedEntryMatches(entry: SavedEntry, query: string): boolean {
     entry.kind === 'bookmark'
       ? [entry.label, entry.reference, entry.quote, entry.raw.devotionalTitle]
       : [entry.text, entry.note, entry.contextLabel];
-  return haystack.some((field) => field?.toLowerCase().includes(query));
+  return holdsWords(foldWords(haystack.filter(Boolean).join(' ')), query);
 }
 
 export interface SavedFilter {
@@ -106,7 +107,7 @@ export interface SavedFilter {
 }
 
 export function filterSavedEntries(entries: SavedEntry[], filter: SavedFilter): SavedEntry[] {
-  const query = filter.query?.trim().toLowerCase() ?? '';
+  const query = filter.query?.trim() ?? '';
   return entries.filter(
     (entry) =>
       (filter.source === 'all' || entry.source === filter.source) &&

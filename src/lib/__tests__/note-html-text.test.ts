@@ -1,4 +1,4 @@
-import { noteChecklist, noteHeading, noteMatch, noteShare, noteText, stripHtml } from '../note-html';
+import { noteChecklist, noteHeading, noteShare, noteText, stripHtml } from '../note-html';
 
 const IOS_LIST = '<ul data-type="checklist"><li data-level="2" data-checked="true">Rice</li><li data-level="3" data-checked="false">Two bags</li></ul>';
 const WEB_LIST = '<ul data-type="taskList"><li data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>Rice</p></div></li></ul>';
@@ -94,22 +94,4 @@ it('shares a note with its title and its lines', () => {
 it('counts a checklist', () => {
   expect(noteChecklist(IOS_LIST)).toEqual({ done: 1, total: 2 });
   expect(noteChecklist('<p>No boxes</p>')).toBeNull();
-});
-
-describe('noteMatch', () => {
-  it('shows the words around a match, in the case they were written', () => {
-    expect(noteMatch('<p>He restores my Soul.</p>', ' my soul ')).toEqual({ before: 'He restores ', match: 'my Soul', after: '.' });
-  });
-
-  it('starts at a whole word when the match is far in', () => {
-    const { before, match } = noteMatch(`<p>${'word '.repeat(40)}here</p>`, 'here')!;
-    expect(before).toMatch(/^…(word )+$/);
-    expect(match).toBe('here');
-  });
-
-  it('takes a search for what it says, and finds nothing that is not there', () => {
-    expect(noteMatch('<p>Why? (Ask.)</p>', '? (a')?.match).toBe('? (A');
-    expect(noteMatch('<p>Hope</p>', 'faith')).toBeNull();
-    expect(noteMatch('<p>Hope</p>', ' ')).toBeNull();
-  });
 });

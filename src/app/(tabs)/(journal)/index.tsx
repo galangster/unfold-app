@@ -1,8 +1,9 @@
 import { Arrive } from '@/lib/arrive';
-import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef, type ComponentProps } from 'react';
 import {
   View,
   FlatList,
+  Keyboard,
   ListRenderItemInfo,
   TextInput,
   StyleSheet,
@@ -27,34 +28,34 @@ import { Gesture, GestureDetector, Directions } from 'react-native-gesture-handl
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
   PencilSimpleIcon,
-  BookOpenIcon,
   CalendarIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   NotepadIcon,
+  CaretDownIcon,
   CaretRightIcon,
+  CheckIcon,
   FolderSimplePlusIcon,
   TrashIcon,
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
-import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
-import { elevated, Glow } from '@/constants/shadows';
+import { Radius } from '@/constants/radius';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Layer, Reach } from '@/constants/spacing';
+import { Glow } from '@/constants/shadows';
 import { PRESS_SCALE, Hold, Delay, Duration, Ease, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { flushUnfoldStorePersist, useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
-import { formatScriptureReference } from '@/lib/bible-constants';
+import { flushUnfoldStorePersist, useUnfoldStore, type Note, type NoteFolder } from '@/lib/store';
 import { useUIState } from '@/lib/ui-state';
-import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { useFloatingPlace } from '@/hooks/useFloatingPlace';
 import { SwipeableNoteCard } from '@/components/notebook/SwipeableNoteCard';
 import { FolderChips, type FolderChipAction } from '@/components/notebook/FolderChips';
 import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
 import { Toast } from '@/components/ui/Toast';
-import { SavedSegment, useSavedUndo } from '@/components/saved/SavedSegment';
+import { SavedEntryRow, SavedSegment, useSavedUndo } from '@/components/saved/SavedSegment';
 import { shareNote } from '@/lib/share-note';
-import { hasMeaningfulNoteContent, noteText, plainNoteWords } from '@/lib/note-html';
+import { hasMeaningfulNoteContent, noteText } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import { Sheet } from '@/components/ui';
 import { ActionRow, useChoiceAfterClose } from '@/components/ui/ActionRow';
@@ -74,6 +75,7 @@ import {
 } from '@/lib/journal-month-groups';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Menu } from '@/components/ui/Menu';
 import { EntryRow } from '@/components/journal/EntryRow';
 import { LookBackCard } from '@/components/journal/LookBackCard';
 import { OpenPage } from '@/components/journal/OpenPage';
@@ -83,7 +85,10 @@ import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useHeldWhileAway } from '@/hooks/useHeldWhileAway';
 import { isFromToday, lastSevenDays, partOfDay, pickLookBack, type WrittenDay } from '@/lib/journal-days';
 import { pageHref, pageTitle } from '@/lib/journal-pages';
-import { entryTexts, entryWords } from '@/lib/journal-words';
+import { searchJournal, writtenLatestFirst, type JournalMatch } from '@/lib/journal-search';
+import { keepNoteOrder, NOTE_ORDERS, noteDate, orderNotes, readNoteOrder } from '@/lib/note-order';
+import { buildSavedEntries, savedEntryKey, type SavedEntry } from '@/lib/saved-items';
+import { entryWords } from '@/lib/journal-words';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
 import { SideRailAmbient } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
@@ -105,9 +110,12 @@ function isSegment(value: unknown): value is Segment {
 const JOURNAL_UNDO_MS = Hold.undo;
 const JOURNAL_SWIPE_ACTIVE_OFFSET = 18;
 
-// Stable empty list for the reflections segment — the notebook rows are the
-// only virtualized data (WR-24).
-const EMPTY_NOTES: Note[] = [];
+/** Filled, the check becomes a box. */
+const Tick = (props: ComponentProps<typeof CheckIcon>) => <CheckIcon {...props} weight={IconWeight.small} />;
+
+/** The tabs that draw themselves above the list. */
+const NO_ROWS: JournalMatch[] = [];
+const rowKey = (row: JournalMatch) => (row.kind === 'saved' ? savedEntryKey(row.saved) : `${row.kind}:${row.kind === 'note' ? row.note.id : row.entry.id}`);
 const JOURNAL_SWIPE_FAIL_OFFSET_Y = 32;
 const JOURNAL_SWIPE_THRESHOLD = 72;
 const JOURNAL_SWIPE_VELOCITY = 520;
@@ -178,116 +186,17 @@ function NotebookEmptyState({ onCreateNote }: NotebookEmptyStateProps) {
 }
 
 // ============================================================================
-// Verse Note Search Result (read-only bridge row)
-// ============================================================================
-
-interface VerseNoteResultCardProps {
-  highlight: BibleHighlight;
-  onPress: (highlight: BibleHighlight) => void;
-}
-
-/**
- * Read-only search result for a Bible verse note (`bibleHighlights[].note`).
- * Verse notes live in the Bible reader, not the Notebook, so the row carries
- * a distinct affordance — book icon + verse reference — and tapping deep-links
- * to the chapter instead of opening a Notebook editor.
- */
-function VerseNoteResultCard({ highlight, onPress }: VerseNoteResultCardProps) {
-  const { colors, isDark } = useTheme();
-  const reference = formatScriptureReference(
-    highlight.bookName,
-    highlight.chapter,
-    highlight.verseStart,
-    highlight.verseEnd,
-  );
-
-  const handlePress = useCallback(() => {
-    Touch.tap();
-    onPress(highlight);
-  }, [highlight, onPress]);
-
-  return (
-    <PressFade
-      onPress={handlePress}
-      accessibilityRole="button"
-      accessibilityLabel={`Verse note on ${reference}: ${highlight.note ?? ''}`}
-      accessibilityHint="Opens this chapter in the Bible reader"
-    >
-      <View
-        style={[
-          verseNoteStyles.card, elevated('sm', isDark),
-          {
-            backgroundColor: colors.backgroundElevated,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        <View style={verseNoteStyles.referenceRow}>
-          <BookOpenIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />
-          <Text
-            style={[verseNoteStyles.reference, { color: colors.accent }]}
-            numberOfLines={1}
-          >
-            {reference}
-          </Text>
-        </View>
-        <Text
-          style={[verseNoteStyles.note, { color: colors.text }]}
-          numberOfLines={2}
-        >
-          {highlight.note}
-        </Text>
-        {highlight.text ? (
-          <Text
-            style={[verseNoteStyles.verseText, { color: colors.textMuted }]}
-            numberOfLines={1}
-          >
-            {highlight.text}
-          </Text>
-        ) : null}
-      </View>
-    </PressFade>
-  );
-}
-
-const verseNoteStyles = StyleSheet.create({
-  card: {
-    borderRadius: Corner.card,
-    padding: Spacing['4'],
-    marginBottom: Spacing['2.5'],
-    borderWidth: Stroke.line,
-  },
-  referenceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['2'],
-    marginBottom: Spacing['1.5'],
-  },
-  reference: {
-    flex: 1,
-    ...Type.line.medium.xs,
-  },
-  note: {
-    ...Type.read.text.footnote,
-    marginBottom: Spacing['2'],
-  },
-  verseText: {
-    ...Type.read.text.xs,
-  },
-});
-
-// ============================================================================
 // Floating Action Button
 // ============================================================================
 
 interface FABProps {
   onPress: () => void;
   visible: boolean;
-  tabBarHeight: number;
 }
 
-function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
+function FloatingActionButton({ onPress, visible }: FABProps) {
   const { colors } = useTheme();
+  const { bottom } = useFloatingPlace();
   const insets = useSafeAreaInsets();
   const { reducedMotion } = useAccessibleAnimation();
   const scale = useSharedValue(1);
@@ -336,7 +245,7 @@ function FloatingActionButton({ onPress, visible, tabBarHeight }: FABProps) {
       style={[
         fabStyles.container,
         {
-          bottom: tabBarHeight + 24,
+          bottom: bottom + Spacing['4'],
           right: FAB_EDGE_OFFSET + insets.right,
           backgroundColor: colors.accent,
           shadowColor: colors.accent,
@@ -514,7 +423,6 @@ export default function JournalHubScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
-  const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
   const journalFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   const ambientPlayerPadding = useAmbientPlayerScrollPadding(100);
@@ -543,16 +451,21 @@ export default function JournalHubScreen() {
     isSegment(params.segment) ? params.segment : 'reflections',
   );
   useEffect(() => {
-    if (isSegment(params.segment)) setActiveSegment(params.segment);
-  }, [params.segment, params.at]);
-  // Search is per segment: a Notebook query must not empty the Saved list.
-  useEffect(() => {
+    if (!isSegment(params.segment)) return;
+    setActiveSegment(params.segment);
+    setShowSearch(false);
     setSearchQuery('');
-  }, [activeSegment]);
+  }, [params.segment, params.at]);
   const savedUndo = useSavedUndo();
-  const savedCount = useUnfoldStore(
-    (s) => s.highlights.length + s.bibleHighlights.length + s.bookmarks.length,
-  );
+  const { remove } = savedUndo;
+  // Undo shows at the foot of the page, where the keyboard of a search would cover it.
+  const removeSaved = useCallback((entry: SavedEntry) => {
+    Keyboard.dismiss();
+    remove(entry);
+  }, [remove]);
+  const highlights = useUnfoldStore((s) => s.highlights);
+  const bookmarks = useUnfoldStore((s) => s.bookmarks);
+  const savedCount = highlights.length + bibleHighlights.length + bookmarks.length;
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
   const [currentParentId, setCurrentParentId] = useState<string | null>(null);
   // Kept apart from the folders, which a note is made in.
@@ -584,7 +497,6 @@ export default function JournalHubScreen() {
   }, [anySheetOpen, setTabBarHidden]);
 
   const lastScrollY = useRef(0);
-  const tabBarHeight = useTabBarContentHeight() + insets.bottom;
 
   const currentDevotional = devotionals.find((d) => d.id === currentDevotionalId);
 
@@ -658,122 +570,65 @@ export default function JournalHubScreen() {
   }, [reflectionQuestions, answeredReflectionCount, todayEntry]);
 
   // ---- Notebook data ----
-  // Plain-text haystack per note, rebuilt only when the notes change. Note
-  // content is stored as editor HTML, so searching it raw matched the markup
-  // ("div", "h2", "br") on every note instead of what the user wrote.
-  const noteSearchText = useMemo(() => {
-    const byId = new Map<string, string>();
-    for (const n of notes) {
-      byId.set(
-        n.id,
-        [n.title, plainNoteWords(n.content), ...n.tags, ...n.scriptureRefs.map((r) => r.reference)]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase(),
-      );
-    }
-    return byId;
-  }, [notes]);
-
   /** Before the first note, the empty page's own button is the one way to begin. */
   const notebookUntouched = notes.length === 0 && folders.length === 0;
 
-  // Search looks through the whole notebook, whichever folder it was opened from.
-  const openFolderId = showSearch ? null : activeFolderId;
   const hasFavorites = notes.some((note) => note.isFavorite);
-  const favoritesOnly = favoritesChosen && !showSearch;
   // Without a star left, the list is whole again and stays so.
   if (favoritesChosen && !hasFavorites) setFavoritesChosen(false);
   const foldersById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
 
-  const shownQuery = showSearch ? searchQuery.trim() : '';
-
-  const filteredNotes = useMemo(() => {
-    let filtered = [...notes];
-
-    // Folder filter — direct children only (not descendant subfolders)
-    if (openFolderId !== null) {
-      filtered = filtered.filter((n) => n.folderId === openFolderId);
-    } else if (favoritesOnly) {
-      filtered = filtered.filter((n) => n.isFavorite);
-    }
-
-    // Search filter (applies to both segments when active)
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase().trim();
-      filtered = filtered.filter((n) => noteSearchText.get(n.id)?.includes(query) ?? false);
-    }
-
-    // Sort by updatedAt descending
-    return sortJournalItemsByDateDescending(filtered, (note) => note.updatedAt);
-  }, [notes, openFolderId, favoritesOnly, searchQuery, noteSearchText]);
-
-  // ---- Verse notes matching Notebook search (read-only bridge rows) ----
-  // Bible verse notes live in `bibleHighlights[].note` — a separate system
-  // from Notebook notes. Search surfaces them read-only; tapping deep-links
-  // to the chapter in the Bible reader.
-  const verseNoteMatches = useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
-    if (!query) return [];
-    return bibleHighlights
-      .filter((h) => {
-        const note = h.note?.trim();
-        if (!note) return false;
-        const reference = formatScriptureReference(
-          h.bookName,
-          h.chapter,
-          h.verseStart,
-          h.verseEnd,
-        );
-        return [note, h.text, reference]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase()
-          .includes(query);
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.updatedAt ?? b.createdAt).getTime() -
-          new Date(a.updatedAt ?? a.createdAt).getTime(),
-      );
-  }, [bibleHighlights, searchQuery]);
-
-  // ---- Reflections filtered entries ----
-  const filteredEntries = useMemo(() => {
-    const sorted = sortJournalItemsByDateDescending(journalEntries.filter((entry) => entryWords(entry)), (entry) => entry.createdAt);
-    if (!searchQuery.trim()) return sorted;
-    const query = searchQuery.toLowerCase().trim();
-    return sorted.filter((entry) => {
-      const devotional = devotionals.find((d) => d.id === entry.devotionalId);
-      const day = devotional?.days.find(
-        (d) => d.dayNumber === entry.dayNumber,
-      );
-      const searchableText = [
-        ...entryTexts(entry),
-        day?.title,
-        devotional?.title,
-        ...(entry.questionResponses?.map(({ question }) => question) ?? []),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      return searchableText.includes(query);
+  const [noteOrder, setNoteOrder] = useState(readNoteOrder);
+  const orderName = NOTE_ORDERS.find(({ id }) => id === noteOrder)!.label;
+  // The orders open under the button that names the one in use.
+  const pageRef = useRef<View>(null);
+  const orderRef = useRef<View>(null);
+  const [ordersAt, setOrdersAt] = useState<{ top: number; left: number } | null>(null);
+  const openOrders = () => {
+    Touch.tap();
+    // Against the window: measureLayout leaves out how far the list has scrolled.
+    pageRef.current?.measureInWindow((pageX, pageY) => {
+      orderRef.current?.measureInWindow((x, y, _width, height) => setOrdersAt({ left: x - pageX, top: y - pageY + height }));
     });
-  }, [journalEntries, searchQuery, devotionals]);
+  };
+  const shownNotes = useMemo(() => {
+    // A folder shows its own notes, not those of the folders inside it.
+    const inView = activeFolderId !== null
+      ? notes.filter((note) => note.folderId === activeFolderId)
+      : favoritesChosen ? notes.filter((note) => note.isFavorite) : notes;
+    return orderNotes(inView, noteOrder);
+  }, [notes, activeFolderId, favoritesChosen, noteOrder]);
+
+  // Search looks through everything written and saved, whichever tab it was opened from.
+  const saved = useMemo(
+    () => (showSearch ? buildSavedEntries(highlights, bibleHighlights, bookmarks, devotionals) : []),
+    [showSearch, highlights, bibleHighlights, bookmarks, devotionals],
+  );
+  const pages = useMemo(() => (showSearch ? writtenLatestFirst(journalEntries, notes) : []), [showSearch, journalEntries, notes]);
+  const rows = useMemo((): readonly JournalMatch[] => {
+    if (showSearch) return searchJournal({ pages, saved, devotionals }, searchQuery);
+    return activeSegment === 'notebook' ? shownNotes.map((note) => ({ kind: 'note', note })) : NO_ROWS;
+  }, [showSearch, pages, saved, devotionals, searchQuery, activeSegment, shownNotes]);
+  const firstSaved = showSearch ? rows.findIndex(({ kind }) => kind === 'saved') : -1;
+
+  const writtenEntries = useMemo(
+    () => sortJournalItemsByDateDescending(journalEntries.filter(entryWords), (entry) => entry.createdAt),
+    [journalEntries],
+  );
 
   const noteMonthMarkers = useMemo(
-    () => buildJournalMonthMarkers(filteredNotes, (note) => note.updatedAt, 'note'),
-    [filteredNotes],
+    () => (noteOrder === 'title' ? [] : buildJournalMonthMarkers(shownNotes, (note) => noteDate(note, noteOrder), 'note')),
+    [shownNotes, noteOrder],
   );
 
   const reflectionMonthMarkers = useMemo(
-    () => buildJournalMonthMarkers(filteredEntries, (entry) => entry.createdAt),
-    [filteredEntries],
+    () => buildJournalMonthMarkers(writtenEntries, (entry) => entry.createdAt),
+    [writtenEntries],
   );
 
   // A long journal draws its first pages at once and the older ones as the reader nears them.
   const [entriesShown, setEntriesShown] = useState(ENTRIES_AT_ONCE);
-  const shownEntries = filteredEntries.slice(0, entriesShown);
+  const shownEntries = writtenEntries.slice(0, entriesShown);
 
   const focused = useIsFocused();
   const now = useCalendarNow();
@@ -807,10 +662,6 @@ export default function JournalHubScreen() {
   useEffect(() => {
     if (focused) void drainSyncOutbox();
   }, [focused]);
-
-  // WR-07: search on the Reflections segment renders filteredEntries in
-  // place of the browse sections (mirrors Notebook's search collapse).
-  const isSearchingReflections = activeSegment === 'reflections' && searchQuery.trim().length > 0;
 
   // ---- Handlers ----
   const handleWriteToday = useCallback(() => {
@@ -858,10 +709,10 @@ export default function JournalHubScreen() {
       pathname: '/(tabs)/(journal)/note-detail',
       params: {
         startEditing: 'true',
-        ...(openFolderId ? { folderId: openFolderId } : {}),
+        ...(activeFolderId ? { folderId: activeFolderId } : {}),
       },
     });
-  }, [router, openFolderId, gate, policy]);
+  }, [router, activeFolderId, gate, policy]);
 
   const handleOpenDay = useCallback(({ entryId, noteId }: WrittenDay) => {
     Touch.tap();
@@ -879,21 +730,8 @@ export default function JournalHubScreen() {
     [router],
   );
 
-  const handleVerseNotePress = useCallback(
-    (highlight: BibleHighlight) => {
-      router.push({
-        pathname: '/(tabs)/(bible)/reader',
-        params: {
-          bookId: String(highlight.bookId),
-          chapter: String(highlight.chapter),
-          verse: String(highlight.verseStart),
-        },
-      });
-    },
-    [router],
-  );
-
   const handleNoteMove = useCallback((note: Note) => {
+    Keyboard.dismiss();
     setNoteToMove(note);
     setShowMoveFolderSheet(true);
   }, []);
@@ -1009,6 +847,7 @@ export default function JournalHubScreen() {
   const handleNoteDelete = useCallback(
     (note: Note) => {
       if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
+      Keyboard.dismiss();
 
       setUndoActions((prev) => [...prev, { type: 'note', note }]);
       deleteNote(note.id);
@@ -1050,12 +889,12 @@ export default function JournalHubScreen() {
       }
       lastScrollY.current = currentY;
 
-      if (activeSegment !== 'reflections' || entriesShown >= filteredEntries.length) return;
+      if (activeSegment !== 'reflections' || entriesShown >= writtenEntries.length) return;
       const { contentSize, layoutMeasurement } = e.nativeEvent;
       const screensLeft = (contentSize.height - currentY) / layoutMeasurement.height - 1;
       if (screensLeft < 2) setEntriesShown(entriesShown + ENTRIES_AT_ONCE);
     },
-    [activeSegment, entriesShown, filteredEntries.length],
+    [activeSegment, entriesShown, writtenEntries.length],
   );
 
   const reflectionsSwipeX = useSharedValue(0);
@@ -1184,6 +1023,9 @@ export default function JournalHubScreen() {
     [notebookSwipeX, reducedMotion, switchToReflectionsFromSwipe],
   );
 
+  /** A search has no tabs to swipe between. */
+  const stillGesture = useMemo(() => Gesture.Pan().enabled(false), []);
+
   const segmentedSwipeGesture = useMemo(
     () =>
       Gesture.Exclusive(
@@ -1209,56 +1051,83 @@ export default function JournalHubScreen() {
     transform: [{ translateX: notebookSwipeX.value }],
   }));
 
-  // WR-24: note rows are virtualized FlatList items. Each row carries the
-  // notebook swipe transform so rows track the segment-switch drag in
-  // lockstep with the header content (same shared value, UI thread only).
-  const renderNoteRow = useCallback(
-    ({ item, index }: ListRenderItemInfo<Note>) => (
-      <Animated.View style={[notebookSwipeStyle, mainStyles.notesListContainer, journalFrameStyle]}>
-        {noteMonthMarkers[index] ? (
-          <JournalMonthHeader marker={noteMonthMarkers[index]} />
-        ) : null}
-        <SwipeableNoteCard
-          note={item}
-          index={index}
-          folder={openFolderId === null && item.folderId ? foldersById.get(item.folderId) : undefined}
-          query={shownQuery}
-          onPress={handleNotePress}
-          onShare={shareNote}
-          onMove={handleNoteMove}
-          onDelete={handleNoteDelete}
-        />
-      </Animated.View>
-    ),
+  // Rows are virtualized. Each carries the notebook's swipe, so it moves with
+  // the header while a drag changes the tab.
+  const renderRow = useCallback(
+    ({ item, index }: ListRenderItemInfo<JournalMatch>) => {
+      const query = showSearch ? searchQuery : '';
+      const month = showSearch ? null : noteMonthMarkers[index];
+      return (
+        <Animated.View style={[notebookSwipeStyle, mainStyles.notesListContainer, journalFrameStyle]}>
+          {month ? <JournalMonthHeader marker={month} /> : null}
+          {index === firstSaved ? (
+            <Text accessibilityRole="header" style={[mainStyles.savedHeading, { color: colors.text }]}>Saved</Text>
+          ) : null}
+          {item.kind === 'note' ? (
+            <SwipeableNoteCard
+              note={item.note}
+              index={index}
+              folder={(showSearch || activeFolderId === null) && item.note.folderId ? foldersById.get(item.note.folderId) : undefined}
+              query={query}
+              dated={noteDate(item.note, showSearch ? 'edited' : noteOrder)}
+              onPress={handleNotePress}
+              onShare={shareNote}
+              onMove={handleNoteMove}
+              onDelete={handleNoteDelete}
+            />
+          ) : item.kind === 'entry' ? (
+            <EntryRow
+              entry={item.entry}
+              dayTitle={pageTitle(item, devotionals)}
+              seriesTitle={devotionals.find(({ id }) => id === item.entry.devotionalId)?.title}
+              when={formatRelativeDate(item.entry.createdAt)}
+              query={query}
+              onPress={() => router.push(pageHref(item))}
+            />
+          ) : (
+            <SavedEntryRow entry={item.saved} query={query} onRemove={removeSaved} />
+          )}
+        </Animated.View>
+      );
+    },
     [
-      notebookSwipeStyle,
+      showSearch,
+      searchQuery,
       noteMonthMarkers,
-      openFolderId,
+      notebookSwipeStyle,
+      journalFrameStyle,
+      firstSaved,
+      colors.text,
+      activeFolderId,
       foldersById,
-      shownQuery,
+      noteOrder,
       handleNotePress,
       handleNoteMove,
       handleNoteDelete,
-      journalFrameStyle,
+      devotionals,
+      router,
+      removeSaved,
     ],
   );
 
-  const noteKeyExtractor = useCallback((note: Note) => note.id, []);
+  const openSegment = showSearch ? null : activeSegment;
 
   // Determine if search toggle should show
   const hasContent =
     journalEntries.length > 0 || notes.length > 0 || savedCount > 0;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View ref={pageRef} style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        {/* WR-24: virtualized list — notebook notes are the rows, everything
-            else renders as the list header. One segment-aware GestureDetector
+        {/* WR-24: virtualized list — notes, or what a search finds, are the rows,
+            everything else renders as the list header. One segment-aware GestureDetector
             wraps the list so segment swipes work over rows and header alike
             (never wrap a FlatList in a Pressable — this is a plain detector). */}
         <GestureDetector
           gesture={
-            activeSegment === 'notebook'
+            showSearch
+              ? stillGesture
+              : activeSegment === 'notebook'
               ? notebookSwipeGesture
               : activeSegment === 'saved'
                 ? savedSwipeGesture
@@ -1266,9 +1135,11 @@ export default function JournalHubScreen() {
           }
         >
         <FlatList
-          data={activeSegment === 'notebook' ? filteredNotes : EMPTY_NOTES}
-          keyExtractor={noteKeyExtractor}
-          renderItem={renderNoteRow}
+          data={rows}
+          keyExtractor={rowKey}
+          renderItem={renderRow}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           initialNumToRender={12}
           maxToRenderPerBatch={10}
           windowSize={11}
@@ -1276,23 +1147,6 @@ export default function JournalHubScreen() {
           showsVerticalScrollIndicator={false}
           onScroll={handleScroll}
           scrollEventThrottle={16}
-          ListFooterComponent={
-            activeSegment === 'notebook' &&
-            searchQuery.trim().length > 0 &&
-            verseNoteMatches.length > 0 ? (
-              <Animated.View
-                style={[notebookSwipeStyle, mainStyles.notesListContainer, journalFrameStyle, { paddingTop: Spacing['4'] }]}
-              >
-                {verseNoteMatches.map((h) => (
-                  <VerseNoteResultCard
-                    key={h.id}
-                    highlight={h}
-                    onPress={handleVerseNotePress}
-                  />
-                ))}
-              </Animated.View>
-            ) : null
-          }
           ListHeaderComponent={
             <View style={journalFrameStyle}>
           {/* Header. Search closes from beside its own field, not from up here. */}
@@ -1348,9 +1202,7 @@ export default function JournalHubScreen() {
               style={mainStyles.searchContainer}
             >
               <Input
-                accessibilityLabel={
-                    activeSegment === 'saved' ? 'Search saved highlights, notes and bookmarks' : 'Search journal entries and notes'
-                  }
+                accessibilityLabel="Search entries, notes and saved things"
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 placeholder="Search"
@@ -1371,54 +1223,31 @@ export default function JournalHubScreen() {
             </Animated.View>
           )}
 
-          {/* Segmented Control */}
+          {searchQuery.trim() && rows.length === 0 ? (
+            <JournalNoResults
+              message={`Nothing in your journal matches “${searchQuery.trim()}”.`}
+              onClear={() => setSearchQuery('')}
+            />
+          ) : null}
+
+          {/* Segmented Control. A search looks through all three. */}
+          {showSearch ? null : (
           <GestureDetector gesture={segmentedSwipeGesture}>
             <View style={mainStyles.segmentContainer}>
               <SegmentTabs tabs={SEGMENTS} value={activeSegment} onChange={setActiveSegment} inset={false} />
             </View>
           </GestureDetector>
+          )}
 
           {/* ================================================================ */}
           {/* REFLECTIONS TAB (existing content — unchanged) */}
           {/* ================================================================ */}
-          {activeSegment === 'reflections' && (
+          {openSegment === 'reflections' && (
               <Animated.View
                 entering={reducedMotion ? undefined : Arrive.soft()}
                 style={reflectionsSwipeStyle}
               >
-              {/* WR-07: reflections search results (non-virtualized — notebook
-                  rows are the only FlatList-virtualized data by design) */}
-              {isSearchingReflections && (
-                // Results open with a month heading, which brings its own space.
-                <View style={{ paddingHorizontal: Page.gutter, marginTop: filteredEntries.length === 0 ? Spacing['5'] : 0 }}>
-                  {filteredEntries.length === 0 ? (
-                    <JournalNoResults
-                      message={`No reflections match “${searchQuery}”.`}
-                      onClear={() => setSearchQuery('')}
-                    />
-                  ) : (
-                    shownEntries.map((entry, index) => {
-                      const entryDevotional = devotionals.find((d) => d.id === entry.devotionalId);
-                      return (
-                        <View key={entry.id}>
-                          {reflectionMonthMarkers[index] ? <JournalMonthHeader marker={reflectionMonthMarkers[index]} /> : null}
-                          <EntryRow
-                            entry={entry}
-                            dayTitle={entryDevotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.title}
-                            seriesTitle={entryDevotional?.title}
-                            when={formatRelativeDate(entry.createdAt)}
-                            onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: entry.id } })}
-                          />
-                        </View>
-                      );
-                    })
-                  )}
-                </View>
-              )}
-
-              {/* The open page comes first, then the week, then one older page. All
-                  of it steps aside while search is open, so the entries to search lead. */}
-              {!isSearchingReflections && !(showSearch && filteredEntries.length > 0) && (
+              {/* The open page comes first, then the week, then one older page. */}
                 <Animated.View entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}>
                   <OpenPage
                     when={partOfDay(now)}
@@ -1430,7 +1259,7 @@ export default function JournalHubScreen() {
                     }}
                     answerLabel={openQuestion ? `Answer: ${openQuestion.question}` : `Write: ${OPEN_PROMPT}`}
                     words={page.words}
-                    alone={filteredEntries.length === 0}
+                    alone={writtenEntries.length === 0}
                     onWrite={() => {
                       if (page.kind === 'note' && page.note) handleNotePress(page.note);
                       else if (page.kind === 'entry' && page.question !== null) handleQuestionTap(page.question);
@@ -1459,14 +1288,12 @@ export default function JournalHubScreen() {
                     ) : null}
                   </View>
                 </Animated.View>
-              )}
 
               {/* Quiet Archive — individual written reflections in date order. */}
-              {!isSearchingReflections && filteredEntries.length > 0 && (
+              {writtenEntries.length > 0 && (
                 <Animated.View
                   entering={reducedMotion ? undefined : Arrive.page(Delay.sm)}
-                  // While searching nothing sits between the tabs and the list, so the month heading's own space is enough.
-                  style={[archiveStyles.archiveSection, showSearch && archiveStyles.archiveUnderSearch]}
+                  style={archiveStyles.archiveSection}
                 >
                   {shownEntries.map((entry, index) => {
                     const entryDevotional = devotionals.find((d) => d.id === entry.devotionalId);
@@ -1501,13 +1328,13 @@ export default function JournalHubScreen() {
           {/* ================================================================ */}
           {/* NOTEBOOK TAB (new content) */}
           {/* ================================================================ */}
-          {activeSegment === 'notebook' && (
+          {openSegment === 'notebook' && (
               <Animated.View
                 entering={reducedMotion ? undefined : Arrive.soft()}
                 style={notebookSwipeStyle}
               >
                 {/* Folder filter chips */}
-                {!notebookUntouched && !showSearch && (
+                {!notebookUntouched && (
                 <View style={mainStyles.filterRow}>
                 <FolderChips
                   folders={folders}
@@ -1517,7 +1344,7 @@ export default function JournalHubScreen() {
                     setActiveFolderId(folderId);
                   }}
                   favorites={hasFavorites ? {
-                    active: favoritesOnly,
+                    active: favoritesChosen,
                     onPress: () => {
                       setActiveFolderId(null);
                       setFavoritesChosen(true);
@@ -1544,41 +1371,39 @@ export default function JournalHubScreen() {
               </View>
                 )}
 
-              {/* WR-15: Recently Deleted entry point — only when there is
-                  something to recover. */}
-              {deletedNotesCount > 0 && !showSearch && (
-                <PressFade
-                  onPress={() => router.push('/(tabs)/(journal)/recently-deleted')}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Recently deleted, ${deletedNotesCount} ${deletedNotesCount === 1 ? 'note' : 'notes'}`}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    alignSelf: 'flex-end',
-                    gap: Spacing[1],
-                    paddingHorizontal: Page.gutter,
-                    marginTop: Spacing['2'],
-                  }}
-                >
-                  <Text style={{ ...Type.line.medium.sm, color: colors.textMuted }}>
-                    {`Recently deleted (${deletedNotesCount})`}
-                  </Text>
-                  <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
-                </PressFade>
+              {/* How the notes are ordered, and the way to deleted ones when there are any. */}
+              {(shownNotes.length > 1 || deletedNotesCount > 0) && (
+                <View style={mainStyles.listTools}>
+                  {shownNotes.length > 1 ? (
+                    <PressFade
+                      ref={orderRef}
+                      onPress={openOrders}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Sort notes by ${orderName.toLowerCase()}`}
+                      style={mainStyles.listTool}
+                    >
+                      <Text style={[mainStyles.listToolText, { color: colors.textMuted }]}>{orderName}</Text>
+                      <CaretDownIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
+                    </PressFade>
+                  ) : null}
+                  {deletedNotesCount > 0 ? (
+                    <PressFade
+                      onPress={() => router.push('/(tabs)/(journal)/recently-deleted')}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Recently deleted, ${deletedNotesCount} ${deletedNotesCount === 1 ? 'note' : 'notes'}`}
+                      style={[mainStyles.listTool, mainStyles.listToolLast]}
+                    >
+                      <Text style={[mainStyles.listToolText, { color: colors.textMuted }]}>{`Recently deleted (${deletedNotesCount})`}</Text>
+                      <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
+                    </PressFade>
+                  ) : null}
+                </View>
               )}
 
-              {/* Empty states only — populated notes render as virtualized
-                  FlatList rows below this header (WR-24). Suppressed while a
-                  search still has verse-note matches (rendered in the list
-                  footer) so "no notes match" never contradicts visible rows. */}
-              {filteredNotes.length === 0 && !(searchQuery.trim() && verseNoteMatches.length > 0) && (
-                    !searchQuery.trim() && openFolderId === null && (showSearch || currentParentId === null) ? (
+              {/* The notes themselves are the list's rows, below this header. */}
+              {shownNotes.length === 0 && (
+                    activeFolderId === null && currentParentId === null ? (
                       <NotebookEmptyState onCreateNote={handleCreateNote} />
-                    ) : searchQuery.trim() ? (
-                      <JournalNoResults
-                        message={`No notes match “${searchQuery}”.`}
-                        onClear={() => setSearchQuery('')}
-                      />
                     ) : (
                       <EmptyState
                         compact
@@ -1597,12 +1422,13 @@ export default function JournalHubScreen() {
           {/* ================================================================ */}
           {/* SAVED TAB — highlights, Bible notes, bookmarks */}
           {/* ================================================================ */}
+          {/* It stays behind an open search, so it keeps its filter. */}
           {activeSegment === 'saved' && (
             <Animated.View
               entering={reducedMotion ? undefined : Arrive.soft()}
-              style={savedSwipeStyle}
+              style={[savedSwipeStyle, showSearch && mainStyles.away]}
             >
-              <SavedSegment searchQuery={searchQuery} onRemove={savedUndo.remove} />
+              <SavedSegment onRemove={removeSaved} />
             </Animated.View>
           )}
             </View>
@@ -1611,11 +1437,10 @@ export default function JournalHubScreen() {
         </GestureDetector>
 
         {/* FAB — only visible when Notebook segment is active */}
-        {activeSegment === 'notebook' && !notebookUntouched && (
+        {openSegment === 'notebook' && !notebookUntouched && (
           <FloatingActionButton
             onPress={handleCreateNote}
             visible={fabVisible && !anySheetOpen}
-            tabBarHeight={tabBarHeight}
           />
         )}
 
@@ -1698,6 +1523,25 @@ export default function JournalHubScreen() {
         />
 
       </SafeAreaView>
+      {ordersAt ? (
+        <Menu
+          place={ordersAt}
+          onClose={() => setOrdersAt(null)}
+          closeLabel="Close sorting"
+          items={NOTE_ORDERS.map(({ id, label }) => ({
+            key: id,
+            label,
+            selected: id === noteOrder,
+            icon: id === noteOrder ? <Tick /> : <View style={mainStyles.noCheck} />,
+            onPress: () => {
+              Touch.select();
+              setOrdersAt(null);
+              setNoteOrder(id);
+              keepNoteOrder(id);
+            },
+          }))}
+        />
+      ) : null}
       <SideRailAmbient />
     </View>
   );
@@ -1757,6 +1601,13 @@ const mainStyles = StyleSheet.create({
   notesListContainer: {
     paddingHorizontal: Page.gutter,
   },
+  savedHeading: { ...Type.block.title.xl, marginTop: Spacing['8'], marginBottom: Spacing['4'] },
+  listTools: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing['4'], paddingHorizontal: Page.gutter },
+  listTool: { flexDirection: 'row', alignItems: 'center', gap: Spacing['1'], minHeight: Size.touch },
+  listToolLast: { marginLeft: 'auto' },
+  listToolText: { ...Type.line.medium.sm },
+  away: { display: 'none' },
+  noCheck: { width: IconSize.md },
 });
 
 const archiveStyles = StyleSheet.create({
@@ -1764,7 +1615,6 @@ const archiveStyles = StyleSheet.create({
     paddingHorizontal: Page.gutter,
     marginTop: Spacing['7'],
   },
-  archiveUnderSearch: { marginTop: 0 },
   libraryRow: { alignItems: 'flex-start', marginTop: Spacing['2'] },
   viewAllAction: {
     minHeight: Size.touch,

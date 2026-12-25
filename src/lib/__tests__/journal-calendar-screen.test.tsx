@@ -98,7 +98,9 @@ describe('the journal calendar', () => {
     expect(shown(tree)).toContain('No pages from November.');
     press(tree, /^Earlier month/);
     expect(shown(tree)).toContain('Friday, October 9 Leaves on the path.');
+    announce.mockClear();
     press(tree, /October 10/);
+    expect(announce.mock.calls).toEqual([['No pages from this day.']]);
     expect(shown(tree)).toContain('No pages from this day.');
   });
 

@@ -43,6 +43,8 @@ interface SwipeableNoteCardProps {
   index: number;
   folder?: NoteFolder;
   query?: string;
+  /** The date it goes by, when that is not its last edit. */
+  dated?: string;
   onPress: (note: Note) => void;
   onShare: (note: Note) => void;
   onMove: (note: Note) => void;
@@ -57,6 +59,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   index,
   folder,
   query,
+  dated,
   onPress,
   onShare,
   onMove,
@@ -72,7 +75,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   const totalActionsWidth = actionWidth * 3;
   const snapThreshold = totalActionsWidth * 0.35;
   const { title } = useMemo(() => noteHeading(note), [note]);
-  const label = useMemo(() => noteLabel(note, folder, query), [note, folder, query]);
+  const label = useMemo(() => noteLabel(note, folder, query, dated), [note, folder, query, dated]);
   const translateX = useSharedValue(0);
   const contextX = useSharedValue(0);
   const isOpen = useRef(false);
@@ -243,7 +246,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
           ]}
           onAccessibilityAction={onAccessibilityAction}
         >
-          <NoteCard note={note} onPress={handlePress} index={index} folder={folder} query={query} label={label} />
+          <NoteCard note={note} onPress={handlePress} index={index} folder={folder} query={query} dated={dated} label={label} />
         </Animated.View>
       </GestureDetector>
     </View>

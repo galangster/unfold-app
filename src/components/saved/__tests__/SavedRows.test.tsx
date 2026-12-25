@@ -130,7 +130,7 @@ it.each([
     savedAt: '2026-09-28T00:00:00.000Z',
   }];
 
-  const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
+  const view = render(<SavedSegment onRemove={jest.fn()} />);
   fireEvent.press(view.getByLabelText(`Bookmark, Held in Grace, ${reference} ${translation}: ${scriptureText}`));
 
   expect(mockRouterPush).toHaveBeenCalledWith({

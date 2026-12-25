@@ -87,3 +87,10 @@ it('puts one card away when another is swiped', () => {
   expect(onPress).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });
+
+it('hands the card the date its list goes by', () => {
+  let tree!: renderer.ReactTestRenderer;
+  act(() => { tree = renderer.create(<SwipeableNoteCard note={note('one')} index={0} dated="2026-12-01T10:00:00.000Z" onPress={onPress} onShare={noop} onMove={noop} onDelete={noop} />); });
+  expect(mockCards[0]).toMatchObject({ dated: '2026-12-01T10:00:00.000Z' });
+  act(() => tree.unmount());
+});

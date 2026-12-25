@@ -268,7 +268,7 @@ export function SavedEmpty({ list, searching }: { list: SavedList; searching: bo
       icon={searching ? MagnifyingGlassIcon : HighlighterIcon}
       title={empty.title}
       message={empty.body}
-      actionLabel={nothingSaved ? 'Today' : undefined}
+      actionLabel={nothingSaved ? 'Open today’s reading' : undefined}
       onAction={() => router.navigate('/(tabs)/(today)')}
       style={styles.empty}
     />
@@ -293,10 +293,13 @@ export function SavedMoreHint({ list, searching }: { list: SavedList; searching:
 export const SavedEntryRow = memo(function SavedEntryRow({
   entry,
   onRemove,
+  query,
   hostTab = '(today)',
 }: {
   entry: SavedEntry;
   onRemove: (entry: SavedEntry) => void;
+  /** What was searched for, lit where it stands. */
+  query?: string;
   /** The tab whose own reader opens, so Back returns to this list. */
   hostTab?: TabGroup;
 }) {
@@ -353,35 +356,34 @@ export const SavedEntryRow = memo(function SavedEntryRow({
       onDelete={() => onRemove(entry)}
     >
       {isBookmark ? (
-        <BookmarkRow item={entry} colors={colors} onPress={openBookmark} accessibilityElementsHidden />
+        <BookmarkRow item={entry} colors={colors} query={query} onPress={openBookmark} accessibilityElementsHidden />
       ) : (
-        <SavedRow item={entry} colors={colors} isDark={isDark} onPress={openSavedItem} accessibilityElementsHidden />
+        <SavedRow item={entry} colors={colors} isDark={isDark} query={query} onPress={openSavedItem} accessibilityElementsHidden />
       )}
     </SwipeToDeleteRow>
   );
 });
 
 interface SavedSegmentProps {
-  searchQuery: string;
   onRemove: (entry: SavedEntry) => void;
 }
 
 /**
  * Journal › Saved. Rendered inside the hub's list header (the hub's FlatList
- * is typed over notebook notes), so rows here are not virtualized; saved
+ * holds notes and search results), so rows here are not virtualized; saved
  * collections are small and rows are memoised.
  */
-export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }: SavedSegmentProps) {
-  const list = useSavedList(searchQuery);
+export const SavedSegment = memo(function SavedSegment({ onRemove }: SavedSegmentProps) {
+  const list = useSavedList('');
   return (
     <View style={styles.container}>
       <SavedFilters list={list} />
       {list.visible.length === 0 ? (
-        <SavedEmpty list={list} searching={searchQuery.trim().length > 0} />
+        <SavedEmpty list={list} searching={false} />
       ) : (
         list.visible.map((entry) => <SavedEntryRow key={savedEntryKey(entry)} entry={entry} onRemove={onRemove} />)
       )}
-      <SavedMoreHint list={list} searching={searchQuery.trim().length > 0} />
+      <SavedMoreHint list={list} searching={false} />
     </View>
   );
 });

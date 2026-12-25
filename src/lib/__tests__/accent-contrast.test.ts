@@ -1,4 +1,6 @@
 import * as fs from 'fs';
+import { HIGHLIGHT_COLORS } from '@/constants/bible-highlight-colors';
+import { Tint } from '@/constants/tint';
 import * as path from 'path';
 
 import { accentFillInk, contrastRatio } from '@/constants/contrast';
@@ -52,6 +54,14 @@ describe.each(MODES)('%s mode contrast', (mode, theme) => {
   it.each(['text', 'textMuted', 'error'] as const)('%s is readable on the page and on cards', (token) => {
     for (const surface of [theme.background, theme.backgroundElevated]) {
       expect(contrastRatio(over(theme[token], surface), surface)).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  it.each(ACCENT_THEMES.map((accent) => [accent.name, accent[mode]]))('words lit by a search stay readable on %s, on the page, a card and a saved passage', (_name, accent) => {
+    const card = over(theme.inputBackground, theme.background);
+    const passages = HIGHLIGHT_COLORS.map(({ color }) => over(color, card, Tint.soft));
+    for (const surface of [theme.background, card, ...passages]) {
+      expect(contrastRatio(theme.text, over(accent, surface, Tint.wash))).toBeGreaterThanOrEqual(AA);
     }
   });
 
