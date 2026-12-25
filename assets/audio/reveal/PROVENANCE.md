@@ -11,4 +11,9 @@ they were chosen in. They contain no samples or third-party recordings.
 - `<name>-step-N`: what is heard on the way.
 - `arrive`, `touch`, `drop-N`, `back`, `knock`: shared by all.
 
+Every kind has one loudness as a phone's own speaker plays it, which drops most of
+what lies under 400 Hz: the lows step back, and low notes carry their octaves.
+The loudest moment of an opening is at -17 LUFS that way, a note at -22.5, the
+full bed at -24 and the quiet one at -31.
+
 44.1 kHz stereo AAC. Home is D; the notes are D, E, F sharp, A and B.
