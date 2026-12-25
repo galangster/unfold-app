@@ -97,6 +97,15 @@ describe('useStartNewSeries', () => {
     expect(calls).toEqual(['archive', 'abandon intent', `replace ${JSON.stringify(NEW_SERIES_INTAKE)}`]);
   });
 
+  it('asks nothing about a series that was read to its end, and leaves it as it is', () => {
+    const read = { id: 'series-1', totalDays: 2, currentDay: 2, days: [1, 2].map((dayNumber) => ({ dayNumber, isRead: true })) };
+    mockState.devotionals = [read];
+    mockState.currentDevotionalId = 'series-1';
+    start();
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(calls).toEqual(['abandon intent', `replace ${JSON.stringify(NEW_SERIES_INTAKE)}`]);
+  });
+
   it('does not replace a different series selected during the confirmation', () => {
     mockState.currentDevotionalId = 'series-1';
     start();

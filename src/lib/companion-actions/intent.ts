@@ -188,6 +188,7 @@ const RULES: Rule[] = [
     return {};
   }],
   [re(`${OPEN} ${MY}(?:past|old|previous|finished|completed|all my|all|paused|other) (?:my )?(?:${SERIES}|readings)|${OPEN} (?:my )?(?:library|bookshelf|devotionals)`), 'series.library'],
+  [re(`what (?:should|can|could|shall) i (?:read|study|start) next|(?:suggest|recommend)(?: me)? (?:a |an |some |another |my )?(?:new |next )?${SERIES}|what ${SERIES} (?:do you (?:suggest|recommend)|should i (?:read|do|start)(?: next)?)|${OPEN} (?:my |the |all the |every )doors?`), 'doors.open'],
   [re(`(?:start|begin|create|make|write|give me|get|get me|do|try|generate|build)(?: me| us)? (?:a |an |my |the )?(?:new |next |another |different |fresh |brand new )+${SERIES}(?:\\s+(?:about|on|for|around|through|that(?:['’]s| is) about)\\s+(.+))?`), 'series.new', after('topic')],
   [re(`(?:start|begin|create|make|write|give me|get me|do|generate|build)(?: me| us)? (?:a |an )${SERIES}\\s+(?:about|on|for|around|through)\\s+(.+)`), 'series.new', after('topic')],
   [re(`(?:a )?(?:new|another|different) ${SERIES}(?:\\s+(?:about|on|for)\\s+(.+))?|(?:start|begin) something new`), 'series.new', after('topic')],

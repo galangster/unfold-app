@@ -85,7 +85,8 @@ export function trackAutoTrialKeepsakeOpened(data: {
 
 export function trackAutoTrialPickStartTapped(data: {
   gate_action: 'allow' | 'blocked' | 'exclusive-offer' | 'paywall';
-  pick_source: 'stored' | 'fetched' | 'fallback';
+  /** The server's pick for after this series, or another door. */
+  pick_source: 'stored' | 'suggested';
 }): void {
   captureAppEvent('auto_trial_pick_start_tapped', { ...data });
 }

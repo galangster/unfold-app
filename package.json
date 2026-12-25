@@ -80,6 +80,7 @@
     "expo-document-picker": "~57.0.1",
     "expo-file-system": "~57.0.5",
     "expo-font": "~57.0.1",
+    "expo-gl": "~57.0.5",
     "expo-glass-effect": "~57.0.1",
     "expo-haptics": "~57.0.1",
     "expo-image": "~57.0.3",
@@ -158,6 +159,7 @@
     "@types/jest": "29.5.14",
     "@types/node": "^25.9.1",
     "@types/react": "~19.2.14",
+    "@types/three": "0.186.0",
     "@typescript-eslint/eslint-plugin": "^8.29.1",
     "@typescript-eslint/parser": "^8.29.1",
     "babel-plugin-module-resolver": "^5.0.2",
@@ -174,6 +176,7 @@
     "prettier": "^3.3.3",
     "react-native-svg-transformer": "^1.5.1",
     "react-test-renderer": "19.2.3",
+    "three": "0.186.1",
     "typescript": "~6.0.3"
   },
   "private": true,
