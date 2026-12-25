@@ -4,6 +4,7 @@ import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { emitDayCompletionCueAfterSave } from '@/lib/day-completion-cue';
 import { clearBookOpening } from '@/lib/book-opening';
 import { markBookReaderReadyWithSnapshot } from '@/lib/book-opening-capture';
+import { isRevealHandoff, markRevealReaderReady } from '@/lib/reveal-handoff';
 import { acknowledgeDailyGenerationResume, acknowledgeVerifiedDailyGenerationResume, hasDailyGenerationReadOnlyVerdict } from '@/lib/daily-generation-recovery';
 import { getDailyGenerationNotice, getPausedSeriesDayNotice } from '@/lib/daily-generation-messages';
 import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
@@ -12,7 +13,7 @@ import { View, AccessibilityInfo, Alert, StyleSheet, Keyboard, ScrollView, UIMan
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
-import { ADAPTIVE_READABLE_MEASURE, adaptiveFrameStyle, adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { adaptiveFrameStyle, adaptivePaneLane, READING_PROGRESS_BAR_HEIGHT, readerPageTop, readingMeasure, resolveAdaptivePanes, stacksReaderHeader } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { PressFade } from '@/components/ui/PressFade';
 import { Spinner } from '@/components/ui/Spinner';
@@ -195,8 +196,6 @@ const SECTION_TARGET_TOP_INSET = 24;
 const OUTLINE_READING_LINE = 0.4;
 /** Room the reflection toolbar keeps above the home indicator when the keyboard is closed. */
 const REFLECTION_TOOLBAR_CLEARANCE = 64;
-/** Height of the scroll progress line under the reader header. */
-const READING_PROGRESS_BAR_HEIGHT = 2;
 /** Scrolled this far, the day label above the title is off the page. */
 const RAIL_DAY_LABEL_SHOWS_AT = 48;
 
@@ -582,11 +581,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const sideRail = useSideRail();
   const readerPaneWidth = facingPanes?.axis === 'row' ? facingPanes.first : adaptiveLayout.width;
   // Below 440pt (382pt on a closed iPhone Duo) "Day 12 of 14" only fits on one line without the empty countdown slot.
-  const readerHeaderStacks = adaptiveLayout.fontScale > 1.2 || readerPaneWidth < 375;
+  const readerHeaderStacks = stacksReaderHeader(adaptiveLayout, facingPanes);
   const compactReaderHeader = !readerHeaderStacks && readerPaneWidth - insets.left - insets.right < 440;
-  const readableWidth = facingPanes?.axis === 'row'
-    ? Math.min(facingPanes.first - READER_PAGE_PADDING * 2, ADAPTIVE_READABLE_MEASURE)
-    : adaptiveLayout.readableMaxWidth;
+  const readableWidth = readingMeasure(adaptiveLayout, facingPanes);
   const readingFrameStyle = adaptiveFrameStyle(readableWidth);
   // The raised desk keeps the reader header and progress line, so the way
   // back stays in reach. Only the reading scroll area folds away.
@@ -2445,7 +2442,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   const captureBookReader = useCallback((openingId: string | undefined) => {
     markBookReaderReadyWithSnapshot(openingId, readerRootRef);
+    markRevealReaderReady(openingId);
   }, []);
+  // A new day's reveal ends on a picture of this page, with everything on it in place.
+  const [revealedDay] = useState(() => (isRevealHandoff(params.bookOpening) ? params.dayNumber : undefined));
 
   const handleBookContentReady = useCallback((generation: number) => {
     if (isReadingFocused && generation === layoutGenerationRef.current) captureBookReader(params.bookOpening);
@@ -3026,8 +3026,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               style={{ flex: 1 }}
               contentContainerStyle={{
                 paddingHorizontal: READER_PAGE_PADDING,
-                // Beside the side rail the day label takes the header's place, above the title.
-                paddingTop: sideRail ? Spacing['16'] : Spacing['10'],
+                paddingTop: readerPageTop(sideRail !== null),
                 paddingBottom: KEYBOARD_CLEARANCE,
               }}
               showsVerticalScrollIndicator={false}
@@ -3105,6 +3104,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 ownWords={ownWords}
                 onGoToPrayer={handleGoToPrayer}
                 readingProgress={scrollProgress}
+                settled={revealedDay === String(viewingDay)}
               />
 
               {/* Amen finishes the day. A finished day keeps its line, a way back and the rest of the day. */}

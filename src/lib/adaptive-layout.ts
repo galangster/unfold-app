@@ -1,4 +1,4 @@
-import { Spacing, Page } from '@/constants/spacing';
+import { Spacing, Page, Size } from '@/constants/spacing';
 
 /**
  * Window-driven layout measures. Thresholds are available-width and
@@ -243,6 +243,29 @@ export function adaptiveFrameStyle(maxWidth: number): AdaptiveFrameStyle {
     alignSelf: 'center',
   };
 }
+
+/** The widest a line of a reading gets, on one page or on the first of two that face each other. */
+export function readingMeasure(layout: Pick<AdaptiveLayout, 'readableMaxWidth'>, panes: AdaptivePanes | null): number {
+  return panes?.axis === 'row'
+    ? Math.min(panes.first - READER_PAGE_PADDING * 2, ADAPTIVE_READABLE_MEASURE)
+    : layout.readableMaxWidth;
+}
+
+/** The reader's header is one row of buttons, or two where the day and the buttons don't fit beside each other. */
+export function stacksReaderHeader(layout: Pick<AdaptiveLayout, 'fontScale' | 'width'>, panes: AdaptivePanes | null): boolean {
+  return layout.fontScale > 1.2 || (panes?.axis === 'row' ? panes.first : layout.width) < 375;
+}
+
+/** The line under the reader's header that fills as the page is read. */
+export const READING_PROGRESS_BAR_HEIGHT = 2;
+
+/** What stands over the scrolling page in the reader. Beside the side rail there is no header. */
+export function readerHeaderHeight(stacks: boolean, sideRail: boolean): number {
+  return READING_PROGRESS_BAR_HEIGHT + (sideRail ? 0 : Spacing['2.5'] * 2 + Size.touch * (stacks ? 2 : 1));
+}
+
+/** The space over the title in the reader. Beside the side rail the day label takes the header's place there. */
+export const readerPageTop = (sideRail: boolean): number => (sideRail ? Spacing['16'] : Spacing['10']);
 
 /** A page that only needs its width capped: it fills a phone and centers on an open iPhone Duo or iPad. */
 export const PAGE_FRAME = adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE);

@@ -21,51 +21,6 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
-jest.mock('react-native-reanimated', () => {
-  const { View, Text } = require('react-native');
-  const chainable = () => {
-    const anim: Record<string, unknown> = {};
-    for (const method of ['duration', 'delay', 'easing']) anim[method] = () => anim;
-    return anim;
-  };
-  return {
-    __esModule: true,
-    default: { View, Text },
-    FadeIn: chainable(),
-    Easing: { bezier: () => (value: number) => value, out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic', ease: 'ease' },
-    useSharedValue: (value: unknown) => ({ value }),
-    useAnimatedStyle: () => ({}),
-    withRepeat: (value: unknown) => value,
-    withTiming: (value: unknown) => value,
-    withDelay: (_delay: number, value: unknown) => value,
-    withSpring: (value: unknown) => value,
-    runOnJS: (fn: (...args: unknown[]) => unknown) => fn,
-    cancelAnimation: () => undefined,
-  };
-});
-
-// Each detector renders a marker that carries whether its swipe is enabled:
-// the curtain's first, then the prompt's nested inside it.
-jest.mock('react-native-gesture-handler', () => {
-  // Bracket access keeps the NativeWind transform off this factory.
-  const mockReact = require('react');
-  const pan = () => {
-    const gesture: Record<string, unknown> = {};
-    for (const method of ['onBegin', 'onUpdate', 'onEnd', 'onFinalize']) gesture[method] = () => gesture;
-    gesture.enabled = (value: boolean) => {
-      gesture.isEnabled = value;
-      return gesture;
-    };
-    return gesture;
-  };
-  return {
-    Gesture: { Pan: pan },
-    GestureDetector: ({ gesture, children }: { gesture: { isEnabled?: boolean }; children: React.ReactNode }) => (
-      mockReact['createElement']('reveal-pan', { testID: 'reveal-pan', gestureEnabled: gesture.isEnabled === true }, children)
-    ),
-  };
-});
-
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
@@ -74,12 +29,21 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success' },
 }));
 
-jest.mock('@/components/icons', () => ({ CaretUp: () => null }));
-jest.mock('@/components/ScatterTitle', () => ({ ScatterTitle: () => null }));
-jest.mock('@/components/ShimmerText', () => ({ ShimmerText: () => null }));
-jest.mock('@/components/reveal/MorningLines', () => ({ MorningLines: () => null }));
-jest.mock('@/hooks/useSuccessRevealCue', () => ({ useSuccessRevealCue: () => undefined }));
-jest.mock('@/hooks/useRevealActivity', () => ({ useRevealActivity: () => true }));
+// The scenes have tests of their own (components/reveal). Here a button opens the day.
+jest.mock('@/components/reveal/RevealOpening', () => {
+  // Bracket access keeps the NativeWind transform off this factory.
+  const mockReact = require('react');
+  return {
+    PlainWords: () => null,
+    RevealOpening: ({ onOpen, onOpened }: { onOpen: () => void; onOpened: (picture: unknown) => void }) => (
+      mockReact['createElement']('reveal-opening', { accessibilityLabel: "Reveal today's reading", onPress: () => { onOpen(); onOpened(mockPicture); } })
+    ),
+  };
+});
+let mockPicture: string | null = null;
+const mockBeginHandoff = jest.fn((_picture: unknown, show: () => void) => { mockShow = show; return 'reveal-1'; });
+let mockShow = () => {};
+jest.mock('@/lib/reveal-handoff', () => ({ beginRevealHandoff: (picture: unknown, show: () => void) => mockBeginHandoff(picture, show) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -215,18 +179,8 @@ async function openReadyPush(devotionalId: string, dayNumber = '1') {
   await settle();
 }
 
-function panStates(): boolean[] {
-  return tree.root
-    .findAll((node: any) => node.props.testID === 'reveal-pan' && typeof node.type === 'string')
-    .map((node: any) => node.props.gestureEnabled);
-}
-
-function layOut(viewport: number, content: number) {
-  const scroll = tree.root.findAll((node: any) => typeof node.props.onContentSizeChange === 'function')[0];
-  act(() => {
-    scroll.props.onLayout({ nativeEvent: { layout: { height: viewport } } });
-    scroll.props.onContentSizeChange(0, content);
-  });
+function canOpen(): boolean {
+  return tree.root.findAllByType('reveal-opening').length > 0;
 }
 
 function pressReveal() {
@@ -253,8 +207,8 @@ describe('reveal for a series this device does not hold yet', () => {
 
     expect(mockPullDevotionalContent).toHaveBeenCalledTimes(1);
     expect(mockPullDevotionalContent).toHaveBeenCalledWith(PULLED_ID, { timeoutMs: REVEAL_SERIES_PULL_TIMEOUT_MS });
-    // The curtain holds while the pull is out.
-    pressReveal();
+    // Nothing opens while the pull is out.
+    expect(canOpen()).toBe(false);
     expect(mockRouterReplace).not.toHaveBeenCalled();
 
     await act(async () => { resolvePull(pulledSeries()); });
@@ -269,6 +223,21 @@ describe('reveal for a series this device does not hold yet', () => {
       pathname: '/(tabs)/(today)/reading',
       params: expect.objectContaining({ devotionalId: PULLED_ID, dayNumber: '1' }),
     }));
+  });
+
+  it('holds the picture of the reading over the window while the screens change', async () => {
+    mockPullDevotionalContent.mockResolvedValueOnce(pulledSeries());
+    await openReadyPush(PULLED_ID);
+    mockPicture = 'page';
+    try {
+      pressReveal();
+    } finally {
+      mockPicture = null;
+    }
+    expect(mockBeginHandoff).toHaveBeenCalledTimes(1);
+    expect(mockRouterReplace).not.toHaveBeenCalled();
+    act(() => mockShow());
+    expect(mockRouterReplace.mock.calls[0][0].params).toEqual(expect.objectContaining({ devotionalId: PULLED_ID, bookOpening: 'reveal-1' }));
   });
 
   it('makes the pulled series current only when the server would pick it', async () => {
@@ -420,7 +389,7 @@ describe('reveal for a series this device does not hold yet', () => {
 
   it('judges the pushed series by a newer resume a sync lands after the pull', async () => {
     // The pull saw the series paused; a full sync then lands its newer resume
-    // before the reader lifts the curtain.
+    // before the reader opens the day.
     const pausedAt = '2026-10-09T10:00:00.000Z';
     const pulled = pulledWithSeries([
       { id: LOCAL_ID, createdAt: NOW },
@@ -440,24 +409,6 @@ describe('reveal for a series this device does not hold yet', () => {
 
     expect(useUnfoldStore.getState().currentDevotionalId).toBe(PULLED_ID);
     expect(mockRouterReplace.mock.calls[0][0].params.readOnly).toBeUndefined();
-  });
-
-  it('holds both swipes while the pull is out, then frees the one the layout uses', async () => {
-    let resolvePull: (value: ReturnType<typeof pulledSeries>) => void = () => {};
-    mockPullDevotionalContent.mockImplementation(() => new Promise((resolve) => { resolvePull = resolve; }));
-    await openReadyPush(PULLED_ID);
-    expect(panStates()).toEqual([false, false]);
-
-    // Content taller than the screen moves the swipe to the prompt.
-    layOut(500, 900);
-    expect(panStates()).toEqual([false, false]);
-
-    await act(async () => { resolvePull(pulledSeries()); });
-    await settle();
-    expect(panStates()).toEqual([false, true]);
-
-    layOut(500, 300);
-    expect(panStates()).toEqual([true, false]);
   });
 
   // 2026-10-09 release audit round 6: the delete could reach the server while

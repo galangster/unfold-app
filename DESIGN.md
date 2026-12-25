@@ -296,7 +296,7 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 
 ### Moving lines
 
-Lines that never stop flowing, over the land of a finished day (`DayLand`) and on the curtain of a new one (`MorningLines`, which fills with light as a finger lifts it). For the next screen that wants them, such as a way to study, `LightField` draws a shader over an area, `useFlow` is its clock, and `light-lines.ts` has the hand they share (`LINE_KIT`, `FIELD_KIT`, `lineEffect`).
+Lines that never stop flowing, over the land of a finished day (`DayLand`) and in the six ways a new one opens (`RevealScene`, which draws whatever `reveal-touch.ts` says a finger has done; the title and the page come up inside it from pictures of the real views). For the next screen that wants them, such as a way to study, `LightField` draws a shader over an area, `useFlow` is its clock, and `light-lines.ts` has the hand they share (`LINE_KIT`, `FIELD_KIT`, `lineEffect`).
 
 How they move:
 
@@ -331,7 +331,6 @@ Source: `src/constants/animations.ts`.
 | `Ease.sheet` | Bottom sheets sliding in |
 | `Ease.loop` | Repeating motion: pulses, shimmers, waveforms |
 | `Ease.drift` | Particles, sparks and rings that coast to a stop |
-| `carriedOn(speed)` | What a finger let go of and that leaves by itself: it goes on at the finger's speed |
 
 Every timed animation names its curve; the library's own is never used. `easeLayout()` is the one exception: the system draws those layout changes, on its ease-out.
 Nothing with words in it is faded to say it can't be used: the words turn `textMuted`. `DISABLED_OPACITY` is for swatches and icons.

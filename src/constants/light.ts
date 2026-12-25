@@ -154,10 +154,20 @@ export const Flow = {
   frame: 1000 / 60,
 } as const;
 
-/** The curtain of a new day: `MorningLines`. */
-export const Dawning = {
-  /** The light comes into its lines over this long (ms). */
-  comes: 4200,
+/** How a new day opens: `RevealScene` (seconds, as its clock counts them). */
+export const Dayspring = {
+  /** The light comes into the scene over this long. */
+  comes: 3.4,
+  /** What to do is said once the scene can be seen. */
+  asks: { after: 1.8, over: 1.4 },
+  /** A thumb rests this long on the water before all of it is clear. */
+  rests: 3.1,
+  /** From the touch that opens the day until the reading begins to come in. */
+  waits: { first: 0.2, still: 0.05, door: 0.55, lamp: 0.15, unfold: 0.5, word: 1.05 },
+  /** And from there until it stands. */
+  opens: { first: 3.3, still: 2.4, door: 3.2, lamp: 4.4, unfold: 2, word: 3.4 },
+  /** Where nothing may move, and after a tap that skips, the reading fades up in place over this long. */
+  fades: 0.5,
 } as const;
 
 /** The lamp (`components/navigation/Lamp`). Springs that take up a finger's speed and never swing past. */

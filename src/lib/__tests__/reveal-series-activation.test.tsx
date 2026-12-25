@@ -26,41 +26,6 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
-jest.mock('react-native-reanimated', () => {
-  const { View, Text } = require('react-native');
-  const chainable = () => {
-    const anim: Record<string, unknown> = {};
-    for (const method of ['duration', 'delay', 'easing']) anim[method] = () => anim;
-    return anim;
-  };
-  return {
-    __esModule: true,
-    default: { View, Text },
-    FadeIn: chainable(),
-    Easing: { bezier: () => (value: number) => value, out: () => 'out', in: () => 'in', inOut: () => 'inOut', cubic: 'cubic', ease: 'ease' },
-    useSharedValue: (value: unknown) => ({ value }),
-    useAnimatedStyle: () => ({}),
-    withRepeat: (value: unknown) => value,
-    withTiming: (value: unknown) => value,
-    withDelay: (_delay: number, value: unknown) => value,
-    withSpring: (value: unknown) => value,
-    runOnJS: (fn: (...args: unknown[]) => unknown) => fn,
-    cancelAnimation: () => undefined,
-  };
-});
-
-jest.mock('react-native-gesture-handler', () => {
-  const pan = () => {
-    const gesture: Record<string, unknown> = {};
-    for (const method of ['enabled', 'onBegin', 'onUpdate', 'onEnd', 'onFinalize']) gesture[method] = () => gesture;
-    return gesture;
-  };
-  return {
-    Gesture: { Pan: pan },
-    GestureDetector: ({ children }: { children: React.ReactNode }) => children,
-  };
-});
-
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
@@ -69,12 +34,18 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success' },
 }));
 
-jest.mock('@/components/icons', () => ({ CaretUp: () => null }));
-jest.mock('@/components/ScatterTitle', () => ({ ScatterTitle: () => null }));
-jest.mock('@/components/ShimmerText', () => ({ ShimmerText: () => null }));
-jest.mock('@/components/reveal/MorningLines', () => ({ MorningLines: () => null }));
-jest.mock('@/hooks/useSuccessRevealCue', () => ({ useSuccessRevealCue: () => undefined }));
-jest.mock('@/hooks/useRevealActivity', () => ({ useRevealActivity: () => true }));
+// The scenes have tests of their own (components/reveal). Here a button opens the day.
+jest.mock('@/components/reveal/RevealOpening', () => {
+  // Bracket access keeps the NativeWind transform off this factory.
+  const mockReact = require('react');
+  return {
+    PlainWords: () => null,
+    RevealOpening: ({ onOpen, onOpened }: { onOpen: () => void; onOpened: (picture: null) => void }) => (
+      mockReact['createElement']('reveal-opening', { accessibilityLabel: "Reveal today's reading", onPress: () => { onOpen(); onOpened(null); } })
+    ),
+  };
+});
+jest.mock('@/lib/reveal-handoff', () => ({ beginRevealHandoff: jest.fn() }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({

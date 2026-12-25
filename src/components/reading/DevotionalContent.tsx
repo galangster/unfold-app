@@ -23,6 +23,7 @@ import { useActNote } from '@/hooks/useActNote';
 import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
 import { useCrossReferenceWords } from '@/hooks/useCrossReferenceWords';
 import type { BibleTranslation } from '@/lib/bible-db';
+import { dayTitleStyle } from './day-title';
 import { ScriptureVerseBlock } from './ScriptureVerseBlock';
 import { ScripturePracticeEntry } from './ScripturePracticeEntry';
 import { DevotionalWebView } from './DevotionalWebView';
@@ -126,6 +127,8 @@ interface DevotionalContentProps {
   onGoToPrayer?: () => void;
   /** How far down the page the reader is, 0 to 1. Brings up the light behind the prayer. */
   readingProgress?: SharedValue<number>;
+  /** Nothing plays as it comes: it is being drawn for a picture, or a picture of it was just here. */
+  settled?: boolean;
 }
 
 /**
@@ -208,6 +211,7 @@ export function DevotionalContent({
   hardDay,
   onGoToPrayer,
   readingProgress,
+  settled = false,
 }: DevotionalContentProps) {
   const { colors, isDark } = useTheme();
   const prayerHeadingRef = useRef<View>(null);
@@ -442,17 +446,14 @@ export function DevotionalContent({
         accessibilityRole="header"
         style={[
           dcStyles.dayTitle,
-          {
-            fontSize: fontSizes.title,
-            color: colors.text,
-            lineHeight: fontSizes.title * 1.2,
-          },
+          dayTitleStyle(fontSize),
+          { color: colors.text },
         ]}
       >
         {day.title}
       </Text>
 
-      <LitRule gap={day.studyMethod ? Spacing[4] : Spacing[7]} />
+      <LitRule gap={day.studyMethod ? Spacing[4] : Spacing[7]} drawn={settled} />
 
       {/* Study method row — tappable to open method info sheet */}
       {day.studyMethod && BIBLE_STUDY_METHODS[day.studyMethod] && (
@@ -521,7 +522,7 @@ export function DevotionalContent({
           )}
         </View>
 
-        <LightPass playKey={displayScripture ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
+        <LightPass playKey={displayScripture && !settled ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
 
         {/* Scripture text — fontSize is dynamic. Verse-by-verse when the
             local Bible DB supplied the passage, so each verse is highlightable. */}
@@ -843,11 +844,7 @@ const dcStyles = StyleSheet.create({
     fontFamily: FontFamily.display,
     textAlign: 'left',
   },
-  dayTitle: {
-    fontFamily: FontFamily.display,
-    marginBottom: Spacing['5'],
-    letterSpacing: Tracking.snug,
-  },
+  dayTitle: { marginBottom: Spacing['5'] },
   methodRow: {
     minHeight: Size.touch,
     flexDirection: 'row',
