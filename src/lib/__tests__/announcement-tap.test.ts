@@ -105,3 +105,25 @@ it('opens the App Store when the tap is what started the app', async () => {
   await settle();
   expect(openURL).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['no tap started the app', async () => null],
+  ['the phone cannot tell', async () => { throw new Error('unavailable'); }],
+])('lets the launch go on when %s', async (_case, answer) => {
+  let push!: typeof import('../push-notifications');
+  let notifications!: typeof Notifications;
+  jest.isolateModules(() => {
+    notifications = require('expo-notifications');
+    push = require('../push-notifications');
+  });
+  (notifications.getLastNotificationResponseAsync as jest.Mock).mockImplementation(answer);
+  const goOn = jest.fn(() => push.hasSettledInitialNotificationHydration());
+  void push.initialNotificationHydration.then(goOn);
+  await settle();
+  expect(goOn).not.toHaveBeenCalled();
+
+  const stop = push.setupNotificationListeners();
+  await settle();
+  stop();
+  expect(goOn).toHaveReturnedWith(true);
+});

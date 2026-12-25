@@ -16,6 +16,8 @@ const mockCancel = jest.fn();
 let mockCompleted = false;
 let mockPending = false;
 let mockHydrated = true;
+let mockSettle: () => void;
+let mockHydration: Promise<void>;
 let mockReduced = false;
 let mockSegments: string[] = [];
 let mockColors = DarkColors;
@@ -45,6 +47,7 @@ jest.mock('@/lib/mmkv-storage', () => ({ getDeviceId: () => mockDevice() }));
 jest.mock('@/lib/push-notifications', () => ({
   hasPendingNotificationNavigation: () => mockPending,
   hasSettledInitialNotificationHydration: () => mockHydrated,
+  get initialNotificationHydration() { return mockHydration; },
 }));
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn() } }));
 const mockCover = jest.fn();
@@ -86,6 +89,7 @@ beforeEach(() => {
   mockCompleted = false;
   mockPending = false;
   mockHydrated = true;
+  mockHydration = new Promise((resolve) => { mockSettle = resolve; });
   mockReduced = false;
   mockSegments = [];
   mockColors = DarkColors;
@@ -195,7 +199,7 @@ it('restores a draft without ever presenting the first-run action', () => {
   expect(mockTiming).not.toHaveBeenCalled();
 });
 
-it('keeps the completed-user anchor quiet until notification hydration settles', () => {
+it('keeps the completed-user anchor quiet until notification hydration settles, then goes on at once', async () => {
   mockCompleted = true;
   mockHydrated = false;
   render(<WelcomeScreen />);
@@ -204,8 +208,18 @@ it('keeps the completed-user anchor quiet until notification hydration settles',
   expect(screen.queryByRole('button')).toBeNull();
   expect(mockRouter.replace).not.toHaveBeenCalled();
   mockHydrated = true;
-  act(() => jest.advanceTimersByTime(150));
+  await act(async () => mockSettle());
   expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+  expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/(today)');
+});
+
+it('opens Today when the notification check never answers', () => {
+  mockCompleted = true;
+  mockHydrated = false;
+  render(<WelcomeScreen />);
+  act(() => jest.advanceTimersByTime(3900));
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  act(() => jest.advanceTimersByTime(200));
   expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/(today)');
 });
 
@@ -221,13 +235,14 @@ it('never replaces a cold deep link or pending notification with Today', () => {
   expect(mockRouter.replace).not.toHaveBeenCalled();
 });
 
-it('cancels a pending redirect on deep-link navigation and resumes only on return', () => {
+it('cancels a pending redirect on deep-link navigation and resumes only on return', async () => {
   mockCompleted = true;
   mockHydrated = false;
   const { rerender } = render(<WelcomeScreen />);
   mockSegments = ['paywall'];
   rerender(<WelcomeScreen />);
   mockHydrated = true;
+  await act(async () => mockSettle());
   act(() => jest.advanceTimersByTime(5000));
   expect(mockRouter.replace).not.toHaveBeenCalled();
   mockSegments = [];

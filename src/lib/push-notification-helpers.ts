@@ -178,12 +178,15 @@ export function shouldMarkNotificationNavigationReady({
   return Boolean(pathname && rootNavigationKey);
 }
 
+/** How long a launch waits to hear whether a notification tap started it. */
+export const HYDRATION_WAIT_MS = 4_000;
+
 export function getCompletedUserRedirectDisposition({
   hasPendingNotificationNavigation,
   hasSettledInitialNotificationHydration,
   startedAtMs,
   nowMs,
-  hydrationWaitWindowMs = 4_000,
+  hydrationWaitWindowMs = HYDRATION_WAIT_MS,
   activePathname,
 }: {
   hasPendingNotificationNavigation: boolean;

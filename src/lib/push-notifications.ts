@@ -56,6 +56,9 @@ const notificationNavigationCoordinator = createNotificationNavigationCoordinato
 });
 
 let initialNotificationHydrationSettled = false;
+let settleInitialNotificationHydration: () => void;
+/** Resolves once it is known whether a notification tap started the app. */
+export const initialNotificationHydration = new Promise<void>((resolve) => { settleInitialNotificationHydration = resolve; });
 
 /** The tap that last opened the App Store. One tap can be reported twice. */
 let lastStoreTap: string | undefined;
@@ -126,6 +129,7 @@ async function hydrateLastNotificationResponse(): Promise<void> {
     }
   } finally {
     initialNotificationHydrationSettled = true;
+    settleInitialNotificationHydration();
   }
 }
 
