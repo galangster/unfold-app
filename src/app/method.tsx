@@ -8,7 +8,6 @@ import { useIdleKeepAwake } from '@/hooks/useIdleKeepAwake';
 import { useMethodExperience } from '@/hooks/useMethodExperience';
 import { selectRenderableDevotionalDay } from '@/lib/devotional-canonical-days';
 import { dismissOr } from '@/lib/navigation';
-import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { parsePositiveInteger } from '@/lib/reveal-params';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -19,7 +18,7 @@ const KEEP_AWAKE_MS = 15 * 60 * 1000;
 
 /**
  * The day's passage through its study method, full screen. It opens from the
- * reading, which stays where it was underneath. Test builds only for now.
+ * reading, which stays where it was underneath.
  */
 export default function MethodScreen() {
   const restartKeepAwake = useIdleKeepAwake({ tag: KEEP_AWAKE_TAG, forMs: KEEP_AWAKE_MS });
@@ -30,7 +29,7 @@ export default function MethodScreen() {
   const devotional = useUnfoldStore((s) => s.devotionals.find((d) => d.id === params.devotionalId));
   const found = selectRenderableDevotionalDay(devotional, parsePositiveInteger(params.dayNumber) ?? 0);
   const day = found.status === 'ready' ? found.day : undefined;
-  const { experience, checking } = useMethodExperience(day, isQaToolsEnabled());
+  const { experience, checking } = useMethodExperience(day);
   const close = useCallback(() => dismissOr(router, '/(tabs)/(today)'), [router]);
 
   return (

@@ -932,7 +932,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   }, [router, effectiveDevotionalId, viewingDay]);
   const handleStayWithPrayer = useCallback(() => openStay('prayer'), [openStay]);
   const handleStayWithPassage = useCallback(() => openStay('passage'), [openStay]);
-  const { experience: methodExperience } = useMethodExperience(currentDayData, isQaToolsEnabled());
+  const { experience: methodExperience } = useMethodExperience(currentDayData);
   const methodEntry = useMemo(() => (methodExperience && effectiveDevotionalId ? {
     label: METHOD_NAMES[methodExperience.method].invite,
     onOpen: () => {
