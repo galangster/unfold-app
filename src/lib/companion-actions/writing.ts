@@ -117,6 +117,17 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
     }),
   },
   {
+    id: 'journal.calendar',
+    group: 'journal',
+    icon: 'book',
+    title: 'See my journal by day',
+    example: 'Open my journal calendar',
+    run: () => ({
+      state: 'opened', go: true, text: 'Pick a day to see what you wrote on it.', title: 'Calendar',
+      open: { label: 'Open', href: { pathname: '/(tabs)/(journal)/calendar' } }, form: 'book',
+    }),
+  },
+  {
     id: 'prayer.add',
     group: 'journal',
     icon: 'pray',

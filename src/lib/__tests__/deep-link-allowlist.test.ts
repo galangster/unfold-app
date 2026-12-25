@@ -148,6 +148,7 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://(tabs)/(journal)/note-detail?noteId=note_1725000000000_abc123def', '/note-detail');
     expectAllowed('unfold://note-detail?startEditing=true&folderId=folder_1725000000000_abc123def', '/note-detail');
     expectAllowed('unfold://(tabs)/(journal)/recently-deleted', '/recently-deleted');
+    expectAllowed('unfold://(tabs)/(journal)/calendar', '/calendar');
     expectAllowed('unfold://(tabs)/(you)/settings?from=home', '/settings');
     expectAllowed('unfold://(tabs)/(you)/checkin-schedule?type=evening', '/checkin-schedule');
     expectAllowed('unfold://checkin-schedule?type=midday', '/checkin-schedule');

@@ -28,6 +28,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import {
   PencilSimpleIcon,
   BookOpenIcon,
+  CalendarIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   NotepadIcon,
@@ -81,6 +82,7 @@ import { WayBackRow } from '@/components/WayBackRow';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useHeldWhileAway } from '@/hooks/useHeldWhileAway';
 import { isFromToday, lastSevenDays, partOfDay, pickLookBack, type WrittenDay } from '@/lib/journal-days';
+import { pageHref, pageTitle } from '@/lib/journal-pages';
 import { entryTexts, entryWords } from '@/lib/journal-words';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
 import { SideRailAmbient } from '@/components/SideRail';
@@ -799,7 +801,7 @@ export default function JournalHubScreen() {
     useMemo(() => lastSevenDays(journalEntries, notes, now), [journalEntries, notes, now]),
     focused,
   );
-  const lookBack = useMemo(() => pickLookBack(journalEntries, now), [journalEntries, now]);
+  const lookBack = useMemo(() => pickLookBack(journalEntries, notes, now), [journalEntries, notes, now]);
 
   // Writing that waited for a connection goes out, and what another phone wrote comes in.
   useEffect(() => {
@@ -1307,6 +1309,18 @@ export default function JournalHubScreen() {
             </Text>
             <View style={mainStyles.headerActions}>
               {isAmbientAudioEnabled() ? <AmbientMusicEntry /> : null}
+              {!showSearch && (journalEntries.length > 0 || notes.length > 0) && (
+                <PressScale
+                  onPress={() => router.push('/(tabs)/(journal)/calendar')}
+                  hitSlop={Reach.base}
+                  activeOpacity={PressOpacity.default}
+                  style={mainStyles.headerAction}
+                  accessibilityRole="button"
+                  accessibilityLabel="Journal calendar"
+                >
+                  <CalendarIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.base} />
+                </PressScale>
+              )}
               {hasContent && !showSearch && (
                 <PressScale
                   onPress={() => setShowSearch(true)}
@@ -1439,8 +1453,8 @@ export default function JournalHubScreen() {
                     {lookBack ? (
                       <LookBackCard
                         page={lookBack}
-                        title={devotionals.find((d) => d.id === lookBack.entry.devotionalId)?.days.find((d) => d.dayNumber === lookBack.entry.dayNumber)?.title}
-                        onPress={() => router.push({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: lookBack.entry.id } })}
+                        title={pageTitle(lookBack, devotionals)}
+                        onPress={() => router.push(pageHref(lookBack))}
                       />
                     ) : null}
                   </View>

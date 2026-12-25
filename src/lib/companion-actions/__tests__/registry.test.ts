@@ -21,6 +21,7 @@ const SCREENS: Record<string, string | null> = {
   '(tabs)/(bible)/reader': 'bible.open',
   '(tabs)/(bible)/search': 'bible.search',
   '(tabs)/(journal)/index': 'journal.open',
+  '(tabs)/(journal)/calendar': 'journal.calendar',
   '(tabs)/(journal)/entry': 'journal.write',
   '(tabs)/(journal)/journal-detail': 'journal.open',
   '(tabs)/(journal)/note-detail': 'note.add',
