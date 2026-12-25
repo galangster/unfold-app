@@ -155,6 +155,15 @@ export const Daybreak = {
   pictured: 10800,
 } as const;
 
+/** The road through a series (`DayRoad`). */
+export const Road = {
+  /** The light runs both ways from the day being read, until the whole road is lit. */
+  comes: { duration: 1600, easing: Ease.glide },
+  /** A day under a finger, and once it is let go. */
+  press: { duration: 260, easing: Ease.out },
+  release: { duration: 700, easing: Ease.out },
+} as const;
+
 /** Lines that never stop moving: `useFlow`, `LightField`, the land of a finished day. */
 export const Flow = {
   /** They run this long and then hold still, so a page left open can rest (ms). */

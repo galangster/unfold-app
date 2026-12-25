@@ -1,5 +1,7 @@
 import React from 'react';
+import { Dimensions, ScrollView, StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
+import { dayY, planDayRoad, roadX } from '../day-road';
 import { canonicalGeneratedDayId } from '../devotional-canonical-days';
 import type { Devotional, DevotionalDay } from '../store';
 import { DayMenuScreen } from '@/app/(tabs)/(today)/day-menu';
@@ -121,4 +123,49 @@ it('closes from its own button, without picking a day', () => {
   const view = render(<DayMenuScreen />);
   fireEvent.press(view.getByLabelText('Close day list'));
   expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+it('says each day in one breath: its number, title, whether it is read, and when it opens', () => {
+  mockCurrentDevotionalId = 'series-1';
+  const view = render(<DayMenuScreen />);
+  expect(view.getByRole('button', { name: 'Day 1, Day 1 title, read, you are here' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Day 2, Being prepared…, Unlocks as you continue your reading' })).toBeTruthy();
+});
+
+it('stands every title beside its own light, from the last day down', () => {
+  mockCurrentDevotionalId = 'series-2';
+  const view = render(<DayMenuScreen />);
+  const road = StyleSheet.flatten(view.getByTestId('day-road-days').props.style);
+  const rows = view.getAllByRole('button', { name: /^Day \d/ });
+  expect(rows.map((row) => Number(row.props.accessibilityLabel.match(/\d+/)[0]))).toEqual([4, 3, 2, 1]);
+  // Four rows, no stretch for unwritten days: the same plan the road is drawn from.
+  const plan = planDayRoad({ days: 4, unwritten: 0, room: road.height, scale: Math.min(Dimensions.get('window').fontScale, 1.8) });
+  let top = road.paddingTop;
+  rows.forEach((row, index) => {
+    const style = StyleSheet.flatten(row.props.style);
+    const day = 4 - index;
+    expect(top + style.height / 2).toBe(dayY(plan, day));
+    // The words follow the road at one distance.
+    expect(style.paddingLeft - roadX((day - 1) * plan.row)).toBeCloseTo(38);
+    top += style.height;
+  });
+});
+
+it('goes to the day being read until a finger scrolls, and never pulls the page back after that', () => {
+  const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo').mockImplementation(() => {});
+  const grow = (totalDays: number) => { mockDevotionals = [{ ...series, totalDays, days: [...series.days, day(2), day(3)] } as Devotional]; };
+  mockCurrentDevotionalId = 'series-1';
+  const view = render(<DayMenuScreen />);
+  const firstOffset = view.getByTestId('day-road').props.contentOffset;
+  scrollTo.mockClear();
+  grow(30);
+  view.rerender(<DayMenuScreen />);
+  expect(scrollTo).toHaveBeenCalled();
+  scrollTo.mockClear();
+  fireEvent(view.getByTestId('day-road'), 'scrollBeginDrag');
+  grow(60);
+  view.rerender(<DayMenuScreen />);
+  expect(scrollTo).not.toHaveBeenCalled();
+  expect(view.getByTestId('day-road').props.contentOffset).toBe(firstOffset);
+  scrollTo.mockRestore();
 });
