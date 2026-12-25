@@ -157,7 +157,7 @@ const RULES: Rule[] = [
     return /^(?:something|this|that|it|a (?:new )?(?:entry|page|thought|note)|(?:how|what|about) .+)$/i.test(words) ? {} : { text: words };
   }],
   [re(`(?:${MAKE} ${MY}(?:new |fresh |today['’]?s )?(?:journal|diary)(?: entry| page)|journal|(?:start|begin) journaling|write (?:in|to) (?:my |the )?(?:journal|diary)(?: today)?|new (?:journal )?entry|journal (?:about )?(?:today|my day))`), 'journal.write'],
-  [re(`(?:${OPEN} )?${MY}(?:journal|diary|writing|notes?) calendar|${OPEN} ${MY}(?:journal|diary) by (?:day|date|month)|what did i (?:write|journal) (?:on this day|a year ago|last year)`), 'journal.calendar'],
+  [re(`(?:${OPEN} )?${MY}(?:journal|diary|writing|notes?) calendar|${OPEN} ${MY}(?:journal|diary) by (?:day|date|month)|what did i (?:write|journal) (?:on this day|a year ago)`), 'journal.calendar'],
   [re(`${OPEN} ${MY}(?:past |old )?(?:journal|diary|journals|journal entries|reflections|entries)`), 'journal.open'],
   [re(`(?:delete|remove|erase|trash) (?:my |the |that )?(?:last|latest|newest|most recent) note`), 'note.delete'],
   [re(`${OPEN} ${MY}(?:recently )?deleted(?: notes)?|(?:restore|recover|undelete) (?:a |my |the )?(?:deleted )?notes?`), 'notes.deleted'],

@@ -15,8 +15,10 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
+import { LitWords } from '@/components/ui/LitWords';
+import { foldWords, holdsWords, wordsAround } from '@/lib/word-search';
 import { ScriptureRefPill } from './ScriptureRefPill';
-import { noteChecklist, noteHeading, noteMatch } from '@/lib/note-html';
+import { noteChecklist, noteHeading, plainNoteWords } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import { formatJournalDay } from '@/lib/journal-month-groups';
 
@@ -38,7 +40,7 @@ const CATEGORY_CONFIG: Record<NoteCategory, { Icon: typeof NoteIcon; label: stri
 };
 
 /** What the card's quiet line says. */
-function noteFacts(note: Note, folder?: NoteFolder) {
+function noteFacts(note: Note, dated: string) {
   // Synced and restored notes carry whatever category the server holds, so an
   // unknown one shows as General instead of taking the whole list down. General
   // only means the note has no kind, so it goes unsaid.
@@ -46,16 +48,14 @@ function noteFacts(note: Note, folder?: NoteFolder) {
   const checklist = noteChecklist(note.content);
   return {
     kind: config === CATEGORY_CONFIG.general ? null : config,
-    date: formatRelativeDate(note.updatedAt),
-    folder,
+    date: formatRelativeDate(dated),
     checklist: checklist && `${checklist.done} of ${checklist.total} done`,
   };
 }
 
 /** The whole card in one sentence, for VoiceOver. */
-export function noteLabel(note: Note, folder?: NoteFolder, query = ''): string {
-  const match = noteMatch(note.content, query);
-  const { kind, date, checklist } = noteFacts(note, folder);
+export function noteLabel(note: Note, folder?: NoteFolder, query = '', dated = note.updatedAt): string {
+  const { kind, date, checklist } = noteFacts(note, dated);
   return [
     noteHeading(note).title,
     note.isFavorite ? 'favorite' : null,
@@ -65,7 +65,7 @@ export function noteLabel(note: Note, folder?: NoteFolder, query = ''): string {
     checklist,
     note.scriptureRefs[0]?.reference,
     note.tags.length > 0 ? `tags: ${note.tags.join(', ')}` : null,
-    match && `${match.before}${match.match}${match.after.slice(0, 40)}`,
+    query && wordsAround(plainNoteWords(note.content), query),
   ].filter(Boolean).join(', ');
 }
 
@@ -79,6 +79,8 @@ interface NoteCardProps {
   folder?: NoteFolder;
   /** What was searched for. The card shows the words around it. */
   query?: string;
+  /** The date it goes by, when that is not its last edit. */
+  dated?: string;
   /** What VoiceOver reads, when the parent has worked it out. */
   label?: string;
 }
@@ -87,12 +89,12 @@ interface NoteCardProps {
  * A note in the notebook's list: its day, its name and its first lines.
  * Memoized (WR-24): parent screens re-render on scroll/search state changes.
  */
-export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0, folder, query = '', label }: NoteCardProps) {
+export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0, folder, query = '', dated = note.updatedAt, label }: NoteCardProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const { title: displayTitle, preview } = useMemo(() => noteHeading(note), [note]);
-  const match = useMemo(() => noteMatch(note.content, query), [note.content, query]);
-  const { kind, date, checklist } = useMemo(() => noteFacts(note, folder), [note, folder]);
+  const around = useMemo(() => (query ? wordsAround(plainNoteWords(note.content), query) : null), [note.content, query]);
+  const { kind, date, checklist } = useMemo(() => noteFacts(note, dated), [note, dated]);
 
   const handlePress = useCallback(() => {
     Touch.tap();
@@ -106,8 +108,12 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
     }
   }, [note, onLongPress]);
 
-  // Show max 2 tags, then "+N more"
-  const visibleTags = note.tags.slice(0, 2);
+  // Two tags, then "+N more", and one verse. What a search found comes first.
+  const foundFirst = <T,>(items: readonly T[], name: (item: T) => string) => (
+    query ? [...items].sort((a, b) => Number(holdsWords(foldWords(name(b)), query)) - Number(holdsWords(foldWords(name(a)), query))) : items
+  );
+  const visibleTags = foundFirst(note.tags, (tag) => tag).slice(0, 2);
+  const [scriptureRef] = foundFirst(note.scriptureRefs, ({ reference }) => reference);
   const extraTagCount = note.tags.length - visibleTags.length;
 
   return (
@@ -118,11 +124,11 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
         onPress={handlePress}
         onLongPress={handleLongPress}
         accessibilityRole="button"
-        accessibilityLabel={label ?? noteLabel(note, folder, query)}
+        accessibilityLabel={label ?? noteLabel(note, folder, query, dated)}
       >
         <View style={[styles.card, { borderBottomColor: colors.border }]}>
           <View style={styles.dateColumn}>
-            <Text style={[styles.day, { color: colors.text }]}>{formatJournalDay(note.updatedAt)}</Text>
+            <Text style={[styles.day, { color: colors.textMuted }]}>{formatJournalDay(dated)}</Text>
           </View>
 
           <View style={styles.content}>
@@ -131,28 +137,22 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
                 style={[styles.title, { color: colors.text }]}
                 numberOfLines={2}
               >
-                {displayTitle}
+                <LitWords text={displayTitle} query={query} />
               </Text>
               {note.isFavorite && (
                 <StarIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />
               )}
             </View>
 
-            {note.scriptureRefs.length > 0 && (
+            {scriptureRef && (
               <View style={styles.scriptureRow}>
-                <ScriptureRefPill reference={note.scriptureRefs[0]} />
+                <ScriptureRefPill reference={scriptureRef} />
               </View>
             )}
 
-            {match ? (
+            {around || preview ? (
               <Text style={[styles.preview, { color: colors.textMuted }]} numberOfLines={2}>
-                {match.before}
-                <Text style={[styles.match, { color: colors.accent }]}>{match.match}</Text>
-                {match.after}
-              </Text>
-            ) : preview ? (
-              <Text style={[styles.preview, { color: colors.textMuted }]} numberOfLines={2}>
-                {preview}
+                <LitWords text={around ?? preview} query={query} />
               </Text>
             ) : null}
 
@@ -171,7 +171,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
 
               {visibleTags.map((tag) => (
                 <Text key={tag} style={[styles.tagText, { color: colors.accent }]}>
-                  #{tag}
+                  #<LitWords text={tag} query={query} />
                 </Text>
               ))}
 
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   dateColumn: {
-    minWidth: 34,
+    width: Spacing['9'],
     alignItems: 'center',
   },
   day: {
@@ -234,9 +234,6 @@ const styles = StyleSheet.create({
   },
   metadataText: {
     ...Type.read.text.xs,
-  },
-  match: {
-    ...Type.block.medium.sm,
   },
   folder: {
     flexDirection: 'row',

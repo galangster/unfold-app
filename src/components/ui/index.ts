@@ -22,6 +22,7 @@ export { useSheetDrag, useSheetMotion } from './useSheetMotion';
 export { CloseButton } from './CloseButton';
 export { FloatingBar } from './FloatingBar';
 export { FloatingSurface } from './FloatingSurface';
+export { LitWords } from './LitWords';
 export { Menu } from './Menu';
 export { Tip } from './Tip';
 export { Toast } from './Toast';

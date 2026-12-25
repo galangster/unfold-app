@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { LitWords } from '@/components/ui/LitWords';
 import { PressFade } from '@/components/ui/PressFade';
 import { BookmarkSimpleIcon, HighlighterIcon, PencilLineIcon } from '@/components/icons';
 import { Corner } from '@/constants/radius';
@@ -35,7 +36,7 @@ export function bookmarkAccessibilityLabel(item: SavedBookmarkItem): string {
  * The words that were saved, in the reading font they were read in, so they
  * stand apart from the reader's own note. A highlight keeps its color behind them.
  */
-function Passage({ text, tint, colors, numberOfLines }: { text: string; tint?: string; colors: ThemeColors; numberOfLines?: number }) {
+function Passage({ text, query, tint, colors, numberOfLines }: { text: string; query: string; tint?: string; colors: ThemeColors; numberOfLines?: number }) {
   const readingFont = useReadingFont();
   return (
     <View
@@ -50,19 +51,19 @@ function Passage({ text, tint, colors, numberOfLines }: { text: string; tint?: s
         style={{ ...Typography.bodyMd, fontFamily: readingFont.body, color: colors.text }}
         numberOfLines={numberOfLines}
       >
-        "{text}"
+        "<LitWords text={text} query={query} around />"
       </Text>
     </View>
   );
 }
 
 /** The last line of every saved card: what it is, then where it came from. */
-function Origin({ icon, label, colors }: { icon: ReactNode; label: string; colors: ThemeColors }) {
+function Origin({ icon, label, query, colors }: { icon: ReactNode; label: string; query: string; colors: ThemeColors }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing['2'], marginTop: Spacing['3'] }}>
       {icon}
       <Text style={{ flexShrink: 1, ...Type.line.text.xs, color: colors.textMuted }}>
-        {label}
+        <LitWords text={label} query={query} />
       </Text>
     </View>
   );
@@ -73,6 +74,7 @@ export const SavedRow = memo(function SavedRow({
   colors,
   isDark,
   onPress,
+  query = '',
   /** Set when a parent wrapper already exposes the row to assistive tech. */
   accessibilityElementsHidden,
 }: {
@@ -80,6 +82,8 @@ export const SavedRow = memo(function SavedRow({
   colors: ThemeColors;
   isDark: boolean;
   onPress: (item: SavedItem) => void;
+  /** What was searched for, lit where it stands. */
+  query?: string;
   accessibilityElementsHidden?: boolean;
 }) {
   const accent = highlightSwatch(item.color);
@@ -107,15 +111,15 @@ export const SavedRow = memo(function SavedRow({
             style={{ ...Typography.bodyMd, color: colors.text, marginBottom: Spacing['3'] }}
             numberOfLines={4}
           >
-            {item.note}
+            <LitWords text={item.note ?? ''} query={query} around />
           </Text>
-          <Passage text={stripOuterQuotes(item.text)} tint={item.color === null ? undefined : accent} colors={colors} numberOfLines={2} />
-          <Origin icon={<PencilLineIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />} label={`Note · ${item.contextLabel}`} colors={colors} />
+          <Passage query={query} text={stripOuterQuotes(item.text)} tint={item.color === null ? undefined : accent} colors={colors} numberOfLines={2} />
+          <Origin query={query} icon={<PencilLineIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.base} />} label={`Note · ${item.contextLabel}`} colors={colors} />
         </>
       ) : (
         <>
-          <Passage text={stripOuterQuotes(item.text)} tint={accent} colors={colors} />
-          <Origin icon={<HighlighterIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />} label={`Highlight · ${item.contextLabel}`} colors={colors} />
+          <Passage query={query} text={stripOuterQuotes(item.text)} tint={accent} colors={colors} />
+          <Origin query={query} icon={<HighlighterIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />} label={`Highlight · ${item.contextLabel}`} colors={colors} />
         </>
       )}
     </PressFade>
@@ -126,11 +130,14 @@ export const BookmarkRow = memo(function BookmarkRow({
   item,
   colors,
   onPress,
+  query = '',
   accessibilityElementsHidden,
 }: {
   item: SavedBookmarkItem;
   colors: ThemeColors;
   onPress: (item: SavedBookmarkItem) => void;
+  /** What was searched for, lit where it stands. */
+  query?: string;
   accessibilityElementsHidden?: boolean;
 }) {
   const { label, reference, quote } = item;
@@ -148,8 +155,9 @@ export const BookmarkRow = memo(function BookmarkRow({
       accessibilityElementsHidden={accessibilityElementsHidden}
       importantForAccessibility={accessibilityElementsHidden ? 'no-hide-descendants' : undefined}
     >
-      <Passage text={quote} colors={colors} numberOfLines={4} />
+      <Passage query={query} text={quote} colors={colors} numberOfLines={4} />
       <Origin
+        query={query}
         icon={<BookmarkSimpleIcon size={IconSize.sm} color={colors.accent} weight={IconWeight.on} />}
         label={`Bookmark · ${label} · ${reference}`}
         colors={colors}

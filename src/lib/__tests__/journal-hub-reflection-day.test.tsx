@@ -369,7 +369,7 @@ describe('journal hub: the open page', () => {
     const tree = render();
     const rows = tree.root.findAll((node: any) => node.type === TouchableOpacity && /^Reflection, day/.test(node.props.accessibilityLabel ?? ''));
     expect(rows).toHaveLength(1);
-    expect(tree.root.findAll((node: any) => node.type === Text && textOf(node) === 'For the crossing').length).toBeGreaterThan(0);
+    expect(rows[0].props.accessibilityLabel).toContain('For the crossing');
     act(() => tree.unmount());
   });
 });
