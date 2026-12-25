@@ -2125,7 +2125,8 @@ describe('DevotionalWebView selection bar (the page, in jsdom)', () => {
     expect(change).toMatchObject({ reason: 'create', silent: false, removed: [] });
     expect(change.added).toEqual([expect.objectContaining({ text: 'Grace meets you', color: 'yellow' })]);
     expect(change.primarySerial).toBe(change.added[0].serial);
-    expect(page.messages).toContainEqual({ type: 'HAPTIC_IMPACT' });
+    // The app answers the change itself, with one touch.
+    expect(page.messages.filter(({ type }) => String(type).startsWith('HAPTIC'))).toEqual([]);
     expect(isBarVisible(page)).toBe(false);
     expect(page.window.getSelection().toString()).toBe('');
   });

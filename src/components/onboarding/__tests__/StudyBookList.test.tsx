@@ -5,6 +5,7 @@ import { BIBLE_BOOKS_FOR_STUDY } from '@/constants/devotional-types';
 import { StudyBookList } from '../StudyBookList';
 
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light' },
   impactAsync: jest.fn(),
 }));

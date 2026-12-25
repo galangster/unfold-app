@@ -48,7 +48,7 @@ export function OptionCard({ label, description, example, selected, icon, detail
   const { fontScale } = useWindowDimensions();
 
   const handlePress = useCallback(() => {
-    if (haptic) Touch.tap();
+    if (haptic) Touch.select();
     onPress();
   }, [haptic, onPress]);
 

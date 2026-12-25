@@ -1,4 +1,5 @@
 /** Reminders, how the app looks and reads, and the companion itself. */
+import { onIPad } from '@/lib/adaptive-layout';
 import { DEVICE_WORD } from '@/lib/device-word';
 import { ACCENT_THEMES, type AccentThemeId } from '@/constants/colors';
 import { COMPANION_HALOS, COMPANION_TONE_NAMES, useCompanionLook, type CompanionHalo, type CompanionTone } from '@/lib/companion-look';
@@ -8,6 +9,7 @@ import { commitDailyReminderSetting, requestNotificationPermissions } from '@/li
 import { FONT_SIZE_VALUES } from '@/lib/reading-size';
 import { PASSCODE, setJournalLock, unlocksWith, useJournalLock } from '@/lib/journal-lock';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
+import { isTouchEnabled, setTouchEnabled } from '@/lib/touch-setting';
 import { COMPANION_NAME_MAX_LENGTH, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { READING_FONTS, useUnfoldStore, type FontSize, type ReadingFontId, type ThemeMode, type UserProfile } from '@/lib/store';
 import type { ActionArgs, ActionOutcome, CompanionActionDefinition } from './types';
@@ -222,6 +224,16 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
         text: on ? 'Only you can open it now. What you wrote can still show in other parts of the app, such as readings and their books, the Bible and here with me.' : 'It opens without asking now.', wordsMatter: true,
         undo: { id: 'journal.lock', args: { on: before } },
       };
+    },
+  },
+  {
+    id: 'look.touch', group: 'look', icon: 'vibration', title: 'Vibration', example: 'Turn off vibration',
+    run: (args) => {
+      if (onIPad()) return { state: 'done', title: 'Vibration', detail: 'Not on iPad', wordsMatter: true, text: 'An iPad can’t vibrate, so there is nothing to change here.' };
+      const before = isTouchEnabled();
+      const on = !isOff(args);
+      setTouchEnabled(on);
+      return { state: 'done', title: 'Vibration', detail: on ? 'On' : 'Off', text: on ? 'Vibration is on.' : 'Vibration is off.', undo: { id: 'look.touch', args: { on: before } } };
     },
   },
   setting<'5' | '15' | '30'>({

@@ -214,6 +214,7 @@ function MeditateScreen() {
         </View>
         <Button
           variant="ghost"
+          haptic={false}
           label="Need help now"
           onPress={() => { const to = placeOf(HELP_DOOR); if (to) enter(to, null); }}
           testID="meditate-help"

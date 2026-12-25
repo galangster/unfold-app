@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
-import { Touch } from '@/lib/haptics';
 import type { ReminderKind } from '@/lib/next-reminder';
 import { askNotificationPermissionInContext, onNotificationPermissionMaybeChanged } from '@/lib/notification-ask';
 import { commitDailyReminderSetting } from '@/lib/notifications';
@@ -47,7 +46,6 @@ export function useReminderSwitches() {
   };
 
   const toggle = (kind: ReminderKind) => async (value: boolean) => {
-    void Touch.tap();
     if (value) setAsking(true);
     try {
       if (kind === 'daily') await toggleDaily(value);

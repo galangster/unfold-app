@@ -176,6 +176,7 @@ jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () =
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
 
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
 }));

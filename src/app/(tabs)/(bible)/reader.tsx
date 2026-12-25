@@ -299,7 +299,8 @@ export default function BibleReaderScreen() {
     for (const h of plan.toAdd) addBibleHighlight(h);
 
     clearSelection();
-    Touch.success();
+    if (plan.toAdd.length > 0) Touch.kept();
+    else Touch.gone();
   }, [verses, selectedVerses, book, bookId, chapter, addBibleHighlight, removeBibleHighlight, highlights, bibleReaderSettings.translation, clearSelection]);
 
   const handleCopy = useCallback(async () => {
@@ -309,7 +310,7 @@ export default function BibleReaderScreen() {
     );
 
     await Clipboard.setStringAsync(`${selectedTexts}\n— ${refStr} (${bibleReaderSettings.translation})`);
-    Touch.success();
+    Touch.kept();
     showToast(`${refStr} copied`);
     clearSelection();
   }, [verses, selectedVerses, book, chapter, bibleReaderSettings.translation, showToast, clearSelection]);
@@ -357,7 +358,7 @@ export default function BibleReaderScreen() {
       translation: bibleReaderSettings.translation,
     });
     for (const id of plan.toRemove) removeBibleHighlight(id);
-    Touch.tap();
+    Touch.gone();
     clearSelection();
   }, [selectedVerses, highlights, removeBibleHighlight, bibleReaderSettings.translation, clearSelection]);
 
@@ -404,8 +405,12 @@ export default function BibleReaderScreen() {
   const handleSaveNote = useCallback(() => {
     const refStr = commitNote();
     if (!refStr) return;
-    Touch.success();
-    if (noteTextRef.current.trim()) showToast(`Note saved on ${refStr}`);
+    if (noteTextRef.current.trim()) {
+      Touch.kept();
+      showToast(`Note saved on ${refStr}`);
+    } else {
+      Touch.gone();
+    }
     setNoteOn(null);
     clearSelection();
   }, [commitNote, showToast, clearSelection]);

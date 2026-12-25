@@ -98,10 +98,7 @@ export default function CompanionMemoryScreen() {
               <Toggle
                 testID="companion-memory-toggle"
                 value={on}
-                onValueChange={(next) => {
-                  Touch.select();
-                  setRemembering(next);
-                }}
+                onValueChange={setRemembering}
                 accessibilityLabel="Remember things about me"
                 accessibilityState={{ checked: on }}
               />
@@ -179,6 +176,7 @@ export default function CompanionMemoryScreen() {
           accessibilityLabel: 'Undo, remember it again',
           onPress: () => {
             if (forgotten) restoreNote(forgotten);
+            Touch.kept();
             setForgotten(null);
           },
         }}

@@ -1512,7 +1512,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
     if (advancedRef.current) return false;
     advancedRef.current = true;
     setEntitlementPendingMessage(null);
-    Touch.success();
+    Touch.amen();
     try {
       onPurchaseSuccessRef.current(exit);
     } catch (error: unknown) {

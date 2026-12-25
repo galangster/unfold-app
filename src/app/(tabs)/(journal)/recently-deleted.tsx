@@ -43,7 +43,7 @@ export default function RecentlyDeletedScreen() {
   );
 
   const handleRestore = (id: string) => {
-    Touch.success();
+    Touch.kept();
     restoreNote(id);
     if (useUnfoldStore.getState().deletedNotes.length === 0) {
       guardedBack();

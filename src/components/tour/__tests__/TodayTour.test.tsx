@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Text } from 'react-native';
+import { Touch } from '@/lib/haptics';
 import { useTodayTour } from '@/lib/today-tour';
 import { useUIState } from '@/lib/ui-state';
 import { TodayTour } from '../TodayTour';
@@ -39,7 +40,7 @@ jest.mock('@/components/ui/Button', () => ({ Button: ({ label, onPress }: { labe
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: new Proxy({}, { get: () => '#222222' }) }) }));
 const mockSettle = jest.fn();
 jest.mock('@/lib/feature-announcements', () => ({ settleAnnouncementsForNewReader: () => mockSettle() }));
-jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn(), soft: jest.fn() } }));
+jest.mock('@/lib/haptics');
 jest.mock('@/hooks/useScreenReaderEnabled', () => ({ useScreenReaderEnabled: () => false }));
 let mockReduced = false;
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced, entering: () => undefined }) }));
@@ -82,6 +83,9 @@ beforeEach(() => {
   mockStore.hasSeenHomeTooltips = false;
   mockSettle.mockClear();
   mockTourSound.mockClear();
+  jest.mocked(Touch.lit).mockClear();
+  jest.mocked(Touch.tap).mockClear();
+  for (const once of [Touch.opens, Touch.arrives, Touch.amen]) jest.mocked(once).mockClear();
   mounted.mockClear();
   useUIState.setState({ tabBarHidden: false, tabBarRowRect: { x: 140, y: 760, width: 112, height: 64 } });
 });
@@ -228,4 +232,42 @@ it('plays in the set of tabs in front, not in one that lies under it', () => {
   render(<TodayTour lane={{ left: 0, width: 393 }} hasLamp front={false}><Child /></TodayTour>);
   begin();
   expect(mockTourSound).toHaveBeenCalledTimes(1);
+});
+
+it('is felt as the light sets out, each time it lands, when the lamp is let go and at the end', () => {
+  begin();
+  wait(1000);
+  expect(Touch.opens).toHaveBeenCalledTimes(1);
+  expect(Touch.lit).toHaveBeenCalledTimes(1);
+  for (let step = 0; step < 3; step += 1) { next(); wait(1000); }
+  expect(Touch.lit).toHaveBeenCalledTimes(4);
+  act(() => { useTodayTour.getState().lampDid('open'); useTodayTour.getState().lampDid('close'); });
+  expect(Touch.arrives).toHaveBeenCalledTimes(1);
+  jest.mocked(Touch.tap).mockClear();
+  fireEvent.press(screen.getByText('Done'));
+  expect(Touch.amen).toHaveBeenCalledTimes(1);
+  // One moment, one touch.
+  expect(Touch.tap).not.toHaveBeenCalled();
+});
+
+it('leaves the hand to the lamp when a finger is already on it', () => {
+  begin();
+  next(); next();
+  wait(1000);
+  jest.mocked(Touch.lit).mockClear();
+  fireEvent.press(screen.getByText('Next'));
+  act(() => useTodayTour.getState().lampDid('open'));
+  wait(2000);
+  expect(Touch.lit).not.toHaveBeenCalled();
+});
+
+it('is only a tap under Reduce Motion, where no light moves', () => {
+  mockReduced = true;
+  begin();
+  next(); next(); next();
+  wait(1000);
+  jest.mocked(Touch.tap).mockClear();
+  fireEvent.press(screen.getByText('Done'));
+  expect(Touch.tap).toHaveBeenCalledTimes(1);
+  for (const never of [Touch.opens, Touch.lit, Touch.arrives, Touch.amen]) expect(never).not.toHaveBeenCalled();
 });

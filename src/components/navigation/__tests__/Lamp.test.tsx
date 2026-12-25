@@ -56,7 +56,7 @@ jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: new P
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false }) }));
 jest.mock('@/lib/bug-logger', () => ({ logBugError: jest.fn() }));
 jest.mock('@/lib/lamp-sounds', () => ({ LampSound: { open: jest.fn(), close: jest.fn(), near: jest.fn(), arrive: jest.fn() }, loadLampSounds: () => jest.fn() }));
-jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn(), soft: jest.fn(), select: jest.fn() } }));
+jest.mock('@/lib/haptics');
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }) }));
 
 const NAMES = ['Today', 'Devotional', 'Bible', 'Theo', 'Journal'];

@@ -502,7 +502,6 @@ const HIGHLIGHTS_SCRIPT = `
           }
         } catch (err) {}
 
-        postToApp({ type: 'HAPTIC_IMPACT' });
         postHighlightsChanged('remove', before, '', false);
       }
 
@@ -528,7 +527,6 @@ const HIGHLIGHTS_SCRIPT = `
           }
         } catch (err) {}
 
-        postToApp({ type: 'HAPTIC_IMPACT' });
         postHighlightsChanged('recolor', before, primarySerial, false);
       }
 `;
@@ -978,7 +976,6 @@ const SELECTION_BAR_SCRIPT = `
         var before = snapshotHighlights();
         var primarySerial = '';
         if (window.rangyHighlighter) {
-          postToApp({ type: 'HAPTIC_IMPACT' });
           try {
             // Returns the highlights that were newly applied: the one the user
             // asked for, plus any other-color neighbours rangy trimmed. The
@@ -2890,8 +2887,6 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
         if (message) handleSelectionAction(message);
       } else if (data.type === 'HAPTIC_SELECTION') {
         Touch.select();
-      } else if (data.type === 'HAPTIC_IMPACT') {
-        Touch.tap();
       } else if (data.type === 'BOOKMARK') {
         // A box bookmark toggles: the store, not the page, says whether it is saved.
         const kind = bookmarkKindFromBoxType(data.contentType);

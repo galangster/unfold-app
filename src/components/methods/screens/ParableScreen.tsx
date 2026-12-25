@@ -74,7 +74,7 @@ export function ParableScreen({ experience, reference, ...screen }: ShapedScreen
   const turn = () => {
     setTurned(true);
     setWho(EVERYBODY);
-    Touch.soft();
+    Touch.opens();
   };
   const again = () => {
     setMet([]);

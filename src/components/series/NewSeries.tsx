@@ -139,7 +139,7 @@ export function NewSeries() {
   const reach = useCallback((value: number) => {
     const next = lengths.find((option) => option.value === value)?.value;
     if (!next || next === days) return;
-    Touch.select();
+    Touch.notch(lengthValues.indexOf(next) / Math.max(1, lengthValues.length - 1));
     setWanted(next);
     pathSounds.step(lengthValues.indexOf(next));
   }, [days, lengthValues, lengths]);
@@ -209,6 +209,7 @@ export function NewSeries() {
     Keyboard.dismiss();
     const said = situation.trim();
     if (!said) {
+      Touch.press();
       useUnfoldStore.getState().setNewSeriesLifeDraft(null);
       setAsked(null);
       goTo('far');
@@ -217,6 +218,7 @@ export function NewSeries() {
     // Read again and left as it was: the same question, with its answer.
     const about = JSON.stringify([said, theme, study]);
     if (asked && about === askedAbout.current) {
+      Touch.press();
       goTo('ask');
       return;
     }
@@ -224,7 +226,7 @@ export function NewSeries() {
     const places = placesOf(written, page, area);
     setGiving(true);
     scene.give(places);
-    Touch.soft();
+    Touch.lit();
     pathSounds.give();
     AccessibilityInfo.announceForAccessibility('Taking in what you wrote');
     const mine = { timers: [] as ReturnType<typeof setTimeout>[], cancelled: false };
@@ -268,7 +270,7 @@ export function NewSeries() {
   const write = async () => {
     if (asking.current || !owns()) return;
     asking.current = true;
-    Touch.press();
+    Touch.opens();
     pathSounds.write();
     setGoing(true);
     const said = answer.trim();
@@ -326,7 +328,7 @@ export function NewSeries() {
   const main = stop === 'word'
     ? { label: pathWord(theme)?.walk ?? (study ? studyLabel(study) : 'Just guide me'), press: () => { Touch.press(); goTo('tell'); } }
     : stop === 'tell'
-      ? { label: hasWritten ? 'Continue' : 'Skip for now', press: () => { Touch.press(); tell(field.current); } }
+      ? { label: hasWritten ? 'Continue' : 'Skip for now', press: () => tell(field.current) }
       : stop === 'ask'
         ? { label: answer.trim() ? 'Continue' : 'Skip for now', press: () => { Touch.press(); Keyboard.dismiss(); goTo('far'); } }
         : { label: 'Write my series', press: write };

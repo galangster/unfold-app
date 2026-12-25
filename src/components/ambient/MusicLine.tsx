@@ -195,6 +195,7 @@ export const MusicLine = memo(function MusicLine({ position, duration, playing, 
   };
   const letGo = (second: number, of: number) => {
     if (of === drawn.current.song) arrive(second);
+    Touch.soft();
     onSeek(second, of);
   };
 

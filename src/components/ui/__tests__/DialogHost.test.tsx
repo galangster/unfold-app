@@ -62,6 +62,12 @@ describe('showDialog', () => {
     expect(currentDialog()).toBeNull();
   });
 
+  it('answers the finger itself, and firmer when something is destroyed', () => {
+    host();
+    ask('Delete this?', '', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive' }]);
+    expect(Object.fromEntries(buttons().map(({ props }) => [props.label, props.haptic]))).toEqual({ Cancel: 'light', Delete: 'medium' });
+  });
+
   it('draws it once the app is up, and puts the keyboard away', () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
     host();

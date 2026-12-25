@@ -18,6 +18,7 @@ jest.mock('@/lib/theme', () => ({
 }));
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light' },
   impactAsync: jest.fn(),
 }));

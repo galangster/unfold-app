@@ -37,6 +37,7 @@ export function StudySheet({ visible, onClose, onChoose }: { visible: boolean; o
       Touch.tap();
       setAsksWho(true);
     } else if (!needsSubject || subject) {
+      Touch.press();
       chosen.current = { type, subject: needsSubject ? subject : undefined };
       dismiss();
     }

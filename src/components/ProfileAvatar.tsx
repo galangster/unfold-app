@@ -135,7 +135,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
 
       updateUser({ profilePicture: fileName });
       setResolvedProfilePicture(destPath);
-      Touch.success();
+      Touch.kept();
     } catch {
       showDialog('That didn’t work', 'Try another photo.');
     }
@@ -175,7 +175,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
     updateUser({ profilePicture: null });
     setResolvedProfilePicture(null);
     setImageLoadFailed(false);
-    Touch.tap();
+    Touch.gone();
   }, [profilePicture, updateUser]);
 
   const handleImageError = useCallback(() => {

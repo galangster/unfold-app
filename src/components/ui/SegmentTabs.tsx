@@ -65,7 +65,7 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
             key={tab.id}
             onPress={() => {
               if (selected) return;
-              if (haptic) Touch.tap();
+              if (haptic) Touch.select();
               onChange(tab.id);
             }}
             activeOpacity={PressOpacity.default}

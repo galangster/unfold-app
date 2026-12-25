@@ -97,6 +97,7 @@ jest.mock('react-native-gesture-handler', () => {
 });
 
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },

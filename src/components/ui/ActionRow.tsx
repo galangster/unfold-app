@@ -4,6 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Duration } from '@/constants/animations';
 import { IconSize, IconWeight, Spacing, Stroke, Size } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
+import { Touch } from '@/lib/haptics';
 import { useTheme } from '@/lib/theme';
 import { PressFade } from './PressFade';
 
@@ -17,7 +18,7 @@ export function ActionRow({ Icon, title, detail, destructive = false, onPress, t
   return (
     <PressFade
       testID={testID}
-      onPress={onPress}
+      onPress={() => { Touch.tap(); onPress(); }}
       accessibilityRole="button"
       accessibilityLabel={[title, detail].filter(Boolean).join('. ')}
       style={[actionRowStyles.row, { borderBottomColor: colors.border }]}

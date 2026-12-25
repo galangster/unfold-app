@@ -99,7 +99,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
     for (const id of plan.toRemove) removeBibleHighlight(id);
     for (const h of plan.toAdd) addBibleHighlight(h);
     clearSelection();
-    Touch.success();
+    Touch.kept();
   }, [selected, isPremium, chapterHighlights, passage, addBibleHighlight, removeBibleHighlight, clearSelection]);
 
   const removeSelected = useCallback(() => {
@@ -110,7 +110,7 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
     });
     for (const id of plan.toRemove) removeBibleHighlight(id);
     clearSelection();
-    Touch.tap();
+    Touch.gone();
   }, [chapterHighlights, selected, passage.translation, removeBibleHighlight, clearSelection]);
 
   const selectionBg = isDark ? BIBLE_SELECTED_OVERLAY_BG.dark : BIBLE_SELECTED_OVERLAY_BG.light;

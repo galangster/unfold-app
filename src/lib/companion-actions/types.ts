@@ -81,7 +81,7 @@ export type ActionGroup = 'readings' | 'journal' | 'bible' | 'reminders' | 'look
 
 export type ActionIcon =
   | 'book' | 'plus' | 'pause' | 'play' | 'trash' | 'compass' | 'pencil' | 'pray' | 'note' | 'search' | 'bookmark'
-  | 'heart' | 'bell' | 'moon' | 'sun' | 'palette' | 'text' | 'sound' | 'chat' | 'spark' | 'gear' | 'gift' | 'help'
+  | 'heart' | 'bell' | 'moon' | 'sun' | 'palette' | 'text' | 'sound' | 'vibration' | 'chat' | 'spark' | 'gear' | 'gift' | 'help'
   | 'share' | 'crown' | 'clock' | 'fire' | 'user';
 
 export interface CompanionActionDefinition {

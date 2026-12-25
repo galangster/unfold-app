@@ -6,7 +6,6 @@ import { Size, Spacing } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { DEVICE_WORD } from '@/lib/device-word';
-import { Touch } from '@/lib/haptics';
 import { askNotificationPermissionInContext } from '@/lib/notification-ask';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -26,7 +25,6 @@ export function NewsRow() {
   const { permission, reread } = useNotificationPermission();
 
   const toggle = async (next: boolean) => {
-    void Touch.tap();
     updateUser({ newsNotifications: next });
     if (!next) return;
     let blocked = permission === 'denied';

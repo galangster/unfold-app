@@ -577,7 +577,6 @@ function Generating() {
     setIsGenerating(false);
     setIsComplete(true);
     setIsReconnecting(false);
-    Touch.success();
 
     void logBugEvent('generation', 'server-generation-complete', {
       devotionalId,
@@ -950,7 +949,6 @@ function Generating() {
   const legacyBeginDayOne = () => {
     if (isNavigating) return;
     setIsNavigating(true);
-    Touch.press();
     // Name the series that landed; without it Reading opens whatever is current.
     router.replace(landedRevealId
       ? { pathname: '/(tabs)/(today)/reading', params: { devotionalId: landedRevealId } }
@@ -1117,7 +1115,6 @@ function Generating() {
       notificationPermission,
       hasAskedPermission,
     });
-    Touch.tap();
     router.replace('/(tabs)/(today)');
   };
 
@@ -1277,7 +1274,6 @@ function Generating() {
             <Button
               variant="ghost"
               quiet
-              haptic={false}
               label={resolveGeneratingGoHomeLabel(pendingJobId != null)}
               accessibilityHint={pendingJobId ? resolveAcceptedGenerationExitCopy(notifyPromise) : undefined}
               onPress={handleLeaveForHome}

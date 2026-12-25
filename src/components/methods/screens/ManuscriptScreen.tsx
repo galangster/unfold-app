@@ -80,8 +80,8 @@ export function ManuscriptScreen({ experience, reference, verses, ...screen }: S
     // One sweep tells of several numbers before the page is drawn again.
     const fresh = taken.filter((index) => !gone.current.has(index));
     if (fresh.length === 0) return;
-    Touch.select();
     gone.current = new Set([...gone.current, ...fresh]);
+    Touch.notch(gone.current.size / held.length);
     setSwept(gone.current);
   };
   const all = swept.size === held.length;

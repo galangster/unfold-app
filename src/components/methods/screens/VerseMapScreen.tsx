@@ -79,7 +79,7 @@ export function VerseMapScreen({ experience, reference, ...screen }: ShapedScree
   const all = open.length === roots.length;
   const show = (index: number) => {
     if (index < 0 || open.includes(index)) return;
-    if (open.length + 1 === roots.length) Touch.soft(); else Touch.select();
+    if (open.length + 1 === roots.length) Touch.lit(); else Touch.select();
     setOpen([...open, index]);
   };
   const next = () => show(roots.findIndex((_, index) => !open.includes(index)));

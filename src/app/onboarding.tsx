@@ -3057,7 +3057,6 @@ function OnboardingFlow() {
       const addPerson = (relationship: string) => {
         // The chips are disabled at the cap, so this only guards a stale press.
         if (maxPeopleReached) return;
-        Touch.tap();
         const next = addKeyPerson(people, relationship);
         lastAddedKeyPersonIdRef.current = next[next.length - 1]?.id ?? null;
         setData((prev) => ({ ...prev, keyPeople: next }));
@@ -3163,7 +3162,6 @@ function OnboardingFlow() {
       const selectedDate = event.date ? new Date(`${event.date}T00:00:00`) : null;
 
       const setEventDate = (dateStr: string) => {
-        Touch.tap();
         setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, date: dateStr } }));
       };
 
@@ -3461,6 +3459,7 @@ function OnboardingFlow() {
                 <Button
                   variant="ghost"
                   fullWidth
+                  haptic={false}
                   label="Take me back to my answers instead"
                   onPress={handleBack}
                 />

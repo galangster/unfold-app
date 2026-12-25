@@ -397,7 +397,7 @@ export function OnboardingVoiceAnswerSheet({
       setRecordedDurationMs(0);
       setDraft('');
       setPhase('recording');
-      void Touch.press();
+      Touch.listens();
       busyRef.current = false;
       setIsBusy(false);
       return;
@@ -422,6 +422,8 @@ export function OnboardingVoiceAnswerSheet({
       if (!lease) return;
       operationLease = lease;
       recordingLeaseRef.current = lease;
+      // Before the microphone opens: iOS holds the phone still while it records.
+      Touch.listens();
       if (!(await lease.configure()) || !lease.isActive()) {
         releaseCapturedRecordingLease(lease);
         return;
@@ -437,7 +439,6 @@ export function OnboardingVoiceAnswerSheet({
       setRecordedDurationMs(0);
       setDraft('');
       setPhase('recording');
-      void Touch.press();
     } catch {
       releaseCapturedRecordingLease(operationLease);
       if (!mountedRef.current || generation !== generationRef.current) return;
@@ -485,7 +486,7 @@ export function OnboardingVoiceAnswerSheet({
       }
       if (!mountedRef.current || generation !== generationRef.current) return;
       setPhase('review');
-      void Touch.success();
+      Touch.heard();
     } catch {
       releaseCapturedRecordingLease(operationLease);
       if (!mountedRef.current || generation !== generationRef.current) return;
@@ -626,7 +627,7 @@ export function OnboardingVoiceAnswerSheet({
     resetSession('idle');
     onAccept(accepted);
     onClose();
-    void Touch.success();
+    Touch.kept();
   }, [demoMode, draft, maxLength, invalidateAsync, onAccept, onClose, releaseRecordingLease, releaseReviewLease, resetSession]);
 
   const retryAfterError = useCallback(() => {

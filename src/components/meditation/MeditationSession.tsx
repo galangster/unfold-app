@@ -175,9 +175,17 @@ export function MeditationSession({ calm, seconds, breath, lane, insetTop, inset
     const into = breathingAt(session, placeIn(useMeditationPlayer.getState()));
     breath.value = withTiming(breathesWith(seconds.value, into, breath.value), SceneMove.clears);
   }, [breath, breathing, foregrounded, from, reducedMotion, seconds, session, status]);
-  // Eyes are shut by now, so each turn of the breath and the end can be felt.
-  useEffect(() => { if (turn >= 0 && status === 'playing') void Touch.soft(); }, [status, turn]);
-  useEffect(() => { if (status === 'ended') void Touch.soft(); }, [status]);
+  // Eyes are shut by now, so each turn of the breath and the end can be felt. Taken up again in the middle of one, it waits for the next.
+  const felt = useRef(-1);
+  useEffect(() => {
+    if (turn < 0) felt.current = -1;
+    if (turn < 0 || status !== 'playing' || felt.current === turn) return;
+    felt.current = turn;
+    if (turn % 2 === 0) Touch.breathIn();
+    else Touch.breathOut();
+    return Touch.still;
+  }, [status, turn]);
+  useEffect(() => { if (status === 'ended') Touch.blooms(); }, [status]);
 
   const cue = session?.cues[saying];
   // Only a recording speaks for itself. Android reads the live region below, while the words are shown.
@@ -191,7 +199,7 @@ export function MeditationSession({ calm, seconds, breath, lane, insetTop, inset
       <Animated.View entering={reducedMotion ? undefined : Arrive.linger()} style={[styles.end, lane, { paddingBottom: insetBottom + Spacing['8'] }]} testID="meditation-end">
         <Text accessibilityRole="header" style={[styles.endTitle, { color: colors.text }]}>{meditation.title}</Text>
         <Text style={[styles.endLine, { color: colors.textMuted }]}>{`${spoken(session.seconds)} with ${meditation.reference}`}</Text>
-        <Button size="hero" fullWidth lit label="Amen" onPress={() => { void Touch.tap(); leaveMeditation(); onLeave(true); }} style={styles.amen} testID="meditation-amen" />
+        <Button size="hero" fullWidth lit label="Amen" onPress={() => { leaveMeditation(); onLeave(true); }} style={styles.amen} testID="meditation-amen" />
       </Animated.View>
     );
   }

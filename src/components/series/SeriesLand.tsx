@@ -49,7 +49,7 @@ export function SeriesLand({ stage, days, children }: {
   }, []);
   useEffect(() => {
     if (stage === 'open') {
-      Touch.soft();
+      Touch.blooms();
       pathSounds.open();
       return;
     }

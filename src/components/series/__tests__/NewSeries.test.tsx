@@ -42,7 +42,8 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 let mockStill = false;
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockStill, entering: () => undefined, exiting: () => undefined }) }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: jest.requireActual('@/constants/colors').DarkColors }) }));
-jest.mock('@/lib/haptics', () => ({ Touch: new Proxy({}, { get: () => () => undefined }) }));
+const mockFelt: string[] = [];
+jest.mock('@/lib/haptics', () => ({ Touch: new Proxy({}, { get: (_, name: string) => () => { mockFelt.push(name); } }) }));
 jest.mock('@/lib/logger', () => ({ logger: { warn: jest.fn(), log: jest.fn() } }));
 let mockChapters = false;
 jest.mock('@/hooks/useChapteredSeriesEnabled', () => ({ useChapteredSeriesSwitch: () => ({ enabled: mockChapters, settled: true }) }));
@@ -90,6 +91,7 @@ beforeEach(() => {
   mockCurrent = true;
   mockChapters = false;
   mockPlayed.length = 0;
+  mockFelt.length = 0;
   mockUser = { devotionalLength: 7, readingDuration: 15 };
   mockAsk.mockResolvedValue(null);
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((_: string, back: () => unknown) => { pressBack = back; return { remove: jest.fn() }; }) as never);
@@ -109,6 +111,16 @@ it('goes from a word, through what is going on and how far, to the writing', asy
   await press('Write my series');
   expect(mockKept).toHaveBeenCalledWith({ theme: 'rest', type: undefined, subject: undefined, situation: 'A new job', answered: undefined, days: 7, minutes: 15 });
   expect(mockRouter.replace).toHaveBeenCalledWith('/generating');
+});
+
+it('gives each step one touch of its own', async () => {
+  draw();
+  const felt = async (label: string) => { mockFelt.length = 0; await press(label); return [...mockFelt]; };
+  expect(await felt('Just guide me')).toEqual(['press']);
+  write('A new job');
+  expect(await felt('Continue')).toEqual(['lit']);
+  await pass(5200);
+  expect(await felt('Write my series')).toEqual(['opens']);
 });
 
 it('needs no answer at all', async () => {

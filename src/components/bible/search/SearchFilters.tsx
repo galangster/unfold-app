@@ -10,6 +10,7 @@ import { Type } from '@/constants/typography';
 import type { BibleSearch } from '@/hooks/useBibleSearch';
 import { BOOK_BY_ID } from '@/lib/bible-constants';
 import { countIn, type SearchPlace } from '@/lib/bible-search';
+import { Touch } from '@/lib/haptics';
 import { useTheme } from '@/lib/theme';
 
 const TESTAMENTS = [['old', 'Old Testament'], ['new', 'New Testament']] as const;
@@ -77,6 +78,7 @@ export function SearchFilters({ search }: { search: BibleSearch }) {
                 accessibilityLabel={`${BOOK_BY_ID[bookId].name}, ${verses(count)}`}
                 style={styles.book}
                 onPress={() => {
+                  Touch.select();
                   setPlace(bookId);
                   dismiss();
                 }}

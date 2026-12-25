@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { BreathRing } from '@/components/light/BreathRing';
@@ -27,7 +27,7 @@ interface BreathPrayerGuideProps {
   };
 }
 
-/** A ring of light to breathe with. It opens and fills as a breath comes in and closes as it goes out, with a soft touch at each turn for eyes that are shut. */
+/** A ring of light to breathe with. It opens and fills as a breath comes in and closes as it goes out, and the hand feels it fill and empty, for eyes that are shut. */
 export function BreathPrayerGuide({
   phrase = '',
   visible = true,
@@ -48,15 +48,13 @@ export function BreathPrayerGuide({
     }
   }, [appActive, visible]);
 
-  // A turn can still be on its way when someone pauses.
-  const breathing = useRef(active);
-  useEffect(() => { breathing.current = active; }, [active]);
-  const turn = useCallback((next: BreathCue, first: boolean) => {
-    if (!breathing.current) return;
+  const turn = useCallback((next: BreathCue) => {
     setCue(next);
-    if (!first) void Touch.soft();
+    if (next === 'in') Touch.breathIn();
+    else Touch.breathOut();
   }, []);
   const { breath, on, seconds, words } = useBreath(active, reducedMotion, turn);
+  useEffect(() => (active ? Touch.still : undefined), [active]);
   useIdleKeepAwake({ ...AWAKE, active });
   const wordsStyle = useAnimatedStyle(() => ({ opacity: words.value }));
 

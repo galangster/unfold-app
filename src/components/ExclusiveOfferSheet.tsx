@@ -169,7 +169,7 @@ export function ExclusiveOfferSheet({
   // flow can advance; otherwise it just closes, as it always did.
   const handleEntitlementGranted = (exit: VerifiedEntitlementExit) => {
     updateUser({ isPremium: true });
-    Touch.success();
+    Touch.amen();
     queryClient.invalidateQueries({ queryKey: ['revenuecat'] });
     setErrorMessage(null);
     if (onPurchaseSuccess) {

@@ -103,7 +103,7 @@ export function RemindersSection() {
   );
   const handleAcceptSuggestion = () => {
     if (!suggestion) return;
-    Touch.success();
+    Touch.kept();
     // This write owns the reminder from here, so an older one still in flight can't undo it.
     beginDailyReminderOperation();
     updateUser({ reminderTime: suggestion.suggested, dailyReminderEnabled: true });

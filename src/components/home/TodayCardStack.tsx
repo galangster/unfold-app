@@ -253,7 +253,7 @@ function commitSwipeDismiss(card: TodayCardStackCard, dismissInFlight: React.Mut
   if (!card.onDismiss || dismissInFlight.current) return;
 
   dismissInFlight.current = true;
-  void Touch.tap().catch(() => undefined);
+  Touch.tap();
   card.onDismiss();
 }
 

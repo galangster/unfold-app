@@ -142,11 +142,6 @@ export default function StreakSettingsScreen() {
     guardedBack();
   };
 
-  const handleToggleAmnesty = () => {
-    Touch.tap();
-    toggleWeekendAmnesty();
-  };
-
   // Days until the next 7-day milestone. 7 - (streak % 7) is already 1..7, so a
   // streak sitting exactly on a milestone reports a full 7 without a special case.
   const daysUntilFreeze = streak > 0 ? 7 - (streak % 7) : 7;
@@ -268,7 +263,7 @@ export default function StreakSettingsScreen() {
             </View>
             <Toggle
               value={weekendAmnesty}
-              onValueChange={handleToggleAmnesty}
+              onValueChange={toggleWeekendAmnesty}
               accessibilityLabel="Weekends off"
               accessibilityHint="Missing Saturday or Sunday won't end your streak"
               accessibilityState={{ checked: weekendAmnesty }}

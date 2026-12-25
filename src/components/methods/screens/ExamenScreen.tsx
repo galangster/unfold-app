@@ -110,7 +110,7 @@ function Examen({ experience, reference, ...screen }: ShapedScreenProps<'examen_
   const leave = (which: 'thanks' | 'hard') => {
     (which === 'thanks' ? setThanks : setHard)(t.value);
     const other = which === 'thanks' ? hard : thanks;
-    Touch.soft();
+    Touch.kept();
     if (other === null) return;
     // Both are left, so the day may end.
     const low = 1 - LOW;

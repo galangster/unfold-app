@@ -11,9 +11,9 @@ import {
 
 let mockReducedMotion = false;
 let mockAwake = false;
-let mockBreath: { active: boolean; still: boolean; onTurn: (cue: 'in' | 'out', first: boolean) => void };
+let mockBreath: { active: boolean; still: boolean; onTurn: (cue: 'in' | 'out') => void };
 
-jest.mock('@/lib/haptics', () => ({ Touch: { soft: jest.fn() } }));
+jest.mock('@/lib/haptics');
 
 jest.mock('@/components/light/useBreath', () => ({
   useBreath: (active: boolean, still: boolean, onTurn: typeof mockBreath.onTurn) => {
@@ -220,24 +220,27 @@ describe('BreathPrayerGuide', () => {
     expect(mockBreath).toMatchObject({ active: true, still: true });
   });
 
-  it('turns the words and touches softly at each turn, but not for the first breath or once it is paused', () => {
+  it('turns the words, and the hand feels each breath fill and empty until it is paused', () => {
+    jest.clearAllMocks();
     let tree: renderer.ReactTestRenderer;
     const cue = () => tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children;
     act(() => { tree = createGuide(<BreathPrayerGuide phrase="Be still" visible colors={colors} />); });
     act(() => { toggle(tree!).props.onPress(); });
     expect(mockAwake).toBe(true);
-    act(() => { mockBreath.onTurn('in', true); });
+    act(() => { mockBreath.onTurn('in'); });
     expect(cue()).toBe('Breathe in');
-    expect(Touch.soft).not.toHaveBeenCalled();
-    act(() => { mockBreath.onTurn('out', false); });
+    expect(Touch.breathIn).toHaveBeenCalledTimes(1);
+    expect(Touch.breathOut).not.toHaveBeenCalled();
+    act(() => { mockBreath.onTurn('out'); });
     expect(cue()).toBe('Breathe out');
-    expect(Touch.soft).toHaveBeenCalledTimes(1);
+    expect(Touch.breathOut).toHaveBeenCalledTimes(1);
+    expect(Touch.still).not.toHaveBeenCalled();
 
     act(() => { toggle(tree!).props.onPress(); });
-    act(() => { mockBreath.onTurn('in', false); });
+    expect(Touch.still).toHaveBeenCalledTimes(1);
     expect(mockAwake).toBe(false);
     expect(cue()).toBe('Begin');
-    expect(Touch.soft).toHaveBeenCalledTimes(1);
+    expect(Touch.breathIn).toHaveBeenCalledTimes(1);
     act(() => { toggle(tree!).props.onPress(); });
     expect(cue()).toBe('Breathe in');
   });

@@ -90,7 +90,7 @@ export function useSavedUndo() {
     if (timerRef.current) clearTimeout(timerRef.current);
     useUnfoldStore.setState((state) => undoSavedDeletions(state, actions));
     setActions([]);
-    Touch.success();
+    Touch.kept();
   }, [actions]);
 
   return {

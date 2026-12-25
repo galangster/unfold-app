@@ -90,13 +90,13 @@ export function SoapScreen({ experience, onKeep, draft, reference: _reference, v
       go(open + 1);
       return;
     }
-    Touch.soft();
+    Touch.kept();
     setDone(true);
     if (kept) latest.current();
   };
 
   return (
-    <MethodFrame screen={screen} cue={done ? (kept ? 'Kept in your journal, as one page.' : 'That is your page for today.') : 'Four letters. One small thing in each.'} done={done} onAgain={() => go(0)} testID="soap-screen">
+    <MethodFrame screen={screen} cue={done ? (kept ? 'Kept in your journal, as one page.' : 'That is your page for today.') : 'Four letters. One small thing in each.'} done={done} onAgain={() => { setDone(false); setOpen(0); }} testID="soap-screen">
       <View style={[styles.page, { top: room.all.y, width: Math.min(room.width, Measure.page) }]}>
         {SOAP_PARTS.map((part, index) => (
           <Part

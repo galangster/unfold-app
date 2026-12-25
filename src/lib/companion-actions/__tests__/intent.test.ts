@@ -95,6 +95,9 @@ describe('hearing an action', () => {
     ['put Face ID on my journal', 'journal.lock', { on: true }],
     ['unlock my journal', 'journal.lock', { on: false }],
     ['turn off the journal lock', 'journal.lock', { on: false }],
+    ['Turn off vibration', 'look.touch', { on: false }],
+    ['stop vibrating', 'look.touch', { on: false }],
+    ['turn on haptics', 'look.touch', { on: true }],
     // The companion
     ["I'll call you Theo", 'companion.rename', { name: 'Theo' }],
     ['turn into a star', 'companion.turn', { form: 'star' }],

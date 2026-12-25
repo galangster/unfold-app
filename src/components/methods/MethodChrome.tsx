@@ -100,7 +100,7 @@ export function MethodEnd({ onGoOn, onAgain, still }: { onGoOn: () => void; onAg
   const { bottom, short } = useStage();
   return (
     <Animated.View entering={still ? undefined : Arrive.linger()} exiting={still ? undefined : Leave.quick()} style={[styles.end, short && styles.beside, { paddingBottom: bottom }]} pointerEvents="box-none">
-      <Button size="hero" label="Go on" accessibilityHint="Returns to the reading" onPress={onGoOn} style={[styles.action, short && styles.shared]} testID="method-go-on" />
+      <Button size="hero" haptic={false} label="Go on" accessibilityHint="Returns to the reading" onPress={onGoOn} style={[styles.action, short && styles.shared]} testID="method-go-on" />
       <Button variant="ghost" quiet label="Once more" onPress={onAgain} testID="method-again" />
     </Animated.View>
   );

@@ -80,7 +80,7 @@ export function PlainMethodPage({ experience, reference, verses, title, onClose,
       />
       <ScrollView contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + Spacing['10'] }]}>
         {page()}
-        <Button size="hero" label="Go on" accessibilityHint="Returns to the reading" onPress={onClose} style={styles.action} testID="method-go-on" />
+        <Button size="hero" haptic={false} label="Go on" accessibilityHint="Returns to the reading" onPress={onClose} style={styles.action} testID="method-go-on" />
       </ScrollView>
     </View>
   );

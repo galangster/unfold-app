@@ -1367,7 +1367,7 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
                         label="Cancel"
                         onPress={() => { setShowPrayerInput(false); handlePrayerTextChange(''); }}
                       />
-                      <Button label="Add" accessibilityLabel="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
+                      <Button haptic={false} label="Add" accessibilityLabel="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
                     </View>
                   )}
                 </Animated.View>

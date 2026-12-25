@@ -114,6 +114,7 @@ export { SnowflakeIcon } from 'phosphor-react-native/src/icons/Snowflake';
 export { SparkleIcon } from 'phosphor-react-native/src/icons/Sparkle';
 export { SpeakerHighIcon } from 'phosphor-react-native/src/icons/SpeakerHigh';
 export { StackIcon } from 'phosphor-react-native/src/icons/Stack';
+export { VibrateIcon } from 'phosphor-react-native/src/icons/Vibrate';
 export { StarIcon } from 'phosphor-react-native/src/icons/Star';
 export { FileTextIcon } from 'phosphor-react-native/src/icons/FileText';
 export { FilePdfIcon } from 'phosphor-react-native/src/icons/FilePdf';

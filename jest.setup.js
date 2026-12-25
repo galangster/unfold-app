@@ -27,9 +27,12 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => undefined),
   notificationAsync: jest.fn(async () => undefined),
   selectionAsync: jest.fn(async () => undefined),
-  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy', Soft: 'soft' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
+
+// Written touches need the phone. Without them the ones above stand in, as on Android.
+jest.mock('./src/lib/unfold-touch', () => ({ unfoldTouch: null }));
 
 jest.mock('expo-background-fetch', () => ({
   BackgroundFetchResult: { NewData: 2, NoData: 1, Failed: 3 },

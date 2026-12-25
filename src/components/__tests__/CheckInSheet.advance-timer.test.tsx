@@ -1,7 +1,7 @@
 /**
  * Greptile A10 regression: the 300ms auto-advance timers were never retained,
  * so a close/reopen inside that window advanced the freshly reset sheet.
- * Also: an answer the caller could not save plays no success haptic and shows
+ * Also: an answer the caller could not save doesn’t feel kept, and shows
  * no celebration. The sheet stays open with the words the reader wrote, and
  * offers to copy them.
  */
@@ -11,17 +11,12 @@ import { join } from 'node:path';
 import { AccessibilityInfo, Alert, TextInput, TouchableOpacity } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
+import { Touch } from '@/lib/haptics';
 import { CheckInSheet } from '../CheckInSheet';
 import { CHECKIN_CELEBRATION_MESSAGES } from '@/constants/check-in-messages';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
-jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn(),
-  notificationAsync: jest.fn(),
-  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
-  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
-}));
+jest.mock('@/lib/haptics');
 jest.mock('@/components/icons', () => new Proxy({}, {
   get: (_target, name) => (name === '__esModule' ? true : () => null),
 }));
@@ -150,7 +145,7 @@ describe('CheckInSheet auto-advance timer (Greptile A10)', () => {
 describe('CheckInSheet completion', () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    (Haptics.notificationAsync as jest.Mock).mockClear();
+    jest.mocked(Touch.kept).mockClear();
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -162,19 +157,19 @@ describe('CheckInSheet completion', () => {
     return shownText(tree);
   }
 
-  it('plays no success haptic and shows no celebration when the answer is not saved', async () => {
+  it('feels nothing kept and shows no celebration when the answer is not saved', async () => {
     const onComplete = jest.fn(() => false);
     const text = await completeCheckIn(onComplete);
 
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+    expect(Touch.kept).not.toHaveBeenCalled();
     expect(celebrates(text)).toBe(false);
   });
 
   it('celebrates a saved answer', async () => {
     const text = await completeCheckIn(() => true);
 
-    expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
+    expect(Touch.kept).toHaveBeenCalledTimes(1);
     expect(celebrates(text)).toBe(true);
   });
 });
@@ -191,7 +186,7 @@ describe('CheckInSheet answer that was not saved', () => {
 
   beforeEach(() => {
     jest.useFakeTimers();
-    (Haptics.notificationAsync as jest.Mock).mockClear();
+    jest.mocked(Touch.kept).mockClear();
     (Clipboard.setStringAsync as jest.Mock).mockClear();
     onClose = jest.fn();
     announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
@@ -251,7 +246,7 @@ describe('CheckInSheet answer that was not saved', () => {
     // The mood is not something the reader wrote.
     expect(text).not.toContain('Struggling');
     expect(onClose).not.toHaveBeenCalled();
-    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+    expect(Touch.kept).not.toHaveBeenCalled();
     expect(celebrates(text)).toBe(false);
     // The steps are over: nothing can be submitted a second time.
     expect(buttons(tree, 'Submit note')).toHaveLength(0);

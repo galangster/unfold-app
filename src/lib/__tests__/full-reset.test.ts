@@ -174,6 +174,7 @@ import {
   rotateDeviceId,
   purgeRealStoreForRecoveryReset,
 } from '../mmkv-storage';
+import * as haptics from '../haptics';
 import { cancelAllScheduledNotifications } from '../notifications';
 import { useUnfoldStore } from '../store';
 import { clearBridgeCache } from '../bridge-service';
@@ -311,6 +312,7 @@ describe('performFullLocalReset', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('auto-trial-series-intent-v1');
     expect(FULL_RESET_MMKV_KEYS).toContain('onboarding-completed-reported-v1');
     expect(FULL_RESET_MMKV_KEYS).toContain('sound-effects-enabled');
+    expect(FULL_RESET_MMKV_KEYS).toContain('touch-enabled');
     expect(FULL_RESET_MMKV_KEYS).toContain('success-cue-ledger');
     expect(FULL_RESET_MMKV_KEYS).toContain('@unfold_bible_recent_searches');
   });
@@ -374,6 +376,17 @@ describe('performFullLocalReset', () => {
     await performFullLocalReset();
 
     expect(purgeRealStoreForRecoveryReset).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the phone vibrate again at once for whoever comes next', async () => {
+    mockStore.set('touch-enabled', 'false');
+    const allow = jest.spyOn(haptics, 'allowTouch');
+
+    await performFullLocalReset();
+
+    expect(allow).toHaveBeenCalledTimes(1);
+    expect(allow).toHaveBeenCalledWith(true);
+    allow.mockRestore();
   });
 
   it('forgets unsent companion drafts, pull marks, and the recording in progress', async () => {

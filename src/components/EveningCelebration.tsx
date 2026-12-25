@@ -60,7 +60,7 @@ export function EveningCelebration({
 
   useEffect(() => {
     if (visible) {
-      Touch.soft();
+      Touch.lit();
 
       if (reducedMotion) {
         overlayOpacity.value = 1;

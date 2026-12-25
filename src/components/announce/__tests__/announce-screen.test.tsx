@@ -35,7 +35,7 @@ jest.mock('react-native-gesture-handler', () => ({ TouchableOpacity: jest.requir
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardAwareScrollView: jest.requireActual('react-native').ScrollView }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: { children: React.ReactNode }) => children }));
 jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => jest.fn() }));
-jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn(), press: jest.fn(), warning: jest.fn(), error: jest.fn(), success: jest.fn() } }));
+jest.mock('@/lib/haptics');
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual('@/constants/colors').Colors, isDark: true }) }));
 
 const DESK: AnnouncementDesk = { storeVersion: '1.1.40', audience: { app_update: 214, news: 3 }, announcements: [] };

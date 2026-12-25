@@ -228,11 +228,14 @@ function Tour({ lane, hasLamp }: { lane: { left: number; width: number }; hasLam
     }
   }, []);
   const leave = useCallback(() => end('quick'), [end]);
-  /** The reader has seen all of it: the light goes out over the page. */
+  /** The reader has seen all of it: the light goes out over the page, and the hand is told that in place of the tap. */
   const finale = useCallback(() => {
-    if (reducedMotion) return leave();
+    if (reducedMotion) {
+      Touch.tap();
+      return leave();
+    }
     end('dawn');
-    Touch.soft();
+    Touch.amen();
     LampSound.tour('dawn');
   }, [end, leave, reducedMotion]);
   useEffect(() => loadTourSounds(), []);
@@ -250,10 +253,10 @@ function Tour({ lane, hasLamp }: { lane: { left: number; width: number }; hasLam
   }, [leave, leaving, step]);
 
   const next = () => {
-    Touch.tap();
     const after = steps[index + 1];
-    if (after) setHere(after.spot);
-    else finale();
+    if (!after) return finale();
+    Touch.tap();
+    setHere(after.spot);
   };
 
   // The words follow the light.
@@ -266,9 +269,19 @@ function Tour({ lane, hasLamp }: { lane: { left: number; width: number }; hasLam
     }
     LampSound.tour(spot);
     const speak = setTimeout(() => setTold(spot), WORDS_AT);
-    const land = setTimeout(() => Touch.soft(), LANDS);
+    // A finger already on the lamp feels the lamp, and whoever has left feels nothing more.
+    const land = setTimeout(() => {
+      const { ending, lamp } = useTodayTour.getState();
+      if (!ending && !lamp.open && !lamp.chosen) Touch.lit();
+    }, LANDS);
     return () => { clearTimeout(speak); clearTimeout(land); };
   }, [reducedMotion, spot]);
+
+  // The light sets out.
+  const sets = Boolean(spot) && !reducedMotion;
+  useEffect(() => { if (sets) Touch.opens(); }, [sets]);
+  // The ring round the lamp answers a reader who has tried it.
+  useEffect(() => { if (lamp.learned && !reducedMotion && !useTodayTour.getState().ending) Touch.arrives(); }, [lamp.learned, reducedMotion]);
 
   const atLamp = spot === 'places' && hasLamp;
   const answer = atLamp ? lampWords(lamp, companion, spoken) : null;
@@ -307,7 +320,7 @@ function Tour({ lane, hasLamp }: { lane: { left: number; width: number }; hasLam
           <View pointerEvents={giveWay ? 'none' : 'auto'} accessibilityElementsHidden={giveWay} importantForAccessibility={giveWay ? 'no-hide-descendants' : 'auto'} style={[styles.ways, giveWay && styles.away]}>
             <TourDots at={index} count={steps.length} />
             {last && atLamp && !lamp.learned
-              ? <Button variant="ghost" quiet label="Done" onPress={finale} />
+              ? <Button variant="ghost" quiet label="Done" haptic={false} onPress={finale} />
               : <Button fullWidth variant={last ? 'primary' : 'soft'} label={last ? 'Done' : 'Next'} haptic={false} onPress={next} />}
             {last ? null : <Button variant="ghost" quiet label="Skip" onPress={leave} />}
           </View>

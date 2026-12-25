@@ -247,7 +247,6 @@ export function ScriptureSearchSheet({
 
   const handlePillPress = useCallback(
     (ref: ScriptureRef) => {
-      Touch.tap();
       setQuery(ref.reference);
       fetchVerseText(ref.reference);
     },

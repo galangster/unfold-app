@@ -102,8 +102,8 @@ export function NarrativeScreen({ experience, reference, ...screen }: MethodScre
   const rests = useCallback((at: number) => (at / last) * TIGHT, [last]);
   const onStep = useCallback((next: number) => {
     setStep(next);
-    Touch.select();
-  }, []);
+    Touch.notch(next / last);
+  }, [last]);
   useAnimatedReaction(
     () => (letGo.value ? -1 : stepAt(pull.value, last)),
     (now, before) => {

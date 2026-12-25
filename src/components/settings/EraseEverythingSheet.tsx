@@ -46,8 +46,8 @@ export function EraseEverythingSheet({ visible, onClose, onErase }: {
           {group(`Goes from this ${DEVICE_WORD} and Unfold’s servers`, GOES, colors.error)}
           {group('Stays', STAYS, colors.textMuted)}
           <View style={styles.buttons}>
-            <Button variant="destructive" size="lg" fullWidth haptic={false} label="Erase everything" onPress={choose(dismiss, onErase)} testID="erase-continue" />
-            <Button variant="ghost" quiet fullWidth haptic={false} label="Keep everything" onPress={dismiss} testID="erase-cancel" />
+            <Button variant="destructive" size="lg" fullWidth label="Erase everything" onPress={choose(dismiss, onErase)} testID="erase-continue" />
+            <Button variant="ghost" quiet fullWidth label="Keep everything" onPress={dismiss} testID="erase-cancel" />
           </View>
         </View>
       )}

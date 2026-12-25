@@ -64,6 +64,7 @@ jest.mock('react-native-keyboard-controller', () => ({
   KeyboardProvider: ({ children }: { children: unknown }) => children,
 }));
 
+jest.mock('@/lib/touch-setting', () => ({ applyTouchSetting: jest.fn() }));
 jest.mock('@/lib/mmkv-storage', () => ({
   isRecoverySession: () => false,
   getDeviceId: () => 'device-1',
@@ -209,6 +210,16 @@ describe('G11 layout AppState reconcile', () => {
       expect(mockRefreshRemoteConfig).toHaveBeenCalled();
       expect(mockOnPermissionChanged).toHaveBeenCalled();
       expect(mockRegisterCheckInBackgroundTopup).toHaveBeenCalled();
+
+      const still = jest.spyOn(require('@/lib/haptics').Touch, 'still');
+      await act(async () => {
+        listeners.forEach((listener) => listener('active'));
+      });
+      expect(still).not.toHaveBeenCalled();
+      await act(async () => {
+        listeners.forEach((listener) => listener('inactive'));
+      });
+      expect(still).toHaveBeenCalled();
 
       mockRefreshRemoteConfig.mockClear();
       mockOnPermissionChanged.mockClear();

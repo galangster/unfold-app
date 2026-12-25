@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { BreathRing } from '@/components/light/BreathRing';
@@ -31,11 +31,16 @@ export function BreathScreen({ experience, reference, ...screen }: ShapedScreenP
   const [running, setRunning] = useState(!still);
   const [cue, setCue] = useState<BreathCue>('in');
   const [breaths, setBreaths] = useState(0);
-  const onTurn = useCallback((next: BreathCue, first: boolean) => {
+  /** A breath out has begun, so the next one in makes it whole. */
+  const out = useRef(false);
+  const onTurn = useCallback((next: BreathCue) => {
     setCue(next);
-    if (!first) Touch.soft();
-    if (next === 'in' && !first) setBreaths((count) => count + 1);
+    if (next === 'in') Touch.breathIn();
+    else Touch.breathOut();
+    if (next === 'in' && out.current) setBreaths((count) => count + 1);
+    out.current = next === 'out';
   }, []);
+  useEffect(() => (running ? Touch.still : undefined), [running]);
   const { breath, on, seconds, words } = useBreath(running, still, onTurn);
   const seen = useAnimatedStyle(() => ({ opacity: words.value }));
   const cited = citedIn(reference, experience.translation).verse(inhale.verse, exhale.verse);
@@ -48,13 +53,15 @@ export function BreathScreen({ experience, reference, ...screen }: ShapedScreenP
   const size = Math.min(room.art.width, room.art.height, WIDEST);
   const place = centered(room.art, size, size);
   const toggle = () => {
-    Touch.tap();
-    setRunning((now) => !now);
+    out.current = false;
+    // The first breath in is felt in place of the tap.
+    if (running) Touch.tap();
+    setRunning(!running);
   };
   const says = still ? 'Breathe at your own pace.' : !running ? 'Tap to breathe again.' : cue === 'in' ? 'Breathe in.' : 'Breathe out.';
 
   return (
-    <MethodFrame screen={screen} cue={says} done={still || breaths >= BREATHS} onAgain={() => { setBreaths(0); setRunning(!still); }} testID="breath-screen">
+    <MethodFrame screen={screen} cue={says} done={still || breaths >= BREATHS} onAgain={() => { out.current = false; setBreaths(0); setRunning(!still); }} testID="breath-screen">
       <View pointerEvents="none" style={[styles.at, { left: place.x, top: place.y }]}>
         <BreathRing size={size} breath={breath} on={on} seconds={seconds} />
       </View>
