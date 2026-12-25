@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
-import { XIcon, InfinityIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, CreditCardIcon, SunHorizonIcon, FeatherIcon } from '@/components/icons';
+import { XIcon, InfinityIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, CreditCardIcon, SunHorizonIcon, BookOpenTextIcon } from '@/components/icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/lib/theme';
@@ -775,7 +775,7 @@ export default function PaywallScreen() {
     { icon: InfinityIcon, title: 'Unlimited devotionals', desc: 'Create as many series as you want, as long as you want' },
     { icon: CircleNotchIcon, title: 'AI companion', desc: 'Learns your story and shapes tomorrow\u2019s reading' },
     { icon: SunHorizonIcon, title: 'A rhythm, morning to night', desc: 'Check-ins and reflections that adapt your next devotional to your responses' },
-    { icon: FeatherIcon, title: 'A journal of your own', desc: 'Write reflections and prayers, and look back on them any time' },
+    { icon: BookOpenTextIcon, title: 'Rooted in Scripture', desc: 'Every reading starts from a real Bible passage' },
   ];
 
   // Free vs premium comparison rows
