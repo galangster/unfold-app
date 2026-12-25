@@ -2703,9 +2703,6 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     };
   }, [callPage, commandRef, sendInverseToLivePage]);
 
-  const seriesTitleFor = (devotionals: readonly { id: string; title: string }[]) =>
-    devotionalTitle || devotionals.find((d) => d.id === devotionalId)?.title || '';
-
   // Box bookmarks and selection bookmarks for this day. Scripture stores its
   // own reference (its key) and its words between ellipses. Any other kind
   // stores the reference that brings the kind back after a sync, and its
@@ -2715,7 +2712,7 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     const store = useUnfoldStore.getState();
     store.addBookmark({
       devotionalId,
-      devotionalTitle: seriesTitleFor(store.devotionals),
+      devotionalTitle: devotionalTitle || store.devotionals.find((d) => d.id === devotionalId)?.title || '',
       dayNumber: resolvedDayNumber,
       dayTitle: dayTitle || day.title || '',
       kind,
@@ -2735,7 +2732,6 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
     const message = formatSelectionShareText({
       text,
       scriptureReference: reference && labelReference(reference, translation),
-      seriesTitle: seriesTitleFor(store.devotionals),
       dayNumber: resolvedDayNumber,
       dayTitle: dayTitle || day.title,
     });
