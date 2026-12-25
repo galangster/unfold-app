@@ -196,6 +196,7 @@ async function setupClient({
   jest.doMock('react-native', () => ({ Platform: { OS: 'ios' } }));
   jest.doMock('@/lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
   jest.doMock('@/lib/journal-lock', () => ({ JOURNAL_LOCK_KEY: 'journal-lock-enabled', resetJournalLock() {} }));
+  jest.doMock('@/lib/welcome-back', () => ({ WELCOME_BACK_KEY: 'welcome-back', forgetReturn() {} }));
   jest.doMock('@/lib/mmkv-storage', () => ({
     getDeviceId: () => state.deviceId,
     isRecoverySession: () => state.recovery,
@@ -314,6 +315,7 @@ afterEach(() => {
   jest.dontMock('react-native');
   jest.dontMock('@/lib/logger');
   jest.dontMock('@/lib/journal-lock');
+  jest.dontMock('@/lib/welcome-back');
   jest.dontMock('@/lib/mmkv-storage');
   jest.dontMock('@/lib/paywall-diagnostics');
   jest.dontMock('react-native-purchases');

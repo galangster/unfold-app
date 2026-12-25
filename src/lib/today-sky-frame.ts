@@ -11,6 +11,17 @@ export function publishSkyFrame(frame: SkyFrame) {
   last = { frame, window: { width, height } };
 }
 
+let measure: ((done: () => void) => void) | null = null;
+
+/** Today's sky can be asked where it is, not only when it is laid out: scrolling moves it without a new layout. */
+export function watchSky(asked: (done: () => void) => void): () => void {
+  measure = asked;
+  return () => { if (measure === asked) measure = null; };
+}
+
+/** Has Today say again where its sky is now. */
+export const measureSky = () => new Promise<void>((done) => { if (measure) measure(done); else done(); });
+
 /** Where Today's sky was last seen, unless the window has changed shape since. */
 export function readSkyFrame(window: { width: number; height: number }): SkyFrame | null {
   if (!last || last.window.width !== window.width || last.window.height !== window.height) return null;

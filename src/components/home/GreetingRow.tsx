@@ -34,9 +34,11 @@ interface Props {
   hasReadToday?: boolean;
   /** With no series, the invitation below leads, so the streak steps aside. */
   quiet?: boolean;
+  /** Said in gold under the greeting, all through the day a reader comes back after days away. */
+  kept?: string | null;
 }
 
-export function GreetingRow({ now, hasReadToday = false, quiet = false }: Props) {
+export function GreetingRow({ now, hasReadToday = false, quiet = false, kept = null }: Props) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { entering } = useAccessibleAnimation();
@@ -58,12 +60,14 @@ export function GreetingRow({ now, hasReadToday = false, quiet = false }: Props)
         alignItems: 'center',
       }}
     >
-      <Animated.View entering={entering(Arrive.soft())} style={{ flex: 1, minWidth: 0 }}>
+      <Animated.View entering={entering(Arrive.soft())} style={[{ flex: 1, minWidth: 0 }, kept ? { marginVertical: -Spacing['3'] } : null]}>
         {/* One line, so the sky under it stands in the same place all day. Large text may need two.
-            Past the app limit the sky would start lower than the finish can follow. */}
-        <Text numberOfLines={fontScale > ONE_LINE_UP_TO ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TextCap.app} style={{ ...Type.block.text.subhead, color: colors.textMuted }}>
+            Past the app limit the sky would start lower than the finish can follow. A second line reaches into the row's own
+            padding, so larger text doesn't move the sky either. */}
+        <Text numberOfLines={fontScale > ONE_LINE_UP_TO && !kept ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TextCap.app} style={{ ...Type.block.text.subhead, color: colors.textMuted }}>
           {greeting}
         </Text>
+        {kept ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TextCap.label} style={{ ...Type.block.text.footnote, color: colors.accent }}>{kept}</Text> : null}
       </Animated.View>
 
       <Animated.View
