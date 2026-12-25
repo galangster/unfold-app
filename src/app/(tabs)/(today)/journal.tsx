@@ -1408,7 +1408,7 @@ const jStyles = StyleSheet.create({
     flex: 1,
   },
   headerRow: {
-    minHeight: 68,
+    minHeight: Size.rowTall,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

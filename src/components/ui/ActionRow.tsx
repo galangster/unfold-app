@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type ComponentType } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Duration } from '@/constants/animations';
-import { IconSize, IconWeight, Spacing, Stroke } from '@/constants/spacing';
+import { IconSize, IconWeight, Spacing, Stroke, Size } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { PressFade } from './PressFade';
@@ -58,7 +58,7 @@ export function useChoiceAfterClose(onClose: () => void) {
 /** The row's layout, for a row that holds more than one thing to press. */
 export const actionRowStyles = StyleSheet.create({
   row: {
-    minHeight: 64,
+    minHeight: Size.rowLarge,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['4'],

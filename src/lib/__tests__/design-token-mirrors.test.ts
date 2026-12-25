@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { DarkColors, LightColors } from '@/constants/colors';
+import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
 import { FontSize } from '@/constants/fonts';
+import { TOKEN_COPIES } from '@/lib/design-token-copies';
 
 /**
  * Widgets run in their own JavaScript context and the notes editor is Swift, so
@@ -17,6 +18,38 @@ const rgb = (hex: string) => {
 };
 
 const WIDGETS = ['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard', 'UnfoldReadingSession'];
+
+describe('bun run sync:tokens', () => {
+  const now = { dark: DarkColors, light: LightColors, accents: ACCENT_THEMES };
+
+  it.each(TOKEN_COPIES.map((copy) => [copy.file, copy.sync] as const))('has been run for %s', (file, sync) => {
+    const source = read(file);
+    // The first line that differs says more than two whole files.
+    const lines = source.split('\n');
+    expect(sync(source, now).split('\n').filter((line, at) => line !== lines[at])).toEqual([]);
+  });
+
+  it.each(TOKEN_COPIES.map((copy) => [copy.file, copy.sync] as const))('leaves no old color behind in %s', (file, sync) => {
+    // Every ink, ground and gold becomes another, at the strength it had.
+    const swaps = [[DarkColors.background, '#010203'], [DarkColors.text, '#A1A2A3'], [DarkColors.accent, '#B1B2B3'], [LightColors.background, '#F1F2F3'], [LightColors.text, '#111213'], [LightColors.accent, '#212223']];
+    const swap = (value: string) => swaps.reduce((color, [from, to]) => color.replace(from, to).replace(`(${rgb(from).replace(/,/g, ', ')},`, `(${rgb(to).replace(/,/g, ', ')},`), value);
+    const repaint = <T extends object>(theme: T) => Object.fromEntries(Object.entries(theme).map(([key, value]) => [key, swap(value as string)])) as T;
+    const next = { dark: repaint(DarkColors), light: repaint(LightColors), accents: ACCENT_THEMES.map(repaint) };
+    const written = sync(read(file), next);
+    const old = swaps.map(([from]) => from);
+    const spellings = (color: string) => [color, color.slice(1).match(/../g)!.join('_'), `(${rgb(color)},`];
+    expect(old.flatMap(spellings).filter((color) => written.toUpperCase().replace(/, /g, ',').includes(color))).toEqual([]);
+    expect(written).toMatch(/#010203|0x01_02_03/);
+    // Going back gives the same file, so nothing else was touched.
+    expect(sync(written, now)).toBe(read(file));
+  });
+
+  it('will not guess at a color it does not know', () => {
+    const widget = TOKEN_COPIES[0];
+    expect(() => widget.sync(read(widget.file).replace(/accent: '/, "halo: '"), now)).toThrow('halo');
+    expect(() => widget.sync('', now)).toThrow('Nothing matches');
+  });
+});
 
 describe('notes editor type', () => {
   it('only uses the sizes of the app', () => {

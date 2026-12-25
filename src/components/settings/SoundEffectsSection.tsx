@@ -4,7 +4,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { Toggle } from '@/components/ui/Toggle';
 import { useTheme } from '@/lib/theme';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
-import { Spacing } from '@/constants/spacing';
+import { Spacing, Size } from '@/constants/spacing';
 import { SpeakerHighIcon } from '@/components/icons';
 import { SettingsIcon } from './SettingsRow';
 import { Type } from '@/constants/typography';
@@ -33,7 +33,7 @@ export function SoundEffectsRow() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], gap: Spacing['3.5'], minHeight: 64 },
+  row: { flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], gap: Spacing['3.5'], minHeight: Size.rowLarge },
   copy: { flex: 1 },
   title: { ...Type.line.text.subhead },
 });

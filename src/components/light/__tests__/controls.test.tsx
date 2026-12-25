@@ -86,8 +86,14 @@ describe('TouchLight', () => {
     draw(<Pressable />);
     act(() => held.touch.onPressIn({ nativeEvent: { locationX: 30, locationY: 9 } } as never));
     expect([held.state.x.value, held.state.y.value, held.state.shown.value]).toEqual([30, 9, 1]);
+    withTiming.mockClear();
     held.touch.onPressOut();
     expect(held.state.shown.value).toBe(0);
+    // The light, and one ring that goes out from it.
+    expect(withTiming).toHaveBeenCalledTimes(2);
+    expect(held.state.gone.value).toBe(1);
+    held.touch.onPressOut();
+    expect(withTiming).toHaveBeenCalledTimes(3);
   });
 
   it('stays dark for a press with no place, and under Reduce Motion', () => {

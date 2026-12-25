@@ -17,12 +17,8 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
-  withRepeat,
   withTiming,
-  interpolate,
   runOnJS,
-  Easing,
-  cancelAnimation,
   useReducedMotion,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
@@ -37,7 +33,7 @@ import { FontFamily, Tracking } from '@/constants/fonts';
 import { Type, Typography, TextCap } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
-import { Ease, Spring, Narrative, Loop, Move } from '@/constants/animations';
+import { Ease, Spring, Narrative, Move } from '@/constants/animations';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   POST_PURCHASE_ENTITLEMENT_WAIT_MS,
@@ -80,15 +76,13 @@ import {
 } from '@/lib/paywall-guardrails';
 import { DarkColors } from '@/constants/colors';
 import { selectedAccentSurface } from '@/constants/contrast';
-import { Glow } from '@/constants/shadows';
 import { Button } from '@/components/ui/Button';
+import { FirstLight } from '@/components/light/FirstLight';
+import { useTouchLight } from '@/components/light/TouchLight';
 import { Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 import { PressFade } from '@/components/ui/PressFade';
 import { Spinner } from '@/components/ui/Spinner';
-
-/** The halo behind the action breathes between this and full. */
-const HALO_REST = 0.55;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1014,11 +1008,8 @@ function ScreenPricing({
 // ---------------------------------------------------------------------------
 // Glowing gold CTA button
 // ---------------------------------------------------------------------------
-// Mirrors the gold button treatment used on the home devotional card —
-// bright accent fill, native iOS shadow in the accent color, and a looping
-// pulsed inner-glow overlay so the button feels alive rather than static.
-// Applied globally via BottomCTA so all three paywall screens get the same
-// glow without per-screen duplication.
+// The gold of `Button` and its sunrise (`FirstLight`), with this page's own
+// label and pending states. BottomCTA puts it on all three paywall screens.
 
 function GlowingCTA({
   label,
@@ -1038,47 +1029,20 @@ function GlowingCTA({
    */
   disabled?: boolean;
 }) {
-  // Seamless breathing halo — uses a linear phase counter (0 → 1 → 0 → 1...)
-  // mapped through a sine wave so the shadowOpacity rises and falls
-  // continuously with no visible "pause" at the extremes. ping-pong via
-  // withRepeat(...true) + easing curves can feel jittery because each
-  // iteration re-interpolates from a fixed keyframe; a sin wave gives a
-  // true continuous oscillation.
-  const reducedMotion = useReducedMotion();
-  const phase = useSharedValue(0);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-    phase.value = withRepeat(
-      withTiming(1, { duration: Loop.tide, easing: Easing.linear }),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(phase);
-  }, [phase, reducedMotion]);
-
-  const shadowStyle = useAnimatedStyle(() => {
-    // sin wave: phase 0 → sin(-π/2) = -1 → 0; phase 0.5 → sin(π/2) = 1;
-    // phase 1 → sin(3π/2) = -1 → 0. Normalised to 0..1 range.
-    'worklet';
-    const sine = (Math.sin(phase.value * Math.PI * 2 - Math.PI / 2) + 1) / 2;
-    return {
-      shadowOpacity: interpolate(sine, [0, 1], [HALO_REST, 1]),
-    };
-  });
+  const { answers, state, touch } = useTouchLight();
 
   return (
-    <PressScale accessibilityRole="button" accessibilityState={{ disabled: isLoading || disabled, busy: isLoading }} activeOpacity={PressOpacity.default} onPress={onPress} disabled={isLoading || disabled}>
-      <Animated.View
+    <PressScale testID="paywall-primary-cta" accessibilityRole="button" accessibilityState={{ disabled: isLoading || disabled, busy: isLoading }} activeOpacity={answers ? PressOpacity.none : PressOpacity.default} onPress={onPress} onPressIn={touch.onPressIn} onPressOut={touch.onPressOut} disabled={isLoading || disabled}>
+      <View
+        pointerEvents="none"
         style={[
           styles.ctaButton,
-          styles.ctaShadow,
-          { backgroundColor: colors.accent, shadowColor: colors.accent },
-          shadowStyle,
+          { backgroundColor: colors.accent },
           // Without a spinner: the pending block above already shows one.
-          disabled && { backgroundColor: colors.buttonBackground, ...Glow.none },
+          disabled && { backgroundColor: colors.buttonBackground },
         ]}
       >
+        {disabled ? null : <FirstLight lit fill={colors.accent} radius={Corner.buttonCompact} touch={state} />}
         {isLoading ? (
           <Spinner color={colors.background} />
         ) : (
@@ -1092,7 +1056,7 @@ function GlowingCTA({
             {label}
           </Text>
         )}
-      </Animated.View>
+      </View>
     </PressScale>
   );
 }
@@ -1212,8 +1176,6 @@ function BottomCTA({
         </View>
       )}
 
-      {/* Gold CTA button — pulsing glow + bright accent fill, mirrors the
-          gold button treatment on the home devotional card. */}
       <GlowingCTA
         label={ctaLabel(currentPage, totalPages, effectiveHasTrial)}
         colors={colors}
@@ -2064,13 +2026,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: '100%',
   },
-  // iOS native shadow produces a true GPU-blurred colored halo that
-  // actually feathers at the edges. Combined with the sin-wave animated
-  // shadowOpacity in GlowingCTA, this creates a breathing aura. 34px
-  // radius = tight glow hugging the button edges (down from 42, ~20%
-  // reduction). Android falls back to elevation which won't produce a
-  // visible colored glow (system uses a generic shadow color).
-  ctaShadow: Glow.halo,
   qaSkipButton: {
     alignSelf: 'center',
     marginTop: Spacing['1'],

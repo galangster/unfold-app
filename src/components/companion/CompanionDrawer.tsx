@@ -1014,7 +1014,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing['4'],
   },
   actionButton: {
-    minHeight: 58,
+    minHeight: Size.row,
     borderWidth: Stroke.hair,
     borderRadius: Corner.iconButton,
     paddingHorizontal: Spacing['3'],

@@ -199,8 +199,8 @@ function findText(tree: { root: { findAll: Function } }, text: string) {
 
 function pressPrimaryCTA(tree: { root: { findAll: Function } }) {
   const cta = tree.root.findAll(
-    (node: { props?: { activeOpacity?: number; onPress?: unknown } }) =>
-      node.props?.activeOpacity === 0.7 && typeof node.props?.onPress === 'function',
+    (node: { props?: { testID?: string; onPress?: unknown } }) =>
+      node.props?.testID === 'paywall-primary-cta' && typeof node.props?.onPress === 'function',
   )[0];
   if (!cta) throw new Error('primary CTA not found');
   return act(async () => {

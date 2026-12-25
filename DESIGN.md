@@ -64,18 +64,18 @@ Source: `src/constants/colors.ts`. The file names itself the single source of tr
 | `text` | `#F5F0EB` | `#1C1710` | Body copy. 17.49 to 1 dark, 16.66 to 1 light |
 | `textMuted` | text at alpha 0.6 | text at alpha 0.68 | Readable meta at 12 to 15 px. 6.56 to 1 dark, 5.94 to 1 light |
 | `textSubtle` | text at alpha 0.4 | text at alpha 0.55 | Icons only. Never words. 3.46 to 1 dark, 3.88 to 1 light |
-| `textHint` | text at alpha 0.25 | text at alpha 0.40 | Non-text chrome. 2.04 to 1 dark, 2.52 to 1 light |
+| `textHint` | text at alpha 0.25 | text at alpha 0.4 | Non-text chrome. 2.04 to 1 dark, 2.52 to 1 light |
 | `inputBackground` | text at alpha 0.05 | `rgba(96, 72, 28, 0.08)` | Input fill |
 | `inputBackgroundFocused` | text at alpha 0.08 | `rgba(96, 72, 28, 0.12)` | Input fill with focus |
 | `buttonBackground` | text at alpha 0.08 | `rgba(96, 72, 28, 0.13)` | Button fill |
 | `buttonBackgroundPressed` | text at alpha 0.14 | `rgba(96, 72, 28, 0.18)` | Button fill on press |
-| `border` | text at alpha 0.08 | text at alpha 0.10 | Border |
+| `border` | text at alpha 0.08 | text at alpha 0.1 | Border |
 | `borderFocused` | text at alpha 0.18 | text at alpha 0.18 | Border with focus |
 | `borderStrong` | text at alpha 0.28 | text at alpha 0.25 | Strong border |
 | `glassBackground` | text at alpha 0.12 | white at alpha 0.9 | Glass menu fill |
 | `glassBorder` | text at alpha 0.18 | text at alpha 0.08 | Glass menu border |
 | `fillSubtle` | text at alpha 0.055 | text at alpha 0.045 | Segmented controls, list rows, setting groups |
-| `fillSelected` | text at alpha 0.16 | text at alpha 0.10 | Selected option inside a `fillSubtle` group |
+| `fillSelected` | text at alpha 0.16 | text at alpha 0.1 | Selected option inside a `fillSubtle` group |
 | `accent` | `#C8A55C` | `#78602B` | Warm gold, for minimal use. The light value has 5.6 to 1 on cream and 4.5 to 1 on a 15% tint of itself |
 | `contrastText` | `#0A0A0A` | `#FAF7F2` | Ink on accent fills. 8.48 to 1 dark, 5.6 to 1 light |
 | `success` | `rgba(74, 222, 128, 0.9)` | `rgba(34, 197, 94, 0.9)` | Status |
@@ -280,7 +280,8 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 - The lamp has its own soft sounds (`lamp-sounds.ts`). They follow "Sound effects" and the silent switch, and give way to anything else that uses sound.
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
 - Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`). `Spinner` is the exception: it is the only sign of a wait, so it keeps going, and under Reduce Motion it fades without changing size.
-- `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
+- The gold button is a small sunrise (`FirstLight`, its shader in `first-light.ts`, its strengths in `Sunlit`): light comes from below its words in thin rings. It leans to where a finger lands, and one ring goes out as the finger lifts. `Button` draws it for `primary`; a gold button that cannot be a `Button` uses the same part. The words keep 4.5 to 1 on it in every accent.
+- `Button lit` makes that light reach further around the one thing to do now. Use it at most once on a screen.
 - `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours. Without `onCommit` it only shows the hour that a list next to it sets, as in the first run.
 - The first run is one sunrise: `PageLight` starts low and faint and climbs with every answer, and `LitProgress` carries light at the front of its line.
 - What Unfold is takes the first run four pages (`Tour`), drawn with the app's own light parts and no art of their own. Its star picture is one that no series draws (`TOUR_FIGURE`).
@@ -384,7 +385,7 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 ## Enforcement
 
-- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, limits on text size, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
+- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, row heights, limits on text size, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
 - `unfold/shared-parts` rejects React Native's own text, fields, touchables, switch, modal and blur outside `components/ui`, and its spinner everywhere. `eslint.config.js` lists the files that need one, with a reason for each. It also keeps the icon libraries to `components/icons.ts` and the slider library to `Slider`.
@@ -392,7 +393,7 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 - `bun run check:design` runs all of this. It runs before a push (`.githooks/pre-push`), without one slow import rule that the types already cover. GitHub's `verify` check, which main requires, runs the same rules first and the tests later. `.githooks/pre-commit` lints what each commit holds under `src`. `bun install` turns the hooks on and leaves a computer's own hooks alone.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.
 - `design-doc.test.ts` holds the tables in this file to the code.
-- `design-token-mirrors.test.ts` holds the widget and notes editor copies to `colors.ts`. Words in a widget are `text`, `textMuted` or the accent, as in the app.
+- After changing a color, run `bun run sync:tokens`. The widgets, the notes editor, the launch screen and this file cannot import `colors.ts`, so it writes their copies. `design-token-mirrors.test.ts` fails while one is behind. Words in a widget are `text`, `textMuted` or the accent, as in the app.
 
 ## Not defined
 

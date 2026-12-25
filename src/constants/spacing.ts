@@ -84,11 +84,17 @@ export const Size = {
   small: 32,
   compact: 36,
   medium: 40,
-  /** Rows and fields. */
+  /** Fields and short rows. */
   large: 48,
   field: 52,
   /** The main button on a screen. */
   action: 56,
+  /** Rows that grow with their words, and fields of a few lines (`minHeight`). */
+  row: 60,
+  /** A row with a second line. */
+  rowLarge: 64,
+  /** A row that holds a round control. */
+  rowTall: 68,
 } as const;
 
 /** The widest a thing grows, on a tablet or an open folding phone. A phone is narrower than most of these. */
