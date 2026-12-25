@@ -1212,7 +1212,7 @@ export default function GeneratingScreen() {
         <ScrollView contentContainerStyle={genStyles.waiting} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
           <View style={genStyles.waitingHead}>
             <View style={genStyles.light}>
-              <GenerationPulse color={colors.accent} active={isGenerating && !isComplete} words={waitWords} />
+              <GenerationPulse active={isGenerating && !isComplete} words={waitWords} />
             </View>
 
             {/* Swapped for the reconnecting line when auto-retrying, or for the

@@ -1,228 +1,127 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
-import { Delay, Duration, Ease, Loop, Narrative } from '@/constants/animations';
-import { Glowing, LightMove } from '@/constants/light';
-import { Radius } from '@/constants/radius';
+import { runOnJS, runOnUI, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { Ease } from '@/constants/animations';
+import { Flow, LightMove } from '@/constants/light';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Breathing } from './Breathing';
-import { LightPool } from './LightPool';
-import { useLight } from './useLight';
+import { between, FIGURES, figureEffect, type LightFigureName } from './figure-lines';
+import { LightField } from './LightField';
 import { useLightSeen } from './useLightSeen';
 
-const SIZE = 200;
-/** How far a figure reaches from its middle. */
-const REACH = 82;
-const LIGHTS = 48;
-const DOT = 5;
-/** The last light sets off this far into the move. */
-const LAG = 0.35;
-/** The share of the lights that a passing glow covers. */
-const GLOW = 0.16;
-/** How much of it every light has while none passes. */
-const AT_REST = 0.5;
+export type { LightFigureName };
 
-interface Spot {
-  x: number;
-  y: number;
-  /** How large the light is here, where it isn't a plain one. */
-  size?: number;
+const calm = Ease.loop;
+/** How long one figure takes to turn into the next. */
+const TURNS = LightMove.turn.duration;
+/** How long the light takes to come into the first one. */
+const COMES = LightMove.rise.duration;
+
+/** One moment of it. */
+export interface Standing {
+  /** The strands' own clock (ms). */
+  wound: number;
+  /** How far it is from the figure before to this one, 0 to 1. */
+  turned: number;
+  /** How far the light has come into it, 0 to 1. */
+  lit: number;
 }
 
-/** `count` spots at even distances along a line through `corners`. */
-function along(corners: Spot[], count: number, closed = false): Spot[] {
-  const line = closed ? [...corners, corners[0]] : corners;
-  const lengths = line.slice(1).map((spot, index) => Math.hypot(spot.x - line[index].x, spot.y - line[index].y));
-  const step = lengths.reduce((sum, length) => sum + length, 0) / (closed ? count : count - 1);
-  return Array.from({ length: count }, (_, index) => {
-    let left = index * step;
-    let part = 0;
-    while (part < lengths.length - 1 && left > lengths[part]) left -= lengths[part++];
-    const share = Math.min(1, left / lengths[part]);
-    return {
-      x: line[part].x + (line[part + 1].x - line[part].x) * share,
-      y: line[part].y + (line[part + 1].y - line[part].y) * share,
-    };
-  });
-}
-
-function spots(count: number, at: (index: number) => Spot): Spot[] {
-  return Array.from({ length: count }, (_, index) => at(index));
-}
-
-function round(angle: number, radius: number): Spot {
-  return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
-}
-
-const TURN = Math.PI * 2;
-const UP = -Math.PI / 2;
-
-/** What the lights can stand as. Each has `LIGHTS` spots, from -1 to 1 around the middle; where it needs fewer, some share a spot. */
-const FIGURES = {
-  /** The reader: a head, shoulders, and one light within. */
-  you: [
-    ...spots(18, (index) => {
-      const spot = round((index / 18) * TURN, 0.36);
-      return { x: spot.x, y: spot.y - 0.54 };
-    }),
-    ...spots(24, (index) => {
-      const spot = round(Math.PI + (index / 23) * Math.PI, 0.88);
-      return { x: spot.x, y: spot.y * 0.9 + 0.84 };
-    }),
-    ...spots(6, () => ({ x: 0, y: 0.5, size: 2.4 })),
-  ],
-  heart: along(spots(120, (index) => {
-    const turn = (index / 120) * TURN;
-    return {
-      x: Math.sin(turn) ** 3 * 0.92,
-      y: -(13 * Math.cos(turn) - 5 * Math.cos(2 * turn) - 2 * Math.cos(3 * turn) - Math.cos(4 * turn)) / 17.4,
-    };
-  }), LIGHTS, true),
-  /** An open book: two pages and the fold between them. */
-  book: [-1, 1].flatMap((side) => along([
-    { x: side * 0.08, y: -0.44 },
-    { x: side * 0.34, y: -0.6 },
-    { x: side * 0.66, y: -0.62 },
-    { x: side, y: -0.5 },
-    { x: side, y: 0.5 },
-    { x: side * 0.66, y: 0.4 },
-    { x: side * 0.34, y: 0.42 },
-    { x: side * 0.08, y: 0.58 },
-  ], 20)).concat(spots(8, (index) => ({ x: 0, y: -0.36 + index * 0.13 }))),
-  /** Three lines in someone's own hand. */
-  writing: [[20, -0.5], [16, 0], [12, 0.5]].flatMap(([count, y]) =>
-    spots(count, (index) => ({ x: -0.95 + index * 0.1, y: y + Math.sin(index * 0.95) * 0.09 }))),
-} satisfies Record<string, Spot[]>;
-
-export type LightFigureName = keyof typeof FIGURES;
-
-/** The lights by their turn around the middle, so each has a short way to its next spot and a glow goes round them. */
-function placed(name: LightFigureName): Spot[] {
-  const turn = (spot: Spot) => (Math.atan2(spot.y, spot.x) - UP + TURN) % TURN;
-  return [...FIGURES[name]]
-    .sort((a, b) => turn(a) - turn(b))
-    .map((spot) => ({ ...spot, x: spot.x * REACH, y: spot.y * REACH }));
-}
-
-const PLACED = Object.fromEntries(
-  Object.keys(FIGURES).map((name) => [name, placed(name as LightFigureName)]),
-) as Record<LightFigureName, Spot[]>;
-
-/** What was shown before this one, for the lights to come from. */
-function useCameFrom(shown: LightFigureName): LightFigureName | undefined {
-  const [pair, setPair] = useState<{ now: LightFigureName; before?: LightFigureName }>({ now: shown });
-  if (pair.now === shown) return pair.before;
-  setPair({ now: shown, before: pair.now });
-  return pair.now;
-}
-
-function Light({ index, from, to, move, pass, accent }: {
-  index: number;
-  from: Spot;
-  to: Spot;
-  move: SharedValue<number>;
-  pass: SharedValue<number>;
-  accent: string;
-}) {
-  const starts = (index / LIGHTS) * LAG;
-  const place = index / LIGHTS;
-  const fromSize = from.size ?? 1;
-  const toSize = to.size ?? 1;
-  const style = useAnimatedStyle(() => {
-    const at = interpolate(move.value, [starts, starts + 1 - LAG], [0, 1], 'clamp');
-    const apart = Math.abs(place - (pass.value % 1));
-    const glow = pass.value < 0 ? AT_REST : interpolate(Math.min(apart, 1 - apart), [0, GLOW], [1, 0], 'clamp');
-    return {
-      opacity: 0.62 + glow * 0.38,
-      transform: [
-        { translateX: from.x + (to.x - from.x) * at },
-        { translateY: from.y + (to.y - from.y) * at },
-        { scale: (fromSize + (toSize - fromSize) * at) * (1 + glow * 0.4) },
-      ],
-    };
-  });
-  return <Animated.View style={[styles.light, { backgroundColor: accent }, style]} />;
-}
-
-const MIDDLE: Spot = { x: 0, y: 0 };
-
-/** One picture. Another one is a new `Lights`, so its lights are never seen in the wrong place. */
-function Lights({ name, from, accent, still, moves, pass }: {
-  name: LightFigureName;
-  from?: LightFigureName;
-  accent: string;
-  /** Reduce Motion, as the figure around it already knows it. */
-  still: boolean;
-  moves: boolean;
-  pass: SharedValue<number>;
-}) {
-  const move = useSharedValue(still ? 1 : 0);
-  const beat = useSharedValue(1);
-
-  useEffect(() => {
-    move.value = still ? 1 : withDelay(Delay.md, withTiming(1, LightMove.rise));
-    return () => cancelAnimation(move);
-  }, [move, still]);
-
-  // Only the heart beats: twice, then a rest.
-  useEffect(() => {
-    if (!moves || name !== 'heart') return;
-    beat.value = withDelay(LightMove.rise.duration, withRepeat(withSequence(
-      withTiming(1.07, { duration: Duration.fast, easing: Ease.out }),
-      withTiming(1.01, { duration: Duration.fast, easing: Ease.loop }),
-      withTiming(1.05, { duration: Duration.fast, easing: Ease.out }),
-      withTiming(1, { duration: Narrative.settle, easing: Ease.loop }),
-      withTiming(1, { duration: Narrative.reveal, easing: Ease.steady }),
-    ), -1));
-    return () => {
-      beat.value = withTiming(1, LightMove.release);
-    };
-  }, [beat, moves, name]);
-
-  const beating = useAnimatedStyle(() => ({ transform: [{ scale: beat.value }] }));
-
-  return (
-    <Animated.View style={[styles.figure, beating]}>
-      {PLACED[name].map((to, index) => (
-        <Light key={index} index={index} from={from ? PLACED[from][index] : MIDDLE} to={to} move={move} pass={pass} accent={accent} />
-      ))}
-    </Animated.View>
-  );
-}
+/** This many milliseconds on. Where it is to hold still, only what has begun goes on to its end. */
+export const stepFigure = (was: Standing, passed: number, moves: boolean): Standing => {
+  'worklet';
+  return {
+    wound: was.wound + (moves || was.turned < 1 ? passed : 0),
+    turned: Math.min(1, was.turned + passed / TURNS),
+    lit: Math.min(1, was.lit + passed / COMES),
+  };
+};
 
 /**
- * One handful of lights that stands as a picture. When `name` changes, the same
- * lights leave their places and stand as the next one; the first picture opens
- * out from the middle. Under Reduce Motion the picture is simply there.
+ * One woven ring of light that stands as a picture. When `name` changes, the
+ * same strands part and close again as the next one. `within` is how bright the
+ * light in its middle is, 0 to 1. The strands are drawn for a `size` of 200. While
+ * its screen is not in front, and in Low Power Mode, it ends the turn it is in and
+ * holds still. Under Reduce Motion it is simply there.
  */
-export function LightFigure({ name, accent }: { name: LightFigureName; accent: string }) {
+export function LightFigure({ name, size, within }: { name: LightFigureName; size: number; within: SharedValue<number> }) {
   const { reducedMotion } = useAccessibleAnimation();
-  const { light, mode } = useLight();
   const moves = useLightSeen() && !reducedMotion;
-  const pass = useSharedValue(-1);
-  const from = useCameFrom(name);
+  const shown = useRef(name);
+  const pair = useSharedValue({ from: FIGURES[name], to: FIGURES[name] });
+  const now = useSharedValue<Standing>({ wound: Flow.still, turned: 1, lit: moves ? 0 : 1 });
+  const owed = useSharedValue(0);
+  const wants = useSharedValue({ moves, ask: 0 });
+  const asked = useRef(0);
+  const stop = useRef(() => {});
+  // It can be asked to move again while the word that it has come to rest is on its way.
+  const rest = useCallback((ask: number) => { if (asked.current === ask) stop.current(); }, []);
 
-  // The glow stops where it is and goes on from there, one round at a time.
+  const step = useCallback(({ timeSincePreviousFrame }: { timeSincePreviousFrame: number | null }) => {
+    'worklet';
+    owed.value += Math.min(timeSincePreviousFrame ?? 0, 50);
+    // A screen that is drawn twice as often waits for its second frame.
+    if (owed.value < Flow.frame * 0.75) return;
+    const { moves: goes, ask } = wants.value;
+    const next = stepFigure(now.value, owed.value, goes);
+    owed.value = 0;
+    now.value = next;
+    if (!goes && next.turned === 1 && next.lit === 1) runOnJS(rest)(ask);
+  }, [now, owed, rest, wants]);
+  const flow = useFrameCallback(step, false);
+
   useEffect(() => {
-    if (!moves) return;
-    const at = Math.max(0, pass.value) % 1;
-    pass.value = at;
-    pass.value = withRepeat(withTiming(at + 1, { duration: Loop.tide, easing: Ease.steady }), -1);
-    return () => cancelAnimation(pass);
-  }, [moves, pass]);
+    stop.current = () => flow.setActive(false);
+    return () => flow.setActive(false);
+  }, [flow]);
+  useEffect(() => {
+    asked.current += 1;
+    wants.value = { moves, ask: asked.current };
+    flow.setActive(!reducedMotion);
+    // Whatever was on its way is there.
+    if (reducedMotion) runOnUI(() => { 'worklet'; now.value = { wound: now.value.wound, turned: 1, lit: 1 }; })();
+  }, [flow, moves, now, reducedMotion, wants]);
+
+  useEffect(() => {
+    if (shown.current === name) return;
+    const next = { from: FIGURES[shown.current], to: FIGURES[name] };
+    shown.current = name;
+    // Both at once, and where the clock is read: a frame between them would show the wrong picture.
+    runOnUI(() => {
+      'worklet';
+      pair.value = next;
+      now.value = { ...now.value, turned: moves ? 0 : 1 };
+    })();
+  }, [moves, name, now, pair]);
+
+  const seconds = useDerivedValue(() => (now.value.wound / 1000) * Flow.pace);
+  // Worked out only while it turns.
+  const turned = useDerivedValue(() => now.value.turned);
+  const figure = useDerivedValue(() => between(pair.value.from, pair.value.to, calm(turned.value)));
+  const uniforms = useDerivedValue(() => {
+    const { waves, middle, fold, holds, burns, parted } = figure.value;
+    return {
+      u_w0: waves.slice(0, 4),
+      u_w1: waves.slice(4, 8),
+      u_w2: waves.slice(8, 12),
+      u_w3: waves.slice(12, 16),
+      u_w4: waves.slice(16, 20),
+      u_w5: waves.slice(20, 24),
+      u_middle: middle,
+      u_parted: parted,
+      u_fold: fold,
+      u_holds: holds * within.value,
+      u_burns: burns,
+      u_on: calm(now.value.lit),
+    };
+  });
 
   return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.figure}>
-      <Breathing style={styles.pool}>
-        <LightPool width={SIZE * 1.4} color={mode === 'dark' ? accent : light} strength={Glowing.behindWords[mode]} />
-      </Breathing>
-      <Lights key={name} name={name} from={from} accent={accent} still={reducedMotion} moves={moves} pass={pass} />
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.figure, { width: size, height: size }]}>
+      <LightField effect={figureEffect()} width={size} height={size} seconds={seconds} uniforms={uniforms} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  figure: { width: SIZE, height: SIZE },
-  pool: { position: 'absolute', left: -SIZE * 0.2, top: -SIZE * 0.2 },
-  light: { position: 'absolute', left: (SIZE - DOT) / 2, top: (SIZE - DOT) / 2, width: DOT, height: DOT, borderRadius: Radius.full },
+  figure: { position: 'absolute' },
 });
