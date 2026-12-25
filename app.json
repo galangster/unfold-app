@@ -16,6 +16,7 @@
       "buildNumber": "319",
       "deploymentTarget": "16.4",
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:unfoldapp.co"],
       "config": {
         "usesNonExemptEncryption": false
       },
