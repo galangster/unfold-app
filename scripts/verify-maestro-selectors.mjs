@@ -23,6 +23,8 @@ const FLOWS = join(ROOT, '.maestro');
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
+    // A test looks a testID up; it does not put one on a screen.
+    if (entry === '__tests__' || /\.test\.[jt]sx?$/.test(entry)) continue;
     if (statSync(full).isDirectory()) walk(full, out);
     else if (/\.(ts|tsx|js|jsx)$/.test(full)) out.push(full);
   }
@@ -44,6 +46,14 @@ function collectTestIds() {
       if (literal.includes('${')) prefixes.push(literal.slice(0, literal.indexOf('${')));
       else exact.add(literal);
     }
+    // testID: `foo-${...}` → a prefix too. The tab bar names each place this way, in a list it passes down.
+    for (const m of text.matchAll(/[Tt]estID:\s*`([^`]*)`/g)) {
+      const literal = m[1];
+      if (literal.includes('${')) prefixes.push(literal.slice(0, literal.indexOf('${')));
+      else exact.add(literal);
+    }
+    // testID: 'foo' / testID: "foo"
+    for (const m of text.matchAll(/[Tt]estID:\s*["']([^"']+)["']/g)) exact.add(m[1]);
     // testID={'foo'} / testID={"foo"}
     for (const m of text.matchAll(/[A-Za-z]*[Tt]estID=\{\s*["']([^"']+)["']\s*\}/g)) exact.add(m[1]);
     // props.testID ?? 'foo'  — default testIDs on shared primitives
