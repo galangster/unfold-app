@@ -251,6 +251,7 @@ function RootLayoutNav() {
             contentStyle: { backgroundColor: Fixed.black },
           }}
         />
+        <Stack.Screen name="pass-light" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen
           name="paywall"
           options={{

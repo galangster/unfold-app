@@ -464,6 +464,20 @@ export function formatScriptureReference(
   return ref;
 }
 
+/** Verses in order and once each, with those next to each other in one run. */
+export function verseRuns(picked: Iterable<number>): number[][] {
+  const runs: number[][] = [];
+  for (const verse of Array.from(new Set(picked)).sort((a, b) => a - b)) {
+    const run = runs[runs.length - 1];
+    if (run && verse === run[run.length - 1] + 1) run.push(verse);
+    else runs.push([verse]);
+  }
+  return runs;
+}
+
+/** "16-18": a run by its first and last verse. */
+export const spanOf = (run: readonly number[]) => (run.length > 1 ? `${run[0]}-${run[run.length - 1]}` : `${run[0]}`);
+
 /**
  * The words and reference of verses a reader picked, for copying and sharing.
  * Verses that are not next to each other are named one by one, and the words
@@ -475,13 +489,8 @@ export function quoteVerses(
   picked: Iterable<number>,
   textOf: (verse: number) => string,
 ): { text: string; reference: string } {
-  const runs: number[][] = [];
-  for (const verse of Array.from(new Set(picked)).sort((a, b) => a - b)) {
-    const run = runs[runs.length - 1];
-    if (run && verse === run[run.length - 1] + 1) run.push(verse);
-    else runs.push([verse]);
-  }
-  const spans = runs.map((run) => (run.length > 1 ? `${run[0]}-${run[run.length - 1]}` : `${run[0]}`));
+  const runs = verseRuns(picked);
+  const spans = runs.map(spanOf);
   return {
     text: runs.map((run) => run.map((verse) => textOf(verse).trim()).filter(Boolean).join(' ')).filter(Boolean).join(' \u2026 '),
     reference: `${formatScriptureReference(bookName, chapter)}${spans.length ? `:${spans.join(', ')}` : ''}`,

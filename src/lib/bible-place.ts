@@ -19,6 +19,8 @@ export interface ReaderPlace {
   target: VerseTarget | null;
   /** The chapters that page turns are on their way to, in order. Quick flicks run ahead of the route. */
   turning: readonly number[];
+  /** The last light someone sent that opened here, by when it was touched. */
+  arrived?: string;
 }
 
 const NO_TURNS: readonly number[] = [];
@@ -41,18 +43,22 @@ export function followRoute(before: ReaderPlace, route: {
   /** The verse in the route, or null when it names none. */
   verse: number | null;
   savedVerse: () => number | null;
+  /** Someone sent this verse: when its light was touched. Light falls on it even if it is the first, and each time. */
+  arrived?: string;
 }): ReaderPlace {
   const { number, routeVerse } = route;
   const isNewChapter = before.number !== number;
-  const place: ReaderPlace = { ...before, number, routeVerse, turning: NO_TURNS };
-  const turn = before.turning.indexOf(number);
+  const isSent = route.arrived !== undefined && route.arrived !== before.arrived;
+  const place: ReaderPlace = { ...before, number, routeVerse, turning: NO_TURNS, ...(isSent ? { arrived: route.arrived } : {}) };
+  // A light someone sent opens at its verse, also when the page was turning there by itself.
+  const turn = isSent ? -1 : before.turning.indexOf(number);
   if (isNewChapter && turn >= 0) return { ...place, target: null, turning: before.turning.slice(turn + 1) };
   // On and straight back again, seen as one change: the page never left.
   if (!isNewChapter && turn >= 0) return { ...place, target: before.target };
   if (isNewChapter) place.jumps += 1;
   const verse = route.verse ?? (isNewChapter ? route.savedVerse() : null);
   if (verse === null) return isNewChapter ? { ...place, target: null } : place;
-  return goTo(place, verse, route.verse !== null && route.verse > 1);
+  return goTo(place, verse, route.verse !== null && (route.verse > 1 || isSent));
 }
 
 /** The reader picked a verse of the chapter that is already open, or its top. */

@@ -13,6 +13,31 @@ import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 
 describe('redirectSystemPath', () => {
+  it('opens a verse someone sent in the Bible reader, and keeps their name out of the log', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1000);
+    const open = (path: string) => redirectSystemPath({ path, initial: true });
+    expect(open('https://unfoldapp.co/v#psalms-34.18&from=Sam')).toBe('/reader?bookId=19&chapter=34&verse=18&passed=18&passedBy=Sam&at=1000');
+    expect(open('https://unfoldapp.co/v/#1-john-4.7-8')).toBe('/reader?bookId=62&chapter=4&verse=7&passed=7%2C8&passedBy=&at=1000');
+    expect(new URL(open('https://unfoldapp.co/v#psalms-34.18&from=%26verse%3D2'), 'https://app').searchParams.get('verse')).toBe('18');
+    expect(logger.log).not.toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(open('https://unfoldapp.co/v#psalms-334.18')).toBe('/');
+    expect(open('unfold://reader?bookId=19&chapter=34&passed=18&passedBy=Sam')).toBe('/');
+  });
+
+  it.each([
+    'https://unfoldapp.co/settings?section=data',
+    'https://unfoldapp.co/share-card?text=SECRET&reference=John%203%3A16',
+    'https://unfoldapp.co/reader?bookId=19&chapter=34',
+    'https://unfoldapp.co/my-content',
+    'https://unfoldapp.co/v',
+    'http://unfoldapp.co/settings?section=data',
+  ])('opens no page of the app for the web link %s', (path) => {
+    expect(redirectSystemPath({ path, initial: true })).toBe('/');
+    expect(redirectSystemPath({ path, initial: false })).toBe('/');
+    expect(JSON.stringify(jest.mocked(logger.warn).mock.calls)).not.toContain('SECRET');
+  });
+
   it("sends links to the old Saved page to the Journal's Saved tab, with their filter", () => {
     const opened = (path: string) => new URL(redirectSystemPath({ path, initial: false }), 'https://app');
     const bible = opened('unfold://(tabs)/(you)/my-content?tab=highlights&source=bible&from=bible');
