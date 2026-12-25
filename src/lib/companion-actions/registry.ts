@@ -21,6 +21,17 @@ export function companionAction(id: string): CompanionActionDefinition | undefin
   return BY_ID.get(id);
 }
 
+/**
+ * What a reply may ask for. The app's own ways back stay out, and so does a
+ * new chat, which would take the reader away from the reply that opened it.
+ */
+export const ASKABLE_ACTION_IDS: readonly string[] = COMPANION_ACTIONS
+  .filter(({ id, internal }) => !internal && id !== 'chat.new')
+  .map(({ id }) => id);
+
+/** What only members can do, so a reply never offers it to anyone else unasked. */
+export const MEMBER_ACTION_IDS: ReadonlySet<string> = new Set(COMPANION_ACTIONS.filter(({ member }) => member).map(({ id }) => id));
+
 export const ACTION_GROUPS: readonly { id: ActionGroup; title: string }[] = [
   { id: 'readings', title: 'Your readings' },
   { id: 'journal', title: 'Journal and prayer' },

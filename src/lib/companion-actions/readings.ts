@@ -138,6 +138,7 @@ export const READING_ACTIONS: CompanionActionDefinition[] = [
   },
   {
     id: 'series.new',
+    member: true,
     group: 'readings',
     icon: 'plus',
     title: 'Start a new series',

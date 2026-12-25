@@ -52,7 +52,7 @@ import { resolveCompanionPersonality } from '@/lib/companion-personality';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { COMPANION_MESSAGE_MAX_CHARS, useCompanionChat, type SendOutcome } from '@/lib/use-companion-chat';
 import { conversationCrisis, namesCrisis } from '@/lib/crisis-words';
-import { useCompanionChatStore, type CompanionMessage } from '@/lib/companion-chat-store';
+import { selectActiveMessages, useCompanionChatStore, type CompanionMessage } from '@/lib/companion-chat-store';
 import {
   CompanionDrawer,
   useDrawerGesture,
@@ -77,7 +77,7 @@ import { CompanionActionsSheet } from '@/components/companion/CompanionActionsSh
 import type { ActionCardHandlers } from '@/components/companion/CompanionActionCard';
 import { plainReply } from '@/components/companion/RichMessageText';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
-import { useCompanionActions } from '@/lib/companion-actions/use-companion-actions';
+import { ASKABLE_ACTION_IDS, useCompanionActions } from '@/lib/companion-actions/use-companion-actions';
 import type { CompanionForm } from '@/lib/companion-forms';
 import type { CompanionMood } from '@/lib/companion-life';
 import { useCompanionLook } from '@/lib/companion-look';
@@ -353,9 +353,10 @@ export default function CompanionScreen() {
     sendMessage,
     answerLastMessage,
     regenerateReply,
+    takeAsked,
     stopGeneration,
     startNewConversation,
-  } = useCompanionChat();
+  } = useCompanionChat({ canDo: ASKABLE_ACTION_IDS, isPremium: premiumPolicy === 'unknown' ? undefined : isPremium });
 
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const companionPersonality = useUnfoldStore((s) => resolveCompanionPersonality(s.user?.companionPersonality));
@@ -561,7 +562,7 @@ export default function CompanionScreen() {
 
       const answer = async () => {
         const outcome = await sendMessage(trimmed);
-        if (outcome === 'sent') followWithAction(trimmed);
+        if (outcome === 'sent') followWithAction(trimmed, takeAsked());
         return outcome;
       };
       if (!takeAction(trimmed) && !runWithQuota(answer, trimmed)) return false;
@@ -572,7 +573,7 @@ export default function CompanionScreen() {
 
       return true;
     },
-    [sendMessage, runWithQuota, isStreaming, scrollToLatest, takeAction, followWithAction]
+    [sendMessage, runWithQuota, isStreaming, scrollToLatest, takeAction, followWithAction, takeAsked]
   );
   const handleOpenActions = useCallback(() => {
     Keyboard.dismiss();
@@ -593,16 +594,25 @@ export default function CompanionScreen() {
     setPutBack({ text, at: Date.now() });
   }, []);
 
+  // A reply that needed a second try still does what it was asked to do.
+  const thenFollow = useCallback(async (answered: Promise<SendOutcome>) => {
+    const outcome = await answered;
+    // Also when they have opened an empty chat since: what was asked for then waits under its reply.
+    const words = selectActiveMessages(useCompanionChatStore.getState()).filter(({ role }) => role === 'user').at(-1)?.content ?? '';
+    if (outcome === 'sent') followWithAction(words, takeAsked());
+    return outcome;
+  }, [followWithAction, takeAsked]);
+
   // The hook returns 'noop' while a stream is in flight, so no guard here.
   const handleRetry = useCallback(
     (companionId: string) => {
-      runWithQuota(() => regenerateReply({ companionId }));
+      runWithQuota(() => thenFollow(regenerateReply({ companionId })));
     },
-    [regenerateReply, runWithQuota]
+    [regenerateReply, runWithQuota, thenFollow]
   );
   const handleSendAgain = useCallback(() => {
-    runWithQuota(() => answerLastMessage());
-  }, [answerLastMessage, runWithQuota]);
+    runWithQuota(() => thenFollow(answerLastMessage()));
+  }, [answerLastMessage, runWithQuota, thenFollow]);
   const handleRetryRef = useRef(handleRetry);
   handleRetryRef.current = handleRetry;
   const retryHandlersRef = useRef(new Map<string, () => void>());

@@ -47,6 +47,9 @@ export function readTime(text: string, usual: 'AM' | 'PM' = 'AM'): string | null
 
 /** The first letter up, and one full stop's worth of tidiness, for words that get saved. */
 export function tidy(text: string): string {
-  const trimmed = text.trim().replace(/^["“']+|["”']+$/g, '').trim();
+  const whole = text.trim();
+  const inside = whole.replace(/^["“']+|["”']+$/g, '').trim();
+  // Marks around a few of the words belong to them. Only a pair around all of them goes.
+  const trimmed = /["“”]/.test(inside) ? whole : inside;
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }

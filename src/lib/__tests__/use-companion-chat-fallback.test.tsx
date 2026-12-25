@@ -195,8 +195,10 @@ function sentCompanionPayload(callIndex = 0) {
   };
 }
 
+const CAN_DO = ['look.theme'];
+
 function HookHarness({ onReady }: { onReady: (hook: ReturnType<typeof useCompanionChat>) => void }) {
-  const hook = useCompanionChat();
+  const hook = useCompanionChat({ canDo: CAN_DO });
   onReady(hook);
   return null;
 }
@@ -1977,6 +1979,22 @@ describe('a finished reply', () => {
         status: 'complete',
         earlierChats: [{ conversationId: 'conv-sunday', at: 1234 }],
       });
+    });
+
+    it('says what the app can do, and hands over what the reply asks for, once', async () => {
+      mockFetch.mockResolvedValueOnce(streamingResponseFromChunks([
+        'data: {"t":"Going dark."}\n\n',
+        doneFrame({ s: [], a: [{ id: 'look.theme', args: { value: 'dark' }, do: true }] }),
+      ]));
+      const hook = await renderHook();
+
+      await act(async () => { await hook().sendMessage('My eyes hurt from the brightness'); });
+
+      expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({ appActions: ['look.theme'], context: { recentActions: [] } });
+      expect(hook().takeAsked()).toEqual({
+        replyId: companionReplies()[0].id, actions: [{ id: 'look.theme', args: { value: 'dark' }, wanted: true }],
+      });
+      expect(hook().takeAsked()).toBeNull();
     });
 
     it('shows no chips under a refused turn the server replaced with its crisis reply', async () => {
