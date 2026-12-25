@@ -1,3 +1,4 @@
+import { JournalGate } from '@/components/journal/JournalGate';
 import { Arrive } from '@/lib/arrive';
 import { useCallback } from 'react';
 import { ScrollView, StyleSheet, View, type TextProps } from 'react-native';
@@ -53,7 +54,16 @@ function SoapSectionDisplay({
   );
 }
 
-export default function JournalDetailScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
+/** A written page. Opened from a reading, it stands behind the journal's lock too. */
+export default function JournalDetailScreen(props: { hostTab?: TabGroup } = {}) {
+  return (
+    <JournalGate withBack>
+      <WrittenPage {...props} />
+    </JournalGate>
+  );
+}
+
+function WrittenPage({ hostTab }: { hostTab?: TabGroup }) {
   const router = useRouter();
   const guardedBack = useGuardedBack();
   const { colors } = useTheme();

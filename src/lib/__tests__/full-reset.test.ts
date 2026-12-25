@@ -61,6 +61,9 @@ jest.mock('../gift-storage', () => ({
   clearPendingGiftPurchase: jest.fn(async () => undefined),
 }));
 
+const mockResetJournalLock = jest.fn();
+jest.mock('../journal-lock', () => ({ JOURNAL_LOCK_KEY: 'journal-lock-enabled', resetJournalLock: () => mockResetJournalLock() }));
+
 jest.mock('../mmkv-storage', () => ({
   mmkvStorage: {
     getItem: jest.fn((key: string) => mockStore.get(key) ?? null),
@@ -310,6 +313,12 @@ describe('performFullLocalReset', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('sound-effects-enabled');
     expect(FULL_RESET_MMKV_KEYS).toContain('success-cue-ledger');
     expect(FULL_RESET_MMKV_KEYS).toContain('@unfold_bible_recent_searches');
+  });
+
+  it('takes the lock off a journal that is gone', async () => {
+    expect(FULL_RESET_MMKV_KEYS).toContain('journal-lock-enabled');
+    await performFullLocalReset();
+    expect(mockResetJournalLock).toHaveBeenCalled();
   });
 
   it('forgets the profile snapshot the server refused as older', () => {

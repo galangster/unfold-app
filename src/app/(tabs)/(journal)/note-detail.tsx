@@ -62,6 +62,7 @@ import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { NoteDetailSaveIndicator } from '@/components/notebook/NoteDetailSaveIndicator';
 import { CompactEditorToolbar } from '@/components/notebook/CompactEditorToolbar';
 import { EditorFormatting, type EditorFormat } from '@/components/notebook/EditorFormatting';
+import { isJournalLocked, isLockedNow, useJournalLock } from '@/lib/journal-lock';
 import { countWords } from '@/lib/bridge-text';
 import { isHtmlContent, plainNoteWords, stripHtml } from '@/lib/note-html';
 import { shareNote } from '@/lib/share-note';
@@ -527,9 +528,14 @@ export default function NoteDetailScreen() {
     ? 0
     : tabBarContentHeight + insets.bottom + JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM;
 
+  const locked = useJournalLock(isJournalLocked);
+  // Settled once: turning it on again would bring the keyboard up at every unlock.
+  const [mayAutoFocus] = useState(!locked);
+
   useFocusEffect(
     useCallback(() => {
       isMinimizingRef.current = false;
+      if (locked) return;
       const startEditingKey = `${params.noteId ?? 'new'}:${params.startEditing ?? ''}`;
       if (
         mayWrite &&
@@ -547,6 +553,7 @@ export default function NoteDetailScreen() {
         // take, and the note opened with nothing focused and no keyboard.
         // A new note focuses its title (see note-title-input autoFocus).
         setTimeout(() => {
+          if (isLockedNow()) return;
           IS_NATIVE_EDITOR ? editorRef.current?.focus() : editor.focus('end');
         }, 100);
       } else if (mayWrite && isNewNote && appliedStartEditingKeyRef.current !== startEditingKey) {
@@ -556,10 +563,11 @@ export default function NoteDetailScreen() {
         // the focus is dropped — so claim it once the screen is actually
         // focused. Without this the note opens with nothing focused at all.
         setTimeout(() => {
+          if (isLockedNow()) return;
           titleInputRef.current?.focus();
         }, 100);
       }
-    }, [mayWrite, params.noteId, params.startEditing, isNewNote, editor]),
+    }, [locked, mayWrite, params.noteId, params.startEditing, isNewNote, editor]),
   );
 
   // Overlay covers the WebView until CSS is painted (not needed on native)
@@ -669,6 +677,15 @@ export default function NoteDetailScreen() {
       if (deleteTimeoutRef.current) clearTimeout(deleteTimeoutRef.current);
     };
   }, []);
+
+  // Behind the lock's cover nothing may keep the keyboard, or offer to share.
+  // `Keyboard.dismiss` does not reach the native editor.
+  useEffect(() => {
+    if (!locked) return;
+    if (IS_NATIVE_EDITOR) editorRef.current?.blur()?.catch(() => {});
+    else editor.blur();
+    setShowMoreMenu(false);
+  }, [editor, locked]);
 
   showHtmlRef.current = (html) => {
     if (IS_NATIVE_EDITOR) {
@@ -1144,6 +1161,7 @@ export default function NoteDetailScreen() {
     // editor's own keyboard would cover.
     if (IS_NATIVE_EDITOR) await Promise.resolve(editorRef.current?.blur()).catch(() => {});
     else editor.blur();
+    if (isLockedNow()) return;
     await shareNote({ title: latestTitleRef.current, content });
   }, [editor, getCurrentEditorHtml]);
 
@@ -1583,7 +1601,7 @@ export default function NoteDetailScreen() {
           onChangeText={handleTitleChange}
           placeholder="Title"
           editable={mayWrite}
-          autoFocus={isNewNote && mayWrite}
+          autoFocus={isNewNote && mayWrite && mayAutoFocus}
           style={[
             styles.titleInput,
             { color: colors.text, fontFamily: titleFontFamily },
@@ -1643,7 +1661,7 @@ export default function NoteDetailScreen() {
               placeholder={'Write'}
               editable={mayWrite}
               // Only on opening: text from another device must not take the keyboard.
-              autoFocus={shouldAutoFocus && !isNewNote && nativeEditorInstance === 0}
+              autoFocus={shouldAutoFocus && !isNewNote && nativeEditorInstance === 0 && mayAutoFocus}
               keyboardAppearance={isDark ? 'dark' : 'light'}
               colorScheme={isDark ? 'dark' : 'light'}
               keyboardToolbarHeight={nativeEditorToolbarInset}

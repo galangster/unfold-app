@@ -91,6 +91,10 @@ describe('hearing an action', () => {
     ['change the font to Lora', 'look.font', { value: 'lora' }],
     ['change the accent color to blue', 'look.accent', { value: 'ocean' }],
     ['turn off sounds', 'look.sound', { on: false }],
+    ['lock my journal', 'journal.lock', { on: true }],
+    ['put Face ID on my journal', 'journal.lock', { on: true }],
+    ['unlock my journal', 'journal.lock', { on: false }],
+    ['turn off the journal lock', 'journal.lock', { on: false }],
     // The companion
     ["I'll call you Theo", 'companion.rename', { name: 'Theo' }],
     ['turn into a star', 'companion.turn', { form: 'star' }],

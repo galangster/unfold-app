@@ -10,6 +10,7 @@ import { showDialog } from '@/lib/dialog';
 import { Touch } from '@/lib/haptics';
 import { exportedPages } from '@/lib/exported-pages';
 import { shareJournal, type JournalFormat } from '@/lib/journal-export';
+import { isLockedNow } from '@/lib/journal-lock';
 import { logger } from '@/lib/logger';
 import { isPDFExportSupported } from '@/lib/pdf-export';
 import { useUnfoldStore } from '@/lib/store';
@@ -31,12 +32,13 @@ export function SaveCopy({ asked, onAsked }: { /** Someone asked for a copy else
   }, [asked, making, onAsked]);
 
   const make = async (format: JournalFormat) => {
+    if (isLockedNow()) return;
     setMaking(true);
     // A long journal takes seconds to put together.
     await drawn();
     try {
       const { journalEntries, notes, devotionals } = useUnfoldStore.getState();
-      await shareJournal(exportedPages(journalEntries, notes, devotionals), format, new Date());
+      await shareJournal(exportedPages(journalEntries, notes, devotionals), format, new Date(), () => !isLockedNow());
     } catch (error) {
       logger.error('[journal] could not save a copy', error);
       showDialog('The copy could not be made', 'Everything you wrote is still here. Please try again.');

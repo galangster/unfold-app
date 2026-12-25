@@ -1,4 +1,5 @@
 import { DEVICE_WORD } from '@/lib/device-word';
+import { JournalLockRow } from './JournalLockRow';
 import { SoundEffectsRow } from './SoundEffectsSection';
 import { showDialog } from '@/lib/dialog';
 import { useCallback, useState, type ReactNode } from 'react';
@@ -117,6 +118,7 @@ export function ProfileSettingsSections({ only }: ProfileSettingsSectionsProps) 
       <>
         <SettingsSectionHeader label={SETTINGS_TITLES.data} />
         <View style={getSettingsCardStyle(colors)}>
+          <JournalLockRow />
           <SettingsRow icon={ShieldCheckIcon} label="Privacy Policy" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.privacy); }} />
           <SettingsRow icon={NoteIcon} label="Terms of Use" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.terms); }} />
           <SettingsRow icon={BookOpenTextIcon} label="Bible copyright" onPress={() => router.push('/(tabs)/(you)/bible-translations')} />

@@ -64,6 +64,7 @@ import { ActionRow, useChoiceAfterClose } from '@/components/ui/ActionRow';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { prepareJournalFolderDelete } from '@/lib/journal-folder-delete';
 import { undoJournalDeletions, type JournalUndoAction } from '@/lib/journal-undo';
+import { useIsCovered } from '@/lib/covered';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
@@ -505,7 +506,8 @@ export default function JournalHubScreen() {
 
   // Take the lamp away when any sheet is open so it doesn't show through the Modal
   const setTabBarHidden = useUIState((s) => s.setTabBarHidden);
-  const anySheetOpen = showCreateFolderSheet || showMoveFolderSheet || folderForActions !== null;
+  const covered = useIsCovered();
+  const anySheetOpen = !covered && (showCreateFolderSheet || showMoveFolderSheet || folderForActions !== null);
   useEffect(() => {
     setTabBarHidden(anySheetOpen, 'instant');
     // Only a bar put away here: the Journal may leave from under another page.

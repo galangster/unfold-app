@@ -45,12 +45,14 @@ import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
+import { JournalGate, useHasOpened } from '@/components/journal/JournalGate';
 import { JournalSourcePage } from '@/components/journal/JournalSourcePage';
 import { CrisisResourcesCard } from '@/components/journal/CrisisResourcesCard';
 import { useCrisisMentions } from '@/hooks/useCrisisMentions';
 import { namesCrisis } from '@/lib/crisis-words';
 import { useTheme } from '@/lib/theme';
 import { flushUnfoldStorePersist, useUnfoldStore, JournalMode, SoapResponses } from '@/lib/store';
+import { isLockedNow } from '@/lib/journal-lock';
 import { isOnline } from '@/lib/network-error-handler';
 import { buildGoDeeperRequest } from '@/lib/go-deeper-prompt';
 import { copySeed } from '@/lib/copy-variation';
@@ -178,7 +180,17 @@ const MODE_TABS = [
   { id: 'soap', label: 'SOAP' },
 ] as const satisfies readonly { id: JournalMode; label: string }[];
 
-export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
+/** The page to write a day on. Wherever it is opened, it stands behind the journal's lock. */
+export default function JournalScreen(props: { hostTab?: TabGroup } = {}) {
+  return (
+    <JournalGate withBack>
+      <WritingPage {...props} />
+    </JournalGate>
+  );
+}
+
+function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
+  const hasOpened = useHasOpened();
   const router = useRouter();
   const guardedBack = useGuardedBack();
   const segments = useSegments();
@@ -459,18 +471,18 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const focused = focusQuestionIndex != null ? currentDay?.reflectionQuestions?.[focusQuestionIndex] : undefined;
   // By its words: a sync hands over the same questions as a new list, and must not reopen this one.
   useEffect(() => {
-    if (focused) {
+    if (focused && hasOpened) {
       setOpenQuestion(focused);
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || isLockedNow()) return;
         const ref = questionInputRefs.current.get(focused);
         if (ref) {
           ref.focus();
         }
       }, 600);
     }
-  }, [focused]);
+  }, [focused, hasOpened]);
 
   useEffect(() => {
     // Today's resume card opens the series this pointer names, so only the
@@ -492,13 +504,13 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   }, [devotionalId, dayNumber, activeDevotionalId, currentDevotional?.title, currentDay?.title, setResumeContext]);
 
   useEffect(() => {
-    if (focusQuestionIndex == null && activeMode === 'freewrite') {
+    if (hasOpened && focusQuestionIndex == null && activeMode === 'freewrite') {
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) inputRef.current?.focus();
+        if (isMountedRef.current && !isLockedNow()) inputRef.current?.focus();
       }, 300);
     }
-  }, [focusQuestionIndex, activeMode]);
+  }, [focusQuestionIndex, activeMode, hasOpened]);
 
   // Ensure an entry exists (for SOAP/prayer saves). addJournalEntry returns
   // the day's entry id — the existing one when the day already has an entry.
@@ -632,7 +644,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     if (mode === 'freewrite') {
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) inputRef.current?.focus();
+        if (isMountedRef.current && !isLockedNow()) inputRef.current?.focus();
       }, 300);
     }
   }, [activeMode, updateJournalMode, expandedSoapSection, mayWrite]);
@@ -688,7 +700,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       setExpandedSoapSection(field);
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) soapInputRefs.current.get(field)?.focus();
+        if (isMountedRef.current && !isLockedNow()) soapInputRefs.current.get(field)?.focus();
       }, 350);
     }
   }, [expandedSoapSection]);
@@ -788,7 +800,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         setOpenQuestion(question);
         if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
         focusTimerRef.current = setTimeout(() => {
-          if (!isMountedRef.current) return;
+          if (!isMountedRef.current || isLockedNow()) return;
           const ref = questionInputRefs.current.get(question);
           if (ref) {
             ref.focus();

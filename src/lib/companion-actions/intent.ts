@@ -163,6 +163,8 @@ const RULES: Rule[] = [
     return /^(?:something|this|that|it|a (?:new )?(?:entry|page|thought|note)|(?:how|what|about) .+)$/i.test(words) ? {} : { text: words };
   }],
   [re(`(?:${MAKE} ${MY}(?:new |fresh |today['’]?s )?(?:journal|diary)(?: entry| page)|journal|(?:start|begin) journaling|write (?:in|to) (?:my |the )?(?:journal|diary)(?: today)?|new (?:journal )?entry|journal (?:about )?(?:today|my day))`), 'journal.write'],
+  [re(`(?:(?:unlock|stop locking|remove the (?:lock|passcode) (?:from|on)|take the lock off) ${MY}(?:journal|diary|notes)|(?:${OFF}) (?:the |my )?(?:journal|diary) lock)`), 'journal.lock', flag(false)],
+  [re(`(?:(?:lock|password protect|protect|put (?:a lock|a passcode|face id) on|(?:use )?face id (?:for|on)) ${MY}(?:journal|diary|notes)|(?:${ON}) (?:the |my )?(?:journal|diary) lock)`), 'journal.lock', flag(true)],
   [re(`(?:${OPEN} )?${MY}(?:journal|diary|writing|notes?) calendar|${OPEN} ${MY}(?:journal|diary) by (?:day|date|month)|what did i (?:write|journal) (?:on this day|a year ago)`), 'journal.calendar'],
   [re(`(?:(?:export|download|print|back up|backup) |(?:(?:save|get|make|keep|give me|export|download) )?a? ?(?:copy|pdf|backup) of )(?:all )?${MY}(?:whole |entire )?(?:journal|diary|journal entries|entries|notes|everything i(?:['’]ve| have)? (?:wrote|written))(?: and notes)?(?: (?:as|to|in) ${MY}(?:pdf|file|text file|markdown))?`), 'journal.export'],
   [re(`${OPEN} ${MY}(?:past |old )?(?:journal|diary|journals|journal entries|reflections|entries)`), 'journal.open'],

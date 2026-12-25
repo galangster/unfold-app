@@ -14,6 +14,7 @@ const { act } = renderer;
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
+  useIsFocused: () => true,
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: (...args: unknown[]) => mockPush(...args) }),
   // JournalScreen reads devotionalId/dayNumber; JournalDetailScreen reads entryId.
   useLocalSearchParams: () => ({ devotionalId: 'dev-1', dayNumber: '1', entryId: 'journal-remote-1' }),

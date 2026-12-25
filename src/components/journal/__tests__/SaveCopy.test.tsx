@@ -9,7 +9,7 @@ jest.mock('@/lib/journal-export', () => ({ shareJournal: (...args: unknown[]) =>
 jest.mock('@/lib/pdf-export', () => ({ isPDFExportSupported: () => true }));
 jest.mock('@/lib/dialog', () => ({ showDialog: (...args: unknown[]) => mockShowDialog(...args) }));
 jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn() } }));
-jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@/lib/logger', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
 jest.mock('@/lib/store', () => ({ useUnfoldStore: { getState: () => ({ journalEntries: [], notes: [], devotionals: [] }) } }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: {} }) }));
 jest.mock('@/components/icons', () => ({ ExportIcon: 'Icon', FilePdfIcon: 'Icon', FileTextIcon: 'Icon' }));
@@ -17,6 +17,7 @@ jest.mock('@/components/ui/PressFade', () => ({ PressFade: 'PressFade' }));
 jest.mock('@/components/ui/Spinner', () => ({ Spinner: 'Spinner' }));
 jest.mock('@/components/ui/ActionSheet', () => ({ ActionSheet: (props: any) => { mockSheet = props; return null; } }));
 
+import { useJournalLock } from '@/lib/journal-lock';
 import { SaveCopy } from '../SaveCopy';
 
 describe('saving a copy', () => {
@@ -43,13 +44,23 @@ describe('saving a copy', () => {
     mockShareJournal.mockReturnValue(new Promise<void>((resolve) => { done = resolve; }));
     open();
     await pick('pdf');
-    expect(mockShareJournal).toHaveBeenCalledWith(['page'], 'pdf', expect.any(Date));
+    expect(mockShareJournal).toHaveBeenCalledWith(['page'], 'pdf', expect.any(Date), expect.any(Function));
     expect(tree.root.findAllByType('PressFade' as any)).toHaveLength(0);
     act(() => tree.update(<SaveCopy asked onAsked={mockAsked} />));
     expect(mockSheet.visible).toBe(false);
     await act(async () => done());
     expect(tree.root.findAllByType('PressFade' as any)).toHaveLength(1);
     expect(mockShowDialog).not.toHaveBeenCalled();
+  });
+
+  it('makes no copy of a locked journal', async () => {
+    useJournalLock.setState({ enabled: true, opened: false });
+    open(true);
+    await pick('markdown');
+    expect(mockShareJournal).not.toHaveBeenCalled();
+    act(() => useJournalLock.setState({ enabled: false }));
+    await pick('markdown');
+    expect(mockShareJournal).toHaveBeenCalledTimes(1);
   });
 
   it('says when it failed, and can be tried again', async () => {

@@ -25,6 +25,7 @@ import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, IconWeight, Size, Reach } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
+import { isJournalLocked, useJournalLock } from '@/lib/journal-lock';
 import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -211,6 +212,8 @@ export default function BibleReaderScreen() {
     void notebookNotes;
     return getNotesForScripture(bookId, chapter);
   }, [notebookNotes, getNotesForScripture, bookId, chapter]);
+
+  const journalLocked = useJournalLock(isJournalLocked);
 
   const handleOpenChapterNotes = useCallback(() => {
     Touch.tap();
@@ -809,7 +812,7 @@ export default function BibleReaderScreen() {
           Notes on {chapterName}
         </Text>
         {chapterNotebookNotes.map((n) => {
-          const { title: rowTitle, preview } = noteHeading(n);
+          const { title: rowTitle, preview } = journalLocked ? { title: 'A locked note', preview: '' } : noteHeading(n);
           return (
             <PressFade
               key={n.id}

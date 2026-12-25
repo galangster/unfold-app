@@ -21,6 +21,7 @@ let mockReducedMotion = true;
 const mockParams: { devotionalId?: string; dayNumber?: string } = { devotionalId: 'dev-1', dayNumber: '1' };
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: () => undefined,
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
   useLocalSearchParams: () => mockParams,
@@ -154,6 +155,7 @@ jest.mock('@/lib/mmkv-storage', () => {
 });
 
 import { Keyboard, LayoutAnimation } from 'react-native';
+import { useJournalLock } from '@/lib/journal-lock';
 import JournalScreen from '../../app/(tabs)/(today)/journal';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { useUnfoldStore } from '@/lib/store';
@@ -318,6 +320,15 @@ describe('journal writing desk', () => {
     }
     expect(useUnfoldStore.getState().journalEntries).toBe(before);
     expect(before).toHaveLength(withEntry ? 1 : 0);
+  });
+
+  it('stands under the cover of a locked journal, with the way back on it', () => {
+    act(() => useJournalLock.setState({ enabled: true, opened: false }));
+    const tree = render(PHONE);
+    expect(host(tree, 'testID', 'journal-cover')).toBeDefined();
+    act(() => useJournalLock.setState({ enabled: false }));
+    expect(host(tree, 'testID', 'journal-cover')).toBeUndefined();
+    expect(editor(tree)).toBeDefined();
   });
 
   it('offers Done once something is written', () => {
