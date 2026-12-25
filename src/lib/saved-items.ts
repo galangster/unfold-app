@@ -38,9 +38,6 @@ export type SavedEntry = SavedItem | SavedBookmarkItem;
 export type SavedSourceFilter = 'all' | 'devotional' | 'bible';
 export type SavedTypeFilter = 'all' | 'highlights' | 'notes' | 'bookmarks';
 
-export const SAVED_SOURCE_FILTERS: readonly SavedSourceFilter[] = ['all', 'devotional', 'bible'];
-export const SAVED_TYPE_FILTERS: readonly SavedTypeFilter[] = ['all', 'highlights', 'notes', 'bookmarks'];
-
 export function toBookmarkSavedItem(bookmark: Bookmark, devotional?: Devotional): SavedBookmarkItem {
   const day = devotional?.days.find((d) => d.dayNumber === bookmark.dayNumber);
   const kind = bookmarkKind(bookmark);

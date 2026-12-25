@@ -12,7 +12,6 @@ jest.mock('expo-file-system/legacy', () => ({
 
 jest.mock('../voice-check-ins', () => ({
   VOICE_CHECK_IN_DRAFT_KEY: '@unfold_voice_check_in_draft_v1',
-  cancelVoiceCheckInUploads: jest.fn(),
   clearVoiceCheckInLocalData: jest.fn(),
 }));
 
@@ -64,7 +63,6 @@ jest.mock('../bug-logger', () => ({
 }));
 jest.mock('../review-prompt', () => ({ clearReviewPromptState: jest.fn(() => Promise.resolve()) }));
 jest.mock('../paywall-diagnostics', () => ({ clearPaywallDiagnosticsFile: jest.fn(() => Promise.resolve()) }));
-jest.mock('../tts-service', () => ({ clearAudioCache: jest.fn(() => Promise.resolve()) }));
 jest.mock('../widget-bridge', () => ({ clearWidgets: jest.fn() }));
 jest.mock('../revenuecatClient', () => ({
   logoutUser: jest.fn(() => Promise.resolve({ ok: true })),

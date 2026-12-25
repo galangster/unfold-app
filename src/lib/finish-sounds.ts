@@ -25,7 +25,7 @@ export interface FinishSound {
  * Plays the sound of a land from the moment its scene begins, in step with the light.
  *
  * It keeps out of the way: off with "Sound effects", on a silent phone and
- * under a screen reader, and gone the moment narration, music or a recording
+ * under a screen reader, and gone the moment music or a recording
  * takes the audio session. Music from another app plays on under it. A call ends
  * it on iOS; Android tells an app that mixes with others nothing about one.
  */

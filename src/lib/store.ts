@@ -877,9 +877,6 @@ interface UnfoldState {
   /** Title of a series the user just completed (set from reading screen) */
   justCompletedSeriesTitle: string | null;
   clearJustCompletedSeriesTitle: () => void;
-  /** Whether user has ever played audio */
-  hasUsedAudio: boolean;
-  setHasUsedAudio: () => void;
 
   // Server-side generation tracking
   pendingJobId: string | null;
@@ -1055,7 +1052,6 @@ const initialState = {
   ...NUDGE_INITIAL_STATE,
   streakJustReset: false,
   justCompletedSeriesTitle: null as string | null,
-  hasUsedAudio: false,
   // Check-in notification toggles & custom times
   middayCheckInEnabled: true,
   eveningWindDownEnabled: true,
@@ -2356,7 +2352,6 @@ export const useUnfoldStore = create<UnfoldState>()(
       resetNudgeSession: () => set({ nudgeShownThisSession: false }),
       clearStreakJustReset: () => set({ streakJustReset: false }),
       clearJustCompletedSeriesTitle: () => set({ justCompletedSeriesTitle: null }),
-      setHasUsedAudio: () => set({ hasUsedAudio: true }),
 
       // Check-in notification toggles & custom times
       setMiddayCheckInEnabled: (enabled) => set({ middayCheckInEnabled: enabled }),

@@ -26,14 +26,14 @@ describe('sheets slide away when they close', () => {
     if (!source.includes('<SheetFrame')) expect(source).toContain('.onSheetLayout}');
   });
 
-  it('builds every sheet on the shared frame, apart from three with a reason', () => {
+  it('builds every sheet on the shared frame, apart from two with a reason', () => {
     // CheckInSheet: a fixed height, and Android's keyboard shrinks it.
-    // The voice sheets: they play their own entrance and wait for a recording to stop.
+    // The spoken answer in setup: it plays its own entrance and waits for a recording to stop.
     const own = sheets
       .filter(({ file, source }) => source.includes('<SheetScrim') && !file.endsWith('SheetFrame.tsx'))
       .map(({ file }) => file.split('/').pop())
       .sort();
-    expect(own).toEqual(['CheckInSheet.tsx', 'OnboardingVoiceAnswerSheet.tsx', 'VoiceCheckInSheet.tsx']);
+    expect(own).toEqual(['CheckInSheet.tsx', 'OnboardingVoiceAnswerSheet.tsx']);
   });
 
   it('gives buttons inside the shared Sheet the same way out', () => {

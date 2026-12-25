@@ -6,7 +6,7 @@
  * events (`initial: false`) — before it resolves a route. Anything that is
  * not on the explicit allowlist in src/lib/deep-link-allowlist.ts, or whose
  * params fail their schema, is rewritten to the root anchor; accepted URLs
- * pass through untouched.
+ * pass through untouched, except links to pages that have moved.
  *
  * This hook is NATIVE ONLY: expo-router never consults it on web, where the
  * per-route guards (src/app/reveal.tsx, src/app/(tabs)/(bible)/reader.tsx)
@@ -16,6 +16,7 @@ import { DEEP_LINK_FALLBACK_PATH, resolveExternalDeepLink } from '@/lib/deep-lin
 import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { isTrialSeriesFixtureState } from '@/lib/trial-series-fixtures';
+import { savedFilterFromLink, savedHref } from '@/lib/saved-link';
 import { isRevealGradientVariant } from '@/lib/reveal-gradient-palette';
 
 const DEV_PREVIEW_ROUTES: {
@@ -32,20 +33,6 @@ const DEV_PREVIEW_ROUTES: {
       motion: (value) => ['on', 'off'].includes(value),
       chrome: (value) => ['0', '1'].includes(value),
       scene: (value) => ['series', 'daily'].includes(value),
-    },
-  },
-  {
-    pathname: '/voice-check-in',
-    params: {
-      state: (value) => ['idle', 'recording', 'review', 'saved', 'error'].includes(value),
-      theme: (value) => ['dark', 'light'].includes(value),
-      transport: (value) => value === 'real',
-      fixtureUrl: (value) => {
-        if (!value) return true;
-        const fixture = new URL(value);
-        return fixture.protocol === 'http:'
-          && (fixture.hostname === '127.0.0.1' || fixture.hostname === 'localhost');
-      },
     },
   },
   {
@@ -72,18 +59,21 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
         if (!path.startsWith(`unfold://dev${route.pathname}`)) continue;
         const preview = new URL(path);
         const keys = [...preview.searchParams.keys()];
-        const fixtureUrl = preview.searchParams.get('fixtureUrl');
         const validPreview = preview.hostname === 'dev'
           && preview.pathname === route.pathname
           && (route.required ?? []).every((key) => preview.searchParams.has(key))
           && new Set(keys).size === keys.length
-          && (!fixtureUrl || !route.params.fixtureUrl || preview.searchParams.get('transport') === 'real')
           && [...preview.searchParams].every(([key, value]) => route.params[key]?.(value) === true);
         if (validPreview) return path;
       }
     }
     const decision = resolveExternalDeepLink(path);
-    if (decision.allowed) return path;
+    if (decision.allowed) {
+      if (decision.route !== '/my-content') return path;
+      const params = Object.fromEntries(new URLSearchParams(path.split('?')[1]?.split('#')[0]));
+      const { pathname, params: saved } = savedHref(savedFilterFromLink(params));
+      return `${pathname}?${new URLSearchParams(saved)}`;
+    }
 
     // Log route + reason only — never the raw URL, whose params may carry text.
     const detail = [

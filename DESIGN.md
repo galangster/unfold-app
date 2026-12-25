@@ -404,12 +404,12 @@ Source: `src/components/ui`.
 | `FloatingSurface` | The one surface for everything that floats over a page: raised background, thin border, soft shadow and a line of light along its top edge. `shape` is `bar`, `menu` or `dialog`. `Toast`, `FloatingBar`, `Menu` and the dialog use it, and so do the music player and the lamp's menu on iPad |
 | `Toast` | A short word on what just happened. With an `action`, such as Undo, a line shows the time left; a screen reader hears it. `raised` puts it above another one that is still up |
 | `FloatingBar` | Something that stays until it is closed, such as the way back to a reading. The music player keeps its own insides on the same surface |
-| `Tip` | A pointer at one thing on the page, for the first tour. Card and pointer are one drawn outline, so it takes the surface's colors and shadow and not the part itself |
+| `Tip` | A pointer at one thing on the page. The tour of Today has its own light instead. Card and pointer are one drawn outline, so it takes the surface's colors and shadow and not the part itself |
 | `LitWords` | The words of a search result with what was typed lit, inside a `Text` that sets the type |
 | `Menu` | A short list of `items` beside the button that opened it |
 | `showDialog` | Asks or tells in the middle of the page. It takes the arguments of React Native's `Alert.alert`, and `DialogHost` draws it: the way forward first, the way out last. From `src/lib/dialog.ts` |
 | `CloseButton` | Every X that closes something. `on` is `page`, `sheet` or `card`. The X in a voice recording bar throws a recording away, so it stays with the record controls |
-| `useFloatingPlace` | Where a floating part sits: above the lamp, a note set aside and the players, clear of the edges (`src/hooks`). Something new that stays at the foot of the page says so with `useStandsAtFoot`. All of them together: `/dev/floating-kit` |
+| `useFloatingPlace` | Where a floating part sits: above the lamp, a note set aside and the player, clear of the edges (`src/hooks`). Something new that stays at the foot of the page says so with `useStandsAtFoot`. All of them together: `/dev/floating-kit` |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.

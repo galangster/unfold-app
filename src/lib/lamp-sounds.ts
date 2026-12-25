@@ -11,7 +11,7 @@ import { getSoundEffectsEnabled } from './success-cues';
  *
  * They follow a finger, so every one is loaded before it is needed. They stay
  * out of the way: off with "Sound effects", on a silent phone, under a screen
- * reader, and while narration, music or a recording has the audio session.
+ * reader, and while music or a recording has the audio session.
  * Music from another app plays on under them.
  */
 const SOURCES = {
@@ -47,6 +47,8 @@ let lamps = 0;
 let tours = 0;
 /** Lets the tour's sounds go once the last has faded. */
 let fading: ReturnType<typeof setTimeout> | null = null;
+/** Stops the tour before this one from listening, when that one is still fading. */
+let leaveLast: (() => void) | null = null;
 let screenReader = false;
 /** The lamp's hold on the audio session, and whether that session is set. Anything else that plays or records takes it. */
 let hold: AudioSessionLease | null = null;
@@ -100,7 +102,12 @@ function play(sound: Sound) {
 function begin(sound: Sound) {
   if (screenReader || !getSoundEffectsEnabled()) return letGo();
   // It still has the session from a moment ago, and what is fading goes on under this.
-  if (heard()) return play(sound);
+  // Turned on since the lamp came on screen, "Sound effects" finds nothing loaded, and the tour loads only its own.
+  const sources = sound in TOUR ? TOUR : SOURCES;
+  if (heard()) {
+    load(sources);
+    return play(sound);
+  }
   letGo();
   // Every other owner comes before the lamp, so this is null while one of them has the session.
   const lease = acquireAudioSession({
@@ -116,7 +123,7 @@ function begin(sound: Sound) {
   });
   if (!lease) return;
   hold = lease;
-  load();
+  load(sources);
   lease.configure()
     .then((set) => {
       if (hold !== lease) return;
@@ -149,6 +156,13 @@ function attend(quiet: () => void): () => void {
   };
 }
 
+function unloadAll(sources: Partial<Record<Sound, number>>) {
+  for (const sound of Object.keys(sources) as Sound[]) {
+    players.get(sound)?.remove();
+    players.delete(sound);
+  }
+}
+
 /** Loads the sounds, and lets them go again with the last lamp. Call it once the lamp is on screen. */
 export function loadLampSounds(): () => void {
   lamps += 1;
@@ -158,8 +172,9 @@ export function loadLampSounds(): () => void {
     lamps -= 1;
     if (lamps > 0) return;
     letGo();
-    players.forEach((player) => player.remove());
-    players.clear();
+    // The tour goes on beside the side rail when the lamp goes on folding.
+    unloadAll(SOURCES);
+    if (tours === 0 && !fading) unloadAll(TOUR);
   };
 }
 
@@ -172,18 +187,19 @@ export function loadTourSounds(): () => void {
   tours += 1;
   if (fading) clearTimeout(fading);
   fading = null;
+  leaveLast?.();
+  leaveLast = null;
   const leave = attend(() => { if (tours > 0) load(TOUR); });
   return () => {
     tours -= 1;
     if (tours > 0) return leave();
+    leaveLast = leave;
     fading = setTimeout(() => {
       fading = null;
+      leaveLast = null;
       leave();
       if (lamps === 0) letGo();
-      for (const sound of Object.keys(TOUR) as Sound[]) {
-        players.get(sound)?.remove();
-        players.delete(sound);
-      }
+      unloadAll(TOUR);
     }, TOUR_FADES);
   };
 }

@@ -17,6 +17,7 @@ import { librarySeries } from '@/lib/library-sky';
 import { plateBox, platePlace } from '@/lib/series-plate';
 import { touchSky } from '@/lib/sky-figures';
 import { starDay } from '@/lib/star-days';
+import { recapOffer } from '@/lib/recap-stats';
 import { finishedSeriesSummary } from '@/lib/finished-series';
 import { shelfLine } from '@/lib/shelf-line';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
@@ -26,7 +27,7 @@ import { Type, Typography } from '@/constants/typography';
 
 /**
  * The top of a finished series' page: when it ended, its book with the picture its days drew,
- * what the reader kept from it, and what comes next. An unfinished series shows its reading here instead.
+ * what the reader kept from it, what comes next, and the way to look back on it all. An unfinished series shows its reading here instead.
  */
 export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotional; onOpenDay: (dayNumber: number, highlightId?: string) => void }) {
   const router = useRouter();
@@ -50,6 +51,7 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
   }), [days, devotional, figure, now, plate.box]);
   const line = useMemo(() => shelfLine(devotional, highlights, copyVariationFor(now)), [devotional, highlights, now]);
   const { share, keepAsBook, exportingId, canKeepAsBook, sheets } = useSeriesOptions();
+  const story = recapOffer(devotionals);
   const drew = days.length === 1 ? 'Your day drew' : 'Your days drew';
   const openPassage = () => {
     const place = referenceToRoute(figure.reference);
@@ -121,6 +123,16 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
         onPress={() => onOpenDay(firstDay)}
         style={styles.again}
       />
+      {story ? (
+        <Button
+          variant="ghost"
+          quiet
+          size="lg"
+          label={`Your story, ${story}`}
+          accessibilityHint="Looks back on every day you have read"
+          onPress={() => router.push('/unfolded')}
+        />
+      ) : null}
       {sheets}
     </View>
   );

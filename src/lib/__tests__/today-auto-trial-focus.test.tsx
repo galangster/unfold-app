@@ -172,10 +172,8 @@ jest.mock('@/components/CheckInSheet', () => ({
   },
 }));
 jest.mock('@/components/AppFeedbackSheet', () => ({ AppFeedbackSheet: () => null }));
-jest.mock('@/components/voice-check-in/VoiceCheckInSheet', () => ({ VoiceCheckInSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
-jest.mock('@/components/PremiumNudgeCard', () => ({ getPremiumNudgeCardTone: () => 'calm' }));
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -310,7 +308,6 @@ jest.mock('expo-application', () => ({
 
 jest.mock('expo-widgets', () => ({
   createWidget: jest.fn(() => () => null),
-  createLiveActivity: jest.fn(() => ({})),
 }));
 
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
@@ -2058,6 +2055,20 @@ describe('the first-run tour of Today', () => {
     expect(useTodayTour.getState().asked).toBe(asked + 1);
     await act(async () => { tree!.unmount(); });
     expect(running()).toBe(false);
+  });
+
+  it('stays until its last light has gone out, though it now counts as seen', async () => {
+    const running = () => useTodayTour.getState().running;
+    mockTodayStoreState.hasSeenHomeTooltips = false;
+    let tree: ReturnType<typeof renderer.create> | undefined;
+    await act(async () => { tree = renderer.create(<HomeScreen />); });
+    await act(async () => { useTodayTour.getState().set({ ending: true }); });
+    mockTodayStoreState.hasSeenHomeTooltips = true;
+    await act(async () => { tree!.update(<HomeScreen />); });
+    expect(running()).toBe(true);
+    await act(async () => { useTodayTour.getState().set({ ending: false }); });
+    expect(running()).toBe(false);
+    await act(async () => { tree!.unmount(); });
   });
 
   it('runs again for a reader who asks for it', async () => {

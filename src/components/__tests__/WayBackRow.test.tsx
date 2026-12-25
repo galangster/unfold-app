@@ -26,4 +26,20 @@ describe('WayBackRow', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Today’s reading. Learning to Return' }));
     expect(mockNavigate).toHaveBeenCalledWith(href);
   });
+
+  it('leads to the place it is given, whether or not a reading waits', () => {
+    mockWayBack.value = null;
+    const href = { pathname: '/(tabs)/(today)/reading' as const, params: { devotionalId: 'dev-1', dayNumber: '2' } };
+    const onUsed = jest.fn();
+    const clock = jest.spyOn(Date, 'now').mockReturnValueOnce(1).mockReturnValueOnce(2);
+    render(<WayBackRow to={{ kind: 'left', note: 'Back to your reading', title: 'A slower yes', action: 'Opens day 2', href }} onUsed={onUsed} />);
+    const row = screen.getByRole('button', { name: 'Back to your reading. A slower yes' });
+    mockNavigate.mockClear();
+    fireEvent.press(row);
+    fireEvent.press(row);
+    clock.mockRestore();
+    expect(onUsed).toHaveBeenCalledTimes(2);
+    // Each tap is a new request, or a reading that was swiped to another day would stay there.
+    expect(mockNavigate.mock.calls.map(([to]) => to)).toEqual(['1', '2'].map((dayRequest) => ({ ...href, params: { ...href.params, dayRequest } })));
+  });
 });

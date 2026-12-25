@@ -162,14 +162,6 @@ One light at the foot of the page leads to 5 places: **Today**, **Devotional**, 
 - [ ] Verify quick action buttons render (QuickActionsRow)
 - [ ] Tap each quick action — verify it navigates correctly
 
-### Daily Bridge Card
-- [ ] Verify the daily bridge card renders (DailyBridgeCard)
-- [ ] Tap it — verify interaction
-
-### Context Slot
-- [ ] Verify the context-aware slot renders (ContextSlot)
-- [ ] Verify it shows appropriate content based on time/state
-
 ### Remember This Card
 - [ ] Verify "Remember This" card shows (RememberThisCard)
 - [ ] Tap it — verify interaction
@@ -179,7 +171,7 @@ One light at the foot of the page leads to 5 places: **Today**, **Devotional**, 
 - [ ] Tap it — verify interaction
 
 ### Premium Nudge Card
-- [ ] Verify premium nudge shows for free users (PremiumNudgeCard)
+- [ ] Verify premium nudge shows for free users
 - [ ] Tap it — verify paywall opens
 - [ ] Dismiss paywall — verify return
 
@@ -238,25 +230,6 @@ One light at the foot of the page leads to 5 places: **Today**, **Devotional**, 
 - [ ] Verify study methods display (from bible-study-methods.ts)
 - [ ] Select a method — verify it applies
 - [ ] Dismiss the sheet
-
-### Audio Player
-- [ ] Look for the audio/listen button on the reading screen
-- [ ] Tap it — verify audio begins playing (TTS)
-- [ ] Verify AudioPlayerOverlay appears:
-  - AudioPlayerPill (collapsed)
-  - AudioPlayerSheet (expanded)
-  - AudioPlayerBar
-- [ ] Test audio controls:
-  - [ ] Play/Pause
-  - [ ] Skip forward/backward
-  - [ ] Seek slider
-  - [ ] Playback speed
-- [ ] Verify AudioWaveform animation syncs with playback
-- [ ] Minimize the player — verify pill shows above tab bar
-- [ ] Expand the pill — verify full sheet opens
-- [ ] Navigate to another tab — verify audio continues
-- [ ] Return to reading — verify player state persists
-- [ ] Stop audio — verify player dismisses cleanly
 
 ### Companion Orb
 - [ ] Verify the CompanionOrb appears on the reading screen
@@ -512,14 +485,10 @@ The You tab is hidden from the tab bar but accessible via profile avatar.
 - [ ] Tap a passage — verify navigation
 - [ ] Test empty state
 
-### Saved (You tab)
-- [ ] Navigate to saved.tsx
+### Saved (Journal tab)
+- [ ] Open You > Saved — verify the Journal opens on its Saved tab
 - [ ] Verify saved items display
 - [ ] Tap a saved item — verify navigation
-
-### My Content
-- [ ] Navigate to my-content.tsx
-- [ ] Verify user-generated content displays
 
 ### Series Detail
 - [ ] Navigate to series-detail.tsx
@@ -623,28 +592,7 @@ The You tab is hidden from the tab bar but accessible via profile avatar.
 
 ---
 
-## PHASE 11: AUDIO SYSTEM (Deep Test)
-
-### Audio Player Lifecycle
-- [ ] Start audio from reading screen
-- [ ] Verify player pill appears (AudioPlayerPill)
-- [ ] Tap pill — verify expansion to sheet (AudioPlayerSheet)
-- [ ] Verify AudioWaveform visualization
-- [ ] Test controls in sheet:
-  - [ ] Play/Pause
-  - [ ] Seek bar
-  - [ ] Speed control (1x, 1.25x, 1.5x, 2x)
-  - [ ] Skip forward/backward
-- [ ] Minimize sheet — verify pill persists
-- [ ] Navigate to different tabs — verify audio continues
-- [ ] Verify audio stops when navigating to new devotional
-
-### Audio Edge Cases
-- [ ] Start audio, kill the app, reopen — verify clean state
-- [ ] Start audio, lose network — verify graceful error handling
-- [ ] Double-tap play rapidly — verify no double playback
-- [ ] Seek to very end — verify completion handling
-- [ ] Switch between devotionals — verify old audio stops
+## PHASE 11: removed with the read-aloud player
 
 ---
 
@@ -675,7 +623,6 @@ The You tab is hidden from the tab bar but accessible via profile avatar.
 - [ ] ScatterTitle: verify title animation
 - [ ] ShimmerText: verify shimmer effect
 - [ ] TypewriterText: verify typewriter animation
-- [ ] BridgeShimmer: verify shimmer on bridge card
 - [ ] EmberParticles: verify ember particles render and move
 
 ---
@@ -762,7 +709,7 @@ The You tab is hidden from the tab bar but accessible via profile avatar.
   - [ ] Additional companion features
   - [ ] Export/PDF features (pdf-export.ts)
 - [ ] For each gated feature:
-  - [ ] Tap it — verify PremiumFeatureSheet or PremiumNudgeCard appears
+  - [ ] Tap it — verify PremiumFeatureSheet appears
   - [ ] Verify the upgrade CTA works
   - [ ] Dismiss — verify clean return
 

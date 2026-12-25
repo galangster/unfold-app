@@ -16,7 +16,6 @@ let mockWidth = 393;
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => jest.requireActual('@/lib/adaptive-layout').resolveAdaptiveLayout({ width: mockWidth, height: 852, fontScale: 1 }) }));
 jest.mock('@/hooks/useCrossTabBack', () => ({ FROM_TO_ROUTE: {} }));
 jest.mock('@/hooks/useSavedHighlights', () => ({ useSavedHighlights: () => ({ count: { all: 0 } }) }));
-jest.mock('@/lib/recap-stats', () => ({ recapOffer: () => null }));
 jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => null }));
 jest.mock('@/components/StreakDisplay', () => ({ StreakDisplay: () => null }));
 jest.mock('@/components/ProfileAvatar', () => ({ ProfileAvatar: () => null }));

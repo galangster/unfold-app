@@ -6,7 +6,6 @@ export type AudioSessionOwner =
   | "success-cue"
   | "ambient"
   | "meditation"
-  | "narration"
   | "voice-review"
   | "speech-recognition"
   | "voice-recording"
@@ -37,7 +36,6 @@ const PRIORITY: Record<AudioSessionOwner, number> = {
   "success-cue": 10,
   ambient: 20,
   meditation: 40,
-  narration: 50,
   "voice-review": 60,
   "speech-recognition": 70,
   "voice-recording": 80,

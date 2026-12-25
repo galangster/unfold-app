@@ -126,10 +126,6 @@ jest.mock('../paywall-diagnostics', () => ({
   clearPaywallDiagnosticsFile: jest.fn(() => Promise.resolve()),
 }));
 
-jest.mock('../tts-service', () => ({
-  clearAudioCache: jest.fn(() => Promise.resolve()),
-}));
-
 jest.mock('../widget-bridge', () => ({
   clearWidgets: jest.fn(),
 }));
@@ -196,7 +192,6 @@ import { clearTrialNotificationMirror } from '../trial-notification';
 import { clearBugLogEntries } from '../bug-logger';
 import { clearReviewPromptState } from '../review-prompt';
 import { clearPaywallDiagnosticsFile } from '../paywall-diagnostics';
-import { clearAudioCache } from '../tts-service';
 import { clearWidgets } from '../widget-bridge';
 import { clearGiftSession, clearPendingGiftPurchase } from '../gift-storage';
 import {
@@ -394,7 +389,7 @@ describe('performFullLocalReset', () => {
     expect(usePersonalContextEdit.getState().typed).toBeNull();
   });
 
-  it('clears caches, bug log, trial mirror, review marker, diagnostics, TTS cache, widgets, RevenueCat, and rotates identity', async () => {
+  it('clears caches, bug log, trial mirror, review marker, diagnostics, widgets, RevenueCat, and rotates identity', async () => {
     await performFullLocalReset();
 
     expect(clearBridgeCache).toHaveBeenCalledTimes(1);
@@ -405,7 +400,6 @@ describe('performFullLocalReset', () => {
     expect(clearBugLogEntries).toHaveBeenCalledTimes(1);
     expect(clearReviewPromptState).toHaveBeenCalledTimes(1);
     expect(clearPaywallDiagnosticsFile).toHaveBeenCalledTimes(1);
-    expect(clearAudioCache).toHaveBeenCalledTimes(1);
     expect(clearWidgets).toHaveBeenCalledTimes(1);
     expect(clearGiftSession).toHaveBeenCalledTimes(1);
     expect(clearPendingGiftPurchase).toHaveBeenCalledTimes(1);
@@ -686,15 +680,15 @@ describe('performFullLocalReset', () => {
     expect(deletedPaths().some((path) => path.startsWith('file:///documents/'))).toBe(false);
   });
 
-  it('sweeps share cards and exported workbook PDFs from the cache directory and leaves everything else', async () => {
+  it('sweeps share cards, exported workbook PDFs and days once read aloud from the cache directory and leaves everything else', async () => {
     mockCacheEntries.push(
       'share-card-1700000000000.png',
       'My Devotional.pdf',
       'Unfold journal 2026-12-25.md',
       'Devotional.PDF',
-      // Survivors: TTS cache (owned by clearAudioCache), bug-report export,
-      // expo-print's scratch directory, unrelated files.
       'tts_abc123.mp3',
+      'tts_cache_meta.json',
+      // Survivors: bug-report export, expo-print's scratch directory, unrelated files.
       'unfold-bug-report-2026-09-02.json',
       'Print',
       'some-image.jpg',
@@ -709,7 +703,9 @@ describe('performFullLocalReset', () => {
     expect(deleted).toContain('file:///cache/My Devotional.pdf');
     expect(deleted).toContain('file:///cache/Unfold journal 2026-12-25.md');
     expect(deleted).toContain('file:///cache/Devotional.PDF');
-    for (const survivor of ['tts_abc123.mp3', 'unfold-bug-report-2026-09-02.json', 'Print', 'some-image.jpg', 'SQLite']) {
+    expect(deleted).toContain('file:///cache/tts_abc123.mp3');
+    expect(deleted).toContain('file:///cache/tts_cache_meta.json');
+    for (const survivor of ['unfold-bug-report-2026-09-02.json', 'Print', 'some-image.jpg', 'SQLite']) {
       expect(deleted).not.toContain(`file:///cache/${survivor}`);
     }
     expect(deleteAsync).toHaveBeenCalledWith(expect.any(String), { idempotent: true });
@@ -767,9 +763,8 @@ describe('performFullLocalReset', () => {
     expect(isLocalResetInProgress()).toBe(false);
   });
 
-  it('a throwing best-effort step (notifications, TTS, widgets) never aborts the reset', async () => {
+  it('a throwing best-effort step (notifications, widgets) never aborts the reset', async () => {
     (cancelAllScheduledNotifications as jest.Mock).mockRejectedValueOnce(new Error('no notification module'));
-    (clearAudioCache as jest.Mock).mockRejectedValueOnce(new Error('disk'));
     (clearWidgets as jest.Mock).mockImplementationOnce(() => {
       throw new Error('no widgets');
     });

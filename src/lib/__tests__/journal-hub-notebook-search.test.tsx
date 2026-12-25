@@ -115,7 +115,7 @@ jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: (pr
 jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/saved/SavedSegment', () => ({
   SavedEntryRow: () => null,
-  SavedSegment: () => null,
+  SavedSegment: (props: Record<string, unknown>) => { mockShown.SavedSegment = props; return null; },
   useSavedUndo: () => ({ visible: false, message: '', duration: 3000, remove: jest.fn(), undo: jest.fn(), dismiss: jest.fn() }),
 }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
@@ -326,6 +326,25 @@ describe('one search', () => {
     act(() => tree.update(<JournalHubScreen />));
     expect(shows('Search entries, notes and saved things')).toBe(false);
     expect(kinds()).toEqual([]);
+    mockParams = {};
+  });
+
+  it('opens Saved on what the link names, and on everything once the reader has been elsewhere', () => {
+    const goTo = (segment: string) => act(() => {
+      tree.root.findAll((node: any) => node.props.tabs && node.props.onChange)[0].props.onChange(segment);
+    });
+    mockParams = { segment: 'saved', source: 'bible', type: 'all', at: '3' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.link).toEqual({ source: 'bible', type: 'all' });
+    goTo('notebook');
+    goTo('saved');
+    expect(mockShown.SavedSegment.link).toEqual({ source: 'all', type: 'all' });
+    // From a reading it brings the way back, until that is taken.
+    mockParams = { segment: 'saved', source: 'devotional', type: 'all', fromTab: '(study)', fromSeries: 'd1', fromDay: '5', at: '4' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.link).toEqual({ source: 'devotional', type: 'all', from: { tab: '(study)', devotionalId: 'd1', dayNumber: 5 } });
+    act(() => (mockShown.SavedSegment.onWentBack as () => void)());
+    expect(mockShown.SavedSegment.link).toEqual({ source: 'devotional', type: 'all' });
     mockParams = {};
   });
 });

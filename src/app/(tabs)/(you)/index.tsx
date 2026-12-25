@@ -8,19 +8,19 @@ import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { GesturePressFade } from '@/components/ui/GesturePressFade';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   BookOpenIcon,
   BookmarkSimpleIcon,
   CaretLeftIcon,
-  ClockCounterClockwiseIcon,
   HeartIcon,
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
+import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
 import { PageLight } from '@/components/light/PageLight';
 import { WayBackRow } from '@/components/WayBackRow';
@@ -28,7 +28,6 @@ import { PremiumDoor } from '@/components/settings/PremiumDoor';
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { SettingsDoors } from '@/components/settings/SettingsDoors';
-import { recapOffer } from '@/lib/recap-stats';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
@@ -42,7 +41,7 @@ interface MenuItem {
   icon: typeof BookOpenIcon;
   label: string;
   subtitle?: string;
-  route: string;
+  route: Href | (() => Href);
 }
 
 /** The light stands behind the picture and the name. */
@@ -93,7 +92,7 @@ export default function YouScreen() {
       icon: BookmarkSimpleIcon,
       label: 'Saved',
       subtitle: libraryCountLabel(saved.count.all + bookmarks.length),
-      route: '/(tabs)/(you)/my-content',
+      route: savedHref,
     },
     {
       icon: HeartIcon,
@@ -103,10 +102,6 @@ export default function YouScreen() {
     },
   ];
 
-  const storySoFar = recapOffer(devotionals);
-  if (storySoFar) {
-    menuItems.push({ icon: ClockCounterClockwiseIcon, label: 'Your story', subtitle: storySoFar, route: '/unfolded' });
-  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="you-screen">
@@ -225,7 +220,7 @@ export default function YouScreen() {
                       last={index === menuItems.length - 1}
                       onPress={() => {
                         Touch.tap();
-                        router.push(item.route as never);
+                        router.push(typeof item.route === 'function' ? item.route() : item.route);
                       }}
                     />
                   ))}

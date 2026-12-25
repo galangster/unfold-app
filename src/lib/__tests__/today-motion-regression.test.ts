@@ -6,48 +6,27 @@ const readSource = (relativePath: string) => fs.readFileSync(path.join(sourceRoo
 
 describe('Today tab motion guardrails', () => {
   const todayLayoutSource = readSource('app/(tabs)/(today)/_layout.tsx');
-  const todayMyContentSource = readSource('app/(tabs)/(today)/my-content.tsx');
   const todayPastDevotionalsSource = readSource('app/(tabs)/(today)/past-devotionals.tsx');
   const todaySeriesDetailSource = readSource('app/(tabs)/(today)/series-detail.tsx');
-  const todayReadingSource = readSource('app/(tabs)/(today)/reading.tsx');
-  const myContentSource = readSource('app/(tabs)/(you)/my-content.tsx');
   const pastDevotionalsSource = readSource('app/(tabs)/(you)/past-devotionals.tsx');
   const bentoGridSource = readSource('components/home/BentoGrid.tsx');
   const devotionalCardSource = readSource('components/home/DevotionalCard.tsx');
-  const contextSlotSource = readSource('components/home/ContextSlot.tsx');
-  const dailyBridgeCardSource = readSource('components/home/DailyBridgeCard.tsx');
-  const todayCompanionBubbleSource = readSource('components/home/TodayCompanionBubble.tsx');
-  const bridgeShimmerSource = readSource('components/home/BridgeShimmer.tsx');
-  const notificationCardSource = readSource('components/home/NotificationCard.tsx');
   const todayIndexSource = readSource('app/(tabs)/(today)/index.tsx');
   const todayCardStackSource = readSource('components/home/TodayCardStack.tsx');
   const crossTabBackSource = readSource('hooks/useCrossTabBack.ts');
-
-  it('shows the Saved page without a content slide of its own, so it never slides twice when opened', () => {
-    expect(myContentSource).not.toContain('FadeInRight');
-    expect(myContentSource).not.toContain('withRepeat');
-  });
 
   it('orders Today section entrances from hero to context to streak to bento', () => {
     expect(bentoGridSource).toContain('entering(Arrive.soft(Delay.sm))');
   });
 
   it('opens Today bento library screens inside the Today stack so iOS back-swipe previews Today, not the hidden You stack', () => {
-    expect(todayLayoutSource).toContain('<Stack.Screen name="my-content"');
     expect(todayLayoutSource).toContain('<Stack.Screen name="past-devotionals"');
     expect(todayLayoutSource).toContain('<Stack.Screen name="series-detail"');
-    expect(todayMyContentSource).toContain("export { default } from '../(you)/my-content';");
     expect(todayPastDevotionalsSource).toContain("export { default } from '../(you)/past-devotionals';");
     expect(todaySeriesDetailSource).toContain('<SeriesArcScreen hostTab="(today)" />');
     expect(bentoGridSource).toContain("pathname: '/(tabs)/(today)/past-devotionals'");
-    // The Saved tile opens Journal › Saved (highlight Phase C item 10); Library is no longer a Today destination.
-    expect(bentoGridSource).toContain("pathname: '/(tabs)/(journal)'");
-    expect(bentoGridSource).toContain("params: { segment: 'saved' }");
-    expect(bentoGridSource).not.toContain("pathname: '/(tabs)/(today)/my-content'");
+    expect(bentoGridSource).toContain('savedHref()');
     expect(bentoGridSource).not.toContain("pathname: '/(tabs)/(you)/past-devotionals'");
-    expect(bentoGridSource).not.toContain("pathname: '/(tabs)/(you)/my-content'");
-    expect(todayReadingSource).toContain("resolveStackRoute(hostTab, 'my-content')");
-    expect(todayReadingSource).not.toContain("pathname: '/(tabs)/(you)/my-content'");
     expect(crossTabBackSource).toContain("return currentTab !== sourceTab;");
   });
 
@@ -58,9 +37,6 @@ describe('Today tab motion guardrails', () => {
     expect(devotionalCardSource).not.toContain('revealSealArt');
     expect(devotionalCardSource).not.toContain('preparingOrbitalArt');
     expect(devotionalCardSource).not.toContain('journeyCompleteArt');
-    expect(contextSlotSource).not.toContain('resumeArt');
-    expect(notificationCardSource).not.toContain('artLayer');
-    expect(dailyBridgeCardSource).not.toContain('artLayer');
     expect(todayIndexSource).not.toContain('day1ReviewArt');
   });
 
@@ -79,9 +55,6 @@ describe('Today tab motion guardrails', () => {
     const revealStart = devotionalCardSource.indexOf('function RevealReadyState');
     const revealEnd = devotionalCardSource.indexOf('// ─── Preparing state', revealStart);
     const revealSource = devotionalCardSource.slice(revealStart, revealEnd);
-    const companionDismissStyleStart = todayCompanionBubbleSource.indexOf('dismissButton: {');
-    const companionDismissStyleEnd = todayCompanionBubbleSource.indexOf('orbWrap:', companionDismissStyleStart);
-    const companionDismissStyle = todayCompanionBubbleSource.slice(companionDismissStyleStart, companionDismissStyleEnd);
 
     expect(todayIndexSource).toContain('<View style={todayColumnsStyle}>');
     expect(heroZoneIndex).toBeGreaterThan(-1);
@@ -92,30 +65,6 @@ describe('Today tab motion guardrails', () => {
     expect(todayIndexSource).toContain('cards={todayStackCards}');
     expect(todayIndexSource).toContain('style={styles.todayStackWrapper}');
     expect(todayIndexSource).toContain('hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero');
-
-    expect(dailyBridgeCardSource).toContain('TodayCompanionBubble');
-    expect(todayCompanionBubbleSource).toContain('CompanionOrb');
-    expect(todayCompanionBubbleSource).toContain('styles.bubble');
-    expect(todayCompanionBubbleSource).toContain('${companionLabel} says:');
-    expect(todayCompanionBubbleSource).toContain('<CloseButton');
-    expect(companionDismissStyle).not.toContain('borderRadius');
-    expect(companionDismissStyle).not.toContain('borderWidth');
-    expect(companionDismissStyle).not.toContain('backgroundColor');
-    expect(companionDismissStyle).not.toContain('shadow');
-    expect(companionDismissStyle).not.toContain('elevation');
-    expect(dailyBridgeCardSource).not.toContain('Companion bridge');
-    expect(todayCompanionBubbleSource).not.toContain('Companion bridge');
-    expect(dailyBridgeCardSource).not.toContain('A small thread from yesterday into today');
-    expect(todayCompanionBubbleSource).not.toContain('A small thread from yesterday into today');
-    expect(dailyBridgeCardSource).not.toContain('Shadow');
-    expect(todayCompanionBubbleSource).not.toContain('Shadow');
-
-    expect(bridgeShimmerSource).toContain('TodayCompanionBubble');
-    expect(todayCompanionBubbleSource).toContain('styles.bubble');
-    expect(bridgeShimmerSource).not.toContain('Companion bridge');
-    expect(todayCompanionBubbleSource).not.toContain('Companion bridge');
-    expect(bridgeShimmerSource).not.toContain('Shadow');
-    expect(todayCompanionBubbleSource).not.toContain('Shadow');
 
     expect(revealSource).toContain('<HeroSky');
     expect(revealSource).not.toContain('styles.revealCard');

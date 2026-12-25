@@ -8,7 +8,7 @@ import { useFloatingFloor } from '@/lib/floating-floor';
 
 /**
  * Where something may float at the foot of the page: above the home indicator,
- * the lamp, a note set aside and the players, in the middle of the window, or beside the fold
+ * the lamp, a note set aside and the player, in the middle of the window, or beside the fold
  * on an open folding phone. The player itself passes `over: 'page'`.
  */
 export function useFloatingPlace({ maxWidth = Measure.dock, over = 'player' }: { maxWidth?: number; over?: 'page' | 'player' } = {}) {
@@ -18,7 +18,6 @@ export function useFloatingPlace({ maxWidth = Measure.dock, over = 'player' }: {
   const player = useAmbientSoundChrome((chrome) => chrome.playerDockHeight);
   const lane = adaptiveFloatLane(layout, { margin: Spacing[4], maxWidth });
   const note = useFloatingFloor((floor) => floor.note);
-  const narration = useFloatingFloor((floor) => floor.narration);
-  const above = [note, narration, over === 'player' ? player : 0].reduce((sum, height) => sum + (height > 0 ? height + Spacing[2] : 0), 0);
+  const above = [note, over === 'player' ? player : 0].reduce((sum, height) => sum + (height > 0 ? height + Spacing[2] : 0), 0);
   return { ...lane, bottom: insets.bottom + Spacing[2] + lamp + above };
 }

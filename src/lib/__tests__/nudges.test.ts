@@ -1,12 +1,9 @@
 import { evaluateNudges, type NudgeContext, type NudgeState } from '../nudges';
 
 const baseContext: NudgeContext = {
-  screen: 'home',
   isPremium: false,
   streakCurrent: 6,
   streakJustReset: false,
-  totalReadingsCompleted: 7,
-  hasUsedAudio: true,
   seriesJustCompleted: 'When You Can\'t See the Path',
 };
 
@@ -17,7 +14,7 @@ const emptyNudgeState: NudgeState = {
 };
 
 describe('evaluateNudges', () => {
-  it('shows the journey-completion invitation only for a non-premium completed series on home', () => {
+  it('shows the journey-completion invitation only for a non-premium completed series', () => {
     expect(evaluateNudges(baseContext, emptyNudgeState)).toMatchObject({
       type: 'journey_completion',
       premiumFeature: 'series',

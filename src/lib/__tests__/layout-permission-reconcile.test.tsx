@@ -124,7 +124,6 @@ jest.mock('@/lib/store', () => ({
 jest.mock('@/lib/reading-fonts-loader', () => ({ loadReadingFont: jest.fn() }));
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock('@/lib/generation-migration', () => ({ migrateGenerationDataToServer: jest.fn(async () => undefined) }));
-jest.mock('@/lib/widget-bridge', () => ({ endOrphanedReadingSessions: jest.fn() }));
 jest.mock('@/lib/push-notification-helpers', () => ({
   shouldMarkNotificationNavigationReady: () => true,
 }));
@@ -155,7 +154,6 @@ jest.mock('expo-notifications', () => ({
 jest.mock('@/components/onboarding/LaterEntryNotifySheet', () => ({
   LaterEntryNotifySheet: () => null,
 }));
-jest.mock('@/components/AudioPlayerOverlay', () => ({ AudioPlayerOverlay: () => null }));
 jest.mock('@/components/ui/DialogHost', () => ({ DialogHost: () => null }));
 jest.mock('@/components/PrivacyShield', () => ({ PrivacyShield: () => null }));
 jest.mock('@/components/ErrorBoundary', () => ({

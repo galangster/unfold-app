@@ -72,7 +72,7 @@ it('waits for the reader’s own music, then joins the scene where the light is'
   expect(player.volume).toBe(1);
 });
 
-it.each(['ambient', 'narration', 'voice-recording'] as const)('stays quiet for good when %s goes on', async (owner) => {
+it.each(['ambient', 'voice-review', 'voice-recording'] as const)('stays quiet for good when %s goes on', async (owner) => {
   const lease = acquireAudioSession({ owner });
   await begin();
   await pass(JOINS_WITHIN + 200);

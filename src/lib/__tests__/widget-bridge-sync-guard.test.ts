@@ -27,10 +27,6 @@ jest.mock('@/widgets/ios/UnfoldVerse', () => ({
   __esModule: true,
   default: { updateTimeline: jest.fn() },
 }));
-jest.mock('@/widgets/ios/UnfoldReadingSession', () => ({
-  __esModule: true,
-  default: { start: jest.fn(), end: jest.fn(), update: jest.fn() },
-}));
 
 // ── Mock widget-timeline ───────────────────────────────────────────────────────
 // The fingerprint runs on the real series fields, so it sees devotional readAt

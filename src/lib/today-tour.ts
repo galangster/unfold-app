@@ -69,7 +69,12 @@ export const useTodayTour = create<TodayTour>((set) => ({
   asked: 0,
   reading: 'other',
   hasStar: false,
-  set: (next) => set(next),
+  // What the page says as it leaves comes after the tour has stopped, and starts nothing again.
+  set: (next) => set((state) => {
+    if (state.running) return next;
+    const { on, ending, ...rest } = next;
+    return { ...rest, ...(on === null && { on }), ...(ending === false && { ending }) };
+  }),
   start: (owner) => set({ owner, running: true, ending: false, lamp: AT_REST, on: null, spots: {} }),
   // The lamp takes its own look from `on`, so nothing of the tour stays behind on the other pages.
   stop: (owner) => set((state) => (state.owner === owner ? { owner: null, running: false, ending: false, on: null } : state)),

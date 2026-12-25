@@ -15,6 +15,7 @@ import { signalCompanion } from '@/lib/companion-signal';
 import { selectActiveMessages, useCompanionChatStore, type CompanionMessage } from '@/lib/companion-chat-store';
 import { conversationCrisis, namesCrisis } from '@/lib/crisis-words';
 import { logger } from '@/lib/logger';
+import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import type { AskedAction, AskedByReply } from './asked';
@@ -308,7 +309,7 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
   const open = useCallback((messageId: string) => {
     const action = activeMessages().find(({ id }) => id === messageId)?.action;
     // Cards from before each group had its own page still point at Support, where nothing can be erased.
-    const href = action?.id === 'account.reset' ? ERASE_PAGE : action?.open?.href;
+    const href = action?.id === 'account.reset' ? ERASE_PAGE : action?.id === 'saved.open' ? savedHref() : action?.open?.href;
     if (!href) return;
     if (href.pathname === PHONE_SETTINGS) void Linking.openSettings();
     else if (href.pathname.startsWith(NEW_ACTION)) void run({ id: href.pathname.slice(NEW_ACTION.length) });

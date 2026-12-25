@@ -63,9 +63,7 @@ jest.mock('@/hooks/useIdleKeepAwake', () => ({ useIdleKeepAwake: () => jest.fn()
 jest.mock('@/hooks/useCalendarNow', () => ({ useCalendarNow: () => new Date(2026, 11, 25, 19) }));
 jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => mockBack }));
 let mockPassage: Promise<{ text: string } | null>;
-const mockQuiet = jest.fn();
 jest.mock('@/lib/scripture-words', () => ({ scriptureWords: () => mockPassage }));
-jest.mock('@/hooks/useQuietNarration', () => ({ useQuietNarration: () => mockQuiet }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => true }));
 jest.mock('@/lib/store', () => ({ useUnfoldStore: { getState: () => ({ bibleReaderSettings: { translation: 'BSB' } }) } }));
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => jest.requireActual('@/lib/adaptive-layout').resolveAdaptiveLayout(mockWindow) }));
@@ -109,7 +107,6 @@ beforeEach(() => {
   mockQa = true;
   mockPassage = Promise.resolve({ text: 'Be still.' });
   mockBack.mockClear();
-  mockQuiet.mockClear();
   Object.assign(mockWindow, { width: 402, height: 874, fontScale: 1 });
   useMeditationChoices.setState(MEDITATION_DEFAULTS);
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, back) => {
@@ -146,7 +143,6 @@ test.each([['phone', 402], ['wide window', 1180]] as const)('a feeling and Begin
   await press('meditate-begin');
   expect(playing().meditation).toBe(first);
   // A reading being read aloud would keep the sound to itself.
-  expect(mockQuiet).toHaveBeenCalledTimes(1);
   expect(has('meditation-session')).toBe(true);
   expect(has('meditate-place')).toBe(false);
 });

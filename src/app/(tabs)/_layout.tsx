@@ -25,7 +25,6 @@ import { PressScale } from '@/components/ui/PressScale';
 import { Move } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize, IconWeight, Measure, Size, Layer } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
-import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useStandsAtFoot } from '@/lib/floating-floor';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
 import { isVisibleTabGroup, titleForVisibleTab } from '@/lib/visible-tabs';
@@ -145,10 +144,6 @@ function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & {
     });
   }, []);
 
-  // Audio player auto-collapse: sheet → pill on tab switch
-  const playerTier = useAudioPlayerState((s) => s.playerTier);
-  const setPlayerTier = useAudioPlayerState((s) => s.setTier);
-
   const describeTab = (route: TabBarProps['state']['routes'][number], index: number) => {
     const { options } = descriptors[route.key];
     const isFocused = state.index === index;
@@ -174,11 +169,6 @@ function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & {
           navigation.navigate(route.name, { screen: 'index' });
         } else {
           navigation.navigate(route.name, route.params);
-        }
-
-        // Auto-collapse audio player to pill on tab switch
-        if (playerTier === 'sheet') {
-          setPlayerTier('pill');
         }
       }
     };

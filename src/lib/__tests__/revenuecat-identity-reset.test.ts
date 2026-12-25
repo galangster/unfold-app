@@ -247,7 +247,6 @@ async function setupClient({
     jest.doMock('@/lib/review-prompt', () => ({
       clearReviewPromptState: jest.fn(async () => undefined),
     }));
-    jest.doMock('@/lib/tts-service', () => ({ clearAudioCache: jest.fn(async () => undefined) }));
     jest.doMock('@/lib/widget-bridge', () => ({ clearWidgets: jest.fn() }));
     jest.doMock('@/lib/account-erase', () => ({
       SERVER_ERASE_TIMEOUT_MS: 5,
@@ -273,7 +272,6 @@ async function setupClient({
     jest.doMock('@/lib/rate-limit', () => ({ RATE_LIMIT_STORAGE_KEY: '@unfold_rate_limits' }));
     jest.doMock('@/lib/voice-check-ins', () => ({
       VOICE_CHECK_IN_DRAFT_KEY: '@unfold_voice_check_in_draft_v1',
-      cancelVoiceCheckInUploads: jest.fn(),
       clearVoiceCheckInLocalData: jest.fn(),
     }));
   }
@@ -327,7 +325,6 @@ afterEach(() => {
   jest.dontMock('@/lib/trial-notification');
   jest.dontMock('@/lib/bug-logger');
   jest.dontMock('@/lib/review-prompt');
-  jest.dontMock('@/lib/tts-service');
   jest.dontMock('@/lib/widget-bridge');
   jest.dontMock('@/lib/account-erase');
   jest.dontMock('@/lib/ui-state');

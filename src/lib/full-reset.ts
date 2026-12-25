@@ -17,7 +17,7 @@ import { MEDITATION_DEFAULTS, MEDITATION_STORAGE_KEY, useMeditationChoices } fro
  *     prefixed key families swept from the live key list
  *   - Clear AI caches derived from personal context
  *   - Clear the bug log (plaintext AsyncStorage), the review-prompt marker,
- *     the paywall-diagnostics JSONL, and the TTS audio cache
+ *     the paywall-diagnostics JSONL
  *   - Delete the profile photo (document directory) and the exported share
  *     cards / devotional workbook PDFs / copies of the journal (cache directory)
  *   - Push an empty timeline to the iOS widgets (App Group data)
@@ -54,7 +54,6 @@ import { clearTrialNotificationMirror } from '@/lib/trial-notification';
 import { clearBugLogEntries } from '@/lib/bug-logger';
 import { clearReviewPromptState } from '@/lib/review-prompt';
 import { clearPaywallDiagnosticsFile } from '@/lib/paywall-diagnostics';
-import { clearAudioCache } from '@/lib/tts-service';
 import { clearWidgets } from '@/lib/widget-bridge';
 import {
   establishRevenueCatIdentityForCurrentDevice,
@@ -107,7 +106,6 @@ import {
 } from '@/lib/sync-session-fence';
 import {
   VOICE_CHECK_IN_DRAFT_KEY,
-  cancelVoiceCheckInUploads,
   clearVoiceCheckInLocalData,
 } from '@/lib/voice-check-ins';
 import { NOTE_ORDER_KEY } from '@/lib/note-order';
@@ -173,6 +171,8 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   SOUND_EFFECTS_ENABLED_KEY,
   SUCCESS_CUE_LEDGER_KEY,
   RECENT_SEARCHES_KEY,
+  // The read-aloud player of older versions kept the last day it played.
+  'audio-player-state',
   // NOTE: 'unfold-trial-notification' is an MMKV INSTANCE id, not a key here — cleared via clearTrialNotificationMirror() below (REVM-8).
 ] as const;
 
@@ -254,10 +254,10 @@ async function deleteProfilePhoto(profilePicture: string | null | undefined): Pr
  * workbook (journal entries, check-ins) to `<Devotional title>.pdf`;
  * journal-export.ts makes `Unfold journal <day>.pdf` and `.md`. Top level
  * only, and never the Bible DB (documentDirectory/SQLite — non-personal
- * downloaded content).
+ * downloaded content). Versions that read the day aloud left `tts_…` files.
  */
 function isExportedPersonalFile(name: string): boolean {
-  return /^share-card-.*\.png$/i.test(name) || /\.(?:pdf|md)$/i.test(name);
+  return /^share-card-.*\.png$/i.test(name) || /\.(?:pdf|md)$/i.test(name) || /^tts_/.test(name);
 }
 
 async function sweepExportedPersonalFiles(): Promise<void> {
@@ -285,9 +285,6 @@ export function performFullLocalReset(options: FullResetOptions = {}): Promise<F
   // synchronous turn so ordinary retries and store actions cannot reopen
   // the old target before rotation.
   const resetToken = beginLocalResetSession();
-  // Cancel before the first await. This prevents an upload callback from
-  // restoring voice data after the reset clears local ownership.
-  cancelVoiceCheckInUploads();
   cancelSuccessCuePlayback();
   disposeAmbientAudio();
   useAmbientAudioState.getState().patch({ ...AMBIENT_AUDIO_INITIAL_STATE });
@@ -343,8 +340,8 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   clearCompanionDrafts();
   clearPersonalContextEdit();
 
-  // Voice audio is stored outside Zustand. Clear ownership before the MMKV sweep
-  // so a late upload callback cannot restore an erased draft.
+  // Voice audio is stored outside Zustand. It goes before the MMKV sweep, which
+  // would forget where it is.
   clearVoiceCheckInLocalData();
 
   // 3. MMKV key wipe — enumerated keys, then prefixed families from the live key list
@@ -389,10 +386,7 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   // 8. Paywall diagnostics JSONL (document directory, QA builds only)
   await bestEffort('delete paywall diagnostics file', clearPaywallDiagnosticsFile);
 
-  // 9. TTS audio cache (cache directory) + LRU metadata
-  await bestEffort('clear TTS audio cache', clearAudioCache);
-
-  // 9b. Exported personal files left in the cache directory: share cards and
+  // 9. Exported personal files left in the cache directory: share cards and
   //     devotional workbook PDFs that embed journal entries, and copies of the journal.
   await bestEffort('sweep exported personal files', sweepExportedPersonalFiles);
 

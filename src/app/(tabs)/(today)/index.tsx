@@ -14,7 +14,6 @@ import { IconSize, Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
-import { isVoiceCheckInsEnabled } from '@/lib/voice-feature';
 import {
   flushUnfoldStorePersistAsync,
   updateSyncedDevotionals,
@@ -33,7 +32,6 @@ import { useLight } from '@/components/light/useLight';
 import { useUIState } from '@/lib/ui-state';
 import { StreakCelebration } from '@/components/StreakCelebration';
 import { CheckInSheet } from '@/components/CheckInSheet';
-import { VoiceCheckInSheet } from '@/components/voice-check-in/VoiceCheckInSheet';
 import { syncWidgets } from '@/lib/widget-bridge';
 import { getWidgetSeriesFields } from '@/lib/widget-timeline';
 import { generateBridge, type BridgeCheckIn } from '@/lib/bridge-service';
@@ -43,7 +41,7 @@ import { useCreationGate } from '@/hooks/useCreationGate';
 import { confirmSeriesSwitch } from '@/lib/confirm-series-switch';
 import { useMiddayNotificationOpen } from '@/hooks/useMiddayNotificationOpen';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
-import { getPremiumNudgeCardTone } from '@/components/PremiumNudgeCard';
+import { nudgeTone } from '@/lib/nudges';
 import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { useFirstDays } from '@/hooks/useFirstDays';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -157,10 +155,10 @@ const TODAY_RELATIONSHIP_SPACING = {
   rhythmToBento: Spacing['3'],
 } as const;
 
-type TodayPremiumFeature = 'streak' | 'audio' | 'series' | 'general';
+type TodayPremiumFeature = 'streak' | 'series' | 'general';
 
 function getTodayPremiumFeature(feature: string): TodayPremiumFeature {
-  if (feature === 'streak' || feature === 'audio' || feature === 'series') return feature;
+  if (feature === 'streak' || feature === 'series') return feature;
   return 'general';
 }
 
@@ -309,8 +307,6 @@ export default function HomeScreen() {
   const readBudgetBlocked = useReadBudgetBlocked();
   const router = useRouter();
   const routeParams = useLocalSearchParams<{
-    voiceCheckInPrototype?: string | string[];
-    voiceCheckInDemo?: string;
     focus?: string | string[];
   }>();
   const { colors } = useTheme();
@@ -464,16 +460,9 @@ export default function HomeScreen() {
     dayInStore: boolean;
     session: number;
   } | null>(null);
-  const [showVoiceCheckInSheet, setShowVoiceCheckInSheet] = useState(false);
-  const [voiceCheckInAutoStart, setVoiceCheckInAutoStart] = useState(false);
   const [showPremiumSheet, setShowPremiumSheet] = useState(false);
   const [stackPremiumFeature, setStackPremiumFeature] = useState<TodayPremiumFeature | null>(null);
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
-  const voiceCheckInPrototypeParam = Array.isArray(routeParams.voiceCheckInPrototype)
-    ? routeParams.voiceCheckInPrototype[0]
-    : routeParams.voiceCheckInPrototype;
-  const voiceCheckInsEnabled = isVoiceCheckInsEnabled()
-    || (isQaToolsEnabled() && voiceCheckInPrototypeParam === '1');
 
   // Update clock-driven Today card visibility every minute — but only while
   // this screen is focused. Home stays mounted behind other tabs and the
@@ -724,7 +713,7 @@ export default function HomeScreen() {
   // Premium sync handled globally by useRevenueCatSync in _layout.tsx
 
   // Premium nudge system
-  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge({ screen: 'home' });
+  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge();
 
   // Sync widget data whenever home screen mounts or re-focuses
   // Also reset nudge session so one nudge can show per focus cycle
@@ -1136,18 +1125,6 @@ export default function HomeScreen() {
   const handleLifeUpdate = useCallback(() => {
     router.push('/life-update');
   }, [router]);
-
-  const handleVoiceCheckIn = useCallback(() => {
-    Touch.tap();
-    setVoiceCheckInAutoStart(true);
-    setShowVoiceCheckInSheet(true);
-  }, []);
-
-  const handleVoiceCheckInHistory = useCallback(() => {
-    Touch.tap();
-    setVoiceCheckInAutoStart(false);
-    setShowVoiceCheckInSheet(true);
-  }, []);
 
   const handleCheckInComplete = (data: {
     mood: MoodLevel;
@@ -1594,33 +1571,6 @@ export default function HomeScreen() {
       });
     }
 
-    if (voiceCheckInsEnabled) {
-      cards.push({
-        id: 'today-stack-voice-check-in-prototype',
-        kind: 'voice-check-in',
-        priority: 450,
-        title: 'How are you?',
-        actions: [
-          {
-            label: 'Record',
-            onPress: handleVoiceCheckIn,
-            accessibilityLabel: 'Record a voice check-in',
-            accessibilityHint: 'Starts recording after microphone permission',
-          },
-          {
-            label: 'Earlier',
-            onPress: handleVoiceCheckInHistory,
-            accessibilityLabel: 'Review saved voice check-ins',
-            accessibilityHint: 'Opens saved transcripts without starting the microphone',
-            tone: 'secondary',
-          },
-        ],
-        accessibilityLabel: 'Voice check-in. How is your day going?',
-        accessibilityHint: 'Opens voice recording and saved check-ins',
-        testID: 'today-stack-card-voice-check-in-prototype',
-      });
-    }
-
     if (shouldShowEveningStackCard) {
       cards.push({
         id: 'today-stack-evening',
@@ -1772,7 +1722,7 @@ export default function HomeScreen() {
     }
 
     if (premiumNudge) {
-      const premiumTone = getPremiumNudgeCardTone(premiumNudge.type);
+      const premiumTone = nudgeTone(premiumNudge.type);
       cards.push({
         id: `today-stack-premium-${premiumNudge.type}`,
         kind: 'premium-nudge',
@@ -1806,7 +1756,6 @@ export default function HomeScreen() {
     handleDismissRememberThisCard,
     handleDismissResumeCard,
     handleEveningWindDown,
-    handleVoiceCheckIn,
     handlePremiumNudgeStackAction,
     handleSavedEchoPress,
     middayMessage,
@@ -1823,8 +1772,6 @@ export default function HomeScreen() {
     shouldShowEveningStackCard,
     shouldShowMiddayStackCard,
     validBridgeText,
-    voiceCheckInsEnabled,
-    handleVoiceCheckInHistory,
   ]);
 
   const hasOptionalTodayStack = todayStackCards.length > 0;
@@ -2022,16 +1969,6 @@ export default function HomeScreen() {
       />
 
       <AppFeedbackSheet visible={showAppFeedback} onClose={() => setShowAppFeedback(false)} source="reading-milestone" />
-
-      {voiceCheckInsEnabled && (
-        <VoiceCheckInSheet
-          visible={showVoiceCheckInSheet}
-          onClose={() => setShowVoiceCheckInSheet(false)}
-          demoMode={isQaToolsEnabled() && routeParams.voiceCheckInDemo === '1'}
-          initialDemoPhase="recording"
-          autoStart={voiceCheckInAutoStart}
-        />
-      )}
 
       <PremiumFeatureSheet
         visible={showPremiumSheet}

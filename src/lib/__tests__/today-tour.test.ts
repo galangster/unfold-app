@@ -63,6 +63,16 @@ describe('the Today it belongs to', () => {
     expect(tour()).toMatchObject({ running: false, owner: null, on: null });
   });
 
+  it('is not started again by what the page still says as it leaves', () => {
+    const on = { spot: 'sky' as const, rect: box, words: box, leaving: null, shows: true };
+    tour().start('today');
+    tour().set({ on });
+    expect(tour().on).toEqual(on);
+    tour().stop('today');
+    tour().set({ on, ending: true, reading: 'read' });
+    expect(tour()).toMatchObject({ running: false, ending: false, on: null, reading: 'read' });
+  });
+
   it('finds everything anew each time', () => {
     tour().start('today');
     tour().mark('sky', box);

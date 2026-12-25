@@ -90,11 +90,6 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/components/voice-check-in/VoiceCheckInSheet.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/app/(tabs)/(ask)/index.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
       "skips": "list 1",
@@ -142,16 +137,6 @@ src/components/companion/CompanionAvatar.tsx",
     {
       "files": "src/components/onboarding/ShockStat.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/PremiumNudgeCard.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/home/ContextSlot.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
       "skips": "list 1",
     },
     {

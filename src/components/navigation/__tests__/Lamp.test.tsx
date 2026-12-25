@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { State } from 'react-native-gesture-handler';
 import { lampPlaces, LAMP_RISE } from '@/lib/lamp';
+import { useTodayTour } from '@/lib/today-tour';
 import { Lamp, type LampItem } from '../Lamp';
 
 type Touch = { absoluteX: number; absoluteY: number; state?: number };
@@ -266,6 +267,27 @@ describe('Lamp', () => {
     fireEvent(light, 'accessibilityTap');
     expect(screen.getByLabelText('Devotional tab')).toBeTruthy();
     expect(screen.getByLabelText('Bible tab').props.accessibilityState.selected).toBe(true);
+  });
+
+  it('tells the tour of Today what is done with it, by hand and by a screen reader', () => {
+    const tour = () => useTodayTour.getState();
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const begin = () => act(() => {
+      tour().start('today');
+      tour().set({ on: { spot: 'places', rect: box, words: box, leaving: null, shows: true } });
+    });
+    begin();
+    render(lamp());
+    down();
+    move(2, 160);
+    expect(tour().lamp).toMatchObject({ open: true, near: 2 });
+    move(0, 0);
+    expect(tour().lamp.near).toBe(-1);
+    lift();
+    begin();
+    fireEvent(screen.getByTestId('lamp-light'), 'accessibilityAction', { nativeEvent: { actionName: 'Journal' } });
+    expect(tour().lamp.chosen).toBe(true);
+    act(() => tour().stop('today'));
   });
 
   it('hides its names from a screen reader until it is opened', () => {

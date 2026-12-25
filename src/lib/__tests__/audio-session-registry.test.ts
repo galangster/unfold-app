@@ -99,11 +99,11 @@ describe("audio session registry", () => {
     await expect(ambient.configure()).rejects.toThrow("native mode failed");
     ambient.release();
 
-    const narration = registry.acquire({
-      owner: "narration",
-      mode: { label: "narration" },
+    const review = registry.acquire({
+      owner: "voice-review",
+      mode: { label: "voice-review" },
     })!;
-    await expect(narration.configure()).resolves.toBe(true);
+    await expect(review.configure()).resolves.toBe(true);
     expect(setMode).toHaveBeenCalledTimes(2);
   });
 
@@ -111,11 +111,11 @@ describe("audio session registry", () => {
     const setMode = jest.fn().mockResolvedValue(undefined);
     const registry = createAudioSessionRegistry(setMode);
     const first = registry.acquire({
-      owner: "narration",
+      owner: "voice-review",
       mode: { label: "one" },
     })!;
     const second = registry.acquire({
-      owner: "narration",
+      owner: "voice-review",
       mode: { label: "two" },
     })!;
     const recording = registry.acquire({
