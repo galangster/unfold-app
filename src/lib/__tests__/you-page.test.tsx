@@ -12,8 +12,8 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('@/lib/arrive', () => ({ Arrive: {} }));
 jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn(), select: jest.fn() } }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual('@/constants/colors').DarkColors, isDark: true }) }));
-jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => ({ clusterMaxWidth: 600, availableHeight: 800 }) }));
-jest.mock('@/lib/adaptive-layout', () => ({ adaptiveFrameStyle: () => ({}), adaptivePanesFrameStyle: () => ({}), resolveAdaptivePanes: () => null }));
+let mockWidth = 393;
+jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => jest.requireActual('@/lib/adaptive-layout').resolveAdaptiveLayout({ width: mockWidth, height: 852, fontScale: 1 }) }));
 jest.mock('@/hooks/useCrossTabBack', () => ({ FROM_TO_ROUTE: {} }));
 jest.mock('@/hooks/useSavedHighlights', () => ({ useSavedHighlights: () => ({ count: { all: 0 } }) }));
 jest.mock('@/lib/recap-stats', () => ({ recapOffer: () => null }));
@@ -23,10 +23,9 @@ jest.mock('@/components/ProfileAvatar', () => ({ ProfileAvatar: () => null }));
 jest.mock('@/components/ui/WritingField', () => ({ WritingField: () => null }));
 jest.mock('@/components/ui/GesturePressFade', () => ({ GesturePressFade: jest.requireActual('react-native').Pressable }));
 jest.mock('@/components/settings/PremiumDoor', () => ({ PremiumDoor: () => null }));
-jest.mock('@/components/settings/SettingsDoors', () => ({ SettingsDoors: () => null }));
+jest.mock('@/components/settings/SettingsDoors', () => ({ SettingsDoors: ({ beside }: { beside?: { shown: string } }) => { const { Text } = jest.requireActual('react-native'); return <Text testID="doors">{beside?.shown ?? 'pages'}</Text>; } }));
 jest.mock('@/components/settings/ProfileSettingsSections', () => ({
-  ProfileSettingsSections: () => null,
-  useSettingsSectionScroll: () => ({ scrollViewRef: null, handleScrollLayout: jest.fn(), handleSectionLayout: jest.fn() }),
+  ProfileSettingsSections: ({ only }: { only: string }) => { const { Text } = jest.requireActual('react-native'); return <Text testID="group">{only}</Text>; },
 }));
 jest.mock('@/lib/store', () => ({
   useUnfoldStore: (pick: (state: unknown) => unknown) => pick({
@@ -42,4 +41,16 @@ it('opens Your sky from You once the first star is lit, and not before', () => {
   mockRead = true;
   fireEvent.press(render(<YouScreen />).getByText('Your sky'));
   expect(mockPush).toHaveBeenCalledWith('/(tabs)/(you)/your-sky');
+});
+
+it('shows a group of settings beside the reader on a wide window, and leaves it to its own page on a phone', () => {
+  const phone = render(<YouScreen />);
+  expect(phone.getByTestId('doors').props.children).toBe('pages');
+  expect(phone.queryByTestId('group')).toBeNull();
+  phone.unmount();
+  mockWidth = 1210;
+  const wide = render(<YouScreen />);
+  mockWidth = 393;
+  expect(wide.getByTestId('doors').props.children).toBe('readings');
+  expect(wide.getByTestId('group').props.children).toBe('readings');
 });

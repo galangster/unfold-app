@@ -188,6 +188,7 @@ import {
   startCompanionRecording,
   writeCompanionDraft,
 } from '../companion-drafts';
+import { usePersonalContextEdit } from '../personal-context-edit';
 import { clearExamenCache } from '../examen-service';
 import { clearScriptureExplainCache } from '../scripture-explain-api';
 import { clearVerseCache } from '../bible-api';
@@ -385,6 +386,12 @@ describe('performFullLocalReset', () => {
     claimNewChatDraft('conversation-b');
     releaseCompanionDraft('conversation-b');
     expect(readCompanionDraft(companionDraftKey(null))).toBe('For the next new chat');
+  });
+
+  it('forgets what was typed about the reader and not saved', async () => {
+    usePersonalContextEdit.setState({ typed: { aboutMe: 'Half a thought' } });
+    await performFullLocalReset();
+    expect(usePersonalContextEdit.getState().typed).toBeNull();
   });
 
   it('clears caches, bug log, trial mirror, review marker, diagnostics, TTS cache, widgets, RevenueCat, and rotates identity', async () => {

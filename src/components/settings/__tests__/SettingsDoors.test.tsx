@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockPush = jest.fn();
@@ -21,6 +21,8 @@ jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () 
 
 jest.mock('@/components/appearance/ThemePages', () => ({ THEME_PAGES: [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }] }));
 
+import { alpha } from '@/components/ui/utils/alpha';
+import { Tint } from '@/constants/tint';
 import { SettingsDoors, remindersSummary } from '../SettingsDoors';
 
 const show = async () => { render(<SettingsDoors />); await act(async () => {}); };
@@ -44,6 +46,27 @@ describe('SettingsDoors', () => {
     await show();
     expect(screen.getByText('With beauty · Keep it simple')).toBeTruthy();
     expect(screen.getByText('Daily, midday')).toBeTruthy();
+  });
+
+  it('opens a page of its own, or the group beside it and says which is open', async () => {
+    await show();
+    fireEvent.press(screen.getByRole('button', { name: 'Reminders' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/(you)/settings', params: { section: 'reminders' } });
+    expect(screen.queryAllByRole('button', { selected: true })).toHaveLength(0);
+    screen.unmount();
+
+    mockPush.mockClear();
+    const onShow = jest.fn();
+    render(<SettingsDoors beside={{ shown: 'companion', onShow }} />);
+    await act(async () => {});
+    expect(screen.getAllByRole('button', { selected: true }).map((row) => row.props.accessibilityLabel)).toEqual(['Companion']);
+    // Lit for the eye too, and only that one.
+    const fill = (name: string) => StyleSheet.flatten(screen.getByRole('button', { name }).props.style).backgroundColor;
+    expect(fill('Companion')).toBe(alpha('#888888', Tint.firm));
+    expect(fill('Reminders')).toBeUndefined();
+    fireEvent.press(screen.getByRole('button', { name: 'Reminders' }));
+    expect(onShow).toHaveBeenCalledWith('reminders');
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('does not count reminders that cannot arrive', async () => {

@@ -7,6 +7,7 @@ import { CaretDownIcon, PencilSimpleIcon } from '@/components/icons';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
+import { clearPersonalContextEdit, usePersonalContextEdit } from '@/lib/personal-context-edit';
 import { syncUserProfileToBackend } from '@/lib/user-profile-sync';
 import {
   PERSONAL_CONTEXT_FUTURE_DAYS_COPY,
@@ -17,7 +18,7 @@ import {
   type PersonalContextDraft,
 } from '@/lib/support-clarity';
 import { SettingsIcon } from './SettingsRow';
-import { SETTINGS_TITLES } from './settings-section-scroll';
+import { SETTINGS_TITLES } from './settings-sections';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -40,18 +41,19 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
     () => createPersonalContextDraft(user),
     [user],
   );
-  const [expanded, setExpanded] = useState(false);
-  const [draft, setDraft] = useState<PersonalContextDraft>(original);
+  // Kept outside this section, so leaving it never drops what was typed.
+  const typed = usePersonalContextEdit((s) => s.typed);
+  const expanded = typed !== null;
+  const draft: PersonalContextDraft = useMemo(() => ({ ...original, ...typed }), [original, typed]);
   const [isSaving, setIsSaving] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const openEditor = useCallback(() => {
     if (isSaving) return;
     Touch.tap();
-    setDraft(createPersonalContextDraft(user));
     setSyncNotice(null);
-    setExpanded(true);
-  }, [isSaving, user]);
+    usePersonalContextEdit.setState({ typed: {} });
+  }, [isSaving]);
 
   const handleSave = useCallback(async () => {
     if (!user || isSaving) return;
@@ -64,9 +66,10 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
       updateUser,
     });
     setIsSaving(false);
-    setExpanded(false);
+    // Words typed on another page while this was saving stay open there.
+    if (usePersonalContextEdit.getState().typed === typed) clearPersonalContextEdit();
     setSyncNotice(result.status === 'pending-sync' ? result.message : null);
-  }, [draft, isSaving, updateUser, user]);
+  }, [draft, isSaving, typed, updateUser, user]);
 
   const dirty = personalContextDraftHasChanges(draft, original);
 
@@ -75,20 +78,16 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
   const handleCancel = useCallback(() => {
     if (isSaving) return;
     Touch.tap();
-    const close = () => {
-      setDraft(createPersonalContextDraft(user));
-      setExpanded(false);
-    };
     if (!dirty) {
-      close();
+      clearPersonalContextEdit();
       return;
     }
     showDialog('Save your changes?', undefined, [
       { text: 'Save', onPress: () => { void handleSave(); } },
-      { text: 'Discard', style: 'destructive', onPress: close },
+      { text: 'Discard', style: 'destructive', onPress: clearPersonalContextEdit },
       { text: 'Keep editing', style: 'cancel' },
     ]);
-  }, [dirty, handleSave, isSaving, user]);
+  }, [dirty, handleSave, isSaving]);
 
   return (
     <>
@@ -178,7 +177,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
               editable={!isSaving}
               onChangeText={(aboutMe) => {
                 if (isSaving) return;
-                setDraft((prev) => ({ ...prev, aboutMe }));
+                usePersonalContextEdit.setState({ typed: { aboutMe } });
               }}
               placeholder="Add another focus, or a word about where you are now."
               maxLength={PERSONAL_CONTEXT_MAX_LENGTH}

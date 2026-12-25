@@ -23,7 +23,7 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { BellIcon, CaretRightIcon, MoonIcon, SunIcon } from '@/components/icons';
 import { SettingsIcon } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
-import { SETTINGS_TITLES } from './settings-section-scroll';
+import { SETTINGS_TITLES } from './settings-sections';
 import { Button } from '@/components/ui/Button';
 import { Corner } from '@/constants/radius';
 import { useReminderSwitches } from '@/hooks/useReminderSwitches';

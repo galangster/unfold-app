@@ -1,15 +1,16 @@
 import { Arrive } from '@/lib/arrive';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { useState, useCallback } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { WritingField } from '@/components/ui/WritingField';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
-import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { adaptiveFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { FacingPanes } from '@/components/ui/FacingPanes';
 import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { useReducedMotion, useSharedValue, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   BookOpenIcon,
   BookmarkSimpleIcon,
@@ -36,10 +37,7 @@ import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/cons
 import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
 import { useSavedHighlights } from '@/hooks/useSavedHighlights';
 import { libraryCountLabel } from '@/lib/saved-items';
-import {
-  ProfileSettingsSections,
-  useSettingsSectionScroll,
-} from '@/components/settings/ProfileSettingsSections';
+import { SettingsGroupPage, useOpenSettingsGroup } from '@/components/settings/SettingsGroupPage';
 import { Touch } from '@/lib/haptics';
 
 interface MenuItem {
@@ -57,41 +55,16 @@ export default function YouScreen() {
   const adaptiveLayout = useAdaptiveLayout();
   // Two pages that meet on the window midline, where a folding display bends.
   const youPanes = resolveAdaptivePanes(adaptiveLayout);
-  const youFrameStyle = youPanes
-    ? {
-        ...adaptivePanesFrameStyle(youPanes),
-        flexDirection: 'row' as const,
-        alignItems: 'flex-start' as const,
-        gap: youPanes.gutter,
-      }
-    : adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
-  const youProfileColumnStyle = youPanes ? { width: youPanes.first } : undefined;
-  // Beside the profile, the settings start level with it.
-  const youRowsColumnStyle = youPanes ? { width: youPanes.second, paddingTop: Spacing['4'] } : undefined;
-  const [profileHeight, setProfileHeight] = useState(0);
-  const profileScrollY = useSharedValue(0);
-  const handleProfileScroll = useAnimatedScrollHandler({
-    onScroll: (event) => { profileScrollY.value = event.contentOffset.y; },
-  });
-  const canKeepProfileVisible = youPanes !== null && profileHeight > 0 &&
-    profileHeight <= adaptiveLayout.availableHeight - 100;
-  const profileStickyStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: canKeepProfileVisible ? Math.max(0, profileScrollY.value) : 0 }],
-  }));
   const router = useRouter();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
-  const { section, from } = useLocalSearchParams<{ section?: string; from?: string }>();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   /** You has no tab of its own to press, so it leads back to the tab it was opened from. */
   const leaveYou = () => {
     Touch.tap();
     router.navigate((from && from !== 'you' && FROM_TO_ROUTE[from]) || FROM_TO_ROUTE.home);
   };
-  const [settingsWrapperY, setSettingsWrapperY] = useState(0);
-  const { scrollViewRef, handleScrollLayout, handleSectionLayout } = useSettingsSectionScroll(
-    section,
-    settingsWrapperY,
-  );
+  const { shown, show } = useOpenSettingsGroup();
   const user = useUnfoldStore((s) => s.user);
   const updateUser = useUnfoldStore((s) => s.updateUser);
   const paddingBottom = useAmbientPlayerScrollPadding(100);
@@ -146,140 +119,139 @@ export default function YouScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="you-screen">
       <PageLight at={LIGHT_AT} rises />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <Animated.ScrollView
-          key={fontScale}
-          ref={scrollViewRef}
-          automaticallyAdjustKeyboardInsets
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          onLayout={handleScrollLayout}
-          onScroll={handleProfileScroll}
-          scrollEventThrottle={16}
-          contentContainerStyle={{ paddingBottom }}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={youFrameStyle}>
-          <Animated.View
-            style={[youProfileColumnStyle, profileStickyStyle]}
-            onLayout={(event) => setProfileHeight(event.nativeEvent.layout.height)}
-          >
-          <Animated.View
-            entering={reducedMotion ? undefined : Arrive.soft()}
-            style={{
-              paddingHorizontal: Page.gutter,
-              paddingTop: Spacing['4'],
-              paddingBottom: Spacing['8'],
-              alignItems: 'center',
-            }}
-          >
-            <View style={{ position: 'absolute', zIndex: Layer.above, top: Spacing['2'], left: Spacing['3'] }}>
-              <GesturePressFade
-                onPress={leaveYou}
-                accessibilityRole="button"
-                accessibilityLabel="Go back"
-                style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
-              </GesturePressFade>
-            </View>
-            <ProfileAvatar size={64} editable />
-            {isEditingName ? (
-              <WritingField
-                value={nameDraft}
-                onChangeText={setNameDraft}
-                onBlur={commitNameEdit}
-                onSubmitEditing={commitNameEdit}
-                autoFocus
-                selectTextOnFocus
-                maxLength={40}
-                returnKeyType="done"
-                placeholder="Your name"
+        <FacingPanes
+          panes={youPanes}
+          second={youPanes ? <SettingsGroupPage key={`${shown}-${fontScale}`} section={shown} /> : null}
+          first={(
+            <ScrollView
+              key={fontScale}
+              automaticallyAdjustKeyboardInsets
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="interactive"
+              contentContainerStyle={{ paddingBottom }}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={youPanes ? undefined : adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth)}>
+              <Animated.View
+                entering={reducedMotion ? undefined : Arrive.soft()}
                 style={{
-                  ...Type.line.title['2xl'],
-                  color: colors.text,
-                  letterSpacing: Tracking.snug,
-                  marginTop: Spacing['2.5'],
-                  textAlign: 'center',
-                  minWidth: 120,
-                  minHeight: Size.touch,
-                  paddingHorizontal: Spacing[3],
-                  paddingVertical: Spacing[1],
-                  borderBottomWidth: Stroke.line,
-                  borderBottomColor: colors.accent,
-                }}
-              />
-            ) : (
-              <GesturePressFade
-                onPress={() => {
-                  setNameDraft(user?.name ?? '');
-                  setIsEditingName(true);
-                  Touch.select();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Edit your name"
-                accessibilityHint="Tap to change your display name"
-                style={{
-                  minWidth: 120,
-                  minHeight: Size.touch,
-                  marginTop: Spacing['2.5'],
-                  paddingHorizontal: Spacing[3],
+                  paddingHorizontal: Page.gutter,
+                  paddingTop: Spacing['4'],
+                  paddingBottom: Spacing['8'],
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  ...(youPanes ? styles.profileInRow : null),
                 }}
               >
-                <Text
-                  accessibilityRole="header"
-                  style={{
-                    ...Type.line.title['2xl'],
-                    color: colors.text,
-                    letterSpacing: Tracking.snug,
-                    textAlign: 'center',
-                  }}
-                >
-                  {user?.name ?? 'Add your name'}
-                </Text>
-              </GesturePressFade>
-            )}
-            {/* The name's own touch area already leaves a small gap, so the pill stays with it. */}
-            <View>
-              <StreakDisplay compact />
-            </View>
-          </Animated.View>
+                <View style={youPanes ? null : styles.back}>
+                  <GesturePressFade
+                    onPress={leaveYou}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
+                    style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
+                  </GesturePressFade>
+                </View>
+                <ProfileAvatar size={64} editable />
+                <View style={youPanes ? styles.whoInRow : styles.who}>
+                {isEditingName ? (
+                  <WritingField
+                    value={nameDraft}
+                    onChangeText={setNameDraft}
+                    onBlur={commitNameEdit}
+                    onSubmitEditing={commitNameEdit}
+                    autoFocus
+                    selectTextOnFocus
+                    maxLength={40}
+                    returnKeyType="done"
+                    placeholder="Your name"
+                    style={{
+                      ...Type.line.title['2xl'],
+                      color: colors.text,
+                      letterSpacing: Tracking.snug,
+                      marginTop: youPanes ? 0 : Spacing['2.5'],
+                      textAlign: youPanes ? 'left' : 'center',
+                      minWidth: 120,
+                      minHeight: Size.touch,
+                      paddingHorizontal: youPanes ? 0 : Spacing[3],
+                      paddingVertical: Spacing[1],
+                      borderBottomWidth: Stroke.line,
+                      borderBottomColor: colors.accent,
+                    }}
+                  />
+                ) : (
+                  <GesturePressFade
+                    onPress={() => {
+                      setNameDraft(user?.name ?? '');
+                      setIsEditingName(true);
+                      Touch.select();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit your name"
+                    accessibilityHint="Tap to change your display name"
+                    style={{
+                      minWidth: 120,
+                      minHeight: Size.touch,
+                      marginTop: youPanes ? 0 : Spacing['2.5'],
+                      paddingHorizontal: youPanes ? 0 : Spacing[3],
+                      alignItems: youPanes ? 'flex-start' : 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text
+                      accessibilityRole="header"
+                      style={{
+                        ...Type.line.title['2xl'],
+                        color: colors.text,
+                        letterSpacing: Tracking.snug,
+                        textAlign: youPanes ? 'left' : 'center',
+                      }}
+                    >
+                      {user?.name ?? 'Add your name'}
+                    </Text>
+                  </GesturePressFade>
+                )}
+                {/* The name's own touch area already leaves a small gap, so the pill stays with it. */}
+                <View>
+                  <StreakDisplay compact />
+                </View>
+                </View>
+              </Animated.View>
 
-          <WayBackRow style={{ marginHorizontal: Page.gutter, marginBottom: Spacing['6'] }} />
-          <PremiumDoor />
+              <WayBackRow style={{ marginHorizontal: Page.gutter, marginBottom: Spacing['6'] }} />
+              <PremiumDoor />
 
-          <View style={{ paddingHorizontal: Page.gutter }}>
-            <View style={getSettingsCardStyle(colors)}>
-              {menuItems.map((item, index) => (
-                <SettingsRow
-                  key={item.label}
-                  icon={item.icon}
-                  label={item.label}
-                  detail={item.subtitle}
-                  last={index === menuItems.length - 1}
-                  onPress={() => {
-                    Touch.tap();
-                    router.push(item.route as never);
-                  }}
-                />
-              ))}
-            </View>
-          </View>
-          </Animated.View>
-
-          <View
-            style={youRowsColumnStyle}
-            onLayout={(event) => {
-              const nextY = event.nativeEvent.layout.y;
-              setSettingsWrapperY((prev) => (prev === nextY ? prev : nextY));
-            }}
-          >
-          {youPanes ? <ProfileSettingsSections onSectionLayout={handleSectionLayout} /> : <SettingsDoors />}
-          </View>
-          </View>
-        </Animated.ScrollView>
+              <View style={{ paddingHorizontal: Page.gutter }}>
+                <View style={getSettingsCardStyle(colors)}>
+                  {menuItems.map((item, index) => (
+                    <SettingsRow
+                      key={item.label}
+                      icon={item.icon}
+                      label={item.label}
+                      detail={item.subtitle}
+                      last={index === menuItems.length - 1}
+                      onPress={() => {
+                        Touch.tap();
+                        router.push(item.route as never);
+                      }}
+                    />
+                  ))}
+                </View>
+              </View>
+              <SettingsDoors beside={youPanes ? { shown, onShow: show } : undefined} />
+              </View>
+            </ScrollView>
+          )}
+        />
       </SafeAreaView>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  back: { position: 'absolute', zIndex: Layer.above, top: Spacing['2'], left: Spacing['3'] },
+  who: { alignItems: 'center' },
+  // Beside an open group the reader stands in one row, so more of the list below is in view.
+  profileInRow: { flexDirection: 'row', gap: Spacing['3'], paddingLeft: Spacing['3'], paddingBottom: Spacing['6'] },
+  whoInRow: { flex: 1, alignItems: 'flex-start' },
+});
