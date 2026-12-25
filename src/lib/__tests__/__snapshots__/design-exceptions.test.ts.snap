@@ -56,11 +56,6 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/components/HomeOnboardingTooltips.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/components/SkyFinish.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
       "skips": "list 1",

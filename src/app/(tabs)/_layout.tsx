@@ -1,6 +1,7 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { useCallback, useEffect, useState } from 'react';
 import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
+import { useIsFocused } from 'expo-router/react-navigation';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { adaptiveFloatLane } from '@/lib/adaptive-layout';
@@ -11,6 +12,7 @@ import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 import { litTabGroup } from '@/lib/lit-tab';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { Lamp } from '@/components/navigation/Lamp';
+import { TodayTour } from '@/components/tour/TodayTour';
 import { useLampRoom, useLampStand } from '@/hooks/useLampStand';
 import { foldsSideRail } from '@/lib/side-rail';
 import { BookOpenIcon } from '@/components/icons';
@@ -120,7 +122,7 @@ function NoteDraftDock() {
 }
 
 /** The app's places: the lamp at the foot of the page, or the side rail on a closed iPhone Duo. */
-function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
+function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & { front: boolean }) {
   const adaptiveLayout = useAdaptiveLayout();
   const stand = useLampStand();
   const sideRail = useSideRail();
@@ -214,33 +216,40 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   // A sheet or a tray stands where the lamp does. A page being read only asks for quiet.
   const gone = stand === 'gone';
 
+  const lane = adaptiveFloatLane(adaptiveLayout);
   if (sideRail) {
     return (
-      <SideRailTabs
-        rail={sideRail}
-        folded={sideRailFolded}
-        // The rail covers no content, so a scroll never hides it. Only an open sheet or a book opening does.
-        hidden={gone}
-        onRowRect={publishRailRect}
-        tabs={places.map(({ lit, ...place }) => ({ ...place, selected: lit }))}
-      />
+      <TodayTour lane={lane} hasLamp={false} front={front}>
+        <SideRailTabs
+          rail={sideRail}
+          folded={sideRailFolded}
+          // The rail covers no content, so a scroll never hides it. Only an open sheet or a book opening does.
+          hidden={gone}
+          onRowRect={publishRailRect}
+          tabs={places.map(({ lit, ...place }) => ({ ...place, selected: lit }))}
+        />
+      </TodayTour>
     );
   }
 
   return (
-    <Lamp
-      items={places}
-      // On an open folding phone it stands in the middle of the second page, never on the fold.
-      lane={adaptiveFloatLane(adaptiveLayout)}
-      quiet={stand === 'low'}
-      gone={gone}
-      onRect={publishLampRect}
-    />
+    <TodayTour lane={lane} hasLamp front={front}>
+      <Lamp
+        items={places}
+        // On an open folding phone it stands in the middle of the second page, never on the fold.
+        lane={lane}
+        quiet={stand === 'low'}
+        gone={gone}
+        onRect={publishLampRect}
+      />
+    </TodayTour>
   );
 }
 
 export default function TabLayout() {
   useOneSetOfTabs();
+  // A second set of tabs can lie over this one.
+  const front = useIsFocused();
   const { colors } = useTheme();
   const companionName = useUnfoldStore((s) => resolveCompanionDisplayName(s.user?.companionName, s.companionName));
 
@@ -252,7 +261,7 @@ export default function TabLayout() {
     <View style={{ flex: 1 }}>
       <Tabs
         tabBar={(props: any) => (
-          <CustomTabBar {...props} />
+          <CustomTabBar {...props} front={front} />
         )}
         screenOptions={{
           headerShown: false,

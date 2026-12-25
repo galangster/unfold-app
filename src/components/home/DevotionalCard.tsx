@@ -50,6 +50,7 @@ import { Unveil } from '@/components/light/Unveil';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { lineToCarry } from '@/lib/reading-ending';
 import { titleWithPeriod } from '@/lib/display-title';
+import { useTourSpot } from '@/hooks/useTourSpot';
 import { StarTouch } from '@/components/light/StarTouch';
 import { isPictureWhole, skyFigureFor, skyGeometry, touchSky } from '@/lib/sky-figures';
 import type { StarDay } from '@/lib/star-days';
@@ -174,6 +175,7 @@ function shuffleRevealOrder(length: number): number[] {
 function FirstTimeEmptyState({ onCreateNew }: { onCreateNew: () => void }) {
   const { colors } = useTheme();
   const { entering } = useAccessibleAnimation();
+  const tourSpot = useTourSpot('reading');
 
   const titleChars = useMemo(() => 'Unfold'.split(''), []);
   const charOrder = useMemo(() => shuffleRevealOrder(titleChars.length), [titleChars.length]);
@@ -185,7 +187,7 @@ function FirstTimeEmptyState({ onCreateNew }: { onCreateNew: () => void }) {
   const titleEndTime = useMemo(() => Math.max(...charDelays) + 700, [charDelays]);
 
   return (
-    <View style={styles.emptyContainer}>
+    <View {...tourSpot} style={styles.emptyContainer}>
       {/* Character-by-character "Unfold" reveal */}
       <View accessible accessibilityLabel="Unfold" accessibilityRole="header" style={styles.emptyTitleRow}>
         {titleChars.map((char, i) => (
@@ -285,11 +287,11 @@ function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = fal
         label={keptLabel(daysRead, total)}
         progress={total > 0 ? (daysRead / total) * 100 : 0}
       />
-      <View style={styles.heroWords}>
+      <HeroWords>
         <Text accessibilityRole="header" style={[styles.quietTitle, { color: colors.text }]}>{title}</Text>
         <Text style={[styles.quietLine, { color: colors.textMuted }]}>{line}</Text>
         {children ? <View style={styles.heroActions}>{children}</View> : null}
-      </View>
+      </HeroWords>
     </>
   );
 }
@@ -428,7 +430,7 @@ function RevealReadyState({
         label={weekProgressLabel(state.weeks, daysRead, state.totalDays) ?? keptLabel(daysRead, state.totalDays)}
         progress={state.totalDays > 0 ? (daysRead / state.totalDays) * 100 : 0}
       />
-      <View style={styles.heroWords}>
+      <HeroWords>
         <Unveil
           text={titleWithPeriod(smartQuotes(state.dayData.title))}
           style={[styles.heroDayTitle, isCompactHero && styles.heroDayTitleCompact, isVeryCompactHero && styles.heroDayTitleVeryCompact, { color: colors.text }]}
@@ -450,7 +452,7 @@ function RevealReadyState({
             accessibilityHint="Opens the reveal screen for this devotional reading"
           />
         </View>
-      </View>
+      </HeroWords>
     </Animated.View>
   );
 }
@@ -754,7 +756,7 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
         label={weekProgressLabel(state.weeks, daysCompleted, totalDays) ?? keptLabel(daysCompleted, totalDays)}
         progress={state.progress}
       />
-      <View style={styles.heroWords}>
+      <HeroWords>
         {isAfter ? (
           <>
             {carried ? (
@@ -841,7 +843,7 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
             {isAfter ? <FeelingDoor /> : null}
           </View>
         )}
-      </View>
+      </HeroWords>
     </Animated.View>
   );
 }
@@ -849,6 +851,11 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
 /** A day that has been open for a while is offered, never counted as missed. */
 function dayUnderTitle(dayLabel: string, framing: { short: string; label: string }) {
   return dayLabel === 'Overdue' ? `${framing.short} is still here.` : framing.label;
+}
+
+/** The day's title and its button, under the sky. The tour of Today points here first. */
+function HeroWords({ children }: { children: React.ReactNode }) {
+  return <View {...useTourSpot('reading')} style={styles.heroWords}>{children}</View>;
 }
 
 /** The sky over the words: the same series always draws the same picture. */
@@ -881,8 +888,10 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   const awake = landDay !== undefined;
   const lastLand = dawn === 'rests' && latest > 0 ? landFor(seriesKey, latest) : null;
   const land = lastLand && awake ? landAfter(seriesKey, landDay, lastLand) : lastLand;
+  // The tour's light comes to rest on the star the next day will light.
+  const tourSpot = useTourSpot('sky', total > 0 && !whole ? touchable.stars[next - 1] : undefined);
   return (
-    <View style={styles.heroSky}>
+    <View {...tourSpot} style={styles.heroSky}>
     <View
       ref={place}
       collapsable={false}

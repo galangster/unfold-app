@@ -1,5 +1,6 @@
 import { lampEffect } from '../lamp-shader';
 import { railEffect } from '../rail-shader';
+import { tourEffect } from '../tour-shader';
 
 const mockSources: string[] = [];
 jest.mock('@shopify/react-native-skia', () => ({
@@ -14,7 +15,7 @@ interface Kit { RuntimeEffect: { Make(source: string, onError: (error: string) =
 const CanvasKitInit = require('canvaskit-wasm/bin/canvaskit.js') as () => Promise<Kit>;
 
 // A phone that cannot compile one draws no lines and says nothing, so a typing mistake would go unseen.
-it.each([['lamp', lampEffect], ['side rail', railEffect]])('the %s compiles', async (_name, make) => {
+it.each([['lamp', lampEffect], ['side rail', railEffect], ['tour of Today', tourEffect]])('the %s compiles', async (_name, make) => {
   const kit = await CanvasKitInit();
   mockSources.length = 0;
   make();

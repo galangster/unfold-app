@@ -103,7 +103,6 @@ const OWN_PARTS = [
       "src/components/CompletionCelebration.tsx",
       "src/components/EveningCelebration.tsx",
       "src/components/ExclusiveOfferSheet.tsx",
-      "src/components/HomeOnboardingTooltips.tsx",
       "src/components/SkyFinish.tsx",
       "src/components/ambient/AmbientQuietEnding.tsx",
       "src/components/bookshelf/SeriesBookShareSheet.tsx",

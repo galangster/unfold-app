@@ -91,6 +91,8 @@ export const LightMove = {
   pass: { duration: 1400, easing: Ease.glide },
   /** Light coming up behind words that lie on the page, and going again. */
   over: { duration: 3200, easing: Ease.steady },
+  /** The tour's light from one thing to the next. The drawing slows it at both ends (`TOUR_LANDS`). */
+  guide: { duration: 1800, easing: Ease.steady },
   /** One drawing turning into another, such as a song's strings into the next one's. */
   turn: { duration: 2400, easing: Ease.glide },
   /** The sun coming up on a finished day. */

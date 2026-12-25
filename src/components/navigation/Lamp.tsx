@@ -30,6 +30,7 @@ import { fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, la
 import { lampRead } from '@/lib/lamp-read';
 import { LampSound, loadLampSounds } from '@/lib/lamp-sounds';
 import { useTheme } from '@/lib/theme';
+import { useTodayTour } from '@/lib/today-tour';
 import { useLampClock } from './useLampClock';
 
 export type LampItem = {
@@ -48,12 +49,14 @@ const NAME_WIDTH = 124;
 /** A name and, under it, the sign drawn at the end of its road. */
 const NAME_HEIGHT = 88;
 const SIGN_HEIGHT = Spacing['10'];
-/** What a move of the lamp is, to the hand and to the ear. */
+/** What a move of the lamp is, to the hand, to the ear and to the tour of Today, which teaches it. */
 const felt = {
-  open: () => { Touch.soft(); LampSound.open(); },
-  close: () => LampSound.close(),
-  near: (index: number) => { Touch.select(); LampSound.near(index); },
-  choose: (index: number) => { Touch.tap(); LampSound.arrive(index); },
+  open: () => { Touch.soft(); LampSound.open(); useTodayTour.getState().lampDid('open'); },
+  close: () => { LampSound.close(); useTodayTour.getState().lampDid('close'); },
+  /** The light is by no place any more. */
+  apart: () => useTodayTour.getState().lampDid({ near: -1 }),
+  near: (index: number) => { Touch.select(); LampSound.near(index); useTodayTour.getState().lampDid({ near: index }); },
+  choose: (index: number) => { Touch.tap(); LampSound.arrive(index); useTodayTour.getState().lampDid('choose'); },
 };
 const AnimatedText = Animated.createAnimatedComponent(Text);
 const PLACES = [0, 1, 2, 3, 4] as const;
@@ -150,6 +153,8 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
 
   const [isOpen, setIsOpen] = useState(false);
   const lit = items.findIndex((item) => item.lit);
+  // The tour of Today lays its own veil under the lamp, and its light has to reach it until it has gone out.
+  const toured = useTodayTour((tour) => tour.on !== null && tour.on.leaving !== 'quick');
   const label = items[lit]?.label ?? '';
 
   // How far each part has come.
@@ -158,6 +163,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   // How far the lamp is warmed by a pointer over it, which a press adds to and falls back to.
   const warm = useSharedValue(0);
   const sunk = useSharedValue(quiet ? 1 : 0);
+  const tour = useSharedValue(0);
   const x = useSharedValue(0);
   const up = useSharedValue(0);
   const near0 = useSharedValue(0);
@@ -186,6 +192,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   const landedUp = useSharedValue(0);
 
   useEffect(() => loadLampSounds(), []);
+  useEffect(() => { tour.value = withTiming(toured ? 1 : 0, LightMove.kindle); }, [tour, toured]);
   useEffect(() => { sunk.value = withSpring(quiet ? 1 : 0, LampMove.sink); }, [quiet, sunk]);
   useEffect(() => { onRect({ x: atX - LAMP_WIDTH / 2, y: atY - Size.touch / 2, width: LAMP_WIDTH, height: Size.touch + Spacing['5'] }); }, [atX, atY, onRect]);
 
@@ -223,6 +230,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       if (index >= 0 && near[index].value < 0.01) came.value = came.value.map((at, i) => (i === index ? clock.value : at));
       for (let i = 0; i < near.length; i += 1) near[i].value = withSpring(i === index ? 1 : 0, i === index ? LampMove.near : LampMove.leave);
       if (index >= 0) runOnJS(felt.near)(index);
+      else runOnJS(felt.apart)();
     };
     const lead = (toX: number, toUp: number) => {
       'worklet';
@@ -404,6 +412,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       u_open: opening,
       u_press: Math.max(0, press.value),
       u_quiet: low,
+      u_tour: tour.value,
       u_read: lampRead.value,
       u_light_at: [x.value, up.value],
       u_to: ends,
@@ -482,6 +491,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
             const name = event.nativeEvent.actionName;
             if (name === 'activate') return toggle();
             if (isOpen) close();
+            useTodayTour.getState().lampDid('choose');
             items.find((item) => item.key === name)?.onPress();
           }}
           style={[styles.lamp, quiet && !isOpen

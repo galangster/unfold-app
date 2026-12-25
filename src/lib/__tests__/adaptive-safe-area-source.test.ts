@@ -23,7 +23,8 @@ describe('primary screens apply left and right safe-area edges', () => {
 
   it('keeps the lamp inside the safe area without replacing the Tabs navigator', () => {
     const layout = src('app/(tabs)/_layout.tsx');
-    expect(layout).toContain('lane={adaptiveFloatLane(adaptiveLayout)}');
+    expect(layout).toContain('const lane = adaptiveFloatLane(adaptiveLayout);');
+    expect(layout).toMatch(/<Lamp[\s\S]{0,240}lane=\{lane\}/);
     expect(layout).toContain('<Tabs');
     expect(layout).toContain('tabBar={(props: any) => (');
   });

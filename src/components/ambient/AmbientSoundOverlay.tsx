@@ -37,6 +37,7 @@ import {
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { useUnfoldStore } from '@/lib/store';
+import { useTodayTour } from '@/lib/today-tour';
 import { useTheme } from '@/lib/theme';
 import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
@@ -95,7 +96,9 @@ function EnabledAmbientSoundOverlay() {
   const todayReadingAvailable = useAmbientSoundChrome((chrome) => chrome.todayReadingAvailable);
   const setPlayerDockHeight = useAmbientSoundChrome((chrome) => chrome.setPlayerDockHeight);
   const premiumPolicy = usePremiumAccessPolicy();
-  const hasSeenTodayTour = useUnfoldStore((state) => state.hasSeenHomeTooltips);
+  // It counts as seen from the moment the reader is done, while its light still goes out over the page.
+  const touring = useTodayTour((tour) => tour.running);
+  const hasSeenTodayTour = useUnfoldStore((state) => state.hasSeenHomeTooltips) && !touring;
   const audioEnabled = isAmbientAudioEnabled();
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementPages, setAnnouncementPages] = useState<FeatureAnnouncementPage[]>([]);
