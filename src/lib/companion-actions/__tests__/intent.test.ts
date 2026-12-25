@@ -132,6 +132,9 @@ describe('hearing an action', () => {
     ['report a bug', 'support.open'],
     ['give me a verse for anxious', 'feeling.open', { feeling: 'anxious' }],
     ['open my sky', 'sky.open'],
+    ['what should I read next?', 'doors.open'],
+    ['suggest a series', 'doors.open'],
+    ['show me the doors', 'doors.open'],
     ['see my stars', 'sky.open'],
     ['open settings', 'settings.open'],
     // Other ways people ask for the same things

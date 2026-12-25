@@ -67,11 +67,15 @@ export interface ExamenPrayer {
   totalWordCount: number;
   /** The line the evening screen prints under the prayer, drawn for its day. Null is a night with no line. */
   closingLine: string | null;
+  /** What the day looked like when it was written (`basisOf`). */
+  basis?: string;
 }
 
 // ---------------------------------------------------------------------------
 // Cache helpers
 // ---------------------------------------------------------------------------
+
+const KEY = 'examen_';
 
 /**
  * `day` is the reader's local day (`localDayKey`). Keys carried the UTC date
@@ -83,7 +87,7 @@ function buildCacheKey(
   dayNumber: number,
   day: string
 ): string {
-  return `examen_${devotionalId}_${dayNumber}_${day}`;
+  return `${KEY}${devotionalId}_${dayNumber}_${day}`;
 }
 
 /**
@@ -101,6 +105,15 @@ function parseCachedExamen(raw: string): ExamenPrayer | null {
   } catch {
     return null;
   }
+}
+
+/** Everything of the day that a prayer is written from. One from before a new check-in is written again. */
+function basisOf(input: ExamenInput): string {
+  const { todayTheme, todayScripture, middayCheckIn, currentSituation } = input;
+  return JSON.stringify([
+    todayTheme, todayScripture, currentSituation,
+    middayCheckIn?.mood ?? '', middayCheckIn?.chipAnswer ?? '', middayCheckIn?.freeText ?? '',
+  ]);
 }
 
 function getCachedExamen(cacheKey: string): ExamenPrayer | null {
@@ -143,8 +156,10 @@ function isExamenLines(value: unknown): value is ExamenLines {
  */
 const recentExamens = promptHistory(examenCache, 'recent_examen_lines', 7, isExamenLines);
 
-function setCachedExamen(cacheKey: string, prayer: ExamenPrayer): void {
+function setCachedExamen(cacheKey: string, prayer: ExamenPrayer, day: string): void {
   try {
+    // Earlier evenings are over.
+    for (const key of examenCache.getAllKeys()) if (key.startsWith(KEY) && !key.endsWith(day)) examenCache.delete(key);
     examenCache.set(cacheKey, JSON.stringify(prayer));
     logger.log(`[Examen] Cached result for ${cacheKey}`);
   } catch (error) {
@@ -177,7 +192,7 @@ WHAT YOU'RE DOING: Writing a personalized evening Examen prayer for someone to p
 
 Generate a 5-movement evening prayer in FIRST PERSON: the user is speaking directly to God. Use "I" and "we". In the prayer, "you" always means God, never the user. These are words the user prays, not instructions about how to pray. Think Common Prayer by Shane Claiborne: liturgical, intimate, honest.
 
-CRITICAL: Each movement MUST be 2-3 sentences, no more than 40 words. Be concise and intimate. Do NOT write long paragraphs.
+CRITICAL: Each movement MUST be one to three short sentences, no more than 28 words. The app shows one at a time, large, on a dark page before sleep. Be plain, quiet and intimate. Do NOT write long paragraphs.
 
 The 5 movements, in this order. Each line says what the movement does, not how it begins:
 1. GRATITUDE: thank God for one or two specific gifts from today, woven into their devotional theme.
@@ -192,7 +207,8 @@ OPENINGS:
 - Never begin a movement with an opening listed under RECENT OPENINGS in the request, or with a close variant of one.
 
 TITLES:
-- Give each movement a fresh title of two to four words for what that movement carries tonight.
+- Each title names one small thing the person could hold in their hand and lift up to God tonight: a thing, a person, a place or a moment from their day. One to three short words, such as an object on a table, a phone call or a room.
+- Take it from what the request says about their day. Where it says nothing, take it from the passage or the theme. Never invent a person, an illness or an event.
 - Do not use the movement names above as titles. Do not reuse a title listed under RECENT TITLES.
 - No numbers and no end punctuation in a title.
 
@@ -316,7 +332,7 @@ async function postToBackend(
 /** The movement names, kept as the title when the model's own title is unusable. */
 const FALLBACK_TITLES = ['Gratitude', 'Presence', 'Honesty', 'Turning', 'Hope'];
 
-/** The prompt asks for two to four words. One more is tolerated, a sentence is not. */
+/** The prompt asks for one to three words. A few more are tolerated, a sentence is not. */
 const MAX_TITLE_WORDS = 5;
 const MAX_TITLE_LENGTH = 40;
 
@@ -603,32 +619,59 @@ function parseExamenResponse(data: unknown): Omit<ExamenPrayer, 'closingLine'> {
 // Public API
 // ---------------------------------------------------------------------------
 
+export interface ExamenContext {
+  devotionalId: string;
+  dayNumber: number;
+}
+
 /**
  * Generate a personalized 5-movement Ignatian Examen prayer.
  *
  * Checks MMKV cache first (keyed by devotionalId + dayNumber + the local day
- * of `now`). `now` also picks the night's close and closing line, so a caller
+ * of `now`), and writes it again when the day has changed since (`basisOf`).
+ * A second call while one is being written waits for the same one. `now` also picks the night's close and closing line, so a caller
  * that holds one date for a screen gets one prayer for it.
  * Falls back to the backend with a 30-second timeout and URL fallback chain.
  * Backend uses Sonnet for generation.
  *
  * @returns The examen prayer, or null if generation failed.
  */
-export async function generateExamen(
-  input: ExamenInput,
-  context: {
-    devotionalId: string;
-    dayNumber: number;
-  },
-  now: Date
-): Promise<ExamenPrayer | null> {
+export function generateExamen(input: ExamenInput, context: ExamenContext, now: Date): Promise<ExamenPrayer | null> {
   const cacheKey = buildCacheKey(context.devotionalId, context.dayNumber, localDayKey(now));
+  const basis = basisOf(input);
+  // An ask that finds its evening saved counts too: one still on its way is then the older one.
+  lastAsked.set(cacheKey, basis);
+  const cached = savedExamen(context, now);
+  if (cached?.basis === basis) return Promise.resolve(cached);
 
-  // 1. Check cache
-  const cached = getCachedExamen(cacheKey);
-  if (cached) return cached;
+  // The evening can be opened again while its prayer is still being written.
+  const writing = beingWritten.get(cacheKey + basis);
+  if (writing) return writing;
+  const written = writeExamen(input, context, now, cacheKey, basis)
+    // One from earlier in the day is better than none.
+    .then((prayer) => prayer ?? cached)
+    .finally(() => { beingWritten.delete(cacheKey + basis); });
+  beingWritten.set(cacheKey + basis, written);
+  return written;
+}
 
-  // 2. Rate limit check before network call
+/** The prayer already on the phone for this day, whenever it was written. */
+export function savedExamen(context: ExamenContext, now: Date): ExamenPrayer | null {
+  return getCachedExamen(buildCacheKey(context.devotionalId, context.dayNumber, localDayKey(now)));
+}
+
+/** What each evening was last asked to be written from. */
+const lastAsked = new Map<string, string>();
+const beingWritten = new Map<string, Promise<ExamenPrayer | null>>();
+
+async function writeExamen(
+  input: ExamenInput,
+  context: ExamenContext,
+  now: Date,
+  cacheKey: string,
+  basis: string,
+): Promise<ExamenPrayer | null> {
+  // 1. Rate limit check before network call
   try {
     const rateCheck = await checkRateLimit('examen');
     if (!rateCheck.allowed) {
@@ -640,7 +683,7 @@ export async function generateExamen(
     logger.warn('[Examen] Rate limit check failed, proceeding:', rateLimitError);
   }
 
-  // 3. Call backend with retry on parse failure (backend routes to Sonnet)
+  // 2. Call backend with retry on parse failure (backend routes to Sonnet)
   const shape = examenShapeFor(copyVariationFor(now));
   const userMessage = buildExamenUserMessage(input, shape, recentExamens.read());
   const MAX_ATTEMPTS = 2;
@@ -692,15 +735,20 @@ export async function generateExamen(
         }
       }
 
-      const prayer: ExamenPrayer = { ...parseExamenResponse(parsed), closingLine: shape.closingLine };
+      const prayer: ExamenPrayer = {
+        ...parseExamenResponse(parsed),
+        closingLine: shape.closingLine,
+        basis,
+      };
 
       logger.log(
         `[Examen] Generated ${prayer.movements.length} movements, ` +
           `${prayer.totalWordCount} words total`
       );
 
-      // 4. Cache the result and increment rate limit
-      setCachedExamen(cacheKey, prayer);
+      // 3. Cache the result and increment rate limit
+      // The day may have changed while this one was on its way. Then it is kept only if there is nothing newer.
+      if (lastAsked.get(cacheKey) === basis || !getCachedExamen(cacheKey)) setCachedExamen(cacheKey, prayer, localDayKey(now));
       await incrementRateLimit('examen');
       return prayer;
     } catch (error) {

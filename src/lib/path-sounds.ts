@@ -67,6 +67,14 @@ export const pathSounds = {
   step(place: number): void {
     sound?.strike(PATH_SOUNDS.steps[Math.min(Math.max(place, 0), PATH_SOUNDS.steps.length - 1)]);
   },
+  /** A screen's own sound that may be next, so that it comes with its touch. */
+  ready(source: number): void {
+    sound?.ready(source);
+  },
+  /** Something of a screen's own, in the same key: a door on its way open. */
+  strike(source: number): void {
+    sound?.strike(source);
+  },
   /** A land comes. */
   land(land: Land): void {
     sound?.strike(GROUND_SOUNDS[groundOf(land)]);

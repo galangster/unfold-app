@@ -1,9 +1,9 @@
 jest.mock('react-native-reanimated', () => ({ Easing: new Proxy({}, { get: () => () => (t: number) => t }) }));
-const mockSounds: { over: boolean; first: unknown; strike: jest.Mock; bed: jest.Mock; leave: jest.Mock }[] = [];
+const mockSounds: { over: boolean; first: unknown; strike: jest.Mock; bed: jest.Mock; ready: jest.Mock; leave: jest.Mock }[] = [];
 jest.mock('@/lib/scene-sound', () => ({
   SCENE_FADES: 900,
   startSceneSound: jest.fn(({ first }: { first: unknown }) => {
-    const sound = { over: false, first, strike: jest.fn(), bed: jest.fn(), leave: jest.fn() };
+    const sound = { over: false, first, strike: jest.fn(), bed: jest.fn(), ready: jest.fn(), leave: jest.fn() };
     mockSounds.push(sound);
     return sound;
   }),
@@ -58,6 +58,14 @@ it('comes back on the next page after a recording took the sound', () => {
   mockSounds[1].over = true;
   pathSounds.open();
   expect(mockSounds[2].first).toBe('open');
+});
+
+it('has a screen’s own sound ready before its touch', () => {
+  pathSounds.ready(7);
+  pathSounds.hold();
+  pathSounds.ready(7);
+  expect(mockSounds[0].ready).toHaveBeenCalledWith(7);
+  expect(mockSounds[0].strike).not.toHaveBeenCalled();
 });
 
 it('plays the land that comes', () => {

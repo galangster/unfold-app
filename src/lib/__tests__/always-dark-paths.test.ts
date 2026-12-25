@@ -1,7 +1,7 @@
 import { isAlwaysDarkPath } from '../always-dark-paths';
 
 describe('isAlwaysDarkPath', () => {
-  it.each(['/onboarding', '/how-it-works', '/share-card', '/pass-light', '/unfolded', '/new-series', '/generating'])('is dark at %s', (path) => {
+  it.each(['/onboarding', '/how-it-works', '/share-card', '/pass-light', '/unfolded', '/new-series', '/doors', '/generating'])('is dark at %s', (path) => {
     expect(isAlwaysDarkPath(path)).toBe(true);
   });
 

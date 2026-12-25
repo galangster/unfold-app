@@ -11,6 +11,7 @@ import {
   previewAmbientVolume,
   setAmbientPlaybackGuard,
   setAmbientShuffle,
+  letAmbientSoundSleep,
   setAmbientTimer,
   setAmbientVolume,
   seekAmbientSound,
@@ -421,6 +422,52 @@ describe('ambient audio controller', () => {
     expect(useAmbientAudioState.getState().timerStatus).toBe('ended');
     expect(mockSignalAmbientTimerFinished).toHaveBeenCalledTimes(1);
     expect(mockCreateAudioPlayer).not.toHaveBeenCalled();
+  });
+
+  describe('after goodnight', () => {
+    const play = async () => {
+      playAmbientSound('river-thread');
+      await flush();
+      const player = lastPlayer();
+      player.isLoaded = true;
+      player.emit({ isLoaded: true, playing: false });
+    };
+    const state = () => useAmbientAudioState.getState();
+
+    it('ends the music without a chime, a notification or a notice', async () => {
+      await play();
+      letAmbientSoundSleep(15);
+      expect(state().timerStatus).toBe('running');
+      expect(mockScheduleAmbientTimerNotification).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(15 * 60_000 + AMBIENT_FADE_MS);
+      await flush();
+      expect(state()).toMatchObject({ status: 'off', timerStatus: 'idle', timerMinutes: 0, deadline: null });
+      expect(mockSignalAmbientTimerFinished).not.toHaveBeenCalled();
+    });
+
+    it('leaves a timer the reader set, and silence, as they are', async () => {
+      letAmbientSoundSleep(15);
+      expect(state().timerStatus).toBe('idle');
+      await play();
+      setAmbientTimer(5);
+      letAmbientSoundSleep(15);
+      expect(state().timerMinutes).toBe(5);
+      await jest.advanceTimersByTimeAsync(5 * 60_000 + AMBIENT_FADE_MS);
+      await flush();
+      expect(state().timerStatus).toBe('ended');
+      expect(mockSignalAmbientTimerFinished).toHaveBeenCalledTimes(1);
+    });
+
+    it('is over once they stop the music or choose some again', async () => {
+      await play();
+      letAmbientSoundSleep(15);
+      void stopAmbientSound();
+      expect(state().timerStatus).toBe('idle');
+      await play();
+      letAmbientSoundSleep(15);
+      playAmbientSound('tideglass-drift');
+      expect(state().timerStatus).toBe('idle');
+    });
   });
 
   it('ends sound when the independent timer expires and leaves reading alone', async () => {

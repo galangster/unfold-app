@@ -1,5 +1,6 @@
 import { useTodayTour } from '@/lib/today-tour';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AmbientSoundOverlay } from '../AmbientSoundOverlay';
 import { FeatureAnnouncement } from '../FeatureAnnouncement';
@@ -9,8 +10,13 @@ import {
   useAmbientAudioState,
 } from '@/lib/ambient-audio-state';
 import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
-import { interruptAmbientSound, setAmbientTimer, stopAmbientSound } from '@/lib/ambient-audio';
+import { interruptAmbientSound, letAmbientSoundSleep, setAmbientTimer, stopAmbientSound } from '@/lib/ambient-audio';
 
+jest.mock('react-native-reanimated', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { __esModule: true, default: { View }, Easing: new Proxy({}, { get: () => () => (t: number) => t }), useAnimatedStyle: (make: () => object) => make(), withTiming: (to: number) => to };
+});
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false }) }));
 jest.mock('expo-router', () => ({
   usePathname: () => '/',
   useRouter: () => ({ push: jest.fn() }),
@@ -31,6 +37,7 @@ jest.mock('@/lib/ambient-audio-feature', () => ({
 jest.mock('@/lib/ambient-audio', () => ({
   initializeAmbientAudio: () => () => undefined,
   interruptAmbientSound: jest.fn(),
+  letAmbientSoundSleep: jest.fn(),
   setAmbientPlaybackGuard: jest.fn(),
   setAmbientTimer: jest.fn(),
   stopAmbientSound: jest.fn(),
@@ -39,6 +46,7 @@ let mockRegisteredLifecycle: {
   interrupt: (reason: string) => void;
   stop: () => void | Promise<void>;
   finish?: () => void | Promise<void>;
+  sleep?: (minutes: number) => void;
 } | null = null;
 jest.mock('@/lib/ambient-audio-coordination', () => ({
   canStartAmbientPlayback: () => true,
@@ -158,6 +166,18 @@ describe('ambient overlay timer notice', () => {
     expect(useAmbientSoundChrome.getState().playerDockHeight).toBe(0);
   });
 
+  it('shows nothing at the foot of the dark page after goodnight, and keeps its place', () => {
+    useAmbientAudioState.setState({ timerStatus: 'ended' });
+    render(<AmbientSoundOverlay />);
+    mockRegisteredLifecycle?.sleep?.(15);
+    expect(letAmbientSoundSleep).toHaveBeenCalledWith(15);
+    act(() => useAmbientSoundChrome.getState().setAsleep(true));
+    expect(screen.queryByTestId('ambient-bottom-dock')).toBeNull();
+    expect(screen.getByTestId('ambient-bottom-dock', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
+    act(() => useAmbientSoundChrome.getState().setAsleep(false));
+    expect(screen.getByTestId('ambient-bottom-dock')).toBeTruthy();
+  });
+
   it('centers the bottom dock between asymmetric side insets', () => {
     // Outer folding display: a side rail inset on one edge only.
     mockWindow = { width: 466, height: 678 };
@@ -165,7 +185,7 @@ describe('ambient overlay timer notice', () => {
     useAmbientAudioState.setState({ timerStatus: 'ended' });
     render(<AmbientSoundOverlay />);
 
-    const { left, width } = screen.getByTestId('ambient-bottom-dock').props.style;
+    const { left, width } = StyleSheet.flatten(screen.getByTestId('ambient-bottom-dock').props.style);
     expect(left).toBeGreaterThanOrEqual(80);
     expect(left - 80).toBeCloseTo(466 - (left + width));
   });
@@ -175,7 +195,7 @@ describe('ambient overlay timer notice', () => {
     useAmbientAudioState.setState({ timerStatus: 'ended' });
     render(<AmbientSoundOverlay />);
 
-    const { left, width } = screen.getByTestId('ambient-bottom-dock').props.style;
+    const { left, width } = StyleSheet.flatten(screen.getByTestId('ambient-bottom-dock').props.style);
     const midline = 951 / 2;
     expect(left > midline || left + width < midline).toBe(true);
   });

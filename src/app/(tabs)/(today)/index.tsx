@@ -1,4 +1,5 @@
 import { Arrive } from '@/lib/arrive';
+import { isSeriesOver } from '@/lib/series-over';
 import { showDialog } from '@/lib/dialog';
 import React, { useMemo, useState, useEffect, useCallback, useId, useRef } from 'react';
 import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
@@ -494,9 +495,9 @@ export default function HomeScreen() {
   // only while Today is the focused screen, and re-read every time it gains
   // focus and whenever the generation session moves (a submission resolving
   // after the reader already left; the job settling). Focus, not mount: a
-  // /generating pushed on top of the tabs (RecommendedSeriesCard) leaves this
-  // instance mounted and unfocused, so a mount-only read could go stale, and
-  // an unfocused instance must never redirect. With the leftForHome marker
+  // /generating pushed on top of the tabs leaves this instance mounted and
+  // unfocused, so a mount-only read could go stale, and an unfocused
+  // instance must never redirect. With the leftForHome marker
   // the reader tapped "Go home — we'll keep writing": keep the record, show
   // the preparing card and watch the job from here. Without it the record is
   // app-kill recovery — and the server, never the record's age, decides
@@ -1084,7 +1085,8 @@ export default function HomeScreen() {
       handleResumePendingInitial();
       return;
     }
-    if (currentDevotionalId) {
+    // One that was read to its end has nothing left to pause.
+    if (currentDevotionalId && !isSeriesOver(currentDevotional)) {
       confirmSeriesSwitch(currentDevotionalId, openNewSeriesDiscovery);
     } else {
       openNewSeriesDiscovery();
@@ -1276,7 +1278,6 @@ export default function HomeScreen() {
   // A series that names the next one: a trial's first, and the three free days.
   const offersStoredPick = namesNextPick(currentDevotional) || inflightMatchesAuto;
   const areFirstDaysComing = firstDays?.status === 'writing' && currentDevotional?.id === firstDays.readingId;
-  const storedNextPick = currentDevotional?.days?.find((row) => row.dayNumber === totalDays)?.nextPick ?? null;
   const homeDayData = getHomeDevotionalDayData(currentDevotional, clockNow);
   const activeCurrentDayData = currentDevotional?.days.find((day) => day.dayNumber === currentDevotional.currentDay) ?? null;
   const setTodayReadingAvailable = useAmbientSoundChrome((state) => state.setTodayReadingAvailable);
@@ -1924,8 +1925,6 @@ export default function HomeScreen() {
                 pageHeight={pageHeight}
                 scrollY={scrollY}
                 isReturningUser={isReturningUser && !isQaPreparingLoadingPreview}
-                gateCreation={gate}
-                storedPick={offersStoredPick ? storedNextPick : undefined}
                 nonblockingResume={keptInflightResume
                   ?? (pendingInitialResume === 'offer-nonblocking-resume'
                     ? { onResume: handleResumePendingInitial }

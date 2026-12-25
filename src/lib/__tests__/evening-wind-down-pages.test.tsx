@@ -6,19 +6,21 @@ const { act } = renderer;
 const { StyleSheet } = require('react-native');
 
 let mockLayout: object = {};
-const mockExamen: { movements: { title: string; prayer: string }[]; closingLine: string | null } = {
-  movements: [
-    { title: 'Gratitude', prayer: 'Thank you for this day.' },
-    { title: 'Rest', prayer: 'Keep me through the night.' },
+const mockSetAsleep = jest.fn();
+const mockWords: { lights: { label: string; own?: boolean; title: string; words: string }[]; closingLine: string | null } = {
+  lights: [
+    { label: 'Gratitude', title: 'Gratitude', words: 'Thank you for this day.' },
+    { label: 'Rest', title: 'Rest', words: 'Keep me through the night.' },
   ],
   closingLine: 'Amen.',
 };
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: (run: () => void) => require('react').useEffect(run, [run]),
   useLocalSearchParams: () => ({}),
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
 }));
-jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ top: 59, right: 0, bottom: 34, left: 0 }) }));
 jest.mock('react-native-reanimated', () => {
   const chain: object = new Proxy({}, { get: () => () => chain });
   return {
@@ -37,14 +39,7 @@ jest.mock('react-native-reanimated', () => {
     useReducedMotion: () => true,
   };
 });
-jest.mock('@tanstack/react-query', () => ({
-  useQuery: ({ queryKey }: { queryKey: unknown[] }) => ({
-    data: queryKey[0] === 'examen' ? mockExamen : undefined,
-    isLoading: false,
-    isError: false,
-    refetch: jest.fn(),
-  }),
-}));
+jest.mock('@/hooks/useTonight', () => ({ useTonight: ({ evening, begins }: { evening: object; begins: boolean }) => ({ evening, begun: begins, words: mockWords, loading: false, verse: undefined, verseLoading: false }) }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
@@ -52,9 +47,9 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => 'Icon' }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: 'AmbientMusicEntry' }));
 jest.mock('@/components/ambient/AmbientQuietEnding', () => ({ AmbientQuietEnding: 'AmbientQuietEnding' }));
-jest.mock('@/lib/ambient-audio-coordination', () => ({ endAmbientReflection: jest.fn() }));
+jest.mock('@/lib/ambient-audio-coordination', () => ({ endAmbientReflection: jest.fn(), letAmbientSleep: jest.fn() }));
 jest.mock('@/lib/ambient-audio-feature', () => ({ isAmbientAudioEnabled: () => false }));
-jest.mock('@/lib/ambient-sound-chrome', () => ({ useAmbientPlayerScrollPadding: () => 100 }));
+jest.mock('@/lib/ambient-sound-chrome', () => ({ useAmbientPlayerScrollPadding: () => 100, useAmbientSoundChrome: { getState: () => ({ setAsleep: mockSetAsleep }) } }));
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => mockLayout }));
 jest.mock('@/hooks/useFloatingPlace', () => ({ useFloatingPlace: () => ({ left: 16, right: 16, bottom: 190 }) }));
 jest.mock('@/lib/theme', () => ({
@@ -76,6 +71,9 @@ const mockStoreState: {
   devotionals: object[];
   currentDevotionalId: string | null;
   checkIns: object[];
+  journalEntries: object[];
+  ritualSessions: object;
+  clearRitualSession: jest.Mock;
   addCheckIn: jest.Mock;
   markEveningWindDownCompleted: jest.Mock;
   beginRitualSession: jest.Mock;
@@ -84,6 +82,9 @@ const mockStoreState: {
   devotionals: [],
   currentDevotionalId: null,
   checkIns: [],
+  journalEntries: [],
+  ritualSessions: {},
+  clearRitualSession: jest.fn(),
   addCheckIn: jest.fn(),
   markEveningWindDownCompleted: jest.fn(),
   beginRitualSession: jest.fn(),
@@ -94,8 +95,14 @@ jest.mock('@/lib/store', () => {
   useUnfoldStore.getState = () => mockStoreState;
   return { useUnfoldStore };
 });
-jest.mock('@/lib/examen-service', () => ({ generateExamen: jest.fn() }));
-jest.mock('@/lib/bible-api', () => ({ fetchVerse: jest.fn() }));
+jest.mock('@/lib/evening-words', () => ({ eveningWords: jest.fn(), eveningVerse: jest.fn(), openPrayerOf: () => undefined }));
+jest.mock('@/lib/journal-lock', () => ({ useJournalLock: () => false }));
+let mockScreenReader = false;
+jest.mock('@/hooks/useScreenReaderEnabled', () => ({ useScreenReaderEnabled: () => mockScreenReader }));
+// Most of these tests are about the page that scrolls, which a phone that can't draw the sky also has.
+let mockSky: object | null = null;
+jest.mock('@/components/evening/kept-shader', () => ({ keptSkyEffect: () => mockSky }));
+jest.mock('@/components/evening/KeptEvening', () => ({ KeptEvening: 'KeptEvening' }));
 jest.mock('@/components/EveningCelebration', () => ({ EveningCelebration: 'EveningCelebration' }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: 'ExclusiveOfferSheet' }));
 jest.mock('@/hooks/useCreationGate', () => ({
@@ -162,7 +169,7 @@ describe('Evening wind-down pages', () => {
   it('tells VoiceOver which movement of the prayer it is on', () => {
     const headers = render().root.findAll((node) => typeof node.type === 'string' && node.props.accessibilityRole === 'header')
       .map((node) => node.props.accessibilityLabel).filter(Boolean);
-    expect(headers).toEqual(mockExamen.movements.map(({ title }, index) => `${index + 1} of ${mockExamen.movements.length}. ${title}`));
+    expect(headers).toEqual(mockWords.lights.map(({ title }, index) => `${index + 1} of ${mockWords.lights.length}. ${title}`));
   });
 
   it('keeps both pages mounted when the device opens and closes', () => {
@@ -266,20 +273,102 @@ describe('Evening wind-down pages', () => {
     }
   });
 
+  describe('the sky', () => {
+    const { useUIState } = require('@/lib/ui-state');
+    const saved = { ...mockStoreState };
+    let textSize = 1;
+    let width = 393;
+    beforeEach(() => {
+      mockLayout = phone;
+      mockSky = {};
+      // Jest's own window has text at twice its size.
+      jest.spyOn(require('react-native'), 'useWindowDimensions').mockImplementation(() => ({ width, height: 852, scale: 3, fontScale: textSize }));
+      Object.assign(mockStoreState, {
+        user: { name: 'Alex Kim', currentSituation: '' },
+        currentDevotionalId: 'dev-1',
+        devotionals: [{ id: 'dev-1', title: 'Rest', currentDay: 3, totalDays: 7, days: [{ dayNumber: 3, title: 'Bread', scriptureReference: '1 Kings 19:5', isRead: true, readAt: new Date().toISOString() }] }],
+      });
+    });
+    afterEach(() => {
+      mockSky = null;
+      mockScreenReader = false;
+      jest.restoreAllMocks();
+      Object.assign(mockStoreState, saved);
+    });
+
+    it('takes the place of the page, without the lamp, and keeps the evening at goodnight', () => {
+      const tree = render();
+      const sky = tree.root.findByType('KeptEvening' as never);
+      expect(sky.props).toMatchObject({ name: 'Alex', about: 'Bread', lights: mockWords.lights });
+      expect(useUIState.getState().tabBarHidden).toBe(true);
+      mockStoreState.addCheckIn.mockClear();
+      let ended;
+      act(() => { ended = sky.props.onGoodnight(); });
+      expect(ended).toBe(true);
+      expect(mockStoreState.addCheckIn).toHaveBeenCalledTimes(1);
+      expect(mockStoreState.markEveningWindDownCompleted).toHaveBeenCalled();
+      // The page is dark now. Nothing lights it again, and the player is off it until they leave.
+      expect(mockSetAsleep).toHaveBeenLastCalledWith(true);
+      textSize = 1.6;
+      act(() => { tree.update(React.createElement(EveningWindDownScreen)); });
+      expect(tree.root.findAllByType('KeptEvening' as never)).toHaveLength(1);
+      textSize = 1;
+      act(() => tree.unmount());
+      expect(mockSetAsleep).toHaveBeenLastCalledWith(false);
+      expect(useUIState.getState().tabBarHidden).toBe(false);
+    });
+
+    it('gives way to the page that scrolls for a screen reader, very large text, a very narrow window, and words that are too long', () => {
+      mockScreenReader = true;
+      expect(textOf(render().root.findByProps({ testID: 'evening-wind-down-prayer-page' }))).toContain('Thank you for this day.');
+      mockScreenReader = false;
+      textSize = 1.6;
+      expect(render().root.findAllByType('KeptEvening' as never)).toHaveLength(0);
+      textSize = 1;
+      width = 320;
+      expect(render().root.findAllByType('KeptEvening' as never)).toHaveLength(0);
+      width = 393;
+      const tree = render();
+      act(() => { tree.root.findByType('KeptEvening' as never).props.onTooLong(); });
+      expect(textOf(tree.root.findByProps({ testID: 'evening-wind-down-prayer-page' }))).toContain('Goodnight');
+    });
+
+    it('asks for the reading first on a day that isn’t read', () => {
+      Object.assign(mockStoreState, { devotionals: [{ id: 'dev-1', currentDay: 3, totalDays: 7, days: [{ dayNumber: 3, title: 'Bread', scriptureReference: '1 Kings 19:5', isRead: false }] }] });
+      const tree = render();
+      expect(tree.root.findAllByType('KeptEvening' as never)).toHaveLength(0);
+      expect(textOf(tree.root)).toContain('Today’s reading first?');
+    });
+  });
+
+  it('shows the reader’s own prayer whole, with the Psalm that answers it', () => {
+    mockLayout = phone;
+    const [first, last] = mockWords.lights;
+    mockWords.lights = [first, { label: 'Dad, before the call on Sunday', own: true, title: 'Psalm 55:22', words: 'Cast your burden upon the LORD.' }];
+    try {
+      const page = render().root.findByProps({ testID: 'evening-wind-down-prayer-page' });
+      expect(textOf(page)).toMatch(/Your prayer.*Dad, before the call on Sunday.*Cast your burden upon the LORD\..*Psalm 55:22/s);
+      expect(page.findAll((node) => node.props.accessibilityLabel === '2 of 2. Your prayer')).not.toHaveLength(0);
+      expect(page.findAll((node) => node.props.children === 'Dad, before the call on Sunday' && node.props.numberOfLines !== undefined)).toHaveLength(0);
+    } finally {
+      mockWords.lights = [first, last];
+    }
+  });
+
   it("prints the night's closing line under the prayer, or no line", () => {
     mockLayout = phone;
     const prayerText = () => textOf(render().root.findByProps({ testID: 'evening-wind-down-prayer-page' }));
     try {
-      mockExamen.closingLine = 'Let it be so.';
+      mockWords.closingLine = 'Let it be so.';
       expect(prayerText()).toContain('Let it be so.');
       expect(prayerText()).not.toContain('Amen.');
 
-      mockExamen.closingLine = null;
+      mockWords.closingLine = null;
       const withoutLine = prayerText();
       expect(withoutLine).not.toContain('Let it be so.');
       expect(withoutLine).toContain('Keep me through the night.');
     } finally {
-      mockExamen.closingLine = 'Amen.';
+      mockWords.closingLine = 'Amen.';
     }
   });
 });
