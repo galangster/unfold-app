@@ -4,7 +4,7 @@ import { Flow } from '@/constants/light';
 
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: 'Canvas', Fill: 'Fill', Shader: 'Shader',
-  Skia: { Color: () => new Float32Array([1, 1, 1, 1]), RuntimeEffect: { Make: jest.fn((source: string) => ({ source })) } },
+  Skia: { Color: (color: string) => Float32Array.from(color === '#141210' ? [0.1, 0.1, 0.1, 1] : [1, 1, 1, 1]), RuntimeEffect: { Make: jest.fn((source: string) => ({ source })) } },
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { accent: '#C8A55C', background: '#0A0A0A' } }) }));
 let mockSeen = true;
@@ -47,6 +47,12 @@ it('gives a shader all the kit asks for, and what the scene adds', () => {
   const given = shaders(draw(<Scene />))[0].props.uniforms.value;
   expect(Object.keys(given).sort()).toEqual(asked.sort());
   expect(given.u_pull).toBe(0.5);
+});
+
+it('lies on the page unless it is told what it lies on', () => {
+  const page = (ground?: string) => shaders(draw(<LightField effect={lineEffect('scene', SOURCE)} width={1} height={1} seconds={{ value: 0 } as never} ground={ground} />))[0].props.uniforms.value.u_page;
+  expect(page()).toEqual([1, 1, 1]);
+  expect(page('#141210')[0]).toBeCloseTo(0.1);
 });
 
 it('holds still where the lines look their best under Reduce Motion', () => {
