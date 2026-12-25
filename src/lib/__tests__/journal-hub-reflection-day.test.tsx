@@ -12,7 +12,7 @@ jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => 
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import React from 'react';
-import { FlatList, Text, TouchableOpacity } from 'react-native';
+import { FlatList, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
 // react-test-renderer types are not installed in this app; keep this aligned
 // with the existing component-test pattern.
@@ -369,6 +369,57 @@ describe('journal hub: the open page', () => {
     turnTo(tree, 'saved');
     expect(toTop).toHaveBeenCalledTimes(times);
     if (times) expect(toTop).toHaveBeenCalledWith({ offset: 0, animated: false });
+    toTop.mockRestore();
+    act(() => tree.unmount());
+  });
+
+  it.each([
+    ['at the edge of a phone', { width: 393, height: 852 }, 24],
+    ['at the edge of the list in a wide window', { width: 1376, height: 1032 }, 24 + (1376 - 720) / 2],
+  ])('puts the button for a new note %s', (_where, size, right) => {
+    useUnfoldStore.setState({ folders: [{ id: 'f', name: 'Sermons', sortOrder: 0, createdAt: '', updatedAt: '' }] });
+    mockWindow = size;
+    const tree = render();
+    turnTo(tree, 'notebook');
+    const places = tree.root.findAllByProps({ accessibilityLabel: 'Create new note' }).map((node: any) => {
+      let at = node;
+      while (at && StyleSheet.flatten(at.props.style)?.right === undefined) at = at.parent;
+      return at && StyleSheet.flatten(at.props.style).right;
+    });
+    expect(places[0]).toBe(right);
+    act(() => tree.unmount());
+  });
+
+  it('starts a search at its top, and keeps the place in the list when only the window turns', () => {
+    const at = '2026-06-01T08:00:00.000Z';
+    useUnfoldStore.setState({ journalEntries: [{ id: 'e', devotionalId: 'dev-1', dayNumber: 1, content: 'The sea', createdAt: at, updatedAt: at }] });
+    mockWindow = { width: 1210, height: 834 };
+    const tree = render();
+    const list = tree.root.findByType(FlatList);
+    expect(list.findAll((node: any) => node.type === Text && textOf(node) === 'Journal')).toHaveLength(0);
+    const toTop = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {});
+    const turn = (size: typeof mockWindow) => {
+      mockWindow = size;
+      act(() => tree.update(<JournalHubScreen />));
+    };
+    turnTo(tree, 'notebook');
+    toTop.mockClear();
+    turn({ width: 834, height: 1210 });
+    turn({ width: 1210, height: 834 });
+    expect(toTop).not.toHaveBeenCalled();
+
+    // The older pages the open page was scrolled down to are on the facing page now.
+    turnTo(tree, 'reflections');
+    toTop.mockClear();
+    turn({ width: 834, height: 1210 });
+    expect(toTop).not.toHaveBeenCalled();
+    turn({ width: 1210, height: 834 });
+    expect(toTop).toHaveBeenCalledTimes(1);
+    toTop.mockClear();
+    act(() => tree.root.findAllByProps({ accessibilityLabel: 'Search journal' })[0].props.onPress());
+    expect(toTop).toHaveBeenCalledTimes(1);
+    act(() => tree.root.findAllByProps({ accessibilityLabel: 'Search entries, notes and saved things' })[0].props.onChangeText('sea'));
+    expect(toTop).toHaveBeenCalledTimes(2);
     toTop.mockRestore();
     act(() => tree.unmount());
   });

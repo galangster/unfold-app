@@ -17,7 +17,8 @@ import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MonthHeader } from '@/components/journal/MonthHeader';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
   runOnJS,
   useSharedValue,
@@ -74,7 +75,6 @@ import { logger } from '@/lib/logger';
 import {
   buildJournalMonthMarkers,
   sortJournalItemsByDateDescending,
-  type JournalMonthMarker,
 } from '@/lib/journal-month-groups';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -89,7 +89,7 @@ import { useHeldWhileAway } from '@/hooks/useHeldWhileAway';
 import { isFromToday, lastSevenDays, partOfDay, pickLookBack, type WrittenDay } from '@/lib/journal-days';
 import { pageHref, pageTitle } from '@/lib/journal-pages';
 import { searchJournal, writtenLatestFirst, type JournalMatch } from '@/lib/journal-search';
-import { keepNoteOrder, NOTE_ORDERS, noteDate, orderNotes, readNoteOrder } from '@/lib/note-order';
+import { keepNoteOrder, NOTE_ORDERS, noteDate, notesIn, orderNotes, readNoteOrder } from '@/lib/note-order';
 import { EVERYTHING_SAVED, savedLinkFrom } from '@/lib/saved-link';
 import { savedEntryKey, type SavedEntry } from '@/lib/saved-items';
 import { entryWords } from '@/lib/journal-words';
@@ -133,18 +133,6 @@ const JOURNAL_SWIPE_DIRECTION_LIMIT = 100_000;
 const ENTRIES_AT_ONCE = 24;
 /** What the page asks when the day has no question of its own. */
 const OPEN_PROMPT = 'What do you want to keep from today?';
-
-function JournalMonthHeader({ marker }: { marker: JournalMonthMarker }) {
-  const { colors } = useTheme();
-  return (
-    <View style={archiveStyles.monthHeader} accessibilityRole="header">
-      <Text accessibilityRole="header" style={[archiveStyles.monthTitle, { color: colors.text }]}>{marker.label}</Text>
-      <Text style={[archiveStyles.monthCount, { color: colors.textMuted }]}>
-        {marker.countLabel}
-      </Text>
-    </View>
-  );
-}
 
 function JournalNoResults({ message, onClear }: { message: string; onClear: () => void }) {
   return (
@@ -201,7 +189,7 @@ interface FABProps {
 function FloatingActionButton({ onPress, visible }: FABProps) {
   const { colors } = useTheme();
   const { bottom } = useFloatingPlace();
-  const insets = useSafeAreaInsets();
+  const { insetRight, availableWidth, clusterMaxWidth } = useAdaptiveLayout();
   const { reducedMotion } = useAccessibleAnimation();
   const scale = useSharedValue(1);
   const translateY = useSharedValue(0);
@@ -250,7 +238,8 @@ function FloatingActionButton({ onPress, visible }: FABProps) {
         fabStyles.container,
         {
           bottom: bottom + Spacing['4'],
-          right: FAB_EDGE_OFFSET + insets.right,
+          // At the edge of the list, which a wide window leaves room beside.
+          right: FAB_EDGE_OFFSET + insetRight + (availableWidth - clusterMaxWidth) / 2,
           backgroundColor: colors.accent,
           shadowColor: colors.accent,
         },
@@ -528,8 +517,16 @@ export default function JournalHubScreen() {
   const lastScrollY = useRef(0);
   // Tabs and search that stay above the list can be pressed from anywhere in it, so what they open starts at its top.
   const topStays = panes !== null;
+  const lastShown = useRef({ topStays, activeSegment, showSearch, searchQuery });
   useEffect(() => {
+    const last = lastShown.current;
+    lastShown.current = { topStays, activeSegment, showSearch, searchQuery };
     if (!topStays) return;
+    // Turning the window is not opening something else, so the reader keeps their place in the list. The open
+    // page starts at its top: the older pages it was scrolled down to leave this list for the facing one.
+    const sameList = last.activeSegment === activeSegment && last.showSearch === showSearch && last.searchQuery === searchQuery;
+    const olderPagesLeft = !last.topStays && activeSegment === 'reflections' && !showSearch;
+    if (sameList && !olderPagesLeft) return;
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
     lastScrollY.current = 0;
     setFabVisible(true);
@@ -629,11 +626,7 @@ export default function JournalHubScreen() {
     });
   };
   const shownNotes = useMemo(() => {
-    // A folder shows its own notes, not those of the folders inside it.
-    const inView = activeFolderId !== null
-      ? notes.filter((note) => note.folderId === activeFolderId)
-      : favoritesChosen ? notes.filter((note) => note.isFavorite) : notes;
-    return orderNotes(inView, noteOrder);
+    return orderNotes(notesIn(notes, { folderId: activeFolderId, favorites: favoritesChosen }), noteOrder);
   }, [notes, activeFolderId, favoritesChosen, noteOrder]);
 
   // Search looks through everything written and saved, whichever tab it was opened from.
@@ -758,12 +751,18 @@ export default function JournalHubScreen() {
 
   const handleNotePress = useCallback(
     (note: Note) => {
+      // The list this came from stands beside the note on two pages. A search and the open page have none.
+      const fromNotebook = activeSegment === 'notebook' && !showSearch;
       router.push({
         pathname: '/(tabs)/(journal)/note-detail',
-        params: { noteId: note.id },
+        params: {
+          noteId: note.id,
+          ...(fromNotebook && activeFolderId ? { folderId: activeFolderId } : {}),
+          ...(fromNotebook && favoritesChosen ? { favorites: 'true' } : {}),
+        },
       });
     },
-    [router],
+    [router, activeSegment, showSearch, activeFolderId, favoritesChosen],
   );
 
   const handleNoteMove = useCallback((note: Note) => {
@@ -1100,7 +1099,7 @@ export default function JournalHubScreen() {
       const month = showSearch || item.kind !== 'note' ? null : noteMonthMarkers[index];
       return (
         <Animated.View style={[rowSwipeStyle, mainStyles.notesListContainer, journalFrameStyle]}>
-          {month ? <JournalMonthHeader marker={month} /> : null}
+          {month ? <MonthHeader marker={month} /> : null}
           {index === firstSaved ? (
             <Text accessibilityRole="header" style={[mainStyles.savedHeading, { color: colors.text }]}>Saved</Text>
           ) : null}
@@ -1217,7 +1216,7 @@ export default function JournalHubScreen() {
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Search"
-            // Turning the iPad moves this field. With words in it, the keyboard stays as it was.
+            // Turning the iPad moves this field. With words in it, the keyboard is not raised again.
             autoFocus={!searchQuery}
             icon={<MagnifyingGlassIcon />}
             wrapperStyle={mainStyles.searchField}
@@ -1256,7 +1255,7 @@ export default function JournalHubScreen() {
         const entryDevotional = devotionals.find((d) => d.id === entry.devotionalId);
         return (
           <View key={entry.id}>
-            {reflectionMonthMarkers[index] ? <JournalMonthHeader marker={reflectionMonthMarkers[index]} /> : null}
+            {reflectionMonthMarkers[index] ? <MonthHeader marker={reflectionMonthMarkers[index]} /> : null}
             <EntryRow
               entry={entry}
               dayTitle={entryDevotional?.days.find((d) => d.dayNumber === entry.dayNumber)?.title}
@@ -1704,20 +1703,5 @@ const archiveStyles = StyleSheet.create({
   },
   viewAllText: {
     ...Type.line.text.sm,
-  },
-  monthHeader: {
-    minHeight: Size.large,
-    paddingTop: Spacing['5'],
-    paddingBottom: Spacing['2'],
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-  },
-  monthTitle: {
-    flex: 1,
-    ...Type.block.title.xl,
-  },
-  monthCount: {
-    ...Typography.cardMeta,
   },
 });

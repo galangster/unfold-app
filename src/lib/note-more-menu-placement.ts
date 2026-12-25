@@ -1,7 +1,6 @@
 /**
- * Header-relative placement for the note more-menu when it lives in a
- * full-window overlay. Header onLayout coordinates already include the
- * SafeAreaView's padding. Both containers start at the screen origin.
+ * Header-relative placement for the note more-menu, which lies over the note's
+ * whole page. The header and the menu are measured from that page's corner.
  * The menu keeps the same offset it had as a child
  * of the header cluster (`top: 56`, `right: 16`, width 240).
  */

@@ -25,7 +25,9 @@ import { formatJournalDay } from '@/lib/journal-month-groups';
 import type { Note, NoteCategory, NoteFolder } from '@/lib/store';
 import { Touch } from '@/lib/haptics';
 import { Type } from '@/constants/typography';
-import { Radius } from '@/constants/radius';
+import { Corner, Radius } from '@/constants/radius';
+import { Tint } from '@/constants/tint';
+import { alpha } from '@/components/ui/utils/alpha';
 
 // Re-export for convenience
 export type { Note, NoteCategory };
@@ -81,6 +83,8 @@ interface NoteCardProps {
   query?: string;
   /** The date it goes by, when that is not its last edit. */
   dated?: string;
+  /** Whether it is the note on the facing page. Leave out where no note stands beside the list. */
+  open?: boolean;
   /** What VoiceOver reads, when the parent has worked it out. */
   label?: string;
 }
@@ -89,7 +93,7 @@ interface NoteCardProps {
  * A note in the notebook's list: its day, its name and its first lines.
  * Memoized (WR-24): parent screens re-render on scroll/search state changes.
  */
-export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0, folder, query = '', dated = note.updatedAt, label }: NoteCardProps) {
+export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, index = 0, folder, query = '', dated = note.updatedAt, open, label }: NoteCardProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const { title: displayTitle, preview } = useMemo(() => noteHeading(note), [note]);
@@ -125,8 +129,9 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
         onLongPress={handleLongPress}
         accessibilityRole="button"
         accessibilityLabel={label ?? noteLabel(note, folder, query, dated)}
+        accessibilityState={open === undefined ? undefined : { selected: open }}
       >
-        <View style={[styles.card, { borderBottomColor: colors.border }]}>
+        <View style={[styles.card, { borderBottomColor: colors.border }, open && [styles.open, { backgroundColor: alpha(colors.accent, Tint.firm) }]]}>
           <View style={styles.dateColumn}>
             <Text style={[styles.day, { color: colors.textMuted }]}>{formatJournalDay(dated)}</Text>
           </View>
@@ -196,6 +201,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing['3'],
+  },
+  // Lit out to the edges of its words' row, which stay where they are.
+  open: {
+    marginHorizontal: -Spacing['3'],
+    paddingHorizontal: Spacing['3'],
+    borderRadius: Corner.card,
   },
   dateColumn: {
     width: Spacing['9'],
