@@ -3,9 +3,9 @@ import { pickFromBag } from '@/lib/variation-bag';
 /**
  * What a finished day's sun comes up over, each from the passage beside it. The
  * reader is not told which: it is there for whoever knows it. `land-shaders`
- * draws them, and `land-stone` builds what in them is made of stone.
+ * draws them, with the files in `components/light/lands`, and `land-stone` builds what in them is made of stone.
  */
-const LAND_PASSAGES = {
+const FIRST = {
   /** "I lift up my eyes to the hills." */
   hills: 'Psalm 121:1',
   /** "He leads me beside quiet waters." */
@@ -35,6 +35,74 @@ const LAND_PASSAGES = {
   /** "Like the first gleam of dawn, shining brighter and brighter until midday." */
   path: 'Proverbs 4:18',
 } as const;
+
+const PLACES = {
+  /** "He made the moon to mark the seasons." */
+  moon: 'Psalm 104:19',
+  /** "Consider how the lilies of the field grow." */
+  lilies: 'Matthew 6:28',
+  /** "I am the vine and you are the branches." */
+  vines: 'John 15:5',
+  /** "A bruised reed He will not break." */
+  reeds: 'Isaiah 42:3',
+  /** "While the morning stars sang together." */
+  morning: 'Job 38:7',
+  /** "So that the birds of the air come and nest in its branches." */
+  nest: 'Matthew 13:32',
+} as const;
+export type PlaceName = keyof typeof PLACES;
+
+const SIGNS = {
+  /** "I have set My rainbow in the clouds." */
+  bow: 'Genesis 9:13',
+  /** "The bush ablaze with fire, but it was not consumed." */
+  bush: 'Exodus 3:2',
+  /** "Deep calls to deep in the roar of Your waterfalls." */
+  falls: 'Psalm 42:7',
+  /** "The heavens declare the glory of God." */
+  aurora: 'Psalm 19:1',
+  /** "Their workmanship looked like a wheel within a wheel." */
+  wheels: 'Ezekiel 1:16',
+  /** "The star they had seen in the east went ahead of them until it stood over the place." */
+  bethlehem: 'Matthew 2:9',
+} as const;
+export type SignName = keyof typeof SIGNS;
+
+const WONDERS = {
+  /** "You anoint my head with oil; my cup overflows." */
+  cup: 'Psalm 23:5',
+  /** "Jesus went out to them, walking on the sea." */
+  steps: 'Matthew 14:25',
+  /** "Cast the net on the right side of the boat, and you will find some." */
+  net: 'John 21:6',
+  /** "An angel of the Lord descended from heaven, rolled away the stone, and sat on it." */
+  tomb: 'Matthew 28:2',
+  /** "They saw tongues like flames of fire that separated and came to rest on each of them." */
+  tongues: 'Acts 2:3',
+  /** "Awake, O harp and lyre! I will awaken the dawn." */
+  harp: 'Psalm 57:8',
+  /** "Rain and snow fall from heaven and do not return without watering the earth." */
+  snow: 'Isaiah 55:10',
+} as const;
+export type WonderName = keyof typeof WONDERS;
+
+const PROMISES = {
+  /** "There is a cloud as small as a man's hand rising from the sea." */
+  cloud: '1 Kings 18:44',
+  /** "The seed sprouts and grows, though he knows not how." */
+  seed: 'Mark 4:27',
+  /** "So he formed it into another vessel, as it seemed best for him to do." */
+  potter: 'Jeremiah 18:4',
+  /** "A fount of water springing up to eternal life." */
+  spring: 'John 4:14',
+  /** "Now the LORD had appointed a great fish to swallow Jonah." */
+  fish: 'Jonah 1:17',
+  /** "Make a straight highway for our God in the desert." */
+  dunes: 'Isaiah 40:3',
+} as const;
+export type PromiseName = keyof typeof PROMISES;
+
+const LAND_PASSAGES = { ...FIRST, ...PLACES, ...SIGNS, ...WONDERS, ...PROMISES };
 export type LandName = keyof typeof LAND_PASSAGES;
 export const LANDS = Object.keys(LAND_PASSAGES) as LandName[];
 

@@ -1,5 +1,11 @@
-import type { LandName } from '@/lib/day-lands';
+import type { LandName, PlaceName, PromiseName, SignName, WonderName } from '@/lib/day-lands';
 import { LINE_KIT, TOUCH_KIT, lineEffect } from './light-lines';
+import { HARVEST } from './lands/harvest';
+import { LAND_KIT } from './lands/land-kit';
+import { PLACES } from './lands/places';
+import { PROMISES } from './lands/promises';
+import { SIGNS } from './lands/signs';
+import { WONDERS } from './lands/wonders';
 
 /**
  * The lands a day's sun comes up over, drawn by the graphics chip. Every line is
@@ -41,7 +47,11 @@ float airy(float hand, float2 p) {
 float over(float2 p, float2 touch) { return length((p - touch) * float2(1.0, 3.1)); }
 `;
 
-const LANDS: Record<LandName, string> = {
+type KitName = PlaceName | SignName | WonderName | PromiseName | 'field';
+/** Drawn with the land kit, which the lands below do without. */
+const KIT_LANDS: Record<KitName, string> = { ...HARVEST, ...PLACES, ...SIGNS, ...WONDERS, ...PROMISES };
+
+const LANDS: Record<Exclude<LandName, KitName>, string> = {
   hills: `
 // Slopes one behind another, lightest along their crests.
 // How high each stands, and how steep it is there.
@@ -411,89 +421,6 @@ half4 main(float2 p) {
   return half4(half3(col * a), half(a));
 }
 `,
-  field: `
-// Furrows running to where the sun comes up, and the ripe ears nearest to us.
-// A finger sends a breath of wind through it: the ears lean away and come back.
-float breath(float2 ear, float3 touch) {
-  float2 v = ear - touch.xy;
-  return ring(length(v), touch.z) * clamp(v.x / 40.0, -1.0, 1.0) * (1.0 - u_hush);
-}
-half4 main(float2 p) {
-  float mid = p.x - u_size.x * 0.5;
-  float x = mid / u_size.x * 2.0;
-  float unit = min(1.5, u_size.x / 393.0);
-  float brow = u_horizon - 4.0 * u_tall - x * x * 12.0;
-  float air = airy(touched(p), p);
-  if (brow - p.y > 112.0 * unit) { return half4(half3(u_light.rgb * air), half(air)); }
-  float down = p.y - brow;
-  float3 col = u_light.rgb * air; float a = air;
-  if (down > -2.0) {
-    // How near the ground is here: 0 at the horizon.
-    float near = max(down, 0.0) / (u_deep + 14.0);
-    float open = 5.0 + near * 92.0;
-    float at = mid / (open * unit) + 0.5;
-    float row = floor(at + 0.5);
-    float slope = (row - 0.5) * 92.0 * unit / (u_deep + 14.0);
-    float d = abs(at - row) * open * unit / sqrt(1.0 + slope * slope);
-    float gust = 0.5 + 0.5 * sin(near * 7.0 - x * 2.4 - u_t * 0.9);
-    float run = comet(1.0 - near * 0.7 - u_t * 0.10 + row * 0.381, 3.0);
-    float sun = exp(-x * x * 3.2);
-    float hand = ring(over(p, u_touch0.xy), u_touch0.z) + ring(over(p, u_touch1.xy), u_touch1.z) + ring(over(p, u_touch2.xy), u_touch2.z) + ring(over(p, u_touch3.xy), u_touch3.z);
-    float l = ink(d, 0.9) * (hand * 0.9 + 0.10 + 0.24 * sun + gust * 0.16 + run * 0.6) + exp(-d * d / 7.0) * run * 0.16;
-    l *= smoothstep(0.02, 0.22, near) * (1.0 - smoothstep(0.62, 1.0, near));
-    l += exp(-max(down, 0.0) / 9.0) * (0.05 + 0.26 * sun);
-    l += ink(abs(down), 0.9) * (0.22 + 0.6 * sun);
-    float body = clamp(down / u_px + 0.5, 0.0, 1.0);
-    a = body; col = mix(u_page.rgb, u_light.rgb, clamp(l * u_lit, 0.0, 1.0)) * body;
-  }
-  float side = mid < 0.0 ? -1.0 : 1.0;
-  float ears = 0.0;
-  for (int k = 0; k < 6; k++) {
-    float n = float(k) / 5.0;
-    float own = fract(float(k) * 0.618 + (side > 0.0 ? 0.37 : 0.0));
-    float foot = u_horizon + u_deep;
-    float tall = (62.0 + n * 58.0 + own * 16.0) * unit * mix(0.6, 1.0, u_tall) + u_deep * 0.5;
-    float h = foot - p.y;
-    float u = h / tall;
-    if (u > 1.16 || u < 0.0) { continue; }
-    float gust = sin(u_t * 0.8 - side * (0.4 + n) * 1.3 + own) + 0.45 * sin(u_t * 1.37 + own * 6.0);
-    float from = (0.40 + n * 0.56 + (own - 0.5) * 0.05) * u_size.x * 0.5 * side;
-    float2 head = float2(u_size.x * 0.5 + from, foot - tall * 0.8);
-    float blown = breath(head, u_touch0) + breath(head, u_touch1) + breath(head, u_touch2) + breath(head, u_touch3);
-    float lean = (gust * 5.0 + 7.0 - side * 5.0 + blown * 34.0) * unit;
-    float along = lean * u * u;
-    float slope = 2.0 * lean * u / tall;
-    float dx = (mid - from - along) / sqrt(1.0 + slope * slope);
-    float lit = (0.42 + 0.30 * own + 0.28 * smoothstep(0.2, 1.4, gust)) * smoothstep(0.02, 0.30, u) * come(n * 0.6 + u * 0.3);
-    lit *= 1.0 + touched(head) * 1.6;
-    float stalk = ink(abs(dx), 1.0) * step(u, 0.98) * 0.62;
-    // The ear: grains in pairs, each leaning out and up, smaller toward the tip.
-    float size = 5.4 * unit;
-    float ear = 0.0;
-    float start = tall - size * 8.0;
-    float up = (h - start) / size;
-    if (up > -1.0 && up < 9.0) {
-      for (int j = 0; j < 2; j++) {
-        float g = floor(up) - float(j);
-        if (g < 0.0 || g > 7.0) { continue; }
-        float shrink = 1.0 - 0.055 * g;
-        float2 q = float2(abs(dx) - 2.7 * unit * shrink, (up - g - 0.9) * size);
-        // The last one stands alone, on top.
-        if (g > 6.5) { q = float2(dx, (up - g - 0.5) * size); shrink = 0.9; }
-        else { q = float2(q.x * 0.93 - q.y * 0.37, q.x * 0.37 + q.y * 0.93); }
-        float grain = (length(q / float2(1.55, 3.7)) - 1.0) * 1.55 * unit * shrink;
-        ear = max(ear, clamp(-grain / u_px + 0.5, 0.0, 1.0) * (0.60 + 0.40 * clamp(up / 8.0, 0.0, 1.0)));
-      }
-    }
-    float mine = max(stalk, ear) * lit;
-    ears = max(ears, mine);
-  }
-  ears *= (1.0 - smoothstep(u_horizon + u_deep * 0.35, u_horizon + u_deep, p.y));
-  ears = clamp(ears * u_lit * 1.15, 0.0, 1.0);
-  col = mix(col, u_light.rgb, ears); a = mix(a, 1.0, ears);
-  return half4(half3(col), half(a));
-}
-`,
   storm: `
 // A sea that is told to be still, and is.
 float sea(float x, float i, float wild) {
@@ -717,7 +644,8 @@ half4 main(float2 p) {
 `,
 };
 
-export const landSource = (name: LandName) => COMMON + LANDS[name];
+const usesKit = (name: LandName): name is KitName => name in KIT_LANDS;
+export const landSource = (name: LandName) => COMMON + (usesKit(name) ? LAND_KIT + KIT_LANDS[name] : LANDS[name]);
 
 /** Null where the phone can't make it: the sun then comes up over the plain horizon. */
 export const landEffect = (name: LandName) => lineEffect(name, landSource(name));

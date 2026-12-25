@@ -4,7 +4,7 @@ import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { CompletionCelebration } from '../CompletionCelebration';
 import { Daybreak } from '@/constants/light';
-import { answersTouch, landFor } from '@/lib/day-lands';
+import { LANDS, answersTouch, landFor } from '@/lib/day-lands';
 import type { Rippling } from '@/components/light/useRipples';
 import { skyFigureFor } from '@/lib/sky-figures';
 
@@ -195,8 +195,8 @@ it('does not play when Reduce Motion is turned off under it', () => {
 describe('a finger on the land', () => {
   const place = (over: object) => ({ nativeEvent: { locationX: 100, locationY: 200, ...over } });
   // The first day of the synthetic series whose land answers.
-  const answering = Array.from({ length: 30 }, (_, i) => i + 1).find((n) => answersTouch(landFor('synthetic', n)))!;
-  const resting = Array.from({ length: 30 }, (_, i) => i + 1).find((n) => !answersTouch(landFor('synthetic', n)))!;
+  const answering = Array.from({ length: LANDS.length }, (_, i) => i + 1).find((n) => answersTouch(landFor('synthetic', n)))!;
+  const resting = Array.from({ length: LANDS.length }, (_, i) => i + 1).find((n) => !answersTouch(landFor('synthetic', n)))!;
   const on = (n: number) => day({ sky: { ...sky, day: n, kept: Array.from({ length: 30 }, () => true) } });
 
   it('is only listened to once the scene is over, and never skips, closes or presses anything', () => {
