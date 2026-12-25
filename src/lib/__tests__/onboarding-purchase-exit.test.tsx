@@ -113,7 +113,6 @@ jest.mock('@/lib/revenuecatClient', () => ({
   isTrialEligibleForProduct: jest.fn(),
 }));
 jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({ ThreeStepPaywall: () => null }));
-jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
 jest.mock('@/components/TypewriterText', () => ({ TypewriterText: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));

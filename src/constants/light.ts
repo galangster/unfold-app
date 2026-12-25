@@ -155,6 +155,15 @@ export const Daybreak = {
   pictured: 10800,
 } as const;
 
+/** Strands of light that open like the pages of a book (`Unfolding`). */
+export const Unfolds = {
+  /** The light runs up the folded strands (from and to, ms). */
+  lights: [0, 3600],
+  /** They begin to open once it is on its way. */
+  opens: [700, 5900],
+  lasts: 5900,
+} as const;
+
 /** The road through a series (`DayRoad`). */
 export const Road = {
   /** The light runs both ways from the day being read, until the whole road is lit. */

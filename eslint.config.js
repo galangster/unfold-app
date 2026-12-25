@@ -85,7 +85,6 @@ const DESIGN_TOKEN_EXEMPT = [
   // Song lengths in seconds, not motion.
   "src/lib/ambient-audio-catalog.ts",
   // Drawn or choreographed art. Its values describe the picture, not the UI.
-  "src/components/EmberSystem.tsx",
   "src/components/book/useBookPageOpening.ts",
   "src/components/companion/CompanionAvatar.tsx",
 ];

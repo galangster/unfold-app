@@ -110,7 +110,6 @@ jest.mock('expo-router', () => ({
   },
 }));
 
-jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
 let paywallOfferProps: { onPurchaseSuccess?: (exit: unknown) => void } | null = null;
 jest.mock('@/components/ExclusiveOfferSheet', () => ({
   ExclusiveOfferSheet: (props: { onPurchaseSuccess?: (exit: unknown) => void }) => {

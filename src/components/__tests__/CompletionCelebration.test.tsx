@@ -8,7 +8,6 @@ import { copySeed } from '@/lib/copy-variation';
 
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { background: '#fff', text: '#111', textMuted: '#666' } }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
-jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(),

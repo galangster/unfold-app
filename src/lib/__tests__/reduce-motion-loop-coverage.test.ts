@@ -38,18 +38,6 @@ describe('reduce-motion loop coverage', () => {
     expect(src).toContain('breath.value = withTiming(0, LightMove.release);');
   });
 
-  it('renders the designed EmberSystem still (a poster, not null) under reduce motion', () => {
-    const src = readSource('components/EmberSystem.tsx');
-    const fnStart = src.indexOf('export function EmberSystem');
-    expect(fnStart).toBeGreaterThan(-1);
-    // Particle loops never start under reduce motion…
-    const particleGate = src.indexOf('if (reducedMotion) return [];', fnStart);
-    expect(particleGate).toBeGreaterThan(fnStart);
-    // …and the surface renders the designed still instead of disappearing.
-    expect(src).toContain('<EmberStillPoster');
-    expect(src).not.toContain('if (reducedMotion) return null;');
-  });
-
   it('keeps the paywall Lottie bell and CTA glow static under reduce motion', () => {
     const src = readSource('components/onboarding/ThreeStepPaywall.tsx');
     expect(src).toContain('autoPlay={!reducedMotion}');

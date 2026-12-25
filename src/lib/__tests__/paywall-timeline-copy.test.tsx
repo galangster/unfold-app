@@ -82,7 +82,6 @@ jest.mock('expo-router', () => ({
     ReactActual.useEffect(cb, [cb]);
   },
 }));
-jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (c: string) => c }));

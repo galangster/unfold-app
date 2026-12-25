@@ -186,7 +186,6 @@ jest.mock('@/components/TypewriterText', () => {
 jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({
   ThreeStepPaywall: (props: { onDecideLater: () => void; onPurchaseSuccess: (exit: unknown) => Promise<void> }) => require('react').createElement('Paywall', props),
 }));
-jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
 jest.mock('@/components/companion/CompanionAvatar', () => ({ CompanionAvatar: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));

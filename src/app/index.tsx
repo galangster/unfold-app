@@ -1,5 +1,5 @@
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { useRouter, useSegments } from 'expo-router';
@@ -10,12 +10,12 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { ReturningReaderActions, ReturningSeriesSummary } from '@/components/onboarding/ReturningReaderOffer';
-import { EmberSystem } from '@/components/EmberSystem';
-import type { ExclusionZone } from '@/lib/ember-system';
+import { PageLight } from '@/components/light/PageLight';
+import { Unfolding, type WordsPlace } from '@/components/light/Unfolding';
 import { Move } from '@/constants/animations';
 import { Spacing, Size, Page } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
@@ -38,6 +38,8 @@ import { getCompletedUserRedirectDisposition } from '@/lib/push-notification-hel
 const SWAP_GUARD_MS = 600;
 /** Two buttons and the place they left off share this page with the book. */
 const WELCOME_BOOK_SHARE = 0.72;
+/** The book and the words around it take a returning reader's page, so nothing moves behind them. */
+const AT_THE_FOOT = { x: 0.5, y: 1 };
 const TAGLINE = 'The world’s most personal\nBible experience';
 
 // The ink settles into the accent. Words and actions are readable from frame one.
@@ -73,15 +75,6 @@ function WelcomeWordmark({ fontScale }: { fontScale: number }) {
   );
 }
 
-/** Keeps drifting specks off the words in the middle and the note and buttons at the foot. */
-const WELCOME_TEXT_EXCLUSION: ReadonlyArray<ExclusionZone> = [
-  { x: 0, y: 0.24, width: 1, height: 0.42 },
-  { x: 0, y: 0.76, width: 1, height: 0.24 },
-];
-
-/** The book and the words around it take the whole page, so specks stay above them. */
-const RETURNING_EXCLUSION: ReadonlyArray<ExclusionZone> = [{ x: 0, y: 0.1, width: 1, height: 0.9 }];
-
 export default function WelcomeScreen() {
   const router = useRouter();
   // Segments of the focused route, NOT usePathname(): pathname strips route
@@ -95,6 +88,11 @@ export default function WelcomeScreen() {
   const { width, height, fontScale } = useWindowDimensions();
   const bookWidth = heroBookSize(width, height, fontScale).width * WELCOME_BOOK_SHARE;
   const welcomeFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
+  // The light stands on the button and opens around the words, wherever the type puts them.
+  const insets = useSafeAreaInsets();
+  const [tagline, setTagline] = useState<{ width: number; bottom: number } | null>(null);
+  const [footerHeight, setFooterHeight] = useState<number | null>(null);
+  const words = useMemo((): WordsPlace | null => tagline && { width: tagline.width, bottom: insets.top + tagline.bottom }, [insets.top, tagline]);
   // ONB-RESUME-1: someone mid-onboarding has a null user until the very last
   // step, which used to land them right back on this first-run welcome — name
   // typed again, answers gone. A saved draft means they are returning, not
@@ -206,7 +204,8 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <EmberSystem variant="ambient" direction="both" count={20} active={focusedPath === '/'} exclusionZones={returning ? RETURNING_EXCLUSION : WELCOME_TEXT_EXCLUSION} />
+      {returning ? <PageLight at={AT_THE_FOOT} rises /> : null}
+      {!returning && words && footerHeight !== null ? <Unfolding foot={insets.bottom + footerHeight} words={words} /> : null}
       <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
         <ScrollView style={styles.screen} contentContainerStyle={[styles.content, welcomeFrameStyle]}>
           {returning ? (
@@ -230,6 +229,7 @@ export default function WelcomeScreen() {
               <ReaderText
                 accessibilityLabel={TAGLINE.replace('\n', ' ')}
                 style={[styles.tagline, { color: colors.accent }]}
+                onLayout={({ nativeEvent: { layout } }) => setTagline({ width: layout.width, bottom: layout.y + layout.height })}
               >
                 {TAGLINE}
               </ReaderText>
@@ -237,7 +237,7 @@ export default function WelcomeScreen() {
           )}
         </ScrollView>
 
-        <View style={[styles.footer, welcomeFrameStyle]}>
+        <View style={[styles.footer, welcomeFrameStyle]} onLayout={({ nativeEvent: { layout } }) => setFooterHeight(layout.height)}>
           {returning ? (
             <>
               <ReturningReaderActions

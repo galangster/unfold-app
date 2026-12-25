@@ -16,9 +16,10 @@ import { Spacing, PressOpacity } from '@/constants/spacing';
 import { Ease, Narrative, Spring, beat, Move } from '@/constants/animations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { EmberSystem } from '@/components/EmberSystem';
 import { SkyFinish, type FinishSky } from '@/components/SkyFinish';
 import { RisingSun } from '@/components/light/RisingSun';
+import { Unfolding } from '@/components/light/Unfolding';
+import { LightMove } from '@/constants/light';
 import { completionCopy, completionVariation } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { Touch } from '@/lib/haptics';
@@ -62,6 +63,8 @@ export interface CompletionCelebrationProps {
 /** How high the sun rests, as a share of the page, and the room it keeps above the title. */
 const SUN_REST = 0.24;
 const SUN_CLEARANCE = Spacing['20'];
+/** The strands begin to light up this long before the sun has come to rest (ms). */
+const SUN_LEADS = 700;
 
 export function CompletionCelebration(props: CompletionCelebrationProps) {
   if (props.sky) return props.visible ? <SkyFinish {...props} sky={props.sky} /> : null;
@@ -171,8 +174,9 @@ function SunFinish({
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={() => runAction(onDismiss)}>
       <Animated.View style={[{ flex: 1 }, overlayStyle]} accessibilityViewIsModal onAccessibilityEscape={() => runAction(onDismiss)}>
+        {/* Its light opens as the sun comes to its place. */}
+        <Unfolding foot={height * (1 - sunRest.y)} after={LightMove.rise.duration - SUN_LEADS} halo={false} />
         <RisingSun at={sunRest} />
-        <EmberSystem variant="celebration" motes active />
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{
           flexGrow: 1,
           paddingTop: topPadding,
