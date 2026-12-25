@@ -109,7 +109,7 @@ export default function BibleHomeScreen() {
   const adaptiveLayout = useAdaptiveLayout();
   const hubWidth = adaptiveLayout.clusterMaxWidth;
   const hubFrameStyle = adaptiveFrameStyle(hubWidth);
-  const ambientPlayerPadding = useAmbientPlayerScrollPadding(0);
+  const ambientPlayerPadding = useAmbientPlayerScrollPadding(100);
   const reducedMotion = useReducedMotion();
   const router = useRouter();
   const bookPillWidth = useMemo(
@@ -437,8 +437,6 @@ export default function BibleHomeScreen() {
           New Testament
         </Text>
         {viewMode === 'grid' ? renderCanonicalGrid(NT_BOOKS) : renderCategorizedBooks(NT_BOOKS)}
-
-        <View style={{ height: 100 }} />
           </>
         )}
       </ScrollView>

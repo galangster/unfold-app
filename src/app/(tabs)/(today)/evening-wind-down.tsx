@@ -29,6 +29,7 @@ import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke, Reach } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
+import { useFloatingPlace } from '@/hooks/useFloatingPlace';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -152,8 +153,8 @@ export default function EveningWindDownScreen() {
   const heroStickyStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: canKeepHeroVisible ? Math.max(0, pagesScrollY.value) : 0 }],
   }));
-  const ambientDockHeight = useAmbientPlayerScrollPadding(0);
-  const ambientPlayerPadding = 100 + ambientDockHeight;
+  const ambientPlayerPadding = useAmbientPlayerScrollPadding(100);
+  const footOfPage = useFloatingPlace().bottom;
   const user = useUnfoldStore((s) => s.user);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
@@ -647,7 +648,7 @@ export default function EveningWindDownScreen() {
             style={{
               height: stack.gutter + stack.second + adaptiveLayout.insetBottom,
               paddingTop: stack.gutter,
-              paddingBottom: adaptiveLayout.insetBottom + ambientDockHeight + Spacing['6'],
+              paddingBottom: footOfPage + Spacing['4'],
               justifyContent: 'flex-end',
             }}
           >

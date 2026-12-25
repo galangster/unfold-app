@@ -55,6 +55,7 @@ jest.mock('@/lib/ambient-audio-coordination', () => ({ endAmbientReflection: jes
 jest.mock('@/lib/ambient-audio-feature', () => ({ isAmbientAudioEnabled: () => false }));
 jest.mock('@/lib/ambient-sound-chrome', () => ({ useAmbientPlayerScrollPadding: () => 100 }));
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => mockLayout }));
+jest.mock('@/hooks/useFloatingPlace', () => ({ useFloatingPlace: () => ({ left: 16, right: 16, bottom: 190 }) }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
     colors: {
@@ -211,6 +212,8 @@ describe('Evening wind-down pages', () => {
     // The lower pane runs from the fold gutter to the bottom of the window.
     expect(flatStyle(lower).height).toBe(duoUpright.height / 2 + 20);
     expect(flatStyle(lower).justifyContent).toBe('flex-end');
+    // Goodnight doesn't scroll, so it stands clear of the lamp, a set-aside note and the player.
+    expect(flatStyle(lower).paddingBottom).toBeGreaterThan(190);
   });
 
   it('keeps the prayer on screen when midnight passes while it is open', () => {

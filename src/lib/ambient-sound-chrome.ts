@@ -1,6 +1,8 @@
 import type React from 'react';
 import { Keyboard, type View } from 'react-native';
 import { create } from 'zustand';
+import { Spacing } from '@/constants/spacing';
+import { useFloatingFloor } from '@/lib/floating-floor';
 
 export type AmbientSheetPanel = 'sounds' | 'timer';
 
@@ -16,9 +18,11 @@ type AmbientSoundChrome = {
   setPlayerDockHeight: (height: number) => void;
 };
 
+/** Room at the end of a scrolling page for whatever stands at its foot, with space under and over each. */
 export function useAmbientPlayerScrollPadding(basePadding: number): number {
   const dockHeight = useAmbientSoundChrome((state) => state.playerDockHeight);
-  return basePadding + Math.max(0, dockHeight);
+  const note = useFloatingFloor((floor) => floor.note);
+  return [dockHeight, note].reduce((sum, height) => sum + (height > 0 ? height + Spacing[4] : 0), basePadding);
 }
 
 export const useAmbientSoundChrome = create<AmbientSoundChrome>((set) => ({

@@ -5,8 +5,8 @@ import { create } from 'zustand';
 /**
  * What already stands at the foot of the page, by height: a note set aside and
  * the narration player. Whatever floats next goes above them (`useFloatingPlace`).
- * The music player keeps its own height in `ambient-sound-chrome`, because
- * scrolling pages make room for it too.
+ * The music player keeps its own height in `ambient-sound-chrome`, whose
+ * `useAmbientPlayerScrollPadding` makes room for the note at the end of a page too.
  */
 type Standing = 'note' | 'narration';
 
