@@ -1,3 +1,4 @@
+import { useTodayTour } from '@/lib/today-tour';
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AmbientSoundOverlay } from '../AmbientSoundOverlay';
@@ -22,7 +23,6 @@ jest.mock('@/hooks/useAmbientSoundVisibility', () => ({
     inTabs: true,
     keyboardVisible: false,
     appActive: true,
-    narrationActive: false,
   }),
 }));
 jest.mock('@/lib/ambient-audio-feature', () => ({
@@ -31,7 +31,6 @@ jest.mock('@/lib/ambient-audio-feature', () => ({
 jest.mock('@/lib/ambient-audio', () => ({
   initializeAmbientAudio: () => () => undefined,
   interruptAmbientSound: jest.fn(),
-  playAmbientSound: jest.fn(),
   setAmbientPlaybackGuard: jest.fn(),
   setAmbientTimer: jest.fn(),
   stopAmbientSound: jest.fn(),
@@ -58,9 +57,6 @@ jest.mock('@/lib/feature-announcements', () => ({
   listPendingAnnouncementPages: jest.fn(() => []),
   canAnnounceFeatures: jest.fn(() => false),
   dismissAnnouncementPages: jest.fn(),
-}));
-jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
-  usePremiumAccessPolicy: () => 'denied',
 }));
 jest.mock('@/lib/qa-tools', () => ({ isQaToolsEnabled: () => false }));
 let mockHasSeenHomeTooltips = true;
@@ -194,7 +190,7 @@ describe('ambient overlay timer notice', () => {
 
   it('does not reopen this visit when announcement history cannot persist', () => {
     jest.mocked(listPendingAnnouncementPages).mockReturnValue([
-      { id: 'bookshelf-v1', kind: 'bookshelf', title: 'Bookshelf', body: 'Your readings.' },
+      { id: 'bookshelf-v1', title: 'Bookshelf', body: 'Your readings.' },
     ]);
     jest.mocked(canAnnounceFeatures).mockImplementation((input) => input.pendingCount > 0);
     render(<AmbientSoundOverlay />);
@@ -206,7 +202,7 @@ describe('ambient overlay timer notice', () => {
 
   it('keeps what is new closed until the reader has finished the Today tour', () => {
     jest.mocked(listPendingAnnouncementPages).mockReturnValue([
-      { id: 'companion-v1', kind: 'companion', title: 'Companion', body: 'Meet your Companion.' },
+      { id: 'companion-v1', title: 'Companion', body: 'Meet your Companion.' },
     ]);
     jest.mocked(canAnnounceFeatures).mockImplementation((input) => input.hasSeenTodayTour && input.pendingCount > 0);
     const current = () => jest.mocked(FeatureAnnouncement).mock.calls.at(-1)![0];
@@ -220,6 +216,19 @@ describe('ambient overlay timer notice', () => {
     mockHasSeenHomeTooltips = true;
     render(<AmbientSoundOverlay />);
     expect(jest.mocked(canAnnounceFeatures).mock.calls.at(-1)![0].hasSeenTodayTour).toBe(true);
+    expect(current().visible).toBe(true);
+  });
+
+  it('waits for the last light of the tour, though the tour already counts as seen', () => {
+    jest.mocked(listPendingAnnouncementPages).mockReturnValue([
+      { id: 'companion-v1', title: 'Companion', body: 'Meet your Companion.' },
+    ]);
+    jest.mocked(canAnnounceFeatures).mockImplementation((input) => input.hasSeenTodayTour && input.pendingCount > 0);
+    const current = () => jest.mocked(FeatureAnnouncement).mock.calls.at(-1)![0];
+    useTodayTour.getState().start('today');
+    render(<AmbientSoundOverlay />);
+    expect(current().visible).toBe(false);
+    act(() => useTodayTour.getState().stop('today'));
     expect(current().visible).toBe(true);
   });
 });

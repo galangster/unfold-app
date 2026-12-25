@@ -3,7 +3,7 @@
  *
  * Pills render inside `scrollContent` (`paddingHorizontal: Spacing['6']`)
  * with a 6pt wrap gap. The default 402 × fontScale 1.0 hub keeps the
- * existing 3-column basis (30% / 30% / 48% max). Book names have no
+ * existing 3-column basis (30% / 30% / 50% max). Book names have no
  * `maxFontSizeMultiplier`, so they grow with `fontScale`.
  *
  * Assumptions:
@@ -63,5 +63,5 @@ export function bibleHubBookPillWidthStyle(columns: 1 | 2 | 3 | 4): {
   if (columns === 4) {
     return { minWidth: '22%', flexGrow: 1, flexBasis: '22%', maxWidth: '24.5%' };
   }
-  return { minWidth: '30%', flexGrow: 1, flexBasis: '30%', maxWidth: '48%' };
+  return { minWidth: '30%', flexGrow: 1, flexBasis: '30%', maxWidth: '50%' };
 }

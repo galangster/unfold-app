@@ -26,10 +26,11 @@ import { PressOpacity, Size, Spacing } from '@/constants/spacing';
 import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
-import { fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SINK, LAMP_SLIDE, lampPlaces, lightOn, placeUnder } from '@/lib/lamp';
+import { fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, lampPlaces, lightOn, placeOver, placeUnder } from '@/lib/lamp';
 import { lampRead } from '@/lib/lamp-read';
 import { LampSound, loadLampSounds } from '@/lib/lamp-sounds';
 import { useTheme } from '@/lib/theme';
+import { useTodayTour } from '@/lib/today-tour';
 import { useLampClock } from './useLampClock';
 
 export type LampItem = {
@@ -48,12 +49,14 @@ const NAME_WIDTH = 124;
 /** A name and, under it, the sign drawn at the end of its road. */
 const NAME_HEIGHT = 88;
 const SIGN_HEIGHT = Spacing['10'];
-/** What a move of the lamp is, to the hand and to the ear. */
+/** What a move of the lamp is, to the hand, to the ear and to the tour of Today, which teaches it. */
 const felt = {
-  open: () => { Touch.soft(); LampSound.open(); },
-  close: () => LampSound.close(),
-  near: (index: number) => { Touch.select(); LampSound.near(index); },
-  choose: (index: number) => { Touch.tap(); LampSound.arrive(index); },
+  open: () => { Touch.opens(); LampSound.open(); useTodayTour.getState().lampDid('open'); },
+  close: () => { LampSound.close(); useTodayTour.getState().lampDid('close'); },
+  /** The light is by no place any more. */
+  apart: () => useTodayTour.getState().lampDid({ near: -1 }),
+  near: (index: number) => { Touch.notch(index / (PLACES.length - 1)); LampSound.near(index); useTodayTour.getState().lampDid({ near: index }); },
+  choose: (index: number) => { Touch.arrives(); LampSound.arrive(index); useTodayTour.getState().lampDid('choose'); },
 };
 const AnimatedText = Animated.createAnimatedComponent(Text);
 const PLACES = [0, 1, 2, 3, 4] as const;
@@ -150,12 +153,17 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
 
   const [isOpen, setIsOpen] = useState(false);
   const lit = items.findIndex((item) => item.lit);
+  // The tour of Today lays its own veil under the lamp, and its light has to reach it until it has gone out.
+  const toured = useTodayTour((tour) => tour.on !== null && tour.on.leaving !== 'quick');
   const label = items[lit]?.label ?? '';
 
   // How far each part has come.
   const open = useSharedValue(0);
   const press = useSharedValue(0);
+  // How far the lamp is warmed by a pointer over it, which a press adds to and falls back to.
+  const warm = useSharedValue(0);
   const sunk = useSharedValue(quiet ? 1 : 0);
+  const tour = useSharedValue(0);
   const x = useSharedValue(0);
   const up = useSharedValue(0);
   const near0 = useSharedValue(0);
@@ -174,6 +182,9 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   // What the finger is doing.
   const opened = useSharedValue(false);
   const wasOpen = useSharedValue(false);
+  const down = useSharedValue(false);
+  /** A pointer has lit a place, so a click means it. */
+  const pointed = useSharedValue(false);
   const slid = useSharedValue(false);
   const pick = useSharedValue(-1);
   const sent = useSharedValue(-1);
@@ -181,6 +192,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   const landedUp = useSharedValue(0);
 
   useEffect(() => loadLampSounds(), []);
+  useEffect(() => { tour.value = withTiming(toured ? 1 : 0, LightMove.kindle); }, [tour, toured]);
   useEffect(() => { sunk.value = withSpring(quiet ? 1 : 0, LampMove.sink); }, [quiet, sunk]);
   useEffect(() => { onRect({ x: atX - LAMP_WIDTH / 2, y: atY - Size.touch / 2, width: LAMP_WIDTH, height: Size.touch + Spacing['5'] }); }, [atX, atY, onRect]);
 
@@ -218,6 +230,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       if (index >= 0 && near[index].value < 0.01) came.value = came.value.map((at, i) => (i === index ? clock.value : at));
       for (let i = 0; i < near.length; i += 1) near[i].value = withSpring(i === index ? 1 : 0, i === index ? LampMove.near : LampMove.leave);
       if (index >= 0) runOnJS(felt.near)(index);
+      else runOnJS(felt.apart)();
     };
     const lead = (toX: number, toUp: number) => {
       'worklet';
@@ -231,6 +244,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       sent.value = -1;
       pick.value = -1;
       wake();
+      pointed.value = false;
       open.value = withSpring(1, LampMove.open);
       runOnJS(setIsOpen)(true);
       runOnJS(felt.open)();
@@ -289,8 +303,27 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       if (pick.value >= 0) choose(pick.value);
       else letBe();
     };
-    return { aim, light, letBe, choose, slide, settle };
-  }, [arrive, atX, atY, bloom, bloomX, bloomY, came, clock, cover, fieldTop, near, open, opened, pick, places, rest, sent, up, wake, x]);
+    /** The pointer has left the places: nothing is chosen, and the roads stay open. */
+    const drift = () => {
+      'worklet';
+      pointed.value = false;
+      if (!opened.value) return;
+      aim(-1);
+      lead(0, 0);
+    };
+    /** A pointer, from the lamp, with nothing pressed. */
+    const hover = (toX: number, toUp: number) => {
+      'worklet';
+      if (placeOver(toX, toUp, places, pick.value) < 0) return drift();
+      pointed.value = true;
+      slide(toX, toUp);
+    };
+    const click = () => {
+      if (pointed.value) settle();
+      else letBe();
+    };
+    return { aim, light, letBe, choose, slide, settle, drift, hover, click };
+  }, [arrive, atX, atY, bloom, bloomX, bloomY, came, clock, cover, fieldTop, near, open, opened, pick, places, pointed, rest, sent, up, wake, x]);
 
   // Held: it answers as the finger lands, before anyone knows if this is a tap or a slide.
   const held = useMemo(() => {
@@ -310,6 +343,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       .onBegin((event) => {
         wasOpen.value = opened.value;
         slid.value = false;
+        down.value = true;
         landedX.value = event.absoluteX;
         landedUp.value = event.absoluteY;
         press.value = withSpring(1, LampMove.press);
@@ -317,7 +351,8 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       })
       .onUpdate((event) => follow(event.absoluteX, event.absoluteY))
       .onFinalize((event, done) => {
-        press.value = withSpring(0, LampMove.press);
+        down.value = false;
+        press.value = withSpring(warm.value, LampMove.press);
         // The quickest flick is over before any of it was told, so its end counts too.
         if (done) follow(event.absoluteX, event.absoluteY);
         // The phone took the touch for something of its own, or a second finger came.
@@ -325,7 +360,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
         else if (slid.value) moves.settle();
         else if (wasOpen.value) moves.letBe();
       });
-  }, [atX, atY, landedUp, landedX, moves, opened, press, slid, wasOpen]);
+  }, [atX, atY, down, landedUp, landedX, moves, opened, press, slid, warm, wasOpen]);
 
   // Opened with a tap, a finger may also slide anywhere on the page.
   const across = useMemo(() => Gesture.Pan()
@@ -334,6 +369,22 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
     .maxPointers(1)
     .onUpdate((event) => moves.slide(event.absoluteX - atX, atY - event.absoluteY))
     .onEnd((_event, done) => { if (done) moves.settle(); else moves.letBe(); }), [atX, atY, isOpen, moves]);
+
+  // A trackpad or mouse has no finger down: the light follows the pointer, and a click chooses.
+  const overPlaces = useMemo(() => Gesture.Simultaneous(across, Gesture.Hover()
+    .enabled(isOpen)
+    .onUpdate((event) => moves.hover(event.absoluteX - atX, atY - event.absoluteY))
+    .onFinalize(() => moves.drift())), [across, atX, atY, isOpen, moves]);
+  const overLamp = useMemo(() => Gesture.Simultaneous(held, Gesture.Hover()
+    .onBegin(() => {
+      warm.value = LAMP_WARM;
+      // A press shows in full until it lifts, then leaves this warmth.
+      if (!down.value) press.value = withSpring(LAMP_WARM, LampMove.press);
+    })
+    .onFinalize(() => {
+      warm.value = 0;
+      if (!down.value) press.value = withSpring(0, LampMove.press);
+    })), [down, held, press, warm]);
 
   const close = moves.letBe;
   const toggle = () => { if (isOpen) close(); else moves.light(); };
@@ -361,6 +412,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       u_open: opening,
       u_press: Math.max(0, press.value),
       u_quiet: low,
+      u_tour: tour.value,
       u_read: lampRead.value,
       u_light_at: [x.value, up.value],
       u_to: ends,
@@ -390,14 +442,15 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
         <LightField effect={lampEffect()} width={width} height={height - fieldTop} seconds={seconds} uniforms={uniforms} />
       </View>
 
-      <GestureDetector gesture={across}>
+      <GestureDetector gesture={overPlaces}>
         <View
           pointerEvents={isOpen ? 'auto' : 'none'}
           accessibilityElementsHidden={!isOpen}
           importantForAccessibility={isOpen ? 'auto' : 'no-hide-descendants'}
           style={StyleSheet.absoluteFill}
         >
-          <TapAway testID="lamp-away" onPress={close} />
+          {/* A click goes to the place its pointer has lit. A finger's tap, or a click far from the names, closes. */}
+          <TapAway testID="lamp-away" onPress={moves.click} />
           {PLACES.map((index) => (items[index] ? (
             <Name
               key={items[index].key}
@@ -420,7 +473,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
         <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.label} style={[styles.labelText, { color: colors.accent }]}>{label}</Text>
       </Animated.View>
 
-      <GestureDetector gesture={held}>
+      <GestureDetector gesture={overLamp}>
         <View
           testID="lamp-light"
           accessible
@@ -438,6 +491,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
             const name = event.nativeEvent.actionName;
             if (name === 'activate') return toggle();
             if (isOpen) close();
+            useTodayTour.getState().lampDid('choose');
             items.find((item) => item.key === name)?.onPress();
           }}
           style={[styles.lamp, quiet && !isOpen

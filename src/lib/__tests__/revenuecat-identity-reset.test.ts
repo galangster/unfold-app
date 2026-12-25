@@ -195,6 +195,7 @@ async function setupClient({
 
   jest.doMock('react-native', () => ({ Platform: { OS: 'ios' } }));
   jest.doMock('@/lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
+  jest.doMock('@/lib/journal-lock', () => ({ JOURNAL_LOCK_KEY: 'journal-lock-enabled', resetJournalLock() {} }));
   jest.doMock('@/lib/mmkv-storage', () => ({
     getDeviceId: () => state.deviceId,
     isRecoverySession: () => state.recovery,
@@ -247,7 +248,6 @@ async function setupClient({
     jest.doMock('@/lib/review-prompt', () => ({
       clearReviewPromptState: jest.fn(async () => undefined),
     }));
-    jest.doMock('@/lib/tts-service', () => ({ clearAudioCache: jest.fn(async () => undefined) }));
     jest.doMock('@/lib/widget-bridge', () => ({ clearWidgets: jest.fn() }));
     jest.doMock('@/lib/account-erase', () => ({
       SERVER_ERASE_TIMEOUT_MS: 5,
@@ -273,7 +273,6 @@ async function setupClient({
     jest.doMock('@/lib/rate-limit', () => ({ RATE_LIMIT_STORAGE_KEY: '@unfold_rate_limits' }));
     jest.doMock('@/lib/voice-check-ins', () => ({
       VOICE_CHECK_IN_DRAFT_KEY: '@unfold_voice_check_in_draft_v1',
-      cancelVoiceCheckInUploads: jest.fn(),
       clearVoiceCheckInLocalData: jest.fn(),
     }));
   }
@@ -314,6 +313,7 @@ afterEach(() => {
   delete process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY;
   jest.dontMock('react-native');
   jest.dontMock('@/lib/logger');
+  jest.dontMock('@/lib/journal-lock');
   jest.dontMock('@/lib/mmkv-storage');
   jest.dontMock('@/lib/paywall-diagnostics');
   jest.dontMock('react-native-purchases');
@@ -327,7 +327,6 @@ afterEach(() => {
   jest.dontMock('@/lib/trial-notification');
   jest.dontMock('@/lib/bug-logger');
   jest.dontMock('@/lib/review-prompt');
-  jest.dontMock('@/lib/tts-service');
   jest.dontMock('@/lib/widget-bridge');
   jest.dontMock('@/lib/account-erase');
   jest.dontMock('@/lib/ui-state');

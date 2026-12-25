@@ -45,12 +45,15 @@ import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
+import { JournalGate, useHasOpened } from '@/components/journal/JournalGate';
 import { JournalSourcePage } from '@/components/journal/JournalSourcePage';
 import { CrisisResourcesCard } from '@/components/journal/CrisisResourcesCard';
 import { useCrisisMentions } from '@/hooks/useCrisisMentions';
 import { namesCrisis } from '@/lib/crisis-words';
 import { useTheme } from '@/lib/theme';
 import { flushUnfoldStorePersist, useUnfoldStore, JournalMode, SoapResponses } from '@/lib/store';
+import { followSetupReading } from '@/lib/followed-reading';
+import { isLockedNow } from '@/lib/journal-lock';
 import { isOnline } from '@/lib/network-error-handler';
 import { buildGoDeeperRequest } from '@/lib/go-deeper-prompt';
 import { copySeed } from '@/lib/copy-variation';
@@ -178,7 +181,17 @@ const MODE_TABS = [
   { id: 'soap', label: 'SOAP' },
 ] as const satisfies readonly { id: JournalMode; label: string }[];
 
-export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) {
+/** The page to write a day on. Wherever it is opened, it stands behind the journal's lock. */
+export default function JournalScreen(props: { hostTab?: TabGroup } = {}) {
+  return (
+    <JournalGate withBack>
+      <WritingPage {...props} />
+    </JournalGate>
+  );
+}
+
+function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
+  const hasOpened = useHasOpened();
   const router = useRouter();
   const guardedBack = useGuardedBack();
   const segments = useSegments();
@@ -190,7 +203,8 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const readableFrameStyle = adaptiveFrameStyle(adaptiveLayout.readableMaxWidth);
   const params = useLocalSearchParams<{ devotionalId: string; dayNumber: string; focusQuestion?: string }>();
 
-  const devotionalId = params.devotionalId ?? '';
+  const devotionals = useUnfoldStore((s) => s.devotionals);
+  const devotionalId = followSetupReading(params.devotionalId ?? '', devotionals);
   const dayNumber = parseInt(params.dayNumber ?? '1', 10);
   const focusQuestionIndex = params.focusQuestion != null ? parseInt(params.focusQuestion, 10) : null;
 
@@ -208,7 +222,6 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const setDeeperQuestions = useUnfoldStore((s) => s.setDeeperQuestions);
   const setResumeContext = useUnfoldStore((s) => s.setResumeContext);
   const activeDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
-  const devotionals = useUnfoldStore((s) => s.devotionals);
   const premiumPolicy = usePremiumAccessPolicy();
   const isPremium = premiumPolicy === 'granted';
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
@@ -442,6 +455,14 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     buildInitialQuestionResponses(existingEntry)
   );
   const questionInputRefs = useRef<Map<string, TextInput | null>>(new Map());
+  // When the page follows the setup reading to day one, another device may have
+  // answered there already. Answers save on every keystroke, so the entry has all of them.
+  const answersOfRef = useRef(devotionalId);
+  useEffect(() => {
+    if (answersOfRef.current === devotionalId) return;
+    answersOfRef.current = devotionalId;
+    setQuestionResponses(buildInitialQuestionResponses(existingEntry));
+  }, [devotionalId, existingEntry]);
 
   const inputRef = useRef<TextInput>(null);
   const { writing, wrote } = useStillness();
@@ -459,24 +480,27 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const focused = focusQuestionIndex != null ? currentDay?.reflectionQuestions?.[focusQuestionIndex] : undefined;
   // By its words: a sync hands over the same questions as a new list, and must not reopen this one.
   useEffect(() => {
-    if (focused) {
+    if (focused && hasOpened) {
       setOpenQuestion(focused);
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || isLockedNow()) return;
         const ref = questionInputRefs.current.get(focused);
         if (ref) {
           ref.focus();
         }
       }, 600);
     }
-  }, [focused]);
+  }, [focused, hasOpened]);
 
   useEffect(() => {
     // Today's resume card opens the series this pointer names, so only the
     // current series may leave one. A reflection on a paused series from the
     // library must not switch the active series (reading.tsx has the same rule).
     if (!devotionalId || Number.isNaN(dayNumber) || devotionalId !== activeDevotionalId) return;
+    // A page left open in another tab that only followed its reading to day one
+    // is nothing the reader just did, so Today gets no card for it.
+    if (devotionalId !== params.devotionalId) return;
 
     setResumeContext({
       route: 'journal',
@@ -489,16 +513,16 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       // causes the home screen to auto-push to reading while the user is in
       // the journal, stealing focus when the Journal tab closes.
     });
-  }, [devotionalId, dayNumber, activeDevotionalId, currentDevotional?.title, currentDay?.title, setResumeContext]);
+  }, [devotionalId, params.devotionalId, dayNumber, activeDevotionalId, currentDevotional?.title, currentDay?.title, setResumeContext]);
 
   useEffect(() => {
-    if (focusQuestionIndex == null && activeMode === 'freewrite') {
+    if (hasOpened && focusQuestionIndex == null && activeMode === 'freewrite') {
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) inputRef.current?.focus();
+        if (isMountedRef.current && !isLockedNow()) inputRef.current?.focus();
       }, 300);
     }
-  }, [focusQuestionIndex, activeMode]);
+  }, [focusQuestionIndex, activeMode, hasOpened]);
 
   // Ensure an entry exists (for SOAP/prayer saves). addJournalEntry returns
   // the day's entry id — the existing one when the day already has an entry.
@@ -632,7 +656,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     if (mode === 'freewrite') {
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) inputRef.current?.focus();
+        if (isMountedRef.current && !isLockedNow()) inputRef.current?.focus();
       }, 300);
     }
   }, [activeMode, updateJournalMode, expandedSoapSection, mayWrite]);
@@ -688,7 +712,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
       setExpandedSoapSection(field);
       if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
       focusTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) soapInputRefs.current.get(field)?.focus();
+        if (isMountedRef.current && !isLockedNow()) soapInputRefs.current.get(field)?.focus();
       }, 350);
     }
   }, [expandedSoapSection]);
@@ -788,7 +812,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
         setOpenQuestion(question);
         if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
         focusTimerRef.current = setTimeout(() => {
-          if (!isMountedRef.current) return;
+          if (!isMountedRef.current || isLockedNow()) return;
           const ref = questionInputRefs.current.get(question);
           if (ref) {
             ref.focus();
@@ -1138,7 +1162,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   ) : null;
 
   return (
-    <PressFade accessible={false} activeOpacity={PressOpacity.none} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
+    <PressFade accessible={false} activeOpacity={PressOpacity.none} surface style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
       <PageLight strength={writing ? 0.45 : 1} rises />
       <SafeAreaView style={jStyles.flex1} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* The draft is always the second pane: an unpaired window stacks it
@@ -1355,7 +1379,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
                         label="Cancel"
                         onPress={() => { setShowPrayerInput(false); handlePrayerTextChange(''); }}
                       />
-                      <Button label="Add" accessibilityLabel="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
+                      <Button haptic={false} label="Add" accessibilityLabel="Add prayer" onPress={handleAddPrayer} disabled={!newPrayerText.trim()} />
                     </View>
                   )}
                 </Animated.View>

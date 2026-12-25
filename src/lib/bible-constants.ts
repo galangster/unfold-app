@@ -160,9 +160,9 @@ for (const book of BIBLE_BOOKS) {
 
 /**
  * Maps book names, abbreviations, and common variants to book IDs.
- * All keys are lowercase for case-insensitive lookup.
+ * All keys are lowercase for case-insensitive lookup. It has no built-in keys, so "constructor" is no book.
  */
-export const BOOK_NAME_TO_ID: Record<string, number> = {};
+export const BOOK_NAME_TO_ID: Record<string, number> = Object.create(null);
 
 for (const book of BIBLE_BOOKS) {
   const lowerName = book.name.toLowerCase();

@@ -28,7 +28,8 @@ import { CheckIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from 
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
 import { Glow } from '@/constants/shadows';
-import { Page, Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Page, Spacing, PressOpacity, IconSize, IconWeight, Measure, Size, Stroke } from '@/constants/spacing';
+import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { dismissOr } from '@/lib/navigation';
 import { logger } from '@/lib/logger';
@@ -291,7 +292,7 @@ export default function ShareCardScreen() {
       }
       await MediaLibrary.createAssetAsync(uri);
       setSaved(true);
-      Touch.success();
+      Touch.kept();
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
     } catch {
@@ -317,7 +318,7 @@ export default function ShareCardScreen() {
             router.push('/paywall');
             return;
           }
-          Touch.tap();
+          Touch.select();
           if (item.id === activeTheme.id) return;
           setLastTheme(activeTheme);
           setChosenTheme(item.id);
@@ -502,6 +503,7 @@ const s = StyleSheet.create({
     backgroundColor: alpha(Fixed.black, Tint.ring),
   },
   actionsWrapper: {
+    ...adaptiveFrameStyle(Measure.page),
     paddingHorizontal: Page.gutter,
   },
   actionsRow: {

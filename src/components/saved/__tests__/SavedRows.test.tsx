@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { BookmarkRow, SavedRow } from '../SavedRows';
-import { SavedSegment } from '../SavedSegment';
+import { SavedTab } from './SavedTab';
 import type { SavedItem } from '@/lib/saved-highlights';
 import { toBookmarkSavedItem } from '@/lib/saved-items';
 import type { Bookmark } from '@/lib/store';
@@ -130,7 +130,7 @@ it.each([
     savedAt: '2026-09-28T00:00:00.000Z',
   }];
 
-  const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
+  const view = render(<SavedTab />);
   fireEvent.press(view.getByLabelText(`Bookmark, Held in Grace, ${reference} ${translation}: ${scriptureText}`));
 
   expect(mockRouterPush).toHaveBeenCalledWith({
@@ -141,4 +141,12 @@ it.each([
       bookmarkId: id,
     },
   });
+});
+
+it('keeps a whole highlight while searching, however late the match', () => {
+  const text = `${'Wait for the Lord. '.repeat(20)}Be strong.`;
+  const item = { id: 'a', source: 'bible', kind: 'highlight', text, color: 'yellow', createdAt: '', contextLabel: 'Psalm 27:14 (BSB)' } as unknown as SavedItem;
+  const view = render(<SavedRow item={item} colors={colors} isDark={false} query="strong" onPress={jest.fn()} />);
+  expect(view.queryByText(/…/)).toBeNull();
+  expect(view.getByText(new RegExp(`^"${text}"$`))).toBeTruthy();
 });

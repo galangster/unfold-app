@@ -372,7 +372,7 @@ Grant premium first or the note surfaces stay locked.
    flowdeck ui simulator tap --by-id "reader-open-navigator"
    flowdeck ui simulator tap --by-id "bible-navigator-search"
    flowdeck ui simulator type "Genesis 1"
-   flowdeck ui simulator tap --by-id "bible-navigator-goto"
+   flowdeck ui simulator tap --by-id "bible-search-goto"
    flowdeck ui simulator tap --by-id "bible-verse-1"
    flowdeck ui simulator tap --by-id "bible-verse-action-note"
    # ...compose, then dismiss by swiping the sheet DOWN:
@@ -410,7 +410,7 @@ Grant premium first or the note surfaces stay locked.
    (not You). From the reader's settings sheet → "All settings" → back must
    return to the **reader's** tab.
 7. **Back behavior + labels.** Reader back pops the stack (repeated back must not
-   stack Home on itself). The archive reads "Past Devotionals" everywhere.
+   stack Home on itself). Past readings are "Your library" everywhere.
 
 ### Companion
 

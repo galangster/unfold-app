@@ -14,6 +14,7 @@ const { act } = renderer;
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
+  useIsFocused: () => true,
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: (...args: unknown[]) => mockPush(...args) }),
   // JournalScreen reads devotionalId/dayNumber; JournalDetailScreen reads entryId.
   useLocalSearchParams: () => ({ devotionalId: 'dev-1', dayNumber: '1', entryId: 'journal-remote-1' }),
@@ -135,6 +136,10 @@ jest.mock('@/lib/mmkv-storage', () => {
 
 import JournalScreen from '../../app/(tabs)/(today)/journal';
 import JournalDetailScreen from '../../app/(tabs)/(today)/journal-detail';
+import { withOnboardingFirstReadingArc } from '@/lib/auto-trial-series';
+import { landFirstDays } from '@/lib/first-days-landing';
+import { hasJournalDrafts } from '@/lib/writing-drafts';
+import { FIRST_DAYS_KEY, writeFirstDays } from '@/lib/first-days-record';
 import { applyPulledUserData } from '@/lib/full-sync-pull';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { useUnfoldStore } from '@/lib/store';
@@ -551,6 +556,213 @@ describe('the journal editor when a merge moves its entry', () => {
       scripture: 'The verse I chose, and why.',
       observation: 'Noticed on the other device.',
     });
+    act(() => tree.unmount());
+  });
+});
+
+// The page of the setup reading can stay open in the Journal tab while Today
+// lands the three free days, with nothing typed that would hold them back.
+describe('the journal editor when the setup reading becomes day one', () => {
+  const QUESTION = 'What do you notice?';
+  const day = { ...DEVOTIONAL.days[0], reflectionQuestions: [QUESTION] };
+  const byLabel = (tree: ReactTestRenderer, label: string) => tree.root.findAll(
+    (node: any) => node.props.accessibilityLabel === label && typeof node.type !== 'string',
+  )[0];
+  const entries = () => useUnfoldStore.getState().journalEntries;
+  const land = () => {
+    const record = { requestId: 'r', readingId: 'dev-1', askedAt: 0, failures: 0 };
+    landFirstDays({
+      devotionalId: 'series-1',
+      devotionalDay: day,
+      seriesTitle: 'Rest',
+      totalDays: 3,
+      arc: {
+        totalDaysPlanned: 3, overarchingTheme: 'Rest', narrativeShape: 'arc', dayHints: [], isOpenEnded: false,
+        createdAt: DEVOTIONAL.createdAt, seriesKind: 'first_days',
+      },
+    }, 'dev-1');
+    writeFirstDays({ ...record, status: 'landed', devotionalId: 'series-1' });
+  };
+  const write = (content: string, journalMode: 'freewrite' | 'soap' = 'freewrite') => (
+    useUnfoldStore.getState().addJournalEntry({ devotionalId: 'dev-1', dayNumber: 1, content, journalMode }));
+  const open = () => {
+    let tree!: ReactTestRenderer;
+    act(() => { tree = renderer.create(<JournalScreen />); });
+    return tree;
+  };
+
+  beforeEach(() => {
+    useUnfoldStore.getState().reset();
+    mmkvStorage.removeItem(OUTBOX_KEY);
+    useUnfoldStore.setState({
+      devotionals: [{
+        ...DEVOTIONAL, totalDays: 1, days: [day],
+        seriesArc: withOnboardingFirstReadingArc(undefined, DEVOTIONAL.createdAt),
+      }],
+      currentDevotionalId: 'dev-1',
+    });
+    writeFirstDays({ status: 'writing', requestId: 'r', readingId: 'dev-1', askedAt: 0, failures: 0, devotionalId: 'series-1' });
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    mmkvStorage.removeItem(FIRST_DAYS_KEY);
+    jest.useRealTimers();
+  });
+
+  it('keeps the earlier words on show and saves the next ones on day one, once', () => {
+    write('Before.');
+    const tree = open();
+    act(land);
+    expect(byLabel(tree, 'Journal entry').props.value).toBe('Before.');
+
+    act(() => { byLabel(tree, 'Journal entry').props.onChangeText('Before. After.'); });
+    act(() => { jest.advanceTimersByTime(2_000); });
+    expect(entries()).toHaveLength(1);
+    expect(entries()[0]).toMatchObject({ devotionalId: 'series-1', dayNumber: 1, content: 'Before. After.' });
+    act(() => tree.unmount());
+  });
+
+  it('puts the first words on day one when the page was still empty, also when it closes before a save', () => {
+    const tree = open();
+    act(land);
+    act(() => { byLabel(tree, 'Journal entry').props.onChangeText('My first words.'); });
+    act(() => tree.unmount());
+    expect(entries()).toHaveLength(1);
+    expect(entries()[0]).toMatchObject({ devotionalId: 'series-1', dayNumber: 1, content: 'My first words.' });
+  });
+
+  it('puts a SOAP field written after the landing beside those written before', () => {
+    const id = write('', 'soap');
+    useUnfoldStore.getState().updateSoapResponse(id, 'scripture', 'The verse I chose.');
+    const tree = open();
+    act(land);
+    act(() => { byLabel(tree, 'Observation section').props.onPress(); });
+    act(() => { byLabel(tree, 'Observation journal entry').props.onChangeText('What I saw.'); });
+    act(() => { jest.advanceTimersByTime(2_000); });
+    expect(entries()).toHaveLength(1);
+    expect(entries()[0]).toMatchObject({
+      devotionalId: 'series-1',
+      soapResponses: { scripture: 'The verse I chose.', observation: 'What I saw.' },
+    });
+    act(() => tree.unmount());
+  });
+
+  it('shows an answer another device gave on day one before the next keystroke can replace it', () => {
+    const answer = (devotionalId: string, response: string) => {
+      const store = useUnfoldStore.getState();
+      store.updateQuestionResponse(store.addJournalEntry({ devotionalId, dayNumber: 1, content: '' }), QUESTION, response);
+    };
+    answer('dev-1', 'Phone words.');
+    useUnfoldStore.setState((state) => ({
+      journalEntries: state.journalEntries.map((entry) => ({ ...entry, deeperQuestions: [QUESTION] })),
+    }));
+    const tree = open();
+    act(() => { byLabel(tree, `Reflection prompt 1: ${QUESTION}`).props.onPress(); });
+    const shown = () => byLabel(tree, 'Response to prompt 1');
+    expect(shown().props.value).toBe('Phone words.');
+    act(() => {
+      useUnfoldStore.setState((state) => ({
+        devotionals: [...state.devotionals, {
+          ...DEVOTIONAL, id: 'series-1', days: [day],
+          seriesArc: { ...state.devotionals[0].seriesArc, seriesKind: 'first_days' } as any,
+        }],
+      }));
+      answer('series-1', 'Tablet words.');
+    });
+    act(land);
+    const merged = entries()[0].questionResponses?.[0].response ?? '';
+    expect(merged).toContain('Phone words.');
+    expect(merged).toContain('Tablet words.');
+    expect(shown().props.value).toBe(merged);
+
+    act(() => { shown().props.onChangeText(`${merged} More.`); });
+    expect(entries()).toHaveLength(1);
+    expect(entries()[0].questionResponses).toEqual([{ question: QUESTION, response: `${merged} More.` }]);
+    act(() => tree.unmount());
+  });
+
+  it('puts no card on Today for a page that only followed', () => {
+    const tree = open();
+    act(land);
+    expect(useUnfoldStore.getState().resumeContext?.devotionalId).not.toBe('series-1');
+    act(() => tree.unmount());
+  });
+
+  it('keeps a page another device wrote on day one, and a prayer added after the landing', () => {
+    write('Phone words.');
+    const tree = open();
+    act(() => {
+      useUnfoldStore.setState((state) => ({
+        devotionals: [...state.devotionals, {
+          ...DEVOTIONAL, id: 'series-1', days: [day],
+          seriesArc: { ...state.devotionals[0].seriesArc, seriesKind: 'first_days' } as any,
+        }],
+      }));
+      useUnfoldStore.getState().addJournalEntry({ devotionalId: 'series-1', dayNumber: 1, content: 'Tablet words.' });
+    });
+    act(land);
+    const shown = byLabel(tree, 'Journal entry').props.value;
+    expect(shown).toContain('Phone words.');
+    expect(shown).toContain('Tablet words.');
+
+    act(() => { byLabel(tree, 'Journal entry').props.onChangeText(`${shown} More.`); });
+    act(() => {
+      tree.root.findAll((node: any) => node.props.onPress && node.findAll((child: any) => child.props.children === 'Add a prayer').length > 0)
+        .at(-1)!.props.onPress();
+    });
+    act(() => { byLabel(tree, 'New prayer request').props.onChangeText('For rest.'); });
+    act(() => { byLabel(tree, 'Add prayer').props.onPress(); });
+    act(() => { jest.advanceTimersByTime(2_000); });
+    expect(entries()).toHaveLength(1);
+    expect(entries()[0]).toMatchObject({
+      devotionalId: 'series-1', content: `${shown} More.`, prayerRequests: [expect.objectContaining({ text: 'For rest.' })],
+    });
+    // What goes to the server names day one of the new series, not the old reading.
+    const queued = (JSON.parse(mmkvStorage.getItem(OUTBOX_KEY) as string) as any[])
+      .filter((item) => (item.table ?? item.change?.table) === 'journal_entries');
+    expect(queued.length).toBeGreaterThan(0);
+    expect(JSON.stringify(queued.filter((item) => !(item.deleted ?? item.change?.deleted)))).not.toContain('"devotionalId":"dev-1"');
+    act(() => tree.unmount());
+  });
+
+  it('stays with the new series when it is deleted later, so no draft is left behind', () => {
+    const tree = open();
+    act(land);
+    act(() => { byLabel(tree, 'Journal entry').props.onChangeText('Waiting words.'); });
+    act(() => { useUnfoldStore.setState({ devotionals: [] }); });
+    act(() => { jest.advanceTimersByTime(2_000); });
+    expect(entries()).toHaveLength(1);
+    expect(entries()[0]).toMatchObject({ devotionalId: 'series-1', content: 'Waiting words.' });
+    expect(hasJournalDrafts('series-1', 1)).toBe(false);
+    act(() => tree.unmount());
+  });
+
+  it('keeps an open entry page on show, and only a deleted one says it is gone', () => {
+    const entryId = write('Before.');
+    // The mocked route names this entry.
+    useUnfoldStore.setState((state) => ({
+      journalEntries: state.journalEntries.map((entry) => (entry.id === entryId ? { ...entry, id: 'journal-remote-1' } : entry)),
+    }));
+    let tree!: ReactTestRenderer;
+    act(() => { tree = renderer.create(<JournalDetailScreen />); });
+    act(land);
+    expect(entries()[0].id).not.toBe('journal-remote-1');
+    expect(tree.root.findAllByProps({ testID: 'journal-entry-missing' })).toHaveLength(0);
+    expect(tree.root.findAllByProps({ testID: 'journal-detail-edit' }).length).toBeGreaterThan(0);
+    expect(tree.root.findAll((node: any) => node.props.children === 'Before.').length).toBeGreaterThan(0);
+
+    act(() => { useUnfoldStore.setState({ journalEntries: [] }); });
+    expect(tree.root.findAllByProps({ testID: 'journal-entry-missing' }).length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  it('stays on the setup reading while the days are only on their way', () => {
+    const tree = open();
+    act(() => { byLabel(tree, 'Journal entry').props.onChangeText('Not landed yet.'); });
+    act(() => { jest.advanceTimersByTime(2_000); });
+    expect(entries()).toHaveLength(1);
+    expect(entries()[0]).toMatchObject({ devotionalId: 'dev-1', content: 'Not landed yet.' });
     act(() => tree.unmount());
   });
 });

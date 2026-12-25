@@ -19,6 +19,10 @@ const { act } = renderer;
 (globalThis as any).__editorMounts = [] as string[];
 (globalThis as any).__noteKeyboard = { keyboardHeight: 320, isKeyboardUp: false };
 (globalThis as any).__toggleBold = jest.fn();
+(globalThis as any).__toggleUnderline = jest.fn();
+(globalThis as any).__toggleStrikethrough = jest.fn();
+(globalThis as any).__setBlockType = jest.fn(async () => {});
+for (const name of ['__setList', '__indentList', '__outdentList', '__toggleItalic']) (globalThis as any)[name] = jest.fn(async () => {});
 (globalThis as any).__blurEditor = jest.fn().mockResolvedValue(undefined);
 
 jest.mock('expo-router', () => {
@@ -107,6 +111,13 @@ jest.mock('unfold-editor', () => {
         hasLink: false, linkUrl: null, blockType: 'p', listType: null, start: 0, end: 0,
       }),
       toggleBold: (globalThis as any).__toggleBold,
+      toggleUnderline: (globalThis as any).__toggleUnderline,
+      toggleStrikethrough: (globalThis as any).__toggleStrikethrough,
+      setBlockType: (globalThis as any).__setBlockType,
+      setList: (globalThis as any).__setList,
+      indentList: (globalThis as any).__indentList,
+      outdentList: (globalThis as any).__outdentList,
+      toggleItalic: (globalThis as any).__toggleItalic,
     }));
     ReactActual.useEffect(() => {
       (globalThis as any).__editorMounts.push(props.initialHtml);
@@ -531,6 +542,69 @@ describe('note-detail: an external version of the open note', () => {
     act(() => bold.props.onPress());
     expect((globalThis as any).__toggleBold).toHaveBeenCalledTimes(1);
     expect(editorMounts()).toHaveLength(1);
+    act(() => tree.unmount());
+  });
+
+  it('makes a quote and lines through words, and lights what they already are', async () => {
+    (globalThis as any).__noteKeyboard = { keyboardHeight: 320, isKeyboardUp: true };
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => tree.root.findByProps({ accessibilityLabel: 'Formatting' }).props.onPress());
+    const button = (label: string) => tree.root.findByProps({ accessibilityLabel: label });
+
+    await act(async () => { button('Quote').props.onPress(); });
+    expect((globalThis as any).__setBlockType).toHaveBeenLastCalledWith('blockquote');
+    act(() => button('Strikethrough').props.onPress());
+    act(() => button('Underline').props.onPress());
+    expect((globalThis as any).__toggleStrikethrough).toHaveBeenCalledTimes(1);
+    expect((globalThis as any).__toggleUnderline).toHaveBeenCalledTimes(1);
+
+    const inQuote = { bold: false, italic: false, underline: true, strikethrough: false, code: false, hasLink: false, linkUrl: null, blockType: 'blockquote', listType: null, start: 1, end: 1 };
+    act(() => editorNode(tree).props.onEditorSelectionChange({ nativeEvent: inQuote }));
+    const lit = ['Bold', 'Underline', 'Strikethrough', 'Heading 1', 'Quote', 'Bullets'].filter((label) => button(label).props.accessibilityState.selected);
+    expect(lit).toEqual(['Underline', 'Quote']);
+    act(() => tree.unmount());
+  });
+
+  it('sends every formatting button to its own command', async () => {
+    (globalThis as any).__noteKeyboard = { keyboardHeight: 320, isKeyboardUp: true };
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => tree.root.findByProps({ accessibilityLabel: 'Formatting' }).props.onPress());
+    const button = (label: string) => tree.root.findByProps({ accessibilityLabel: label });
+    const press = (label: string) => act(async () => { button(label).props.onPress(); });
+    const { __setBlockType: setBlockType, __setList: setList, __indentList: indent, __outdentList: outdent, __toggleItalic: italic } = globalThis as any;
+
+    expect(button('Bold').findAll((node: any) => node.props.accessibilityLargeContentTitle === 'Bold' && node.props.accessibilityShowsLargeContentViewer && node.props.collapsable === false)).not.toHaveLength(0);
+    await press('Italic');
+    expect(italic).toHaveBeenCalledTimes(1);
+    for (const [label, type] of [['Heading 1', 'h1'], ['Heading 2', 'h2'], ['Heading 3', 'h3']]) {
+      await press(label);
+      expect(setBlockType).toHaveBeenLastCalledWith(type);
+    }
+    for (const [label, type] of [['Bullets', 'bullet'], ['Numbered', 'ordered'], ['Checklist', 'checklist']]) {
+      await press(label);
+      expect(setList).toHaveBeenLastCalledWith(type);
+    }
+
+    await press('Indent');
+    expect([indent.mock.calls.length, outdent.mock.calls.length]).toEqual([1, 0]);
+    await press('Outdent');
+    expect([indent.mock.calls.length, outdent.mock.calls.length]).toEqual([1, 1]);
+    act(() => tree.unmount());
+  });
+
+  it.each([
+    ['', null],
+    ['<p>Amen</p>', '1 word'],
+    ['<p>Mercy grows</p><blockquote>in rows</blockquote>', '4 words'],
+  ])('counts the words of %p beside the date', (content, label) => {
+    useUnfoldStore.setState({ notes: [{ ...NOTE, content }] });
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    const said = JSON.stringify(tree.toJSON());
+    if (label) expect(said).toContain(`\u00B7 ${label}"`);
+    else expect(said).not.toMatch(/\d words?"/);
     act(() => tree.unmount());
   });
 

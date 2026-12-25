@@ -1,152 +1,79 @@
-import { Arrive } from '@/lib/arrive';
-import React, { useCallback, useRef } from 'react';
-import { View, TextInput, StyleSheet } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
-import { PressFade } from '@/components/ui/PressFade';
-import { Spinner } from '@/components/ui/Spinner';
-import { useRouter } from 'expo-router';
+import { useCallback, useRef } from 'react';
+import { StyleSheet, View, type TextInput } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PAGE_FRAME } from '@/lib/adaptive-layout';
-import { FlashList } from '@shopify/flash-list';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { MagnifyingGlassIcon, WarningCircleIcon } from '@/components/icons';
-import { Spacing, Stroke } from '@/constants/spacing';
-import { Delay } from '@/constants/animations';
-import { useTheme } from '@/lib/theme';
-import { useGuardedBack } from '@/hooks/useGuardedBack';
-import { useUnfoldStore } from '@/lib/store';
-import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
-import type { BibleTranslation } from '@/lib/bible-db';
-import { labelReference } from '@/lib/bible-translations';
+import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
+import { SearchPrompt } from '@/components/bible/search/SearchPrompt';
+import { SearchResults, submitSearch } from '@/components/bible/search/SearchResults';
+import { MagnifyingGlassIcon } from '@/components/icons';
 import { Input } from '@/components/ui/Input';
-import { Chip } from '@/components/ui/Chip';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Type } from '@/constants/typography';
+import { Spacing } from '@/constants/spacing';
+import { useBibleDb } from '@/hooks/useBibleDb';
+import { useBibleSearch } from '@/hooks/useBibleSearch';
+import { useGuardedBack } from '@/hooks/useGuardedBack';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
+import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
+import type { BibleBookInfo } from '@/lib/bible-constants';
+import type { BibleTranslation } from '@/lib/bible-db';
+import { Touch } from '@/lib/haptics';
+import { useUnfoldStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme';
 
-/** Example searches offered as a next action in the Bible search empty state. */
-const SUGGESTED_SEARCHES = ['love', 'peace', 'forgiveness', 'hope', 'strength'];
-
-/** A search that failed is not a search that found nothing. */
-function SearchFailedState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <View style={styles.emptyContainer}>
-      <EmptyState
-        icon={WarningCircleIcon}
-        title="Search didn’t work"
-        actionLabel="Try again"
-        onAction={onRetry}
-      />
-    </View>
-  );
-}
-
-interface SearchEmptyStateProps {
-  mode: 'prompt' | 'noResults';
-  query?: string;
-  onSuggest: (term: string) => void;
-}
-
-/**
- * Designed empty / no-results state for Bible search.
- * Matches the Companion greeting + Notebook ghost-note quality bar:
- * a soft accent icon, a serif display headline, warm body copy, and a clear next action.
- * Before typing, only the suggested searches show, right under the field.
- */
-function SearchEmptyState({ mode, query, onSuggest }: SearchEmptyStateProps) {
-  const { colors } = useTheme();
-  const reducedMotion = useReducedMotion();
-
-  const isPrompt = mode === 'prompt';
-  const description = `Nothing for “${query}”. Try another word, or one of these.`;
-
-  const chips = (
-    <View style={[styles.suggestionRow, isPrompt && styles.promptRow]} accessibilityRole="menu">
-      {SUGGESTED_SEARCHES.map((term) => (
-        <Chip
-          key={term}
-          variant="suggestion"
-          size="touch"
-          label={term}
-          onPress={() => onSuggest(term)}
-          accessibilityLabel={`Search for ${term}`}
-        />
-      ))}
-    </View>
-  );
-
-  // Before typing, the field above already says what this page is for.
-  // The examples sit right under it, clear of the keyboard.
-  if (isPrompt) {
-    return (
-      <Animated.View
-        entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
-        style={[PAGE_FRAME, styles.prompt]}
-      >
-        <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.promptTitle, { color: colors.textMuted }]}>Try a word or a theme</Text>
-        {chips}
-      </Animated.View>
-    );
-  }
-
-  return (
-    <Animated.View
-      entering={reducedMotion ? undefined : Arrive.page(Delay.xs)}
-      style={styles.emptyContainer}
-    >
-      <EmptyState icon={MagnifyingGlassIcon} title="No verses found" message={description}>
-        {chips}
-      </EmptyState>
-    </Animated.View>
-  );
-}
-
+/** Bible search as a page of its own. The companion opens it with words to look for. */
 export default function BibleSearchScreen() {
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  // Opened again with other words, it starts over with those.
+  return <BibleSearchPage key={q} opensWith={q} />;
+}
+
+function BibleSearchPage({ opensWith }: { opensWith?: string }) {
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const guardedBack = useGuardedBack();
   const inputRef = useRef<TextInput>(null);
-  const bibleReaderSettings = useUnfoldStore((s) => s.bibleReaderSettings);
+  const translation = useUnfoldStore((state) => state.bibleReaderSettings.translation) as BibleTranslation;
+  const { isReady, isDownloading, progress, download, error } = useBibleDb();
+  const search = useBibleSearch({ translation, opensWith, databaseReady: isReady });
+  const bottom = useAmbientPlayerScrollPadding(Spacing['24']);
 
-  const { query, setQuery, results, isSearching, error, retry } = useBibleSearch({
-    translation: bibleReaderSettings.translation as BibleTranslation,
-  });
-
-  const handleResultPress = useCallback((result: BibleSearchResultWithMeta) => {
-    router.push(`/(tabs)/(bible)/reader?bookId=${result.bookId}&chapter=${result.chapter}&verse=${result.verse}`);
+  const open = useCallback((bookId: number, chapter: number, verse = 1) => {
+    router.push(`/(tabs)/(bible)/reader?bookId=${bookId}&chapter=${chapter}&verse=${verse}&fromSearch=true`);
   }, [router]);
 
-  const handleSuggest = useCallback((term: string) => {
-    setQuery(term);
-    inputRef.current?.focus();
-  }, [setQuery]);
+  const openBook = useCallback((book: BibleBookInfo) => {
+    Touch.tap();
+    open(book.id, 1);
+  }, [open]);
 
-  const renderResult = useCallback(({ item }: { item: BibleSearchResultWithMeta }) => (
-    <PressFade
-      onPress={() => handleResultPress(item)}
-      style={[styles.resultItem, { borderBottomColor: colors.border }]}
-      accessibilityRole="button"
-      accessibilityLabel={`${labelReference(item.reference, item.translation)}. ${item.text}`}
-    >
-      <Text maxFontSizeMultiplier={0} style={[styles.resultRef, { color: colors.accent }]}>
-        {labelReference(item.reference, item.translation)}
-      </Text>
-      <Text maxFontSizeMultiplier={0} style={[styles.resultText, { color: colors.text }]}>
-        {item.text}
-      </Text>
-    </PressFade>
-  ), [handleResultPress, colors, isDark]);
+  if (!isReady) {
+    return (
+      <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
+        <ScreenHeader onBack={guardedBack} />
+        <DownloadBibleSheet
+          visible
+          onComplete={() => {}}
+          colors={colors}
+          isDark={isDark}
+          progress={progress}
+          isDownloading={isDownloading}
+          error={error}
+          onDownload={download}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Search Header */}
+    <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
       <ScreenHeader onBack={guardedBack}>
         <Input
           ref={inputRef}
-          value={query}
-          onChangeText={setQuery}
+          value={search.query}
+          onChangeText={search.setQuery}
+          onSubmitEditing={() => submitSearch(search, open)}
           placeholder="Search"
-          autoFocus
+          autoFocus={!opensWith}
           returnKeyType="search"
           autoCapitalize="none"
           autoCorrect={false}
@@ -157,68 +84,23 @@ export default function BibleSearchScreen() {
           clearLabel="Clear search"
         />
       </ScreenHeader>
-
-      {/* Results */}
-      {isSearching && query.length > 0 ? (
-        <View style={styles.centerContent}>
-          <Spinner accessible accessibilityLabel="Searching" />
-        </View>
-      ) : query.length === 0 ? (
-        <SearchEmptyState mode="prompt" onSuggest={handleSuggest} />
-      ) : error ? (
-        <SearchFailedState onRetry={retry} />
-      ) : results.length === 0 ? (
-        <SearchEmptyState mode="noResults" query={query} onSuggest={handleSuggest} />
-      ) : (
-        <View style={[PAGE_FRAME, styles.results]}>
-        <FlashList
-          data={results}
-          renderItem={renderResult}
-          keyExtractor={(item) => `${item.bookId}-${item.chapter}-${item.verse}`}
-          contentContainerStyle={{ paddingBottom: Spacing[24] }}
-        />
-        </View>
-      )}
+      <View style={[PAGE_FRAME, styles.page, styles.under]}>
+        {search.query.trim() ? (
+          <SearchResults search={search} onOpen={open} onOpenBook={openBook} bottom={bottom} />
+        ) : (
+          <SearchPrompt
+            onPick={(words) => {
+              search.setQuery(words);
+              inputRef.current?.focus();
+            }}
+          />
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  results: { flex: 1 },
-  container: {
-    flex: 1,
-  },
-  centerContent: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingBottom: Spacing[24],
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingBottom: Spacing[24],
-  },
-  prompt: { paddingHorizontal: Spacing['5'], paddingTop: Spacing['4'] },
-  promptTitle: { ...Type.line.text.sm },
-  promptRow: { justifyContent: 'flex-start', marginTop: Spacing['3'] },
-  suggestionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: Spacing[2],
-    marginTop: Spacing['6'],
-  },
-  resultItem: {
-    paddingHorizontal: Spacing['5'],
-    paddingVertical: Spacing['3.5'],
-    borderBottomWidth: Stroke.hair,
-  },
-  resultRef: {
-    ...Type.line.medium.footnote,
-    marginBottom: Spacing[1],
-  },
-  resultText: {
-    ...Type.block.text.subhead,
-  },
+  page: { flex: 1 },
+  under: { paddingTop: Spacing['2'] },
 });

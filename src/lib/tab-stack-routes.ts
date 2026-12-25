@@ -15,7 +15,6 @@ export type SharedScreen =
   | 'day-menu'
   | 'journal'
   | 'journal-detail'
-  | 'my-content'
   | 'your-sky';
 
 /** Tab groups that actually contain a file route for each shared screen. */
@@ -26,7 +25,6 @@ const SHARED_SCREEN_HOSTS: Readonly<Record<SharedScreen, ReadonlySet<TabGroup>>>
   'day-menu': new Set<TabGroup>(['(today)', '(study)']),
   journal: new Set<TabGroup>(['(today)', '(study)']),
   'journal-detail': new Set<TabGroup>(['(today)', '(study)']),
-  'my-content': new Set<TabGroup>(['(today)', '(study)', '(you)']),
   'your-sky': new Set<TabGroup>(['(today)', '(study)', '(you)']),
 };
 
@@ -38,7 +36,6 @@ const CANONICAL_HOST: Readonly<Record<SharedScreen, TabGroup>> = {
   'day-menu': '(today)',
   journal: '(today)',
   'journal-detail': '(today)',
-  'my-content': '(you)',
   'your-sky': '(you)',
 };
 
@@ -51,13 +48,4 @@ export function resolveStackRoute(
       ? hostTab
       : CANONICAL_HOST[screen];
   return `/(tabs)/${host}/${screen}`;
-}
-
-/**
- * The `from` value a host tab stamps on a cross-tab push. Only Study needs one:
- * every other host either owns the destination or already passes its own.
- * Keep in sync with FROM_TO_ROUTE in src/hooks/useCrossTabBack.ts.
- */
-export function tabGroupToFrom(hostTab: TabGroup | undefined): string | undefined {
-  return hostTab === '(study)' ? 'study' : undefined;
 }

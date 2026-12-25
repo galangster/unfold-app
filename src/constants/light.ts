@@ -75,6 +75,17 @@ export const Sunlit = {
   warm: '#FFF6E0',
 } as const;
 
+/** The colors inside a flame, from the coals to its middle. Fire has them on any page, so they don't follow the theme. */
+export const Firelight = {
+  coals: '#F08C38',
+  body: '#F29942',
+  tongue: '#FAB85C',
+  tip: '#FFEDC2',
+  heart: '#FFF0CC',
+  /** A fire far off, seen whole. */
+  far: '#FFE0A8',
+} as const;
+
 /** How light moves (ms and curve), by what happened. */
 export const LightMove = {
   /** Gathers under a finger. */
@@ -89,6 +100,10 @@ export const LightMove = {
   travel: { duration: 900, easing: Ease.glide },
   /** A band passing over a surface. */
   pass: { duration: 1400, easing: Ease.glide },
+  /** Light coming up behind words that lie on the page, and going again. */
+  over: { duration: 3200, easing: Ease.steady },
+  /** The tour's light from one thing to the next. The drawing slows it at both ends (`TOUR_LANDS`). */
+  guide: { duration: 1800, easing: Ease.steady },
   /** One drawing turning into another, such as a song's strings into the next one's. */
   turn: { duration: 2400, easing: Ease.glide },
   /** The sun coming up on a finished day. */
@@ -164,6 +179,36 @@ export const Unfolds = {
   lasts: 5900,
 } as const;
 
+/** Words that come up into the light where they stand (`LightWords`, ms). */
+export const WordLight = {
+  /** One after another. */
+  apart: 75,
+  comes: 950,
+  /** From here on a word can be read, so what follows it may come. */
+  readable: 430,
+  /** They arrive in the light's color and settle into their own. */
+  cools: { after: 350, over: 1300 },
+  /** A long line comes in no longer than one of this many words. */
+  most: 16,
+} as const;
+
+/** Every verse of the Bible as one light (`VerseLights`, ms). */
+export const Verses = {
+  /** From one page's view of the field to the next. */
+  moves: 4000,
+  /** One of the reader's own lights comes up, and goes. */
+  kindles: 1500,
+  fades: 900,
+  /** The field goes quiet where words are about to stand, and wakes where they stood. */
+  hushes: 2200,
+  wakes: 1800,
+  /** A page that rests still has this long for what is on its way. */
+  settles: 200,
+  /** How far the field spreads on a small phone and on a tablet, against one 402 points wide. */
+  narrowest: 0.8,
+  widest: 1.9,
+} as const;
+
 /** The road through a series (`DayRoad`). */
 export const Road = {
   /** The light runs both ways from the day being read, until the whole road is lit. */
@@ -183,6 +228,52 @@ export const Flow = {
   pace: 0.7,
   /** Sixty times a second is as smooth as they get, and a screen can ask for twice that (ms). */
   frame: 1000 / 60,
+} as const;
+
+/**
+ * The skies and doors of the meditations (`components/meditation`), in ms. Slow on
+ * purpose: words and buttons are there long before, so nobody waits for them.
+ */
+export const SceneMove = {
+  /** Every tile on the page, one after another. */
+  tiles: { duration: 3600, easing: Ease.steady },
+  /** A sky spreading out from the touch that chose it. */
+  sky: { duration: 3800, easing: Ease.glide },
+  door: { duration: 2200, easing: Ease.glide },
+  /** A door stands for a moment, and opens. */
+  opens: { duration: 5200, easing: Ease.glide },
+  stands: 800,
+  /** Walking in, and coming back out. */
+  through: { duration: 3400, easing: Ease.glide },
+  /** The sky clearing, a little at a time. */
+  clears: { duration: 3200, easing: Ease.loop },
+} as const;
+
+/** A series as an open book with its days going up from it: `SeriesPlate`. */
+export const Plate = {
+  /** From the first light on the fold to the finished picture (ms). The parts below are shares of it. */
+  comes: { duration: 5200, easing: Ease.steady },
+  /** The light goes out over the pages. */
+  opens: [0, 0.3],
+  /** One leaf is turned meanwhile. */
+  turns: [0.1, 0.46],
+  /** The first days leave the fold, and the last ones start this much later. */
+  leaves: [0.26, 0.28],
+  /** A day is on its way to its star for this long. */
+  climbs: 0.34,
+  /** The stars are joined, one line after another. */
+  joins: [0.74, 1],
+  /** Afterwards one small light goes from the book to its star in this long (seconds, as its clock counts them). */
+  carries: 7,
+} as const;
+
+/** The sky of a reader's library: `LibrarySky`. */
+export const River = {
+  /** The light runs along the river, and each picture comes out as it passes (ms). */
+  comes: { duration: 2100, easing: Ease.steady },
+  /** Pictures on the far bank go a little slower than the finger, and those on the near one a little faster. */
+  far: -0.06,
+  near: 0.05,
 } as const;
 
 /** How a new day opens: `RevealScene` (seconds, as its clock counts them). */
@@ -242,10 +333,13 @@ export const StarPreview = {
 
 /** A night sky. */
 export const Night = {
-  /** The one star that falls, once, after the rest are out (ms). */
-  falls: { delay: 5200, duration: 900 },
-  /** Stars that sit behind words keep this much of their light. */
-  behindWords: 0.3,
+  /** The day's light goes down (from and to, ms). */
+  sets: [0, 6000],
+  /** The stars come out, from the top of the page. */
+  comes: [900, 5600],
+  /** And begin to draw their threads. */
+  draws: [1800, 11000],
+  lasts: 11000,
 } as const;
 
 /** What a finger does in a way to study (components/methods). */
@@ -255,6 +349,8 @@ export const Study = {
   slip: { duration: 900, easing: Ease.out },
   /** A string let go comes back to rest. */
   settles: { duration: 1900, easing: Ease.loop },
+  /** How far a page leans toward its next step to show the way, as a share of the step. */
+  lean: 0.16,
   /** The clock its slow swell is drawn from. */
   swell: { duration: 6000, easing: Ease.steady },
 } as const;

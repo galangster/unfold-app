@@ -145,6 +145,7 @@ uniform float2 u_at;        // the middle of the lamp
 uniform float u_open;       // how far the roads have opened
 uniform float u_press;      // a finger is on it
 uniform float u_quiet;      // it steps back while someone reads
+uniform float u_tour;       // the tour of Today has veiled the page, and its light may come up to the lamp
 uniform float u_read;       // how much of the page has been read, round the lamp
 uniform float2 u_light_at;  // the light, from the lamp: right, up
 uniform float2 u_to[5];     // the places, from the lamp: right, up
@@ -159,7 +160,7 @@ half4 main(float2 p) {
   float r = length(v);
   // The page steps back behind the roads, over the plain veil laid on all of it, and always under the lamp's own foot.
   float veil = min(1.0, u_open * 1.35) * 0.975 * smoothstep(u_at.y - ${LAMP_REACH.toFixed(1)}, u_at.y - ${(LAMP_REACH * 0.75).toFixed(1)}, p.y);
-  float foot = smoothstep(-44.0, -2.0, -v.y) * 0.985 * (1.0 - u_quiet);
+  float foot = mix(smoothstep(-44.0, -2.0, -v.y), smoothstep(10.0, 40.0, -v.y), u_tour) * 0.985 * (1.0 - u_quiet);
   // While someone reads, only the words right under it make room.
   float cover = max(max(veil, foot), exp(-r * r / 420.0) * 0.96 * u_quiet);
   float glow = 0.0;

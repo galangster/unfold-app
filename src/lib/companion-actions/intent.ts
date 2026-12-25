@@ -107,6 +107,12 @@ const reminderTime: Rule[2] = (_match, whole): ActionArgs => {
   return time ? { time } : {};
 };
 
+/** The groups of Settings, by the words people use for them. */
+const SETTINGS_GROUPS: Record<string, string> = {
+  reading: 'readings', readings: 'readings', companion: 'companion', reminder: 'reminders', reminders: 'reminders', notification: 'reminders', notifications: 'reminders', appearance: 'appearance',
+  display: 'appearance', premium: 'premium', subscription: 'premium', support: 'support', data: 'data', privacy: 'data',
+};
+
 // First match wins, so the narrower request stands before the wider one.
 const RULES: Rule[] = [
   // The chat itself
@@ -157,6 +163,10 @@ const RULES: Rule[] = [
     return /^(?:something|this|that|it|a (?:new )?(?:entry|page|thought|note)|(?:how|what|about) .+)$/i.test(words) ? {} : { text: words };
   }],
   [re(`(?:${MAKE} ${MY}(?:new |fresh |today['’]?s )?(?:journal|diary)(?: entry| page)|journal|(?:start|begin) journaling|write (?:in|to) (?:my |the )?(?:journal|diary)(?: today)?|new (?:journal )?entry|journal (?:about )?(?:today|my day))`), 'journal.write'],
+  [re(`(?:(?:unlock|stop locking|remove the (?:lock|passcode) (?:from|on)|take the lock off) ${MY}(?:journal|diary|notes)|(?:${OFF}) (?:the |my )?(?:journal|diary) lock)`), 'journal.lock', flag(false)],
+  [re(`(?:(?:lock|password protect|protect|put (?:a lock|a passcode|face id) on|(?:use )?face id (?:for|on)) ${MY}(?:journal|diary|notes)|(?:${ON}) (?:the |my )?(?:journal|diary) lock)`), 'journal.lock', flag(true)],
+  [re(`(?:${OPEN} )?${MY}(?:journal|diary|writing|notes?) calendar|${OPEN} ${MY}(?:journal|diary) by (?:day|date|month)|what did i (?:write|journal) (?:on this day|a year ago)`), 'journal.calendar'],
+  [re(`(?:(?:export|download|print|back up|backup) |(?:(?:save|get|make|keep|give me|export|download) )?a? ?(?:copy|pdf|backup) of )(?:all )?${MY}(?:whole |entire )?(?:journal|diary|journal entries|entries|notes|everything i(?:['’]ve| have)? (?:wrote|written))(?: and notes)?(?: (?:as|to|in) ${MY}(?:pdf|file|text file|markdown))?`), 'journal.export'],
   [re(`${OPEN} ${MY}(?:past |old )?(?:journal|diary|journals|journal entries|reflections|entries)`), 'journal.open'],
   [re(`(?:delete|remove|erase|trash) (?:my |the |that )?(?:last|latest|newest|most recent) note`), 'note.delete'],
   [re(`${OPEN} ${MY}(?:recently )?deleted(?: notes)?|(?:restore|recover|undelete) (?:a |my |the )?(?:deleted )?notes?`), 'notes.deleted'],
@@ -208,7 +218,7 @@ const RULES: Rule[] = [
   [re(`(?:make|write) (?:my |the )?(?:${SERIES}s?|readings?) (?:sound )?(?:a bit |a little |more |less )*(?:direct|practical|poetic|beautiful|warm|warmer|friendly|personal)`), 'reading.tone', (_m, whole): ActionArgs => (/less/i.test(whole) ? {} : { value: /direct|practical/i.test(whole) ? 'direct' : /poetic|beaut/i.test(whole) ? 'poetic' : 'warm' })],
 
   // Look and sound
-  [re(`(?:${ON}|${SET}|go|go to|i prefer|back to)? ?(?:it |the app |the |to |into |my )*(?:screen |theme |phone |app )?(?:to |in |into )?(?:light|dark|night|day|system)(?: mode| theme)|(?:make|turn|go) (?:it |the app |the screen |everything )?(?:dark|light|darker|lighter|bright|brighter)|match my phone`), 'look.theme', (_m, whole): ActionArgs => ({ value: /system|phone\b/i.test(whole) && !/light|dark/i.test(whole) ? 'system' : /light|bright|day/i.test(whole) ? 'light' : 'dark' })],
+  [re(`(?:${ON}|${SET}|go|go to|i prefer|back to)? ?(?:it |the app |the |to |into |my )*(?:screen |theme |phone |ipad |app )?(?:to |in |into )?(?:light|dark|night|day|system)(?: mode| theme)|(?:make|turn|go) (?:it |the app |the screen |everything )?(?:dark|light|darker|lighter|bright|brighter)|match my (?:phone|ipad)`), 'look.theme', (_m, whole): ActionArgs => ({ value: /system|(?:phone|ipad)\b/i.test(whole) && !/light|dark|night|day/i.test(whole) ? 'system' : /light|bright|day/i.test(whole) ? 'light' : 'dark' })],
   [re(`(?:${OFF}) (?:the )?dark (?:mode|theme)`), 'look.theme', () => ({ value: 'light' })],
   [re(`(?:${SET}) (?:the |my |app )*(?:theme|appearance|look of the app)`), 'look.theme'],
   [re(`(?:${SET}) (?:the |my |app )*(?:accent|accent color|app color|highlight color|color of the app|colors?)(?: (?:to|in) .+)?`), 'look.accent', named(ACCENT_WORDS)],
@@ -218,6 +228,8 @@ const RULES: Rule[] = [
   [re(`(?:${SET}) (?:the |my )?(?:text|font) size`), 'look.size'],
   [re(`(?:${OFF}) (?:the |all |app )?(?:sounds?|sound effects|audio|noises?)|be quiet`), 'look.sound', flag(false)],
   [re(`(?:${ON}) (?:the |app )?(?:sounds?|sound effects|audio)`), 'look.sound', flag(true)],
+  [re(`(?:${OFF}) (?:the |all |app )?(?:vibrations?|vibrating|haptics?|haptic feedback)|(?:do not|don[\'’]?t|stop) vibrat(?:e|ing)`), 'look.touch', flag(false)],
+  [re(`(?:${ON}) (?:the |app )?(?:vibrations?|haptics?|haptic feedback)`), 'look.touch', flag(true)],
 
   // Bible
   [re(`(?:${SET}|read)(?: (?:my |the )?(?:bible|bible translation|translation|bible version|version))?(?: to| in| the| into)* (?:kjv|bsb|king james(?: version| bible)?|berean(?: standard(?: bible)?)?)(?: (?:bible|translation|version))?`), 'bible.translation', (_m, whole): ActionArgs => ({ value: /kjv|king james/i.test(whole) ? 'KJV' : 'BSB' })],
@@ -259,10 +271,19 @@ const RULES: Rule[] = [
   [re(`(?:be|talk|sound|act)(?: to me)?(?: a (?:bit|little))?(?: more)? (gentle|gently|softer|soft|thoughtful|curious|encouraging|uplifting|positive)(?: with me)?`), 'companion.manner', (match) => ({ value: /gent|soft/i.test(match[1]) ? 'gentle' : /thought|curious/i.test(match[1]) ? 'thoughtful' : 'encouraging' })],
   [re('(?:change|set|adjust) (?:how you talk|your (?:personality|tone|voice|manner))(?: (?:to|with) me)?'), 'companion.manner'],
 
+  // What it remembers
+  [re('(?:what|how much) do you (?:already )?(?:remember|know)(?: and know)? about me|what do you remember|(?:open|show|show me|see|let me see) (?:everything |all )?(?:what |that |the things )?(?:you|you[\'’]ve) (?:remember|know|kept|remembered)(?: about me)?|(?:open|show|show me|see|let me see) your memor(?:y|ies)(?: of me)?'), 'memory.open'],
+  [re('(?:stop|quit) (?:remembering (?:things|anything|stuff)(?: about me)?|keeping (?:things|anything|notes|stuff) about me)|(?:do not|don[\'’]?t) (?:remember|keep) (?:things|anything|notes) about me|(?:turn off|switch off|disable) (?:your )?(?:memory|remembering)|(?:turn|switch) (?:your )?(?:memory|remembering) off'), 'memory.keep', flag(false)],
+  [re('(?:start |please )?(?:remember|remembering|keep|keeping) (?:things|notes) about me(?: again)?|(?:turn on|switch on|enable) (?:your )?(?:memory|remembering)|(?:turn|switch) (?:your )?(?:memory|remembering) (?:back )?on'), 'memory.keep', flag(true)],
+  [re('forget (?:something|one of the things|a thing) (?:that )?you (?:remember|know)(?: about me)?'), 'memory.forget'],
+  [re('forget (?:everything|all)(?: (?:that )?you (?:know|remember))? about me|forget (?:everything|all) (?:that )?you (?:know|remember)|forget what you (?:know|remember) about me|(?:clear|erase|wipe|delete) (?:all (?:of )?)?(?:your memory(?: of me)?|(?:everything|all|what) you (?:know|remember)(?: about me)?)'), 'memory.forget', () => ({ all: true })],
+  [re('forget that (my .+|i(?:[\'’]m| am| have| work| live| like| love) .+)|forget what you (?:know|remember) about (my .+)'), 'memory.forget', (match, whole): ActionArgs | null => (/[,;.!?]/.test(whole) ? null : { text: (match[1] ?? match[2]).trim() })],
+
   // Help
   [re('(?:share|recommend|send|tell (?:a friend|someone|people) about) (?:this |the )?(?:app|unfold)(?: (?:with|to) .+)?'), 'app.share'],
   [re('(?:report|file|send) (?:a |an )?(?:bug|problem|issue|feedback|bug report)|(?:contact|talk to|email) (?:support|the team|help)|give feedback|the app (?:is|keeps) (?:broken|crashing|not working)'), 'support.open'],
   [re('(?:how does (?:unfold|this app|the app|this) work|explain (?:unfold|this app|the app)|how (?:do i use|to use) (?:unfold|this app|the app|this))'), 'how.open'],
+  [re(`(?:${OPEN}|change|adjust) (?:my |the )?(?:app )?(companion|readings?|reminders?|notifications?|appearance|display|premium|subscription|support|data|privacy) (?:settings|preferences)`), 'settings.open', (match): ActionArgs => ({ section: SETTINGS_GROUPS[match[1].toLowerCase()] })],
   [re(`(?:${OPEN}|change) ${MY}(?:app )?(?:settings|preferences)`), 'settings.open'],
   [re(`(?:${OPEN}|go|take me|back)(?: back)?(?: to)? ?(?:the )?(?:today|home screen|home page|home tab|today tab|today page|today screen)`), 'today.open'],
 
@@ -298,7 +319,7 @@ const RULES: Rule[] = [
   [re('(?:what|which) (?:bible )?translations (?:do you have|are there|can i (?:use|read))'), 'bible.translation'],
   [re('(?:notify|nudge|wake) me (?:up )?(?:(?:every|each) (?:day|morning)|daily)(?: at .+)?|remind me (?:every|each) (?:day|morning|night) to (?:read(?: my (?:bible|devotional))?|pray|do my devotional)(?: at .+)?'), 'reminder.daily', reminderAtTime],
   [re('check in with me (?:at (?:noon|lunch|mid-?day)|in the middle of the day|every afternoon)'), 'reminder.midday', flag(true)],
-  [re('(?:use|match|follow) my phone[\'’]?s (?:theme|setting|mode)'), 'look.theme', () => ({ value: 'system' })],
+  [re('(?:use|match|follow) my (?:phone|ipad)[\'’]?s (?:theme|setting|mode)'), 'look.theme', () => ({ value: 'system' })],
   [re('(?:make|turn) (?:the app|everything|the whole app) ([a-z]+)'), 'look.accent', mustName(ACCENT_WORDS)],
   [re('(?:use |try )?(?:a )?(?:different|new|another) (?:reading )?font|i (?:do not|don[\'’]?t) like (?:this|the) font'), 'look.font'],
   [re('(?:the |this )?(?:text|words|font|letters|print) (?:is|are) (?:too|so) (?:small|tiny)'), 'look.size', () => ({ step: 1 })],
@@ -344,7 +365,7 @@ const WISH_NEEDS: Record<string, RegExp> = {
   'series.new': APP_WORDS, 'series.redirect': APP_WORDS,
   'series.resume': APP_WORDS, 'premium.cancel': /\b(?:free|premium|subscription|membership)\b/i,
   'evening.open': /\bwind\b/i, 'stay.open': /\bpray|\bpassage\b/i,
-  'look.theme': /\b(?:mode|theme|app|screen|phone)\b/i, 'look.accent': /\b(?:accent|app)\b/i,
+  'look.theme': /\b(?:mode|theme|app|screen|phone|ipad)\b/i, 'look.accent': /\b(?:accent|app)\b/i,
   'bible.open': /\d|\bbible\b/i,
   'companion.turn': /\byou\b/i, 'companion.tone': /\byour?\b/i, 'companion.manner': /\byour?\b/i, 'companion.rename': /\byour?\b/i,
 };
@@ -383,6 +404,8 @@ export function hearAction(text: string, companionName?: string | null): HeardAc
       if (candidate.length > LONGEST_COMMAND && !KEEPS_WORDS.has(id)) continue;
       const match = candidate.match(pattern);
       if (!match) continue;
+      // "Help me forget that my husband left" is a person talking.
+      if ((wished || how) && id === 'memory.forget') continue;
       if (wished && WISH_NEEDS[id] && !WISH_NEEDS[id].test(candidate)) continue;
       const args = read ? read(match, candidate) : {};
       if (args === null) continue;

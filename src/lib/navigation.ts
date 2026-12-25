@@ -68,8 +68,8 @@ export function isTabGroupSegment(segment: string): segment is TabGroupSegment {
  * The root of whichever tab the current route sits in. Screens mounted in more
  * than one tab must fall back to the tab the reader is actually looking at
  * rather than to Today: `(today)/journal` and `(journal)/entry` are one
- * component, as are the `(today)` and `(you)` copies of series-detail,
- * my-content and past-devotionals.
+ * component, as are the `(today)` and `(you)` copies of series-detail
+ * and past-devotionals.
  *
  * Pass `useSegments()`. Today is the last resort — it is the app's home and
  * the only root that means anything for a route mounted outside the tabs.

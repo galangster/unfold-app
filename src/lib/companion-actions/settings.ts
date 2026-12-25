@@ -1,11 +1,15 @@
 /** Reminders, how the app looks and reads, and the companion itself. */
+import { onIPad } from '@/lib/adaptive-layout';
+import { DEVICE_WORD } from '@/lib/device-word';
 import { ACCENT_THEMES, type AccentThemeId } from '@/constants/colors';
 import { COMPANION_HALOS, COMPANION_TONE_NAMES, useCompanionLook, type CompanionHalo, type CompanionTone } from '@/lib/companion-look';
 import { COMPANION_FORMS, type CompanionForm } from '@/lib/companion-forms';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality, type CompanionPersonality } from '@/lib/companion-personality';
 import { commitDailyReminderSetting, requestNotificationPermissions } from '@/lib/notifications';
 import { FONT_SIZE_VALUES } from '@/lib/reading-size';
+import { PASSCODE, setJournalLock, unlocksWith, useJournalLock } from '@/lib/journal-lock';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
+import { isTouchEnabled, setTouchEnabled } from '@/lib/touch-setting';
 import { COMPANION_NAME_MAX_LENGTH, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { READING_FONTS, useUnfoldStore, type FontSize, type ReadingFontId, type ThemeMode, type UserProfile } from '@/lib/store';
 import type { ActionArgs, ActionOutcome, CompanionActionDefinition } from './types';
@@ -60,7 +64,7 @@ function setting<T extends string>({ id, title, ask, choices, read, write, text,
   };
 }
 
-const THEMES = [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }, { label: 'Match my phone', value: 'system' }] as const;
+const THEMES = [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }, { label: `Match my ${DEVICE_WORD}`, value: 'system' }] as const;
 const DURATIONS = [{ label: '5 minutes', value: '5' }, { label: '15 minutes', value: '15' }, { label: '30 minutes', value: '30' }] as const;
 const TONES = [{ label: 'Like a friend', value: 'warm' }, { label: 'Straight to the point', value: 'direct' }, { label: 'With beauty', value: 'poetic' }] as const;
 const DEPTHS = [{ label: 'Keep it simple', value: 'simple' }, { label: 'A good balance', value: 'balanced' }, { label: 'Take me deeper', value: 'theological' }] as const;
@@ -89,7 +93,7 @@ function toClock(time: string): string {
 }
 
 const notificationsOff = (title: string): ActionOutcome => ({
-  state: 'failed', title, text: 'Notifications are off for Unfold on this phone. Turn them on in Settings and ask me again.',
+  state: 'failed', title, text: `Notifications are off for Unfold on this ${DEVICE_WORD}. Turn them on in Settings and ask me again.`,
   open: { label: 'Open Settings', href: { pathname: 'settings:' } },
 });
 
@@ -166,7 +170,7 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
   setting<ThemeMode>({
     id: 'look.theme', group: 'look', icon: 'moon', title: 'Light or dark', example: 'Switch to light mode',
     ask: 'Which would you like?', choices: THEMES, read: () => user()?.themeMode ?? 'dark', write: (themeMode) => update({ themeMode }),
-    text: (_label, value) => (value === 'light' ? 'Bright and clear.' : value === 'dark' ? 'Easy on the eyes.' : 'I’ll follow your phone.'),
+    text: (_label, value) => (value === 'light' ? 'Bright and clear.' : value === 'dark' ? 'Easy on the eyes.' : `I’ll follow your ${DEVICE_WORD}.`),
   }),
   setting<AccentThemeId>({
     id: 'look.accent', group: 'look', icon: 'palette', title: 'Accent color', example: 'Change the accent to rose',
@@ -202,6 +206,34 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
       const on = !isOff(args);
       setSoundEffectsEnabled(on);
       return { state: 'done', title: 'Sound effects', detail: on ? 'On' : 'Off', text: on ? 'Sounds are on.' : 'Quiet now.', undo: { id: 'look.sound', args: { on: before } } };
+    },
+  },
+  {
+    id: 'journal.lock', group: 'journal', icon: 'gear', title: 'Lock my journal', example: 'Lock my journal',
+    run: async (args) => {
+      const title = 'Journal lock';
+      const before = useJournalLock.getState().enabled;
+      const on = !isOff(args);
+      if (before === on) return { state: 'done', title, detail: on ? 'On' : 'Off', text: on ? 'It’s locked already.' : 'It isn’t locked.' };
+      if (on && await unlocksWith().catch(() => 'nothing') === 'nothing') {
+        return { state: 'failed', title, text: `Set a ${PASSCODE} on this ${DEVICE_WORD} first. Then I can lock it.` };
+      }
+      if (!await setJournalLock(on)) return { state: 'dismissed', title, text: on ? 'I left it open.' : 'It stays locked.' };
+      return {
+        state: 'done', title, detail: on ? 'On' : 'Off',
+        text: on ? 'Only you can open it now. What you wrote can still show in other parts of the app, such as readings and their books, the Bible and here with me.' : 'It opens without asking now.', wordsMatter: true,
+        undo: { id: 'journal.lock', args: { on: before } },
+      };
+    },
+  },
+  {
+    id: 'look.touch', group: 'look', icon: 'vibration', title: 'Vibration', example: 'Turn off vibration',
+    run: (args) => {
+      if (onIPad()) return { state: 'done', title: 'Vibration', detail: 'Not on iPad', wordsMatter: true, text: 'An iPad can’t vibrate, so there is nothing to change here.' };
+      const before = isTouchEnabled();
+      const on = !isOff(args);
+      setTouchEnabled(on);
+      return { state: 'done', title: 'Vibration', detail: on ? 'On' : 'Off', text: on ? 'Vibration is on.' : 'Vibration is off.', undo: { id: 'look.touch', args: { on: before } } };
     },
   },
   setting<'5' | '15' | '30'>({
@@ -309,7 +341,7 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
     id: 'account.reset', group: 'you', icon: 'trash', title: 'Delete my data', example: 'Delete all my data',
     run: () => ({
       state: 'opened', text: 'That one is only yours to do, so I’ll take you to it. It explains what goes, and asks twice.',
-      title: 'Your data', open: { label: 'Take me there', href: SETTINGS('support') }, mood: 'tender',
+      title: 'Your data', open: { label: 'Take me there', href: SETTINGS('data') }, mood: 'tender',
     }),
   },
 ];

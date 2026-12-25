@@ -96,7 +96,6 @@ function renderSheet(props: Partial<React.ComponentProps<typeof ReaderBottomShee
         onClose={onClose}
         bottomInset={props.bottomInset ?? 20}
         testID={props.testID ?? 'reader-preferences-sheet'}
-        accessibilityLabel={props.accessibilityLabel}
         footer={props.footer}
       >
         {props.children ?? <Text>Sheet body</Text>}

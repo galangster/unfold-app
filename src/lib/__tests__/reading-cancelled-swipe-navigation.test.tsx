@@ -69,6 +69,8 @@ const mockPanGesture = {
   onEnd: null as null | ((event: { translationX: number }, success: boolean) => void),
   onFinalize: null as null | ((event: { translationX: number }, success: boolean) => void),
 };
+const mockPush = jest.fn();
+const mockOpenSaved: { current: (() => void) | null } = { current: null };
 const routeParams: { devotionalId: string; dayNumber?: string; dayRequest?: string; readOnly?: string } = {
   devotionalId: DEVOTIONAL_ID,
   dayNumber: '3',
@@ -109,7 +111,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
     replace: mockReplace,
     navigate: mockNavigate,
-    push: jest.fn(),
+    push: mockPush,
     back: jest.fn(),
     setParams: mockSetParams,
   }),
@@ -305,10 +307,9 @@ jest.mock('@/components/reading/MoreFromThisDaySheet', () => ({ MoreFromThisDayS
 jest.mock('@/components/reading/ReaderOutlineSheet', () => ({ ReaderOutlineSheet: () => null }));
 jest.mock('@/components/ScriptureTapSheet', () => ({ ScriptureTapSheet: () => null }));
 jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
-  DevotionalReaderPreferencesSheet: () => null,
+  DevotionalReaderPreferencesSheet: (props: { onOpenSavedContent: () => void }) => { mockOpenSaved.current = props.onOpenSavedContent; return null; },
 }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
-jest.mock('@/components/PremiumNudgeCard', () => ({ PremiumNudgeCard: () => null }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
 jest.mock('@/components/reading/ScripturePracticeSheet', () => ({
   ScripturePracticeSheet: () => null,
@@ -327,13 +328,7 @@ jest.mock('@/lib/bible-api', () => ({
   fetchVerseLocal: jest.fn(async () => null),
 }));
 
-jest.mock('@/hooks/useGlobalAudioPlayer', () => ({
-  useGlobalAudioPlayer: () => ({ startAudio: jest.fn(), stopAudio: jest.fn() }),
-}));
 jest.mock('@/hooks/useAutoHide', () => ({ useAutoHide: () => undefined }));
-jest.mock('@/hooks/usePremiumNudge', () => ({
-  usePremiumNudge: () => ({ nudge: null, onAction: jest.fn(), onDismiss: jest.fn() }),
-}));
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
   usePremiumAccessPolicy: () => 'granted',
 }));
@@ -358,21 +353,8 @@ jest.mock('@/hooks/useGeneratedDayWatch', () => {
 
 jest.mock('@/lib/widget-bridge', () => ({
   syncWidgets: jest.fn(),
-  startReadingSession: jest.fn(),
-  endReadingSession: jest.fn(),
-}));
-jest.mock('@/lib/tts-service', () => ({
-  getDefaultVoice: () => 'voice',
-  prefetchDevotionalAudio: jest.fn(),
-  streamDevotionalAudio: jest.fn(),
-  buildTtsText: () => '',
 }));
 jest.mock('@/lib/day-completion-cue', () => ({ emitDayCompletionCueAfterSave: jest.fn() }));
-jest.mock('@/lib/book-opening-capture', () => ({ markBookReaderReadyWithSnapshot: jest.fn() }));
-jest.mock('@/lib/book-opening', () => ({
-  clearBookOpening: jest.fn(),
-  markBookReaderReady: jest.fn(),
-}));
 jest.mock('@/lib/ambient-audio-feature', () => ({
   isAmbientAudioEnabled: () => false,
 }));
@@ -414,7 +396,6 @@ jest.mock('expo-application', () => ({
 }));
 jest.mock('expo-widgets', () => ({
   createWidget: jest.fn(() => () => null),
-  createLiveActivity: jest.fn(() => ({})),
 }));
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn(async () => ({})) }));
@@ -734,6 +715,18 @@ describe('reader swipe cancellation', () => {
     });
     expect(dayShown(3)).toBe(true);
     expect(dayShown(2)).toBe(false);
+  });
+
+  it.each(['(today)', '(study)'] as const)('takes the way back to Saved, from the day on screen in %s', async (hostTab) => {
+    seedReader();
+    await act(async () => { renderer.create(<ReadingScreen hostTab={hostTab} />); });
+    act(() => { mockPanGesture.onEnd?.({ translationX: 100 }, true); });
+    mockPush.mockClear();
+    act(() => mockOpenSaved.current?.());
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({
+      pathname: '/(tabs)/(journal)',
+      params: expect.objectContaining({ segment: 'saved', source: 'devotional', fromTab: hostTab, fromSeries: DEVOTIONAL_ID, fromDay: '2' }),
+    }));
   });
 
   it('places an open selection bar again after a scroll the reader ran itself, not after a fling', async () => {

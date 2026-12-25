@@ -164,36 +164,6 @@ describe('TravelingLine', () => {
   });
 });
 
-describe('NightSky', () => {
-  const { NightSky } = real<typeof import('../NightSky')>('NightSky');
-
-  it('is already dark and still under Reduce Motion', () => {
-    mockReduced = true;
-    draw(<NightSky kept={3} />);
-    expect(withTiming).not.toHaveBeenCalled();
-  });
-
-  it('keeps every day in gold above the words', () => {
-    mockReduced = true;
-    const { tree } = draw(<NightSky kept={30} />);
-    const { height } = jest.requireActual('react-native').Dimensions.get('window');
-    const { StyleSheet } = jest.requireActual('react-native');
-    const kept = tree.root.findAll((node) => typeof node.type === 'string')
-      .map((node) => StyleSheet.flatten(node.props.style))
-      .filter((style) => style?.width === 34 && style.alignItems === 'center');
-    expect(kept).toHaveLength(30);
-    kept.forEach((style) => expect(style.top + 17).toBeLessThanOrEqual(height * 0.3));
-  });
-
-  it('keeps its stars where they are when the streak changes under it', () => {
-    mockReduced = true;
-    const { tree, show } = draw(<NightSky kept={3} />);
-    const before = JSON.stringify(tree.toJSON());
-    show(<NightSky kept={0} />);
-    expect(JSON.stringify(tree.toJSON())).toBe(before);
-  });
-});
-
 describe('InkStroke', () => {
   const { InkStroke } = real<typeof import('../InkStroke')>('InkStroke');
 

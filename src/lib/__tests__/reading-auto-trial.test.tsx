@@ -55,14 +55,7 @@ jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
   DevotionalReaderPreferencesSheet: () => null,
 }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
-jest.mock('@/components/PremiumNudgeCard', () => ({ PremiumNudgeCard: () => null }));
-jest.mock('@/hooks/useGlobalAudioPlayer', () => ({ useGlobalAudioPlayer: () => ({}) }));
 jest.mock('@/lib/day-completion-cue', () => ({ emitDayCompletionCueAfterSave: jest.fn() }));
-jest.mock('@/lib/book-opening-capture', () => ({ markBookReaderReadyWithSnapshot: jest.fn() }));
-jest.mock('@/lib/book-opening', () => ({
-  clearBookOpening: jest.fn(),
-  markBookReaderReady: jest.fn(),
-}));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
 jest.mock('@/hooks/useGeneratedDayWatch', () => ({ useGeneratedDayWatch: () => undefined }));
 jest.mock('@/hooks/useIdleKeepAwake', () => ({ useIdleKeepAwake: () => () => undefined }));
@@ -117,9 +110,6 @@ jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: { text: '#fff', accent: '#c8a55c', textMuted: '#aaa', background: '#000' } }),
 }));
 
-jest.mock('@/hooks/usePremiumNudge', () => ({
-  usePremiumNudge: () => ({ nudge: null, onAction: jest.fn(), onDismiss: jest.fn() }),
-}));
 
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
   usePremiumAccessPolicy: () => 'granted',
@@ -171,7 +161,6 @@ jest.mock('expo-application', () => ({
 
 jest.mock('expo-widgets', () => ({
   createWidget: jest.fn(() => () => null),
-  createLiveActivity: jest.fn(() => ({})),
 }));
 
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
@@ -318,16 +307,12 @@ describe('SG-10 reading auto trial', () => {
 
   it('keeps the premium nudge free of price on the keepsake path (OI-37)', () => {
     const nudge = evaluateNudges({
-      screen: 'home',
       isPremium: false,
       streakCurrent: 3,
       streakJustReset: false,
-      totalReadingsCompleted: 12,
-      hasUsedAudio: true,
       seriesJustCompleted: 'Trial Series',
     }, NUDGE_INITIAL_STATE);
     expect(nudge?.type).toBe('journey_completion');
     expect(nudge?.message).not.toMatch(/\$|price|charge/i);
-    expect(readingSource).toContain("usePremiumNudge({ screen: 'reading' })");
   });
 });

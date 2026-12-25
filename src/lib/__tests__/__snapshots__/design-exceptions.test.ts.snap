@@ -16,7 +16,6 @@ src/widgets/**
 src/lib/ease-layout.ts
 src/hooks/useKeyboardFoldedPanes.ts
 src/lib/ambient-audio-catalog.ts
-src/components/book/useBookPageOpening.ts
 src/components/companion/CompanionAvatar.tsx",
   ],
   "settings": [
@@ -56,11 +55,6 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/components/HomeOnboardingTooltips.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/components/SkyFinish.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
       "skips": "list 1",
@@ -71,7 +65,7 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/components/bookshelf/SeriesBookShareSheet.tsx",
+      "files": "src/components/library/SeriesShareSheet.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
       "skips": "list 1",
     },
@@ -92,11 +86,6 @@ src/components/companion/CompanionAvatar.tsx",
     },
     {
       "files": "src/components/reading/StudyMethodSheet.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/voice-check-in/VoiceCheckInSheet.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
       "skips": "list 1",
     },
@@ -131,33 +120,8 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/components/ScatterTitle.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/TypewriterText.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/components/home/DevotionalCard.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text","BlurView"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/onboarding/ShockStat.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/PremiumNudgeCard.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/home/ContextSlot.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
       "skips": "list 1",
     },
     {

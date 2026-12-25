@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppText as Text } from '@/components/ui/AppText';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { HighlighterIcon, MagnifyingGlassIcon } from '@/components/icons';
+import { HighlighterIcon } from '@/components/icons';
 import { Fixed } from '@/constants/colors';
 import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -13,7 +13,6 @@ import {
   buildSavedEntries,
   countSavedEntries,
   filterSavedEntries,
-  savedEntryKey,
   savedUndoMessage,
   undoSavedDeletions,
   type SavedBookmarkItem,
@@ -31,7 +30,9 @@ import {
   bookmarkAccessibilityLabel,
   savedItemAccessibilityLabel,
 } from '@/components/saved/SavedRows';
-import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
+import { WayBackRow } from '@/components/WayBackRow';
+import type { SavedFrom, SavedLink } from '@/lib/saved-link';
+import { wayBackTo } from '@/lib/way-back';
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -88,7 +89,7 @@ export function useSavedUndo() {
     if (timerRef.current) clearTimeout(timerRef.current);
     useUnfoldStore.setState((state) => undoSavedDeletions(state, actions));
     setActions([]);
-    Touch.success();
+    Touch.kept();
   }, [actions]);
 
   return {
@@ -201,8 +202,7 @@ const FILTER_EDGE_FADE = (
   </View>
 );
 
-function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter, searching: boolean): { title: string; body: string } {
-  if (searching) return { title: 'No matches', body: 'Try a different word or clear the search.' };
+function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter): { title: string; body: string } {
   if (type === 'bookmarks') return { title: 'No bookmarks yet.', body: 'Tap the bookmark while reading.' };
   if (type === 'notes') return { title: 'No notes yet.', body: 'Tap a verse in the Bible to add one.' };
   if (source === 'bible') return { title: 'Nothing saved yet', body: 'Tap a verse to highlight it.' };
@@ -210,46 +210,50 @@ function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter, searching: 
   return { title: 'Nothing saved yet', body: 'Hold a line while reading to save it.' };
 }
 
-/** What is saved, filtered: one source for Journal › Saved and the Saved page. */
-export function useSavedList(searchQuery: string, initial?: { source?: SavedSourceFilter; type?: SavedTypeFilter }) {
+/** The filter a link asks for. */
+type SavedFilter = Pick<SavedLink, 'source' | 'type'>;
+
+const NOTHING: SavedEntry[] = [];
+
+/**
+ * What is saved, filtered: starting from what a link asked for, again with
+ * each new link and each time the list is opened. Until then it is empty.
+ */
+export function useSavedList(link: SavedFilter, open: boolean) {
   const highlights = useUnfoldStore((s) => s.highlights);
   const bibleHighlights = useUnfoldStore((s) => s.bibleHighlights);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
   const devotionals = useUnfoldStore((s) => s.devotionals);
-  const [source, setSource] = useState<SavedSourceFilter>(initial?.source ?? 'all');
-  const [type, setType] = useState<SavedTypeFilter>(initial?.type ?? 'all');
+  const [asked, setAsked] = useState({ link, open });
+  const [filter, setChosen] = useState<SavedFilter>(link);
+  if (asked.link !== link || asked.open !== open) {
+    setAsked({ link, open });
+    setChosen(link);
+  }
 
   const entries = useMemo(
-    () => buildSavedEntries(highlights, bibleHighlights, bookmarks, devotionals),
-    [highlights, bibleHighlights, bookmarks, devotionals],
+    () => (open ? buildSavedEntries(highlights, bibleHighlights, bookmarks, devotionals) : NOTHING),
+    [open, highlights, bibleHighlights, bookmarks, devotionals],
   );
-  const filter = useMemo(() => ({ source, type, query: searchQuery }), [source, type, searchQuery]);
   const visible = useMemo(() => filterSavedEntries(entries, filter), [entries, filter]);
   const counts = useMemo(() => countSavedEntries(entries, filter), [entries, filter]);
-  const total = useMemo(
-    () => filterSavedEntries(entries, { source: 'all', type: 'all', query: searchQuery }).length,
-    [entries, searchQuery],
-  );
 
-  const setFilter = useCallback((nextSource: SavedSourceFilter, nextType: SavedTypeFilter) => {
-    setSource(nextSource);
-    setType(nextType);
-  }, []);
+  const setFilter = useCallback((source: SavedSourceFilter, type: SavedTypeFilter) => setChosen({ source, type }), []);
 
-  return { entries, visible, counts, total, source, type, setFilter };
+  return useMemo(() => ({ entries, visible, counts, ...filter, setFilter }), [entries, visible, counts, filter, setFilter]);
 }
 
-type SavedList = ReturnType<typeof useSavedList>;
+export type SavedList = ReturnType<typeof useSavedList>;
 
 /** The filter row, left out while there is nothing to filter. */
-export function SavedFilters({ list }: { list: SavedList }) {
-  const { entries, source, type, total, counts, setFilter } = list;
+function SavedFilters({ list }: { list: SavedList }) {
+  const { entries, source, type, counts, setFilter } = list;
   if (entries.length === 0) return null;
   return (
     <SavedFilterRow
       source={source}
       type={type}
-      total={total}
+      total={entries.length}
       counts={counts}
       onChange={(nextSource, nextType) => {
         Touch.select();
@@ -259,16 +263,16 @@ export function SavedFilters({ list }: { list: SavedList }) {
   );
 }
 
-export function SavedEmpty({ list, searching }: { list: SavedList; searching: boolean }) {
+function SavedEmpty({ list }: { list: SavedList }) {
   const router = useRouter();
-  const empty = emptyCopy(list.source, list.type, searching);
-  const nothingSaved = list.entries.length === 0 && !searching;
+  const empty = emptyCopy(list.source, list.type);
+  const nothingSaved = list.entries.length === 0;
   return (
     <EmptyState
-      icon={searching ? MagnifyingGlassIcon : HighlighterIcon}
+      icon={HighlighterIcon}
       title={empty.title}
       message={empty.body}
-      actionLabel={nothingSaved ? 'Today' : undefined}
+      actionLabel={nothingSaved ? 'Open today’s reading' : undefined}
       onAction={() => router.navigate('/(tabs)/(today)')}
       style={styles.empty}
     />
@@ -279,13 +283,13 @@ export function SavedEmpty({ list, searching }: { list: SavedList; searching: bo
 const SHORT_LIST = 3;
 
 /** How to save more, under a list with only a few things in it. */
-export function SavedMoreHint({ list, searching }: { list: SavedList; searching: boolean }) {
+export function SavedMoreHint({ list }: { list: SavedList }) {
   const { colors } = useTheme();
   const count = list.visible.length;
-  if (searching || count === 0 || count > SHORT_LIST) return null;
+  if (count === 0 || count > SHORT_LIST) return null;
   const hint = list.source === 'all' && list.type === 'all'
     ? 'Highlight a line or tap the bookmark while reading, and it lands here.'
-    : emptyCopy(list.source, list.type, false).body;
+    : emptyCopy(list.source, list.type).body;
   return <Text style={[styles.hint, { color: colors.textMuted }]}>{hint}</Text>;
 }
 
@@ -293,12 +297,12 @@ export function SavedMoreHint({ list, searching }: { list: SavedList; searching:
 export const SavedEntryRow = memo(function SavedEntryRow({
   entry,
   onRemove,
-  hostTab = '(today)',
+  query,
 }: {
   entry: SavedEntry;
   onRemove: (entry: SavedEntry) => void;
-  /** The tab whose own reader opens, so Back returns to this list. */
-  hostTab?: TabGroup;
+  /** What was searched for, lit where it stands. */
+  query?: string;
 }) {
   const router = useRouter();
   const { colors, isDark } = useTheme();
@@ -309,7 +313,7 @@ export const SavedEntryRow = memo(function SavedEntryRow({
       if (item.source === 'devotional') {
         const h = item.raw as Highlight;
         router.push({
-          pathname: resolveStackRoute(hostTab, 'reading'),
+          pathname: '/(tabs)/(today)/reading',
           params: { devotionalId: h.devotionalId, dayNumber: String(h.dayNumber), highlightId: h.id },
         });
         return;
@@ -325,14 +329,14 @@ export const SavedEntryRow = memo(function SavedEntryRow({
         },
       });
     },
-    [hostTab, router],
+    [router],
   );
 
   const openBookmark = useCallback(
     (item: SavedBookmarkItem) => {
       Touch.tap();
       router.push({
-        pathname: resolveStackRoute(hostTab, 'reading'),
+        pathname: '/(tabs)/(today)/reading',
         params: {
           devotionalId: item.raw.devotionalId,
           dayNumber: String(item.raw.dayNumber),
@@ -340,7 +344,7 @@ export const SavedEntryRow = memo(function SavedEntryRow({
         },
       });
     },
-    [hostTab, router],
+    [router],
   );
 
   const isBookmark = entry.kind === 'bookmark';
@@ -353,35 +357,40 @@ export const SavedEntryRow = memo(function SavedEntryRow({
       onDelete={() => onRemove(entry)}
     >
       {isBookmark ? (
-        <BookmarkRow item={entry} colors={colors} onPress={openBookmark} accessibilityElementsHidden />
+        <BookmarkRow item={entry} colors={colors} query={query} onPress={openBookmark} accessibilityElementsHidden />
       ) : (
-        <SavedRow item={entry} colors={colors} isDark={isDark} onPress={openSavedItem} accessibilityElementsHidden />
+        <SavedRow item={entry} colors={colors} isDark={isDark} query={query} onPress={openSavedItem} accessibilityElementsHidden />
       )}
     </SwipeToDeleteRow>
   );
 });
 
+/** The reading a link here came from, one tap away, since the Journal has no back of its own. */
+function BackToReading({ from, onUsed }: { from: SavedFrom; onUsed?: () => void }) {
+  const devotionals = useUnfoldStore((s) => s.devotionals);
+  const to = useMemo(() => wayBackTo(from, devotionals), [from, devotionals]);
+  return to ? <WayBackRow to={to} onUsed={onUsed} style={styles.wayBack} /> : null;
+}
+
 interface SavedSegmentProps {
-  searchQuery: string;
-  onRemove: (entry: SavedEntry) => void;
+  list: SavedList;
+  /** The reading the reader left for Saved, which a row leads back to. */
+  from?: SavedFrom;
+  /** The reader took that way back. */
+  onWentBack?: () => void;
 }
 
 /**
- * Journal › Saved. Rendered inside the hub's list header (the hub's FlatList
- * is typed over notebook notes), so rows here are not virtualized; saved
- * collections are small and rows are memoised.
+ * What stands above the rows in Journal › Saved: the way back, the filters,
+ * and a word when there is nothing to show. The rows belong to the Journal's
+ * own list, which draws only those near the screen.
  */
-export const SavedSegment = memo(function SavedSegment({ searchQuery, onRemove }: SavedSegmentProps) {
-  const list = useSavedList(searchQuery);
+export const SavedSegment = memo(function SavedSegment({ list, from, onWentBack }: SavedSegmentProps) {
   return (
     <View style={styles.container}>
+      {from ? <BackToReading from={from} onUsed={onWentBack} /> : null}
       <SavedFilters list={list} />
-      {list.visible.length === 0 ? (
-        <SavedEmpty list={list} searching={searchQuery.trim().length > 0} />
-      ) : (
-        list.visible.map((entry) => <SavedEntryRow key={savedEntryKey(entry)} entry={entry} onRemove={onRemove} />)
-      )}
-      <SavedMoreHint list={list} searching={searchQuery.trim().length > 0} />
+      {list.visible.length === 0 ? <SavedEmpty list={list} /> : null}
     </View>
   );
 });
@@ -391,6 +400,7 @@ const styles = StyleSheet.create({
   // The row runs to both screen edges, and a chip fades as it leaves.
   filters: { marginHorizontal: -Spacing['6'], marginBottom: Spacing['4'] },
   chipRow: { gap: Spacing['2'], paddingHorizontal: Page.gutter },
+  wayBack: { marginBottom: Spacing['4'] },
   hint: {
     ...Type.read.text.sm,
     textAlign: 'center',

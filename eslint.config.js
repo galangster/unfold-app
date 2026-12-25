@@ -85,7 +85,6 @@ const DESIGN_TOKEN_EXEMPT = [
   // Song lengths in seconds, not motion.
   "src/lib/ambient-audio-catalog.ts",
   // Drawn or choreographed art. Its values describe the picture, not the UI.
-  "src/components/book/useBookPageOpening.ts",
   "src/components/companion/CompanionAvatar.tsx",
 ];
 
@@ -103,10 +102,9 @@ const OWN_PARTS = [
       "src/components/CompletionCelebration.tsx",
       "src/components/EveningCelebration.tsx",
       "src/components/ExclusiveOfferSheet.tsx",
-      "src/components/HomeOnboardingTooltips.tsx",
       "src/components/SkyFinish.tsx",
       "src/components/ambient/AmbientQuietEnding.tsx",
-      "src/components/bookshelf/SeriesBookShareSheet.tsx",
+      "src/components/library/SeriesShareSheet.tsx",
     ],
     allow: ["Modal"],
   },
@@ -117,7 +115,6 @@ const OWN_PARTS = [
       "src/components/ambient/AmbientSoundControls.tsx",
       "src/components/onboarding/OnboardingVoiceAnswerSheet.tsx",
       "src/components/reading/StudyMethodSheet.tsx",
-      "src/components/voice-check-in/VoiceCheckInSheet.tsx",
     ],
     allow: ["Modal"],
   },
@@ -137,16 +134,13 @@ const OWN_PARTS = [
   {
     files: [
       "src/components/CheckInSheet.tsx",
-      "src/components/ScatterTitle.tsx",
-      "src/components/TypewriterText.tsx",
       "src/components/home/DevotionalCard.tsx",
-      "src/components/onboarding/ShockStat.tsx",
     ],
     allow: ["Animated.Text"],
   },
   // Frosted panels that cannot be a GlassSurface: a gesture or an arrival moves the outer view.
   {
-    files: ["src/components/PremiumNudgeCard.tsx", "src/components/home/ContextSlot.tsx", "src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
+    files: ["src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
     allow: ["BlurView"],
   },
 ];
@@ -172,7 +166,6 @@ module.exports = defineConfig([
       "patches/**",
       "bun.lock",
       "eslint.config.js",
-      "nativewind-env.d.ts",
       "rootStore.example.ts",
     ],
     settings: {

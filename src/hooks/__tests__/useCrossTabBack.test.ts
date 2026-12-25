@@ -28,22 +28,22 @@ describe('getCrossTabGestureOptions', () => {
 
 describe('Today alias back routing helpers', () => {
   it('reads the active tab group from expo-router segments', () => {
-    expect(getCurrentTabFromSegments(['(tabs)', '(today)', 'my-content'])).toBe('(today)');
-    expect(getCurrentTabFromSegments(['(tabs)', '(you)', 'my-content'])).toBe('(you)');
+    expect(getCurrentTabFromSegments(['(tabs)', '(today)', 'past-devotionals'])).toBe('(today)');
+    expect(getCurrentTabFromSegments(['(tabs)', '(you)', 'past-devotionals'])).toBe('(you)');
   });
 
   it('does not treat Today alias screens with from=home as cross-tab pushes', () => {
-    expect(isCrossTabBackNavigation('home', ['(tabs)', '(today)', 'my-content'])).toBe(false);
+    expect(isCrossTabBackNavigation('home', ['(tabs)', '(today)', 'past-devotionals'])).toBe(false);
     expect(isCrossTabBackNavigation('home', ['(tabs)', '(today)', 'past-devotionals'])).toBe(false);
   });
 
   it('still treats hidden You stack screens opened from Today as cross-tab pushes', () => {
-    expect(isCrossTabBackNavigation('home', ['(tabs)', '(you)', 'my-content'])).toBe(true);
+    expect(isCrossTabBackNavigation('home', ['(tabs)', '(you)', 'past-devotionals'])).toBe(true);
   });
 
   it('maps from=you back to the You tab root', () => {
     expect(getCurrentTabFromSegments(['(tabs)', '(you)', 'settings'])).toBe('(you)');
-    expect(isCrossTabBackNavigation('you', ['(tabs)', '(today)', 'my-content'])).toBe(true);
+    expect(isCrossTabBackNavigation('you', ['(tabs)', '(today)', 'past-devotionals'])).toBe(true);
     expect(isCrossTabBackNavigation('you', ['(tabs)', '(you)', 'settings'])).toBe(false);
   });
 });

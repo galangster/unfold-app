@@ -34,8 +34,7 @@ function Choice({ choice, leads, beside, onPress }: { choice: AlertButton; leads
     : choice.style === 'destructive'
       ? ({ variant: 'destructive', destructiveStyle: beside ? 'outline' : 'filled' } as const)
       : ({ variant: leads ? 'primary' : 'secondary' } as const);
-  // The words come from the question, so the place it was asked plays the touch.
-  return <Button {...look} size="lg" fullWidth haptic={false} label={choice.text ?? 'OK'} onPress={onPress} />;
+  return <Button {...look} size="lg" fullWidth haptic={choice.style === 'destructive' ? 'medium' : 'light'} label={choice.text ?? 'OK'} onPress={onPress} />;
 }
 
 function Question({ dialog }: { dialog: Dialog }) {

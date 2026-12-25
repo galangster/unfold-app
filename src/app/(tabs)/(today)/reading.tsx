@@ -1,10 +1,9 @@
+import { DEVICE_WORD } from '@/lib/device-word';
 import { Arrive } from '@/lib/arrive';
 import { showDialog } from '@/lib/dialog';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 /** @jsxImportSource react */
 import { emitDayCompletionCueAfterSave } from '@/lib/day-completion-cue';
-import { clearBookOpening } from '@/lib/book-opening';
-import { markBookReaderReadyWithSnapshot } from '@/lib/book-opening-capture';
 import { isRevealHandoff, markRevealReaderReady } from '@/lib/reveal-handoff';
 import { acknowledgeDailyGenerationResume, acknowledgeVerifiedDailyGenerationResume, hasDailyGenerationReadOnlyVerdict } from '@/lib/daily-generation-recovery';
 import { getDailyGenerationNotice, getPausedSeriesDayNotice } from '@/lib/daily-generation-messages';
@@ -38,13 +37,14 @@ import { FontFamily, Tracking } from '@/constants/fonts';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { useUIState } from '@/lib/ui-state';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Measure, Size, Page } from '@/constants/spacing';
 import { Type, Typography, TextCap } from '@/constants/typography';
 import { LinesToCome, type LineToCome } from '@/components/light/LinesToCome';
 import { Delay, Duration, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { holdToday } from '@/lib/follow-newest-series';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
+import { followSetupReading } from '@/lib/followed-reading';
 import { LightPool } from '@/components/light/LightPool';
 import { useLight } from '@/components/light/useLight';
 import { Glowing } from '@/constants/light';
@@ -91,7 +91,7 @@ import { getPausedSeriesContinuationDay, type PausedSeriesRecoveryContext } from
 import { createPausedSeriesResume, type PausedSeriesResume } from '@/lib/paused-series-resume';
 import { useGeneratedDayWatch } from '@/hooks/useGeneratedDayWatch';
 import { useMethodExperience } from '@/hooks/useMethodExperience';
-import { METHOD_NAMES } from '@/lib/method-experience';
+import { METHOD_INVITES } from '@/lib/method-experience';
 import { useReadBudgetBlocked } from '@/hooks/useReadBudgetBlocked';
 import { getServerOwnedSeriesTotalDays } from '@/lib/devotional-series-boundary';
 import { isTransientGenerationError, toFriendlyRemainingDaysGenerationError } from '@/lib/generation-errors';
@@ -107,7 +107,8 @@ import { keepStreakMilestone } from '@/lib/streak-helpers';
 import { markActOutcome } from '@/lib/act-outcome';
 import { takeCompletionOrdinal } from '@/lib/copy-variation';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
-import { resolveStackRoute, tabGroupToFrom, type TabGroup } from '@/lib/tab-stack-routes';
+import { savedHref } from '@/lib/saved-link';
+import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { readAutoTrialIntent, transitionAutoTrialIntent } from '@/lib/auto-trial-intent';
 import { trackAutoTrialCompleted } from '@/lib/auto-trial-telemetry';
 // ShareDevotionalModal removed — pull quote share now uses /share-card route
@@ -160,18 +161,14 @@ import { formatRelativeDate } from '@/lib/format-relative-date';
 import { requestReviewAfterCompletion } from '@/lib/review-prompt';
 import type { ReviewCompletion } from '@/lib/review-prompt-policy';
 import { countReadDaysWithinBoundary } from '@/lib/series-path';
-import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
-import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { beginQuestionAbout } from '@/lib/ask-companion';
 import { ScriptureTapSheet, type SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { findBookmarkByIdentity } from '@/lib/bookmark-identity';
 import { DevotionalReaderPreferencesSheet } from '@/components/reading/DevotionalReaderPreferencesSheet';
-import { getDefaultVoice, streamDevotionalAudio, buildTtsText } from '@/lib/tts-service';
-import { syncWidgets, startReadingSession } from '@/lib/widget-bridge';
+import { syncWidgets } from '@/lib/widget-bridge';
 import { resolveRitualCompletion } from '@/lib/ritual-session';
 import { getDeviceTimezone } from '@/lib/device-timezone';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
-import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { policyForSeriesDays } from '@/lib/premium-access-policy';
 import { alpha } from '@/components/ui';
@@ -357,10 +354,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   const premiumPolicy = usePremiumAccessPolicy();
   const isPremium = premiumPolicy === 'granted';
-  const { startAudio, stopAudio } = useGlobalAudioPlayer();
-
-  // Premium nudge system (audio teaser on reading screen)
-  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge({ screen: 'reading' });
 
   const devotionals = useUnfoldStore((s) => s.devotionals);
 
@@ -368,7 +361,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   // correct devotional instead of whatever happens to be current in the store.
   // We resolve the effective devotional locally from the param *immediately*
   // Reading history must not replace the active series used by Today.
-  const effectiveDevotionalId = params.devotionalId ?? currentDevotionalId;
+  const routeDevotionalId = followSetupReading(params.devotionalId, devotionals);
+  const effectiveDevotionalId = routeDevotionalId ?? currentDevotionalId;
   const effectiveDevotionalIdRef = useRef(effectiveDevotionalId);
   effectiveDevotionalIdRef.current = effectiveDevotionalId;
   const isViewingActiveSeries = Boolean(
@@ -383,7 +377,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     [devotionals, effectiveDevotionalId],
   );
 
-  const requestedDayNumber = parsePositiveInteger(params.dayNumber);
+  // An old link to the setup reading may name no day. It had one, now day one.
+  const requestedDayNumber = parsePositiveInteger(params.dayNumber)
+    ?? (routeDevotionalId !== params.devotionalId ? 1 : null);
 
   const [viewingDay, setViewingDay] = useState(() => {
     // Read fresh state from the store to ensure the param devotional is used
@@ -414,8 +410,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const [outlineSection, setOutlineSection] = useState<ReaderSection | null>(null);
   // Content y of each reader section, reported by DevotionalContent as it lays out.
   const [sectionOffsets, setSectionOffsets] = useState<Partial<Record<ReaderSection, number>>>({});
-  const [premiumFeature, setPremiumFeature] = useState<'audio' | 'series' | 'general'>('audio');
-  const [isPreparingAudio, setIsPreparingAudio] = useState(false);
+  const [premiumFeature, setPremiumFeature] = useState<'series' | 'general'>('general');
   const [isCompleted, setIsCompleted] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
@@ -537,7 +532,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const readerScrollYRef = useRef(0);
   const userScrollActiveRef = useRef(false);
   const layoutGenerationRef = useRef(1);
-  const readerRootRef = useRef<View>(null);
   const sectionLocationsRef = useRef(createVersionedSectionLocations(1));
   const paragraphLocationsRef = useRef(createVersionedParagraphLocations());
   const reflowAnchorRef = useRef<ReaderScrollAnchor | null>(null);
@@ -918,7 +912,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   }, [openJournalForDay]);
 
   const handleOpenJournal = useCallback((focusQuestion?: number) => {
-    Touch.tap();
     if (isViewingActiveSeries && effectiveDevotionalId && currentDevotional) {
       setResumeContext({
         route: 'journal',
@@ -940,7 +933,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   const openStay = useCallback((focus: 'prayer' | 'passage') => {
     if (!effectiveDevotionalId) return;
-    Touch.tap();
     router.push({
       pathname: '/stay',
       params: { devotionalId: effectiveDevotionalId, dayNumber: String(viewingDay), focus },
@@ -950,7 +942,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const handleStayWithPassage = useCallback(() => openStay('passage'), [openStay]);
   const { experience: methodExperience } = useMethodExperience(currentDayData);
   const methodEntry = useMemo(() => (methodExperience && effectiveDevotionalId ? {
-    label: METHOD_NAMES[methodExperience.method].invite,
+    label: METHOD_INVITES[methodExperience.method],
     onOpen: () => {
       Touch.tap();
       router.push({ pathname: '/method', params: { devotionalId: effectiveDevotionalId, dayNumber: String(viewingDay) } });
@@ -1103,14 +1095,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       : null;
   }, [currentDevotional, viewingDay]);
 
-  // Audio narration disabled — TTS pipeline not yet production-ready
-  // useEffect(() => {
-  //   if (!isPremium || !currentDayData) return;
-  //   const voiceId = user?.preferredVoice || getDefaultVoice();
-  //   const fullText = buildTtsText(currentDayData);
-  //   prefetchDevotionalAudio(fullText, voiceId);
-  // }, [isPremium, currentDayData, user?.preferredVoice]);
-
   // Network state for offline-aware retry behavior.
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
@@ -1179,14 +1163,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   useEffect(() => {
     setIsCompleted(isDayCompleted);
   }, [viewingDay, isDayCompleted]);
-
-  // Stop audio when navigating between days
-  useEffect(() => {
-    const audioDevotionalId = useAudioPlayerState.getState().devotionalId;
-    if (audioDevotionalId) {
-      stopAudio();
-    }
-  }, [viewingDay, stopAudio]);
 
   // Respect deep-linked day number (used by Resume card), but never let a
   // stale route reopen tomorrow after today's reading has already completed.
@@ -1316,7 +1292,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     if (day >= 1 && day <= availableDays) {
       cancelContinuation();
       addAppBreadcrumb('reading', 'changed-day');
-      Touch.tap();
       // Quick fade out → change day → fade in. Start fade-in only after the
       // fade-out callback runs; assigning a second animation immediately can
       // cancel the callback before setViewingDay fires.
@@ -1330,23 +1305,26 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   const handlePrevious = useCallback(() => {
     if (viewingDay > 1) {
+      Touch.tap();
       goToDay(viewingDay - 1);
     }
   }, [viewingDay, goToDay]);
 
   const handleNext = useCallback(() => {
     if (viewingDay < availableDays) {
+      Touch.tap();
       goToDay(viewingDay + 1);
     }
   }, [viewingDay, availableDays, goToDay]);
 
+  const openSaved = useCallback((filter: Parameters<typeof savedHref>[0]) => {
+    const tab = hostTab === '(study)' ? hostTab : '(today)';
+    router.push(savedHref({ ...filter, from: effectiveDevotionalId ? { tab, devotionalId: effectiveDevotionalId, dayNumber: viewingDay } : undefined }));
+  }, [effectiveDevotionalId, hostTab, router, viewingDay]);
   const openSavedPassages = useCallback(() => {
     hideNotice();
-    router.push({
-      pathname: resolveStackRoute(hostTab, 'my-content'),
-      params: { tab: 'bookmarks', from: tabGroupToFrom(hostTab) ?? 'home' },
-    });
-  }, [hideNotice, hostTab, router]);
+    openSaved({ type: 'bookmarks' });
+  }, [hideNotice, openSaved]);
 
   const handleToggleBookmark = useCallback((scripture: DisplayedScripture) => {
     if (!effectiveDevotionalId || !currentDevotional || !currentDayData) return;
@@ -1376,71 +1354,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       say({
         message: 'Saved',
         icon: <BookmarkSimpleIcon />,
-        action: { label: 'View', onPress: openSavedPassages, accessibilityLabel: 'View in your library' },
+        action: { label: 'View', onPress: openSavedPassages, accessibilityLabel: 'View in Saved' },
       });
     }
     // Haptic removed — DevotionalContent handles it (Medium weight)
   }, [effectiveDevotionalId, currentDevotional, viewingDay, currentDayData, bookmarks, addBookmark, removeBookmark, openSavedPassages, say]);
 
-  const handlePlayAudio = useCallback(async () => {
-    if (!isPremium) {
-      setPremiumFeature('audio');
-      setShowPremiumSheet(true);
-      return;
-    }
-    if (!currentDayData || isPreparingAudio) return;
-
-    Touch.press();
-    useUnfoldStore.getState().setHasUsedAudio();
-
-    // Show loading state immediately — play button becomes spinner
-    setIsPreparingAudio(true);
-
-    // Show audio player sheet in loading state right away
-    const metadata = {
-      title: currentDayData?.title ?? 'Devotional',
-      seriesTitle: currentDevotional?.title ?? '',
-      devotionalId: effectiveDevotionalId ?? '',
-      dayNumber: viewingDay,
-    };
-    useAudioPlayerState.getState().startAudio('', metadata);
-
-    try {
-      const voiceId = user?.preferredVoice || getDefaultVoice();
-      const fullText = buildTtsText(currentDayData);
-      const result = await streamDevotionalAudio(fullText, voiceId);
-
-      // Start Live Activity only after audio is ready
-      startReadingSession({
-        devotionalTitle: currentDevotional?.title ?? 'Unfold',
-        dayTitle: currentDayData?.title ?? 'Reading',
-        dayNumber: viewingDay,
-        totalDays: totalDays,
-        totalMinutes: user?.readingDuration ?? 5,
-        isListening: true,
-      });
-
-      // Feed the real audio URL — auto-plays
-      startAudio(result.audioUrl, metadata);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (msg === 'TTS_AUTH_REQUIRED' || msg.includes('401')) {
-        logger.warn('[Reading] Audio auth error (token may have expired)');
-        say({ message: 'Sound isn’t available' });
-      } else {
-        logger.error('[Reading] Failed to load audio:', e);
-        say({ message: 'Sound isn’t available' });
-      }
-      // Dismiss the loading sheet on error
-      useAudioPlayerState.getState().stopAudio();
-      Touch.error();
-    } finally {
-      setIsPreparingAudio(false);
-    }
-  }, [isPremium, currentDayData, currentDevotional, effectiveDevotionalId, user?.preferredVoice, viewingDay, totalDays, user?.readingDuration, startAudio, isPreparingAudio, say]);
-
   const handleStudyMethodPress = useCallback((methodId: string) => {
-    // Audio continues playing behind the study method sheet (spec requirement)
     setSelectedStudyMethod(methodId);
     setStudyMethodVisible(true);
   }, []);
@@ -1460,6 +1380,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       if (event.reason === 'replay') return;
       const name = event.reason === 'heal' ? AnalyticsEvents.HIGHLIGHT_HEALED : AnalyticsEvents.HIGHLIGHT_UNDONE;
       logEvent(name, { added: event.added.length, removed: event.removed.length });
+      if (event.reason === 'undo') Touch.kept();
       if (event.reason === 'heal') addAppBreadcrumb('highlights', 'Re-anchored highlights after text change', { devotionalId: effectiveDevotionalId, day: viewingDay, count: event.added.length });
       return;
     }
@@ -1470,7 +1391,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     } else {
       logEvent(AnalyticsEvents.HIGHLIGHT_CREATED, { color: primary?.color ?? 'yellow', chars: primary?.text.length ?? 0, recolor: event.reason === 'recolor' });
     }
-    Touch.success();
+    if (event.reason === 'remove') Touch.gone();
+    else Touch.kept();
     const message = { create: 'Highlighted', remove: 'Highlight removed', recolor: 'Color changed', undo: '', heal: '', replay: '' }[event.reason];
     const page = highlightPageRef.current;
     offerUndo(message, () => {
@@ -1554,7 +1476,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   );
 
   const handleShare = useCallback(() => {
-    Touch.tap();
     // Navigate to share-card route (same design as scripture share)
     const quoteText = currentDayData?.quotableLine || currentDayData?.title || '';
     const dayLabel = currentDayData?.title || '';
@@ -1639,7 +1560,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       .find((row) => row.id === effectiveDevotionalId)?.days?.find((row) => row.dayNumber === viewingDay);
     if (!existingDay || existingDay.isRead) return;
     const soundEnding = endAmbientReflection();
-    Touch.success();
+    // The sunrise after it is felt too, so this is only the press.
+    Touch.press();
     setIsCompleted(true);
 
     if (effectiveDevotionalId) {
@@ -2067,7 +1989,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     if (source === 'manual') {
       setRetryError(null);
       setHasAttemptedSyncCheck(true);
-      Touch.tap();
     }
 
     const session = captureSyncSession();
@@ -2107,7 +2028,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           source,
         });
         if (source === 'manual') {
-          Touch.success();
+          Touch.arrives();
         }
         return 'found';
       }
@@ -2453,31 +2374,25 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   useEffect(() => {
     if (!params.bookOpening || !isReadingFocused) return;
-    const openingId = params.bookOpening;
     const previous = useUIState.getState();
     previous.setTabBarHidden(true, 'instant');
     return () => {
-      clearBookOpening(openingId);
       useUIState.getState().setTabBarHidden(previous.tabBarHidden, previous.tabBarHideMode);
     };
   }, [isReadingFocused, params.bookOpening]);
 
-  const captureBookReader = useCallback((openingId: string | undefined) => {
-    markBookReaderReadyWithSnapshot(openingId, readerRootRef);
-    markRevealReaderReady(openingId);
-  }, []);
   // A new day's reveal ends on a picture of this page, with everything on it in place.
   const [revealedDay] = useState(() => (isRevealHandoff(params.bookOpening) ? params.dayNumber : undefined));
 
   const handleBookContentReady = useCallback((generation: number) => {
-    if (isReadingFocused && generation === layoutGenerationRef.current) captureBookReader(params.bookOpening);
-  }, [captureBookReader, isReadingFocused, params.bookOpening]);
+    if (isReadingFocused && generation === layoutGenerationRef.current) markRevealReaderReady(params.bookOpening);
+  }, [isReadingFocused, params.bookOpening]);
 
   useEffect(() => {
     if (!params.bookOpening || currentDayData || !isReadingFocused) return;
-    const frame = requestAnimationFrame(() => captureBookReader(params.bookOpening));
+    const frame = requestAnimationFrame(() => markRevealReaderReady(params.bookOpening));
     return () => cancelAnimationFrame(frame);
-  }, [captureBookReader, params.bookOpening, currentDayData, isReadingFocused]);
+  }, [params.bookOpening, currentDayData, isReadingFocused]);
 
   // Early returns after all hooks
   if (!currentDevotional) {
@@ -2516,7 +2431,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 marginBottom: Spacing[6],
               }}
             >
-              {missingDevotionalPullFailed ? 'This series didn’t load' : 'This series isn’t on this phone'}
+              {missingDevotionalPullFailed ? 'This series didn’t load' : `This series isn’t on this ${DEVICE_WORD}`}
             </Text>
             {missingDevotionalPullFailed && effectiveDevotionalId ? (
               <>
@@ -2641,6 +2556,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           return;
         }
 
+        Touch.press();
         const session = captureSyncSession();
         const outcome = await recoverSyncedDay('manual');
         if (!isSyncSessionCurrent(session)) return;
@@ -2653,7 +2569,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         setIsRetrying(true);
         setRetryError(null);
         setIsWaitingForConnection(false);
-        Touch.press();
 
         try {
           const targetTotalDays = Math.max(currentDevotional.totalDays, user.devotionalLength, viewingDay);
@@ -2799,7 +2714,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
           {/* Bottom buttons - reserve space above the lamp */}
           {!isRetrying && (
-            <View style={{ paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
+            <View style={{ ...adaptiveFrameStyle(Measure.dialog), paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
               {continuationDay !== null && (
                 <Button
                   label="Go back to it"
@@ -2963,7 +2878,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   );
 
   return (
-    <View ref={readerRootRef} collapsable={false} style={{ flex: 1, backgroundColor: colors.background }} testID="devotional-reader-screen">
+    <View style={{ flex: 1, backgroundColor: colors.background }} testID="devotional-reader-screen">
       <GestureDetector gesture={panGesture}>
         <Animated.View style={[{ flex: 1 }, contentStyle]}>
           <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'left', 'right']}>
@@ -3026,7 +2941,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   <TextAaIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
                 </PressScale>
 
-                {/* Audio Player Button — hidden until TTS pipeline is production-ready */}
               </View>
             </View>
               )}
@@ -3034,7 +2948,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
             {/* Scroll progress bar — animated thin line below header */}
             <ReadingProgressBar progress={scrollProgress} accentColor={colors.accent} />
-            {/* Premium nudge banner — audio teaser */}
             {/* Content - scrollable with day-transition fade */}
             <Animated.View
               style={[{ flex: 1 }, scrollContentStyle]}
@@ -3042,7 +2955,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               importantForAccessibility={reflectionDeskRaised ? 'no-hide-descendants' : 'auto'}
             >
             {/* The scroll viewport's frame, for the selection bar (neither Reanimated ref can be measured). */}
-            <View ref={readerViewportRef} cssInterop={false} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />
+            <View ref={readerViewportRef} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />
             <Animated.ScrollView
               ref={scrollViewRef}
               style={{ flex: 1 }}
@@ -3397,8 +3310,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
       {/* Share: now navigates to /share-card route */}
 
-      {/* Audio player now rendered by AudioPlayerOverlay in root layout */}
-
       {/* Scripture Tap Sheet */}
       <ScriptureTapSheet
         visible={!!scriptureSheetRef}
@@ -3424,12 +3335,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       <DevotionalReaderPreferencesSheet
         visible={showReadingSettings}
         onClose={() => setShowReadingSettings(false)}
-        onOpenSavedContent={() => {
-          router.push({
-            pathname: resolveStackRoute(hostTab, 'my-content'),
-            params: { tab: 'highlights', source: 'devotional', from: 'reader-settings' },
-          });
-        }}
+        onOpenSavedContent={() => openSaved({ source: 'devotional' })}
         isPremium={isPremium}
         onLockedFontPress={() => {
           setPremiumFeature('general');

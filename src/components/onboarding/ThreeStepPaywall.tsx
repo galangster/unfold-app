@@ -19,7 +19,6 @@ import Animated, {
   withSpring,
   withTiming,
   runOnJS,
-  useAnimatedScrollHandler,
   useReducedMotion,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
@@ -34,7 +33,7 @@ import { FontFamily, Tracking } from '@/constants/fonts';
 import { Type, Typography, TextCap } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
-import { Ease, Spring, Narrative, Move } from '@/constants/animations';
+import { beat, Ease, Spring, Narrative, Move } from '@/constants/animations';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   POST_PURCHASE_ENTITLEMENT_WAIT_MS,
@@ -50,6 +49,7 @@ import { askNotificationPermissionInContext, readNotificationPermissionState } f
 import { logger } from '@/lib/logger';
 import type { PurchasesPackage } from 'react-native-purchases';
 import type { ColorTheme } from '@/constants/colors';
+import { LightWords } from '@/components/light/LightWords';
 import { PageLight } from '@/components/light/PageLight';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { mmkvStorage } from '@/lib/mmkv-storage';
@@ -57,7 +57,6 @@ import { shouldRenderQaChrome } from '@/lib/qa-tools';
 import { QA_TRIAL_LENGTH_OPTIONS, simulateTrialPurchase } from '@/lib/qa-simulated-trial';
 import { getTrialPaywallTimeline } from '@/lib/trial-reminder-copy';
 import { MIDDAY_FALLBACK } from '@/lib/notifications';
-import { useWindowOrigin } from '@/hooks/useWindowOrigin';
 import { usePendingPaywallGrantOnUnmount } from '@/hooks/usePendingPaywallGrantOnUnmount';
 import type { VerifiedEntitlementExit } from '@/lib/auto-trial-exit';
 import { getPerMonthEquivalent } from '@/lib/paywall-pricing';
@@ -78,7 +77,6 @@ import {
 import { DarkColors } from '@/constants/colors';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { Button } from '@/components/ui/Button';
-import { FirstDaysRoad } from '@/components/light/FirstDaysRoad';
 import { FirstLight } from '@/components/light/FirstLight';
 import { useTouchLight } from '@/components/light/TouchLight';
 import { Veil } from '@/constants/tint';
@@ -201,17 +199,16 @@ const PREMIUM_BENEFITS_LINE = 'Unlimited series and companion chats,\nplus daily
 
 const TRIAL_REMINDER_HEADLINE = "We'll remind you before\nyour free trial ends";
 const TRIAL_REMINDER_PERMISSION_REASON = 'Allow notifications to get this reminder.';
-const KEEPS_FIRST_DAYS_HEADLINE = 'Your three days are yours either way.';
+const KEEPS_FIRST_DAYS_HEADLINE = 'Three days are yours.\nThe rest is waiting.';
 
 function keepsFirstDaysLine(companionName: string | null): string {
   return `Premium adds every series after this one, unlimited talks with ${companionName ?? 'your companion'}, and check-ins through the day.`;
 }
 
-/** The road over the words: its days close together, the sun at the top of the page, and its foot clear of the headline. */
-const KEPT_ROAD = { height: Spacing['48'] + Spacing['6'], foot: 62, row: 44, rise: 72, bend: 20 };
-/** A shorter road, so a small phone shows the prices without a scroll. */
-const KEPT_ROAD_SHORT = { height: Spacing['24'] + Spacing['4'], foot: 34, row: 24, rise: 30, bend: 12 };
-const KEPT_ROAD_NEEDS = 740;
+/** Room for the field over the words, as a share of the window, and less of it on a small phone, so the prices show without a scroll. */
+const KEPT_FIELD = 0.24;
+const KEPT_FIELD_SHORT = 0.14;
+const KEPT_FIELD_NEEDS = 740;
 
 const PRICING_HEADLINE = 'The most personal\nBible experience\nin the world';
 
@@ -893,51 +890,31 @@ function PlanCards({
 
 /**
  * The one page of the offer for a reader whose three free days are on their
- * way. It says first that they keep them, and then what Premium adds.
+ * way. The whole field stands still over it. It says first that they keep the
+ * days, and then what Premium adds.
  */
-function ScreenKeepsFirstDays({ still, companionName, ...plans }: PlanCardsProps & { still: boolean; companionName: string | null }) {
+function ScreenKeepsFirstDays({ companionName, ...plans }: PlanCardsProps & { companionName: string | null }) {
   const { colors } = plans;
-  const { width, height } = useWindowDimensions();
-  const road = height < KEPT_ROAD_NEEDS ? KEPT_ROAD_SHORT : KEPT_ROAD;
-  const { ref, origin, onLayout } = useWindowOrigin();
-  const scroll = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => { scroll.value = event.contentOffset.y; });
-
+  const { height } = useWindowDimensions();
   return (
-    <View ref={ref} onLayout={onLayout} style={styles.flex1}>
-      <FirstDaysRoad
-        days={3}
-        today={2}
-        place={{
-          zero: origin.y + road.height - road.foot,
-          row: road.row,
-          rise: road.rise,
-          mid: width / 2,
-          bend: road.bend,
-        }}
-        origin={origin}
-        scroll={scroll}
-        still={still}
-      />
-      <Animated.ScrollView
-        testID="paywall-pricing-content"
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        style={styles.flex1}
-        contentContainerStyle={[styles.keptContent, { paddingTop: road.height }]}
-        showsVerticalScrollIndicator={false}
-      >
+    <ScrollView
+      testID="paywall-pricing-content"
+      style={styles.flex1}
+      contentContainerStyle={[styles.keptContent, { paddingTop: height * (height < KEPT_FIELD_NEEDS ? KEPT_FIELD_SHORT : KEPT_FIELD) }]}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* What goes up over the lights brings its own dark with it. */}
+      <LinearGradient colors={[alpha(colors.background, 0), colors.background]} style={styles.keptFade} pointerEvents="none" />
+      <View style={[styles.keptPage, { backgroundColor: colors.background }]}>
         <View style={styles.keptWords}>
-          <Text accessibilityRole="header" style={[styles.screen3Headline, { color: colors.text }]}>
-            {KEEPS_FIRST_DAYS_HEADLINE}
-          </Text>
+          <LightWords header text={KEEPS_FIRST_DAYS_HEADLINE} delay={beat(4)} style={styles.screen3Headline} />
           <Text style={[styles.keptLine, { color: colors.textMuted }]}>
             {keepsFirstDaysLine(companionName)}
           </Text>
         </View>
         <PlanCards {...plans} />
-      </Animated.ScrollView>
-    </View>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -1512,7 +1489,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
     if (advancedRef.current) return false;
     advancedRef.current = true;
     setEntitlementPendingMessage(null);
-    Touch.success();
+    Touch.amen();
     try {
       onPurchaseSuccessRef.current(exit);
     } catch (error: unknown) {
@@ -1688,7 +1665,8 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
   // -----------------------------------------------------------------------
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View style={[styles.root, !keepsFirstDays && { backgroundColor: colors.background }]}>
+      {/* With the three days on their way, the field of verses stands behind this page. */}
       {!keepsFirstDays && <PageLight at={AT_THE_TOP} rises />}
 
       {/* Page content — fills space between onboarding header and bottom CTA */}
@@ -1715,7 +1693,6 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
           )}
           {keepsFirstDays && (
             <ScreenKeepsFirstDays
-              still={reducedMotion}
               companionName={companionName}
               colors={colors}
               yearlyPrice={yearlyPrice}
@@ -2031,10 +2008,16 @@ const styles = StyleSheet.create({
   },
   keptContent: {
     flexGrow: 1,
+  },
+  keptFade: {
+    height: Spacing['16'],
+  },
+  keptPage: {
+    flexGrow: 1,
     justifyContent: 'space-between',
     paddingHorizontal: Page.gutter,
     paddingBottom: Spacing['4'],
-    gap: Spacing['4'],
+    gap: Spacing['6'],
   },
   keptWords: {
     gap: Spacing['3'],

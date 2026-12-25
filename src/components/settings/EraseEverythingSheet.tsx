@@ -1,3 +1,4 @@
+import { DEVICE_WORD } from '@/lib/device-word';
 import { StyleSheet, View } from 'react-native';
 import { BookOpenTextIcon, CreditCardIcon, GearSixIcon, GiftIcon, NotePencilIcon } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -42,11 +43,11 @@ export function EraseEverythingSheet({ visible, onClose, onErase }: {
       {(dismiss) => (
         <View style={styles.sheet}>
           <Text accessibilityRole="header" style={[Typography.sheetTitle, { color: colors.text }]}>Erase everything?</Text>
-          {group('Goes from this phone and Unfold’s servers', GOES, colors.error)}
+          {group(`Goes from this ${DEVICE_WORD} and Unfold’s servers`, GOES, colors.error)}
           {group('Stays', STAYS, colors.textMuted)}
           <View style={styles.buttons}>
-            <Button variant="destructive" size="lg" fullWidth haptic={false} label="Erase everything" onPress={choose(dismiss, onErase)} testID="erase-continue" />
-            <Button variant="ghost" quiet fullWidth haptic={false} label="Keep everything" onPress={dismiss} testID="erase-cancel" />
+            <Button variant="destructive" size="lg" fullWidth label="Erase everything" onPress={choose(dismiss, onErase)} testID="erase-continue" />
+            <Button variant="ghost" quiet fullWidth label="Keep everything" onPress={dismiss} testID="erase-cancel" />
           </View>
         </View>
       )}

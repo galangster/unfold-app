@@ -1,3 +1,4 @@
+import { DEVICE_WORD } from '@/lib/device-word';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useChoiceAfterClose } from '@/components/ui/ActionRow';
@@ -29,7 +30,7 @@ export function BugReportSheet({ visible, onClose, onSend }: {
           <View style={styles.words}>
             <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Report a bug</Text>
             <Text style={[styles.message, { color: colors.textMuted }]}>
-              It includes details about this phone and the app. Add a note if you like.
+              It includes details about this {DEVICE_WORD} and the app. Add a note if you like.
             </Text>
           </View>
           <Input

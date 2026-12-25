@@ -185,9 +185,7 @@ describe('ReadingSettingsSheet', () => {
     const tree = renderSheet();
     const content = JSON.stringify(tree.toJSON());
 
-    // The sheet keeps its own accessible name beside the visible title.
-    expect(content).toContain('Bible reader preferences');
-    expect(content).toContain('Appearance');
+    expect(content).toContain('Reading settings');
     expect(content).toContain('Brightness');
     expect(content).toContain('Reading font');
     expect(content).toContain('Bible');
@@ -205,7 +203,7 @@ describe('ReadingSettingsSheet', () => {
       tree.root.findByProps({ testID: 'reader-brightness-slider' }).props.onValueChange(0.78);
       tree.root.findByProps({ accessibilityLabel: 'Increase Bible text size' }).props.onPress();
       tree.root.findByProps({ accessibilityLabel: 'Comfortable line height' }).props.onPress();
-      tree.root.findByProps({ accessibilityLabel: 'KJV translation' }).props.onPress();
+      tree.root.findByProps({ accessibilityLabel: 'King James Version' }).props.onPress();
       tree.root.findByProps({ accessibilityLabel: 'Garamond reading font' }).props.onPress();
     });
 

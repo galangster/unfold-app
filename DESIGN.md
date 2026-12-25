@@ -38,7 +38,7 @@ radii:
 ## Overview
 
 Unfold is a React Native app with Expo. Styles use the tokens in `src/constants`.
-NativeWind stays in the build, but `tailwind.config.js` carries no theme and `className` is a lint error.
+There is no NativeWind or Tailwind, and `className` is a lint error.
 The design context file `.impeccable.md` gives the personality: warm, sacred, and personal.
 The interface is a calm editorial devotional companion. It is not a dashboard.
 
@@ -204,7 +204,7 @@ Press feedback (`PressOpacity`): soft 0.85 for cards, default 0.7 for everything
 Stacking, widths and reach are named too, so two screens never disagree about them:
 
 - Stacking (`Layer`): base 0, above 1, over 2, lifted 5, bar 10, onBar 11, rail 20, tabs 40, menu 50, float 100, toast 200, cover 1000, shield 10000.
-- The widest a thing grows (`Measure`): pill 160, caption 280, note 320, action 360, panel 420, card 480, dialog 520, dock 528, page 600.
+- The widest a thing grows (`Measure`): pill 160, caption 280, note 320, action 360, panel 420, card 480, dialog 520, dock 528, page 600. Two facing pages and other measures of a whole window are in `lib/adaptive-layout.ts`.
 - How far past its edges a small control answers (`Reach`): tight 6, close 8, base 10, far 12.
 
 ## Names by job
@@ -218,9 +218,32 @@ Screens ask for a value by what it is for. The size scales below and above only 
 | Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`) |
 | What sits on top, how wide it grows, how far a tap reaches | `Layer`, `Measure`, `Reach` (`constants/spacing`) |
 | A mark or drawing held at one strength | `Tint` for a wash, `Veil` for something quieter (`constants/tint`) |
-| Vibration | `Touch.tap()`, `Touch.success()` … (`lib/haptics`) |
+| Vibration | `Touch.tap()`, `Touch.kept()`, `Touch.lit()` … (`lib/haptics`), see Touch below |
 | Coming and going | `Arrive.soft()`, `Leave.quick()` … (`lib/arrive`) |
 | Timed moves, screen changes | `Move`, `ScreenChange` (`constants/animations`) |
+
+## Touch
+
+Source: `src/constants/touch.ts` (the numbers), `src/lib/haptics.ts` (the names). Feel them all on an iPhone at `/dev/touch-kit`.
+
+| When | Use |
+| --- | --- |
+| A button, row or link answers; a choice moves on; something with weight begins | `tap`, `select`, `press` |
+| A finger on the land or the water; the one big moment on a screen that has no light of its own | `soft`; `heavy` |
+| A step passed while dragging; a hum under a finger that holds something with weight | `notch(share)`; `hold(share)`, always ended by `letGo`. The ways to study get both from `useSteps`, `useHold` and `useHum` |
+| Anything small is safe: saved, copied, highlighted, restored. Taken off or deleted | `kept`, `gone` |
+| A mark fills with light. Something opens from the finger. The chosen place is there. A day opens wide | `lit`, `opens`, `arrives`, `blooms` |
+| The end of a day, in step with `DayFinish` | `sunrise(last)` |
+| A series finished, Premium begun or the tour of Today seen to its end, and nothing smaller | `amen` |
+| Before the microphone opens, and after it closes | `listens`, `heard` |
+| A slow breath to follow | `breathIn`, `breathOut` |
+| A long task is done, a limit was met, something failed | `success`, `warning`, `error` |
+
+- Nothing is felt that the reader didn't cause or can't see. Lines that only appear, typing and scrolling are silent.
+- One moment, one touch. `Button`, `Chip`, `Card`, `OptionCard`, `SegmentTabs`, `ActionRow` and a dialog's answers play their own; closing a `Sheet` from inside it isn't felt again. Where a `Button`'s action has a better one, pass it `haptic={false}`.
+- A `Toggle` vibrates by itself, as every switch on the phone does, also while Vibration is off. Don't add a touch to it.
+- A touch longer than a moment stops with its scene: call `still` when it is left. Leaving the app does the same.
+- Readers can switch vibration off and an iPad has none, so nothing is told by touch alone.
 
 ## Radius
 
@@ -270,13 +293,16 @@ Today is one scene, not a stack of cards: the day's light waits under a horizon 
 
 A streak is a ring of days around the sun (`StreakSky`). On the streak page the ring has a place for every day up to the next level (past the last one, the next hundred), lit as far as the streak has come, and the next place breathes until today's reading is done. The ring is the progress: no bar repeats it. Every day read, in a row or not (up to 1,000), opens out from the sun as `DaysOfLight`, which carries "Your story" and the picture shared from it.
 
-The Journal is a page in lamplight (`src/components/journal`). It opens on one question with a caret waiting on the first rule (`OpenPage`, `RuledPage`), or on the reader's own first lines once they have written. Under it, the last seven days are lights (`WrittenWeek`): a written day is lit and opens, and a day without writing stays dark without a word about it. A card brings back an earlier page (`LookBackCard`), and older pages are quiet rows (`EntryRow`). While someone types, the title and tabs around the page, or a note's date line, fade (`Hush`) and return at the first pause. That is the only place words may fade below the contrast floor, since they still work when touched; under reduced motion they stay as they are. A list of pages leads with the reader's words, and the reading's title is the quiet line. In the notebook, a note goes by its title or its own first line (`noteHeading`), and its quiet line names its folder when the list holds more than one. A search shows the words around the match.
+The Journal is a page in lamplight (`src/components/journal`). It opens on one question with a caret waiting on the first rule (`OpenPage`, `RuledPage`), or on the reader's own first lines once they have written. Under it, the last seven days are lights (`WrittenWeek`): a written day is lit and opens, and a day without writing stays dark without a word about it. A card brings back an earlier page or note (`LookBackCard`), the calendar shows a month of the same lights and the pages of the day that is picked (`CalendarMonth`, `PageRow`), and older pages are quiet rows (`EntryRow`). Where `resolveAdaptivePanes` gives two pages, the title and tabs stand above both, the open page is on the first and the older pages on the second. An open note has its list beside it there (`NotesPage`): the folder or the starred notes it was opened from, or every note, with the open one lit, and a note picked from it takes the place of the open one. From the calendar the reader keeps a copy of all of it, as a PDF or a text file (`SaveCopy`, `journal-export`). While someone types, the title and tabs around the page, or a note's date line, fade (`Hush`) and return at the first pause. That is the only place words may fade below the contrast floor, since they still work when touched; under reduced motion they stay as they are. A list of pages leads with the reader's words, and the reading's title is the quiet line. In the notebook, a note goes by its title or its own first line (`noteHeading`), and its quiet line names its folder when the list holds more than one. A reader can lock it all (`JournalGate`): a cover with one button stands over the pages until the phone knows them, and again each time the app is left. Sheets hide under it by themselves (`SheetFrame`, `Covered`). Inside a note, the date line also counts the words, and what the words can become is three rows of icons (`EditorFormatting`): letters, paragraphs, lists. One search looks through entries, notes and saved things at once, in place of the tabs, and `LitWords` lights the match inside the words around it.
 
+- `LightPass` crosses something that has an edge of its own, such as a button or a card. Behind words that lie on the page itself use `LightOver`, which has none.
 - `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
 - The lamp (`src/components/navigation/Lamp.tsx`) is how people get around; there is no tab bar. Hold it and slide, flick, or tap it and then a name. Its light follows the finger along a road and answers as the finger lands, never on a timer. While someone reads it sinks to the foot of the page and its ring fills with the reading.
 - The lamp, its roads and the sign of each place are one drawing (`lamp-shader.ts`): strands under a point wide with light running along them, and every line ends by fading. A new place needs a sign made of the same strands, not a stroked icon. Its names are the display face in `accent`, and only the one the light has reached turns to `text`. While the light stays by a sign, it does one small thing of its own: the sun rises, a page turns, the companion looks up. Under Reduce Motion it only brightens.
+- The lamp, and whatever else floats over a page, stands where `adaptiveFloatLane` puts it: the middle of an iPad, and the second page of an open folding phone, never its fold. With Study beside a Bible chapter, the bar that leads back stands in the middle of the chapter's half.
 - On a closed folding phone the lamp's places stand in the strip beside the page (`SideRailTabs`, `PlaceSigns`): the same signs and names, one under another, with no card behind them. The place the reader is in is lit, and its sign does its small thing once as the light arrives. While someone reads they fold into one small light.
+- The tour of Today (`components/tour/TodayTour.tsx`) is drawn around the lamp, not over it: one light leaves the lamp, runs round one thing at a time and goes home, where the reader takes hold of the real lamp. Its sounds (`LampSound.tour`) land with it, so they change together with `LightMove.guide` and `TOUR_LANDS`. One title and one line for each, no cards and no arrows. Something new worth showing registers itself with `useTourSpot`; four steps is the most.
 - The lamp has its own soft sounds (`lamp-sounds.ts`). They follow "Sound effects" and the silent switch, and give way to anything else that uses sound.
 - Every land at the end of a day has its own sound (`finish-sounds.ts`), in step with its light. It fades with a tap to the end and as the reader goes on, and never cuts there. Under Reduce Motion nothing moves, so the short cue for a finished day plays instead. A new land needs a sound made for its own moments.
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
@@ -284,16 +310,23 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 - The gold button is a small sunrise (`FirstLight`, its shader in `first-light.ts`, its strengths in `Sunlit`): light comes from below its words in thin rings. It leans to where a finger lands, and one ring goes out as the finger lifts. `Button` draws it for `primary`; a gold button that cannot be a `Button` uses the same part. The words keep 4.5 to 1 on it in every accent.
 - `Button lit` makes that light reach further around the one thing to do now. Use it at most once on a screen.
 - `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours. Without `onCommit` it only shows the hour that a list next to it sets, as in the first run.
-- The first run is one sunrise: `PageLight` starts low and faint and climbs with every answer, and `LitProgress` carries light at the front of its line.
-- What Unfold is takes the first run four pages (`Tour`), drawn with the app's own light parts and no art of their own. Its star picture is one that no series draws (`TOUR_FIGURE`).
-- While a series is written, one woven ring of light (`LightFigure`) stands as the reader, whose own words rise into it, and then as what goes into a series: a heart, an open book, the flame of a lamp (`GenerationPulse`). The same strands part and close again as the next picture, with every corner rounded off on the way. It is the sign that work goes on, so it moves for as long as the wait does, past `Flow.lasts`: it says that work goes on, never how far it is.
-- The wait for the first reading shows it taking shape with the reader's name on it (`NamedReading`). When it is here, its own title and passage stand in that place.
-- A series that has just been written opens on its own sky (`SeriesReady`): the light waits, and only the first day's place is marked. It says that the days draw a picture, never which one.
-- A finished series keeps its picture: in light on its own page (`SkyPicture`), with its name and passage, and in foil on the cover of its book. Before the last day is read neither shows it.
-- A study method can be read by hand (`components/methods`, samples at `/dev/methods`): lectio divina is held, a psalm's morning is drawn over its night, a story is pulled tight and let go. Each has one gesture, one line that says what to do, and one field of moving lines behind it (`LightField`), drawn in a single pass. The words never depend on it: `Plain page` holds all of them, and VoiceOver and very large text start there. Every quote is checked against the Bible on the phone first (`lib/method-experience`), and if one fails the reading page stays as it is. The server writes this content for some days only; a day without it has no button.
-- `Your sky` keeps every picture in one place, under the one being drawn. It counts the pictures and never shows or names one that is still to come.
+- `PageLight` is the light behind a page of setup without the field: it starts low and faint and climbs with every answer. `LitProgress` carries light at the front of its line, there and in the first run.
+- `How Unfold works` says what the app is on a few pages (`Tour`), drawn with the app's own light parts and no art of their own. Its star picture is one that no series draws (`TOUR_FIGURE`).
+- The first run is one field (`VerseLights`): every verse of the Bible as one light, set the way a sunflower sets its seeds, so Genesis is the heart and Revelation the rim. It starts as one light, opens, and is never cut: each page only sees it from another place (`first-run-sights.ts`). A light means its verse. A finger on the field reads one out, an answer lights the verse that speaks to it (`answer-verses.ts`), and the first reading's own verse becomes the day. Say where words stand (`words`), and the lights go quiet behind them. Under a price the field stands still. At the end everything gathers into one light low on the page, where Today begins. Before a page without it, the light goes down and is not cut off (`DimsAway`).
+- The first run has one sound per page, a slow pad as long as the field's move, and a small bloom when a verse lights (`first-run-sound.ts`). They play along with the reader's own music and follow "Sound effects", the silent switch and VoiceOver.
+- Words that come up one after another use `LightWords`, in place of typing them out. They stand in their final lines from the first frame, and VoiceOver reads them as one text.
+- The wait for the first reading goes slowly nearer to the field. When the reading is here, the light of its own verse becomes the day, over its title and passage (`DevotionalSegue`).
+- A new series is made in one land with one light in it (`PathLand`, moved by `usePathLand`, laid out in `lib/path-land`), from the first question to its title. The reader carries the light to a word and the land becomes that word's: water for rest, mountains for courage, rain for grief. The light takes in what they write, walks as far as they want to go, and walks those days there and back while they are written: it says that work goes on, never how far it is. `leavePath` and `takePath` hand the land from the questions to the wait as it stands, so nothing cuts. Every page asks for its own goals (`goalsFor`), and each thing glides there and arrives at rest, however often it is sent elsewhere. Words stand where they are and light comes to them; nothing slides. Both screens are dark in every theme. Under Reduce Motion the land goes dark, changes, and comes back.
+- A scene with a sound under it uses `startSceneSound`: two loops, notes over them, and one set of rules about the silent switch, screen readers and other audio.
+- A series that has just been written opens in the same land (`SeriesReady`): the sun comes up, its title stands in the sky, and the light waits at Day 1. Mountains step down for it. It says that the days draw a picture, never which one.
+- A series is one drawing wherever it stands for itself (`SeriesPlate`, its lines in `lib/series-plate.ts`): an open book, one line of light rising from its fold for each day read, and the star that day became. Light goes out over the pages and one leaf is turned, the days climb with the first ones first, each star comes out as its line arrives, the stars are joined last, and then small lights keep climbing. Nothing starts or stops with a hard edge, and nothing waits. The Devotional tab, a series' page, the picture a reader shares (`SeriesShareSheet`) and the cover of the printed book (`lib/series-book.ts`) all show this same drawing. Before the last day is read it joins only the stars that are out; then the page names the picture and its passage. There are no drawn book covers anywhere.
+- Every study method can be read by hand (`components/methods`, samples at `/dev/methods`): lectio divina is held, a psalm's morning is drawn over its night, a letter unfolds, a thread is pulled straight. Each has one gesture, one line that says what to do, and one drawing or field of moving lines. No page can be failed, and nothing a reader does there is scored.
+- The words never depend on the gesture: `Plain page` holds all of them, and VoiceOver and very large text start there. Every quote is checked against the Bible on the phone first (`lib/method-experience`), and if one fails the reading page stays as it is. Words that are retold or imagined say so under them. The server writes this content for some days only; a day without it has no button.
+- A method's screen is built from `components/methods/kit`: `useRoom` gives the picture and the words their places on any screen (over each other on a phone, side by side on a tablet on its side, clear of the last buttons from the start), `useSteps` turns one gesture into steps that also work with a tap and with VoiceOver, `Stack` sets words at one size for all of a method's pages, and `Drawing` holds the strands, glows and sparks. What a page may hold, and how long each line may be, is in `lib/method-shapes`, which the server has a copy of.
+- The day ends under one sky (`NightSky`): its light goes down behind the page, and the stars turn over that place, each with the thread of its way behind it. The days kept in a row stand among them in gold and do not turn. Measure where the words stand (`stand`), and no thread runs behind them.
+- `Your library` is a sky (`LibrarySky`): every series as the picture its days drew, high and low along one river of light that moves with the finger, the one being read first. Under it the same series stand in a plain list with their options. It counts the pictures and never shows or names one that is still to come.
 - There are 243 pictures. The first 15 are for series begun before 26 December 2026 (`GREW`), so a sky that is already being drawn never changes. The others are strokes in `lib/sky-drawings.ts`, each from a verse that names the thing. Another one goes at the end, and only with a new date like `GREW`, because a series finds its picture by the length of the list. A new drawing keeps its outer stars above 60 of 70, where no land reaches them.
-- A star can be asked which day it is (`StarTouch`): on Today, in `Your sky` and on a finished series' page. The sky steps back, one light goes to the star and along the lines that hold it, and the day is said beside it, on the side where those lines are not if both have room. A finger that stays down goes from star to star. A star that is not out says nothing, and until a picture is whole its own lines are never lit. With a screen reader on, the list of days does this instead.
+- A star can be asked which day it is (`StarTouch`): on Today and on a finished series' page. The sky steps back, one light goes to the star and along the lines that hold it, and the day is said beside it, on the side where those lines are not if both have room. A finger that stays down goes from star to star. A star that is not out says nothing, and until a picture is whole its own lines are never lit. With a screen reader on, the list of days does this instead.
 
 ### Moving lines
 
@@ -309,6 +342,8 @@ How they move:
 - A finger is answered at once, and what it moved comes back to rest by itself, without ringing on. `useRipples` listens and `TOUCH_KIT` draws it: one soft ring of light, going out. It never takes a tap that finishes, saves, skips or scrolls, and under Reduce Motion the light only comes up under the finger and goes.
 - Under Reduce Motion the lines hold still where they look best (`Flow.still`) and the light is already there.
 
+A scene that opens once and then only moves takes both its clocks from `useOpening`, so one of them runs at a time and nothing is drawn more than sixty times a second.
+
 Where they fit: an ending, a wait, a way to study, a page with one thing on it. Where stillness is better: Scripture and a reading being read, a page someone is writing on, a list, settings, prices, and anything over a picture that already moves. One field to a screen.
 
 The thread through the chats (`ChatThread`) keeps that rule: light comes down it once as the page opens, and then it holds still. Each chat is a light on it, the open one has a ring, and a new chat is the small sun they all hang from. It lies in the scrolled page in pieces, so here one field is the few small canvases near the page. They are drawn again only while the light comes in, a finger presses, or rows glide to new places. `lib/chat-thread.ts` places the lights and the rows.
@@ -319,7 +354,9 @@ The music player (`MusicLine`) is where a song is shown and moved through: seven
 
 What they cost: a field is one pass over its area, at most sixty times a second. Leave the pixels a shape has nothing for at once, keep loops under sixteen, and never build a path anew for each frame. A field stops when its screen is not in front, in Low Power Mode, and after `Flow.lasts`.
 
-A beginning (`Unfolding`): strands stand folded over one light and open to both sides, like the pages of a book. It is for the first screen, the welcome to Premium and the end of the first reading, and for nothing a reader sees every day. Its light stands on the page's one button, or on its sun, and `words` is where the words are, so no strand runs behind them. A page with a price on it has the still light of `PageLight` and no field.
+Guided meditation (`src/app/meditate.tsx`) is the one page of many small fields: ten skies for how someone feels, and nine doors out of the Bible for everything else. They share two canvases and one clock, together cover less than a page, are drawn every other frame, and rest after `Flow.lasts`. What is touched spreads over the whole page from the finger, a door is walked through, and the page then has one scene. The sky clears as the meditation goes on, the lines thin out behind words, and the controls go out when nobody touches them. It goes on for as long as the session plays, and breathes with the words that lead a breath, which the hand feels turn. `scenes/` holds the drawings. Three of them loop more often than sixteen times, and leave a turn at once where it has nothing to draw. A variable in them is never called `gl`, a name OpenGL keeps for itself. `SceneMove` has the pace. A window wider than tall has the scene on one side and the words on the other. A taller one keeps one lane down its middle.
+
+A beginning (`Unfolding`): strands stand folded over one light and open to both sides, like the pages of a book. It is for the end of the first reading and for nothing a reader sees every day. Its light stands on the page's one button, or on its sun, and `words` is where the words are, so no strand runs behind them. A page with a price on it has the still light of `PageLight` and no field.
 
 The breath guide (`BreathRing`) is a ring of nine strands to breathe with. They lie together when a breath is out, and part and fill with light as it comes in. The light is drawn in from around them and goes out again the same way. The words in the middle change at the turn of a breath, while they are out of sight, and a soft touch marks each turn for eyes that are shut. It goes on for as long as someone breathes with it, in Low Power Mode too, because they are following it.
 
@@ -364,9 +401,9 @@ Source: `src/components/ui`.
 | `Button variant="soft"` | The quiet main action on a page that is mostly words, such as Today: accent at 0.10 with a thin accent border, a pill by default. In a row, give it `flexBasis: '100%'`; `fullWidth` only stretches it inside a column |
 | `Button variant="ghost"` | A second way forward, in the accent. Add `quiet` for a way out or back, such as Skip, Not now or reading a day again: it turns gray, so it never competes with the main action |
 | `Button variant="destructive"` | Filled to confirm a deletion. `destructiveStyle="outline"` for Delete beside other actions |
-| `ScreenHeader` | Back button on a screen opened from another one, with a serif title, or its own content such as a search field, or neither when the page carries its title |
+| `ScreenHeader` | Back button on a screen opened from another one (left out on a page whose facing page has it), with a serif title, or its own content such as a search field, or neither when the page carries its title |
 | `Chip` | Filters, suggestions, references, and `variant="answer"` for the welcome questions. `size="touch"` is 44 points tall. `count` shows a trailing number |
-| `SegmentTabs` | The parts of one page, such as Journal and Notebook. A line slides under the selected one. The Bible hub keeps Apple's own control beside its first heading |
+| `SegmentTabs` | The parts of one page, such as Journal and Notebook. A line slides under the selected one. |
 | `SegmentButton` | One of a few settings side by side, such as line height or translation |
 | `OptionCard` | One choice in a list where one is picked: the first questions, writing style, the companion's manner |
 | `EmptyState` | Every empty list, failed load and missing page: icon, title, message, at most one filled button. `compact` in sheets. `MissingContent` centers it on a page |
@@ -377,14 +414,16 @@ Source: `src/components/ui`.
 | `Spinner` | Something short is on its way: `EmberDots`, small and in the accent |
 | `TapAway` | The space around a sheet or menu, which closes it |
 | `Sheet` | A bottom sheet with standard layout. The default |
-| `ActionSheet` | What can be done with one thing, such as a book on the shelf: a title and `ActionRow`s. A choice runs once the sheet is gone, so what it opens is not lost. `useChoiceAfterClose` gives that to a sheet with its own layout |
+| `ActionSheet` | What can be done with one thing, such as a series in the library: a title and `ActionRow`s. A choice runs once the sheet is gone, so what it opens is not lost. `useChoiceAfterClose` gives that to a sheet with its own layout |
 | `ActionRow` | One choice in a sheet: an icon, a title and a word on what it does. `actionRowStyles` for a sheet that sets its rows in its own list |
 | `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet that uses `SheetFrame`. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
-| `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
-| `SettingsRow` | One row of that card: an icon, what it opens, and what is chosen now. `busy` while it works, `destructive` for what takes something away for good |
+| `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions, and for the row whose page is open beside it |
+| `SettingsRow` | One row of that card: an icon, what it opens, and what is chosen now. `busy` while it works, `destructive` for what takes something away for good, `chosen` while its page is the one open beside it |
+| `SettingsGroupPage` | One group of settings as a page. Where `resolveAdaptivePanes` gives two pages, You and Settings keep the list (`SettingsDoors` with `beside`) on the first and this on the second, and `useOpenSettingsGroup` keeps the open group in the route |
+| `SettingsToggleRow` | The same row with a switch at its end, for something that is on or off |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. So do the names on the lamp's roads |
 | `PressFade` | A touchable that only fades, for full-width rows, `SegmentTabs` and the number grids: a wide row that shrinks pulls away from its edges |
 | `GesturePressFade` | `PressFade` on You, in Settings and on the Premium pages, where the gesture library has to own the press or it is lost |
@@ -392,14 +431,16 @@ Source: `src/components/ui`.
 | `FloatingSurface` | The one surface for everything that floats over a page: raised background, thin border, soft shadow and a line of light along its top edge. `shape` is `bar`, `menu` or `dialog`. `Toast`, `FloatingBar`, `Menu` and the dialog use it, and so do the music player and the lamp's menu on iPad |
 | `Toast` | A short word on what just happened. With an `action`, such as Undo, a line shows the time left; a screen reader hears it. `raised` puts it above another one that is still up |
 | `FloatingBar` | Something that stays until it is closed, such as the way back to a reading. The music player keeps its own insides on the same surface |
-| `Tip` | A pointer at one thing on the page, for the first tour. Card and pointer are one drawn outline, so it takes the surface's colors and shadow and not the part itself |
+| `Tip` | A pointer at one thing on the page. The tour of Today has its own light instead. Card and pointer are one drawn outline, so it takes the surface's colors and shadow and not the part itself |
+| `LitWords` | The words of a search result with what was typed lit, inside a `Text` that sets the type |
 | `Menu` | A short list of `items` beside the button that opened it |
 | `showDialog` | Asks or tells in the middle of the page. It takes the arguments of React Native's `Alert.alert`, and `DialogHost` draws it: the way forward first, the way out last. From `src/lib/dialog.ts` |
 | `CloseButton` | Every X that closes something. `on` is `page`, `sheet` or `card`. The X in a voice recording bar throws a recording away, so it stays with the record controls |
-| `useFloatingPlace` | Where a floating part sits: above the lamp, a note set aside and the players, clear of the edges (`src/hooks`). Something new that stays at the foot of the page says so with `useStandsAtFoot`. All of them together: `/dev/floating-kit` |
+| `useFloatingPlace` | Where a floating part sits: above the lamp, a note set aside and the player, clear of the edges (`src/hooks`). Something new that stays at the foot of the page says so with `useStandsAtFoot`. All of them together: `/dev/floating-kit` |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.
+Under a trackpad or mouse, what can be pressed lights up in its own shape, and the lamp warms. `PressScale`, `PressFade`, `GesturePressFade`, `OptionRow` and `SegmentTabs` do it by themselves; a new touchable part takes `pointerStyle` (`utils/pointer.ts`). A `PressFade` that fills a page or the space around a sheet takes `surface`, so nothing lights.
 Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` gives the shared components inside it dark colors, and `FixedTheme` gives them either theme.
 
 ## Enforcement

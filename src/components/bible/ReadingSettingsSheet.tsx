@@ -12,6 +12,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { Toggle } from '@/components/ui/Toggle';
 import { SegmentButton } from '@/components/ui/SegmentButton';
 import type { BibleReaderSettings, ReadingFontId, ThemeMode } from '@/lib/store';
+import { TRANSLATION_NOTICES, type TranslationNotice } from '@/lib/bible-translations';
 import { Type } from '@/constants/typography';
 
 interface ReadingSettingsSheetProps {
@@ -36,7 +37,7 @@ const PAGE_LAYOUT_OPTIONS: Array<{ label: string; value: NonNullable<BibleReader
   { label: 'Verse by verse', value: 'verses' },
 ];
 
-const TRANSLATION_OPTIONS: Array<BibleReaderSettings['translation']> = ['BSB', 'KJV'];
+const TRANSLATIONS = TRANSLATION_NOTICES.filter((one): one is TranslationNotice & { id: BibleReaderSettings['translation'] } => one.id !== 'WEB');
 
 export function ReadingSettingsSheet({
   visible,
@@ -58,13 +59,12 @@ export function ReadingSettingsSheet({
   return (
     <ReaderBottomSheet
       visible={visible}
-      title="Appearance"
+      title="Reading settings"
       onClose={onClose}
       bottomInset={0}
       maxHeightRatio={0.6}
       dimsPage={false}
       testID="bible-reader-preferences-sheet"
-      accessibilityLabel="Bible reader preferences"
     >
       <View style={styles.content}>
         <ReaderAppearanceControls
@@ -120,20 +120,17 @@ export function ReadingSettingsSheet({
 
           <View style={styles.controlGroup}>
             <Text style={[styles.label, { color: colors.text }]}>Translation</Text>
-            <View style={styles.segmentRowCompact}>
-              {TRANSLATION_OPTIONS.map((translation) => {
-                const selected = settings.translation === translation;
-                return (
-                  <SegmentButton
-                    key={translation}
-                    label={translation}
-                    selected={selected}
-                    onPress={() => updateSettings({ translation })}
-                    accessibilityLabel={`${translation} translation`}
-                    style={styles.translationOption}
-                  />
-                );
-              })}
+            <View style={styles.segmentRow}>
+              {TRANSLATIONS.map(({ id, name }) => (
+                <SegmentButton
+                  key={id}
+                  label={name}
+                  selected={settings.translation === id}
+                  onPress={() => updateSettings({ translation: id })}
+                  accessibilityLabel={name}
+                  style={styles.half}
+                />
+              ))}
             </View>
           </View>
 
@@ -204,11 +201,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing['2'],
   },
-  segmentRowCompact: {
-    flexDirection: 'row',
-    gap: Spacing['2'],
-  },
   half: { flexGrow: 1, flexBasis: '40%' },
   switchRow: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing['3'] },
-  translationOption: { minWidth: 78 },
 });

@@ -1,26 +1,13 @@
 /**
- * EveningCelebration — "Night Sky"
- *
- * A peaceful, distinct alternative to CompletionCelebration for the
- * evening wind-down flow. Instead of energetic expanding circles and
- * upward-drifting motes, the day's light goes down, the stars come out and one
- * gentle line is left.
- *
- * ANIMATION STORYBOARD
- *
- *   0ms        dark overlay expands from center (Narrative.linger)
- *   0ms        the day's light sinks below the page (4200ms)
- *   200ms      stars come out from the top down, then twinkle; one gold star
- *              for each day kept (components/light/NightSky)
- *   2400ms     message text fades in (800ms)
- *   5200ms     one star falls, once
+ * The end of the evening wind-down. The page goes dark, the day's light goes
+ * down, the stars come out and begin to turn (components/light/NightSky), and
+ * one gentle line is left. It is night whatever the theme.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   StyleSheet,
-  useWindowDimensions,
   Modal,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -41,33 +28,9 @@ import { NightSky } from '@/components/light/NightSky';
 import { DarkColors } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
 
-// ─── Expanding dark circle ───────────────────────────────────────────────────
-function DarkExpansion({ bgColor, width, height }: { bgColor: string; width: number; height: number }) {
-  const scale = useSharedValue(0);
-  const diagonal = Math.sqrt(width ** 2 + height ** 2);
+/** Where its one line is expected, as shares of the height. */
+const LINE = { from: 0.4, to: 0.6 };
 
-  useEffect(() => {
-    scale.value = withTiming(1, {
-      duration: Narrative.linger,
-      easing: Ease.drift,
-    });
-  }, [scale]);
-
-  const style = useAnimatedStyle(() => ({
-    position: 'absolute' as const,
-    width: diagonal,
-    height: diagonal,
-    borderRadius: diagonal / 2,
-    left: width / 2 - diagonal / 2,
-    top: height / 2 - diagonal / 2,
-    backgroundColor: bgColor,
-    transform: [{ scale: scale.value }],
-  }));
-
-  return <Animated.View style={style} />;
-}
-
-// ─── Main component ──────────────────────────────────────────────────────────
 interface EveningCelebrationProps {
   visible: boolean;
   onDismiss: () => void;
@@ -84,20 +47,11 @@ export function EveningCelebration({
   kept,
 }: EveningCelebrationProps) {
   const { reducedMotion } = useAccessibleAnimation();
-  // Live window size: an open or closed folding display resizes the sky.
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-
-  // Evening celebration is ALWAYS rendered with the dark night-sky aesthetic
-  // regardless of the user's theme preference. A white "evening" screen with
-  // grey stars looked wrong — night is night. These values are hardcoded so
-  // the celebration stays thematically consistent for light-mode users too.
-  const overlayBg = DarkColors.background;
-  const starColor = DarkColors.text;
-  const messageColor = DarkColors.text;
-
   // The sky fills the window. The words stay out of a side strip.
   const { left, right } = useSafeAreaInsets();
   const sideInsets = { left, right };
+
+  const [stand, setStand] = useState<{ top: number; bottom: number } | null>(null);
 
   // Text animation values
   const overlayOpacity = useSharedValue(0);
@@ -106,7 +60,7 @@ export function EveningCelebration({
 
   useEffect(() => {
     if (visible) {
-      Touch.soft();
+      Touch.lit();
 
       if (reducedMotion) {
         overlayOpacity.value = 1;
@@ -121,7 +75,7 @@ export function EveningCelebration({
         easing: Ease.drift,
       });
 
-      // Message text fades in after stars have populated
+      // The words come while the stars do
       textOpacity.value = withDelay(
         beat(12),
         withTiming(1, { duration: Narrative.linger, easing: Ease.drift })
@@ -151,21 +105,15 @@ export function EveningCelebration({
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <PressFade accessibilityRole="button" activeOpacity={PressOpacity.none} style={StyleSheet.absoluteFill} onPress={onDismiss}>
-        <Animated.View style={[StyleSheet.absoluteFill, overlayStyle]}>
+      <PressFade surface accessibilityRole="button" activeOpacity={PressOpacity.none} style={StyleSheet.absoluteFill} onPress={onDismiss}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.night, overlayStyle]}>
 
-          {/* Expanding dark circle fills the screen */}
-          {!reducedMotion && <DarkExpansion bgColor={overlayBg} width={windowWidth} height={windowHeight} />}
-          {reducedMotion && (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: overlayBg }]} />
-          )}
-
-          <NightSky kept={kept} color={starColor} light={DarkColors.accent} />
+          <NightSky kept={kept} always words={LINE} stand={stand} />
 
           {/* Single message line — centered */}
           <View style={[styles.textContainer, sideInsets]}>
-            <Animated.View style={textStyle}>
-              <Text style={[styles.messageText, { color: messageColor }]}>
+            <Animated.View style={textStyle} onLayout={({ nativeEvent: { layout } }) => setStand({ top: layout.y, bottom: layout.y + layout.height })}>
+              <Text style={[styles.messageText, { color: DarkColors.text }]}>
                 {message}
               </Text>
             </Animated.View>
@@ -178,6 +126,7 @@ export function EveningCelebration({
 }
 
 const styles = StyleSheet.create({
+  night: { backgroundColor: DarkColors.background },
   textContainer: {
     ...StyleSheet.absoluteFill,
     justifyContent: 'center',

@@ -18,9 +18,11 @@ const shown = COMPANION_ACTIONS.filter((action) => !action.internal);
 const SCREENS: Record<string, string | null> = {
   '(tabs)/(ask)/index': 'chat.new',
   '(tabs)/(bible)/index': 'bible.open',
+  'companion-memory': 'memory.open',
   '(tabs)/(bible)/reader': 'bible.open',
   '(tabs)/(bible)/search': 'bible.search',
   '(tabs)/(journal)/index': 'journal.open',
+  '(tabs)/(journal)/calendar': 'journal.calendar',
   '(tabs)/(journal)/entry': 'journal.write',
   '(tabs)/(journal)/journal-detail': 'journal.open',
   '(tabs)/(journal)/note-detail': 'note.add',
@@ -31,7 +33,6 @@ const SCREENS: Record<string, string | null> = {
   '(tabs)/(today)/reading': 'reading.open',
   '(tabs)/(today)/day-menu': 'reading.day',
   '(tabs)/(today)/journal-detail': 'journal.open',
-  '(tabs)/(today)/my-content': 'saved.open',
   '(tabs)/(today)/past-devotionals': 'series.library',
   '(tabs)/(today)/series-detail': 'series.library',
   '(tabs)/(today)/your-sky': 'sky.open',
@@ -39,7 +40,6 @@ const SCREENS: Record<string, string | null> = {
   '(tabs)/(you)/index': 'you.open',
   '(tabs)/(you)/checkin-schedule': 'reminder.midday',
   '(tabs)/(you)/gifts': 'gift.open',
-  '(tabs)/(you)/my-content': 'saved.open',
   '(tabs)/(you)/past-devotionals': 'series.library',
   '(tabs)/(you)/series-detail': 'series.library',
   '(tabs)/(you)/settings': 'settings.open',
@@ -47,6 +47,7 @@ const SCREENS: Record<string, string | null> = {
   generating: 'series.new',
   'how-it-works': 'how.open',
   'life-update': 'life.update',
+  'new-series': 'series.new',
   onboarding: 'series.new',
   paywall: 'premium.open',
   'streak-settings': 'streak.open',
@@ -56,9 +57,13 @@ const SCREENS: Record<string, string | null> = {
   'share-card': null,
   // The publishers' notices, one step inside Settings.
   '(tabs)/(you)/bible-translations': null,
+  // Writes to every reader, from the owner's phone alone.
+  '(tabs)/(you)/announce': null,
   // Only from a reading that has one.
   method: null,
   reveal: null,
+  // Not open to readers yet.
+  meditate: null,
   // The way in, before there is anything to ask about.
   index: null,
 };

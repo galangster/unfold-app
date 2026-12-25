@@ -241,7 +241,7 @@ export const READING_ACTIONS: CompanionActionDefinition[] = [
       if (!chosen) {
         if (paused.length === 0) {
           return {
-            state: 'opened', text: 'Nothing is paused. Your finished series are in your library.', title: 'Your devotionals',
+            state: 'opened', text: 'Nothing is paused. Your finished series are in your library.', title: 'Your library',
             open: { label: 'Open', href: LIBRARY },
           };
         }
@@ -295,7 +295,7 @@ export const READING_ACTIONS: CompanionActionDefinition[] = [
         if (devotionals.length === 0) return noSeries();
         if (devotionals.length > MOST_CHOICES) {
           return {
-            state: 'opened', go: true, text: 'Here are all of them. Hold one, or tap its menu, to delete it.', title: 'Your devotionals',
+            state: 'opened', go: true, text: 'Here are all of them. Tap the dots beside one to delete it.', title: 'Your library',
             open: { label: 'Open', href: LIBRARY },
           };
         }
@@ -329,10 +329,10 @@ export const READING_ACTIONS: CompanionActionDefinition[] = [
     id: 'series.library',
     group: 'readings',
     icon: 'book',
-    title: 'See all my devotionals',
+    title: 'See my library',
     example: 'Show my past devotionals',
     run: () => ({
-      state: 'opened', go: true, text: 'Everything you’ve read, on one shelf.', title: 'Your devotionals',
+      state: 'opened', go: true, text: 'Everything you’ve read, in one sky.', title: 'Your library',
       open: { label: 'Open', href: LIBRARY }, form: 'book',
     }),
   },

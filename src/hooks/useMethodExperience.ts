@@ -1,14 +1,35 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchVerseLocal } from '@/lib/bible-api';
 import { subscribeBibleDbStatus, type BibleTranslation } from '@/lib/bible-db';
-import { parseMethodExperience, quotesStand, type MethodExperience } from '@/lib/method-experience';
+import { chapterOf, parseMethodExperience, quotesOf, quotesStand, type MethodExperience, type Verse } from '@/lib/method-experience';
+import { standsAt, standsIn } from '@/lib/method-shapes';
 import type { DevotionalDay } from '@/lib/store';
 
 /** The translations on the phone, the only ones a quote can be checked against. */
 const HELD: readonly string[] = ['BSB', 'KJV'];
 
+const lookUp = async (reference: string, translation: BibleTranslation): Promise<Verse[]> =>
+  (await fetchVerseLocal(reference, translation))?.passage?.verses ?? [];
+
+/** The day's verses, if every quote on the page was found where it says it stands. */
+async function versesBehind(experience: MethodExperience, reference: string): Promise<Verse[] | null> {
+  const translation = experience.translation as BibleTranslation;
+  const verses = await lookUp(reference, translation);
+  if (!quotesStand(experience, verses)) return null;
+  const { cites, other } = quotesOf(experience);
+  const found = await Promise.all([
+    ...cites.map(async (cite) => standsAt(cite, await lookUp(cite.ref, translation))),
+    ...other.map(async (quote) => standsIn(quote, await lookUp(`${chapterOf(reference)}:${quote.verse}`, translation === 'BSB' ? 'KJV' : 'BSB'))),
+  ]);
+  return found.every(Boolean) ? verses : null;
+}
+
+const NO_VERSES: Verse[] = [];
+
 interface Checked {
   experience: MethodExperience | null;
+  /** The day's passage, verse by verse, in the experience's translation. */
+  verses: Verse[];
   /** The passage is still being looked up. */
   checking: boolean;
 }
@@ -26,23 +47,23 @@ export function useMethodExperience(day: DevotionalDay | undefined): Checked {
     const read = written && reference ? parseMethodExperience(day?.studyMethod, JSON.parse(written)) : null;
     return read && HELD.includes(read.translation) ? read : null;
   }, [day?.studyMethod, reference, written]);
-  const [answer, setAnswer] = useState<{ about: MethodExperience; reference: string; stands: boolean } | null>(null);
+  const [answer, setAnswer] = useState<{ about: MethodExperience; reference: string; verses: Verse[] | null } | null>(null);
 
   useEffect(() => {
     if (!parsed || !reference) return;
     let cancelled = false;
     let stood = false;
-    const say = (stands: boolean) => {
+    const say = (verses: Verse[] | null) => {
       if (cancelled || stood) return;
-      stood = stands;
-      setAnswer({ about: parsed, reference, stands });
+      stood = verses !== null;
+      setAnswer({ about: parsed, reference, verses });
     };
     const look = () => {
       if (stood) return;
-      fetchVerseLocal(reference, parsed.translation as BibleTranslation)
-        .then((found) => say(!!found?.passage && quotesStand(parsed, found.passage.verses)))
+      versesBehind(parsed, reference)
+        .then(say)
         // No passage to check against, so no method screen.
-        .catch(() => say(false));
+        .catch(() => say(null));
     };
     look();
     // The Bible may still be downloading while the reading is open.
@@ -51,5 +72,5 @@ export function useMethodExperience(day: DevotionalDay | undefined): Checked {
   }, [parsed, reference]);
 
   const known = answer !== null && answer.about === parsed && answer.reference === reference;
-  return { experience: known && answer.stands ? parsed : null, checking: parsed !== null && !known };
+  return { experience: known && answer.verses ? parsed : null, verses: (known && answer.verses) || NO_VERSES, checking: parsed !== null && !known };
 }

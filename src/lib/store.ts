@@ -8,6 +8,7 @@ import { InterFontFamily, SourceSerifFontFamily, FontSize } from '@/constants/fo
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ThemeCategory, DevotionalType } from '../constants/devotional-types';
+import type { CompanionMemory } from './companion-notes';
 import type { CompanionPersonality } from './companion-personality';
 import { logBugError, logBugEvent } from './bug-logger';
 import { logger } from './logger';
@@ -217,6 +218,8 @@ export interface UserProfile {
   devotionalLength: DevotionalLength;
   reminderTime: string;
   dailyReminderEnabled: boolean;
+  /** The reader asked for news from Unfold. Nothing is sent until they do. */
+  newsNotifications?: boolean;
   /** ISO time the backend last confirmed it holds this device's push token. */
   pushRegisteredAt?: string;
   /**
@@ -251,6 +254,8 @@ export interface UserProfile {
   obstacles?: string[];
   companionName?: string;
   companionPersonality?: CompanionPersonality;
+  /** What the companion remembers about them. Nothing stored means on, with no notes yet. */
+  companionMemory?: CompanionMemory;
   // Onboarding personalization inputs (mirror-back v2, diagnostic round, key people, upcoming event)
   keyPeople?: { name: string; relationship: string }[];
   upcomingEvent?: { label: string; date: string };
@@ -872,9 +877,6 @@ interface UnfoldState {
   /** Title of a series the user just completed (set from reading screen) */
   justCompletedSeriesTitle: string | null;
   clearJustCompletedSeriesTitle: () => void;
-  /** Whether user has ever played audio */
-  hasUsedAudio: boolean;
-  setHasUsedAudio: () => void;
 
   // Server-side generation tracking
   pendingJobId: string | null;
@@ -1050,7 +1052,6 @@ const initialState = {
   ...NUDGE_INITIAL_STATE,
   streakJustReset: false,
   justCompletedSeriesTitle: null as string | null,
-  hasUsedAudio: false,
   // Check-in notification toggles & custom times
   middayCheckInEnabled: true,
   eveningWindDownEnabled: true,
@@ -2351,7 +2352,6 @@ export const useUnfoldStore = create<UnfoldState>()(
       resetNudgeSession: () => set({ nudgeShownThisSession: false }),
       clearStreakJustReset: () => set({ streakJustReset: false }),
       clearJustCompletedSeriesTitle: () => set({ justCompletedSeriesTitle: null }),
-      setHasUsedAudio: () => set({ hasUsedAudio: true }),
 
       // Check-in notification toggles & custom times
       setMiddayCheckInEnabled: (enabled) => set({ middayCheckInEnabled: enabled }),
@@ -2389,13 +2389,10 @@ export const useUnfoldStore = create<UnfoldState>()(
         }),
 
       // Deferred generation
-      addUsedStoryId: (devotionalId, storyId) => set((state) => {
-        const devo = state.devotionals.find((d) => d.id === devotionalId);
-        if (devo) {
-          devo.usedStoryIds = [...(devo.usedStoryIds ?? []), storyId];
-        }
-        return { devotionals: [...state.devotionals] };
-      }),
+      addUsedStoryId: (devotionalId, storyId) => set((state) => ({
+        devotionals: state.devotionals.map((d) =>
+          d.id === devotionalId ? { ...d, usedStoryIds: [...(d.usedStoryIds ?? []), storyId] } : d),
+      })),
 
       // Server-side generation tracking
       setPendingJobId: (id) => set({ pendingJobId: id }),

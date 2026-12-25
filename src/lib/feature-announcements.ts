@@ -1,62 +1,27 @@
 import { mmkvStorage } from './mmkv-storage';
-import { MUSIC_ANNOUNCEMENT } from './music-announcement';
 
 export const FEATURE_ANNOUNCEMENTS_KEY = 'feature-announcements';
 
-export const BOOKSHELF_ANNOUNCEMENT_ID = 'bookshelf-v1';
-export const BOOKSHELF_LIBRARY_ANNOUNCEMENT_ID = 'bookshelf-library-v1';
-export const COMPANION_ANNOUNCEMENT_ID = 'companion-v1';
-export const REFLECTION_ANNOUNCEMENT_ID = 'reflection-navigation-v1';
-const LEGACY_ANNOUNCEMENT_IDS = [BOOKSHELF_ANNOUNCEMENT_ID] as const;
-
-export type FeatureAnnouncementKind = 'bookshelf' | 'companion' | 'music' | 'reflection';
-
 export type FeatureAnnouncementPage = {
+  /** Kept for good, and never used again for another page. */
   id: string;
-  kind: FeatureAnnouncementKind;
   title: string;
   body: string;
 };
 
-export type FeatureAnnouncementAvailability = {
-  bookshelf: boolean;
-  companion: boolean;
-  music: boolean;
-  reflection: boolean;
-};
+/** What the pop-up on Today tells a reader who has updated, one page each. */
+export const FEATURE_ANNOUNCEMENT_CATALOG: FeatureAnnouncementPage[] = [];
 
-export const FEATURE_ANNOUNCEMENT_CATALOG: readonly FeatureAnnouncementPage[] = [
-  {
-    id: BOOKSHELF_LIBRARY_ANNOUNCEMENT_ID,
-    kind: 'bookshelf',
-    title: 'Your new bookshelf.',
-    body: 'Tap or swipe your book in the Devotional tab to open your reading. Find finished books and your first devotional in Profile, then Past devotionals. Share book covers there, too.',
-  },
-  {
-    id: COMPANION_ANNOUNCEMENT_ID,
-    kind: 'companion',
-    title: 'Meet your Companion.',
-    body: 'Choose a gentle, thoughtful, or encouraging Companion in Settings.',
-  },
-  {
-    id: MUSIC_ANNOUNCEMENT.id,
-    kind: 'music',
-    title: MUSIC_ANNOUNCEMENT.title,
-    body: MUSIC_ANNOUNCEMENT.description,
-  },
-  {
-    id: REFLECTION_ANNOUNCEMENT_ID,
-    kind: 'reflection',
-    title: 'Move through your reflections.',
-    body: 'Use Previous and Next above the keyboard to move between questions. Your draft stays with you as you go.',
-  },
-];
+/** Pages of earlier versions. Their ids stay taken. */
+export const RETIRED_ANNOUNCEMENT_IDS = [
+  'bookshelf-v1',
+  'bookshelf-library-v1',
+  'companion-v1',
+  'background-music-v1',
+  'reflection-navigation-v1',
+] as const;
 
-const KNOWN_IDS = new Set([
-  ...FEATURE_ANNOUNCEMENT_CATALOG.map((page) => page.id),
-  ...LEGACY_ANNOUNCEMENT_IDS,
-]);
-const KNOWN_STATUSES = new Set(['seen', 'dismissed', 'tried']);
+const KNOWN_STATUSES = new Set(['seen', 'dismissed']);
 
 export type FeatureAnnouncementRecord = {
   status: string;
@@ -73,7 +38,6 @@ export type FeatureAnnouncementGateInput = {
   todayReadingAvailable: boolean;
   soundOff: boolean;
   timerIdle: boolean;
-  narrationActive: boolean;
   voiceActive: boolean;
   keyboardVisible: boolean;
   appActive: boolean;
@@ -96,7 +60,7 @@ function readRaw(): Record<string, FeatureAnnouncementRecord> {
     if (!parsed || typeof parsed !== 'object') return {};
     const next: Record<string, FeatureAnnouncementRecord> = {};
     for (const [id, record] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!KNOWN_IDS.has(id) || !record || typeof record !== 'object') continue;
+      if (!isKnownAnnouncementId(id) || !record || typeof record !== 'object') continue;
       const item = record as Record<string, unknown>;
       if (typeof item.status !== 'string' || !KNOWN_STATUSES.has(item.status)) continue;
       if (typeof item.at !== 'number' || !Number.isFinite(item.at)) continue;
@@ -109,7 +73,7 @@ function readRaw(): Record<string, FeatureAnnouncementRecord> {
 }
 
 export function isKnownAnnouncementId(id: string): boolean {
-  return KNOWN_IDS.has(id);
+  return FEATURE_ANNOUNCEMENT_CATALOG.some((page) => page.id === id);
 }
 
 export function hasSeenAnnouncement(id: string): boolean {
@@ -117,7 +81,7 @@ export function hasSeenAnnouncement(id: string): boolean {
 }
 
 export function recordAnnouncement(id: string, status: string): void {
-  if (!KNOWN_IDS.has(id) || !KNOWN_STATUSES.has(status)) return;
+  if (!isKnownAnnouncementId(id) || !KNOWN_STATUSES.has(status)) return;
   const record = { status, at: Date.now() };
   const next = {
     ...readRecords(),
@@ -131,16 +95,14 @@ export function recordAnnouncement(id: string, status: string): void {
   }
 }
 
-export function listPendingAnnouncementPages(
-  availability: FeatureAnnouncementAvailability,
-): FeatureAnnouncementPage[] {
+export function listPendingAnnouncementPages(): FeatureAnnouncementPage[] {
   const records = readRecords();
-  return FEATURE_ANNOUNCEMENT_CATALOG.filter((page) => availability[page.kind] && !records[page.id]);
+  return FEATURE_ANNOUNCEMENT_CATALOG.filter((page) => !records[page.id]);
 }
 
 export function dismissAnnouncementPages(ids: readonly string[]): void {
   for (const id of ids) {
-    if (!KNOWN_IDS.has(id) || hasSeenAnnouncement(id)) continue;
+    if (!isKnownAnnouncementId(id) || hasSeenAnnouncement(id)) continue;
     recordAnnouncement(id, 'dismissed');
   }
 }
@@ -161,7 +123,6 @@ export function canAnnounceFeatures(input: FeatureAnnouncementGateInput): boolea
     && input.isTodayHome
     && input.soundOff
     && input.timerIdle
-    && !input.narrationActive
     && !input.voiceActive
     && !input.keyboardVisible
     && input.appActive

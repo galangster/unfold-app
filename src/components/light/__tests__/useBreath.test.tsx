@@ -65,7 +65,7 @@ it('breathes without a jump for as long as someone follows, and says each turn',
   const open = go(BREATH_HALF_MS * 6.5);
   expect(leap([0, ...open])).toBeLessThan(0.01);
   expect(Math.max(...open)).toBeGreaterThan(0.999);
-  expect(turned.mock.calls).toEqual([['in', true], ['out', false], ['in', false], ['out', false], ['in', false], ['out', false], ['in', false]]);
+  expect(turned.mock.calls).toEqual([['in'], ['out'], ['in'], ['out'], ['in'], ['out'], ['in']]);
   go(20 * 60 * 1000, 50);
   expect(mockRuns).toBe(true);
 });
@@ -92,7 +92,7 @@ it.each([0.5, 0.95, 1.4, 1.9])('goes on into a breath in when it is taken up aga
   const open = go(BREATH_HALF_MS * 5);
   expect(leap([before, ...open])).toBeLessThan(0.02);
   expect(open[30]).toBeGreaterThan(before);
-  expect(turned.mock.calls[0]).toEqual(['in', true]);
+  expect(turned.mock.calls[0]).toEqual(['in']);
 });
 
 it('winds the strands no faster than they are meant to go', () => {
@@ -121,7 +121,7 @@ it('stands still and is only lit under Reduce Motion, and moves once that is swi
   expect(mockRuns).toBe(false);
   show(true, false);
   expect(leap([BREATH_STILL, ...go(BREATH_HALF_MS * 2)])).toBeLessThan(0.01);
-  expect(turned).toHaveBeenCalledWith('in', true);
+  expect(turned).toHaveBeenCalledWith('in');
 });
 
 it.each([[true, true], [false, true], [false, false]])('goes on when it is tapped while word that it rests is on its way (following %s, still %s)', (active, still) => {
@@ -157,4 +157,24 @@ it.each([[true, true], [false, true], [false, false]])('goes on when it is tappe
   go(2000);
   expect(now.on.value).toBe(active ? 1 : 0);
   expect(mockRuns).toBe(false);
+});
+
+it('says nothing of a turn that was on its way when someone rested or left', () => {
+  show(true);
+  go(BREATH_HALF_MS - 200);
+  turned.mockClear();
+  mockLate = [];
+  go(400);
+  expect(mockLate.length).toBeGreaterThan(0);
+  const [late] = mockLate;
+  show(false);
+  late();
+  expect(turned).not.toHaveBeenCalled();
+  show(true);
+  late();
+  expect(turned).toHaveBeenCalledTimes(1);
+  act(() => tree?.unmount());
+  tree = null;
+  late();
+  expect(turned).toHaveBeenCalledTimes(1);
 });

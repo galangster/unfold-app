@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation, useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
 } from 'react-native-reanimated';
@@ -24,13 +24,6 @@ const CORE = 190;
 const HEART = 84;
 /** How far over the horizon the light falls, both ways. */
 const SPILL = 420;
-
-/** What the hand feels: the sun leaving, the sun whole, then the star. */
-const PULSES: readonly { at: number; feel: 'soft' | 'success' }[] = [
-  { at: Daybreak.rises, feel: 'soft' },
-  { at: Daybreak.crowns, feel: 'soft' },
-  { at: Daybreak.lands, feel: 'success' },
-];
 
 /**
  * The end of a day's reading. The sun that waited under Today's horizon comes
@@ -88,21 +81,20 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
     }
     clock.value = 0;
     clock.value = withTiming(end, { duration: end, easing: Ease.steady });
-    const timers = [setTimeout(() => {
+    // The hand feels the sun come up and the star take its place, on the same clock.
+    Touch.sunrise(last);
+    const landing = setTimeout(() => {
       landed.value = withTiming(1, { duration: Daybreak.over - Daybreak.lands, easing: Ease.loop });
       answer.value = withTiming(1, { duration: Daybreak.answers, easing: Ease.loop }, (done) => {
         if (done) answer.value = withTiming(0, { duration: Daybreak.answers * 3, easing: Ease.loop });
       });
       if (last) whole.value = withTiming(1, { duration: Daybreak.pictured - Daybreak.lands, easing: Ease.loop });
-    }, Daybreak.lands)];
-    PULSES.forEach(({ at, feel }) => {
-      timers.push(setTimeout(() => {
-        if (at === Daybreak.lands) felt.current = true;
-        if (AppState.currentState === 'active') void Touch[feel]();
-      }, at));
-    });
+    }, Daybreak.lands);
+    const done = setTimeout(() => { felt.current = true; }, last ? Daybreak.pictured : Daybreak.lands);
     return () => {
-      timers.forEach(clearTimeout);
+      clearTimeout(landing);
+      clearTimeout(done);
+      Touch.still();
       cancelAnimation(clock);
       cancelAnimation(landed);
       cancelAnimation(answer);
@@ -111,11 +103,11 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
     };
   }, [answer, clock, end, hurried, landed, last, reducedMotion, sun, whole]);
 
-  // Skipping still ends on the touch that says it is done.
+  // Skipping still ends on the star coming up.
   useEffect(() => {
     if (!hurried || felt.current) return;
     felt.current = true;
-    void Touch.success();
+    Touch.lit();
   }, [hurried]);
 
   const { horizon, place } = skyGeometry(frame.width, frame.height, frame.y);

@@ -1,7 +1,8 @@
 /** Which days hold writing, and which older page to open again today. All of it stays on the phone. */
 import type { JournalEntry, Note } from '@/lib/store';
 import { entryWords } from '@/lib/journal-words';
-import { hasMeaningfulNoteContent } from '@/lib/note-html';
+import { isBlank, plainNoteWords } from '@/lib/note-html';
+import { englishDate } from './english-date';
 
 const DAY_MS = 86_400_000;
 const WEEK = 7;
@@ -27,7 +28,7 @@ export function lastSevenDays(entries: readonly JournalEntry[], notes: readonly 
   const today = dayStart(now);
   const days = Array.from({ length: WEEK }, (_, index): WrittenDay => {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (WEEK - 1 - index));
-    const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
+    const weekday = englishDate(date, { weekday: 'long' });
     return { key: `${date.getMonth() + 1}-${date.getDate()}`, initial: weekday[0], weekday, isToday: index === WEEK - 1 };
   });
   const dayOf = (iso: string) => days[WEEK - 1 - daysBetween(new Date(iso), now)];
@@ -41,7 +42,7 @@ export function lastSevenDays(entries: readonly JournalEntry[], notes: readonly 
   }
   for (const note of notes) {
     const day = dayOf(note.createdAt);
-    if (day && !day.noteId && hasMeaningfulNoteContent({ title: note.title, html: note.content })) day.noteId = note.id;
+    if (day && !day.noteId && pageWords({ kind: 'note', note })) day.noteId = note.id;
   }
   return days;
 }
@@ -51,7 +52,7 @@ export function partOfDay(now: Date): string {
   const hour = now.getHours();
   // One in the morning still belongs to the night before.
   const day = hour < 5 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : now;
-  const weekday = day.toLocaleDateString('en-US', { weekday: 'long' });
+  const weekday = englishDate(day, { weekday: 'long' });
   if (hour < 5 || hour >= 21) return `${weekday} night`;
   if (hour < 12) return `${weekday} morning`;
   return `${weekday} ${hour < 17 ? 'afternoon' : 'evening'}`;
@@ -61,11 +62,42 @@ export function partOfDay(now: Date): string {
 export const isFromToday = (page: { createdAt: string; updatedAt: string }, now: Date) =>
   [page.createdAt, page.updatedAt].some((iso) => daysBetween(new Date(iso), now) === 0);
 
-export interface LookBackPage {
-  entry: JournalEntry;
+/** Something written: a page of the journal, or a note. */
+export type WrittenPage = { kind: 'entry'; entry: JournalEntry } | { kind: 'note'; note: Note };
+
+export type LookBackPage = WrittenPage & {
   words: string;
   /** "A month ago" */
   when: string;
+};
+
+/** A note is replaced when it changes, so its words are read once. */
+const noteWords = new WeakMap<Note, string>();
+
+/** The words a page is known by: an entry's first, a note's own or its name. */
+export function pageWords(page: WrittenPage): string {
+  if (page.kind === 'entry') return entryWords(page.entry);
+  const { note } = page;
+  const known = noteWords.get(note);
+  if (known !== undefined) return known;
+  const body = plainNoteWords(note.content).replace(/\s+/g, ' ').trim();
+  const title = note.title.trim();
+  const words = !isBlank(body) ? body : isBlank(title) ? '' : title;
+  noteWords.set(note, words);
+  return words;
+}
+
+/** When a page was begun, then when an entry was last written in. A note's own date also moves when it is filed or starred. */
+export const pageDates = (page: WrittenPage): string[] => (
+  page.kind === 'entry' ? [page.entry.createdAt, page.entry.updatedAt] : [page.note.createdAt]
+);
+
+/** Every page with words on it. */
+export function writtenPages(entries: readonly JournalEntry[], notes: readonly Note[]): WrittenPage[] {
+  return [
+    ...entries.map((entry): WrittenPage => ({ kind: 'entry', entry })),
+    ...notes.map((note): WrittenPage => ({ kind: 'note', note })),
+  ].filter(pageWords);
 }
 
 /** Too few words to be worth reading again. */
@@ -86,16 +118,16 @@ function howLongAgo(date: Date, now: Date): string {
  * One older page for today: from this day in an earlier year, else this day in
  * an earlier month, else one that changes each day. Nothing from the last week.
  */
-export function pickLookBack(entries: readonly JournalEntry[], now: Date): LookBackPage | null {
-  const pages = entries.flatMap((entry) => {
-    const date = new Date(entry.createdAt);
-    const words = entryWords(entry);
-    return words.length >= FEWEST_LETTERS && daysBetween(date, now) >= WEEK ? [{ entry, words, date }] : [];
+export function pickLookBack(entries: readonly JournalEntry[], notes: readonly Note[], now: Date): LookBackPage | null {
+  const pages = writtenPages(entries, notes).flatMap((page) => {
+    const date = new Date(pageDates(page)[0]);
+    const words = pageWords(page);
+    return words.length >= FEWEST_LETTERS && daysBetween(date, now) >= WEEK ? [{ page, words, date }] : [];
   }).sort((a, b) => a.date.getTime() - b.date.getTime());
   if (pages.length === 0) return null;
   const sameDate = pages.filter(({ date }) => date.getDate() === now.getDate());
-  const page = sameDate.find(({ date }) => date.getMonth() === now.getMonth())
+  const picked = sameDate.find(({ date }) => date.getMonth() === now.getMonth())
     ?? sameDate[0]
     ?? pages[Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY_MS) % pages.length];
-  return { entry: page.entry, words: page.words, when: howLongAgo(page.date, now) };
+  return { ...picked.page, words: picked.words, when: howLongAgo(picked.date, now) };
 }

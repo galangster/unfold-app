@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, type LayoutChangeEvent, type Text as NativeText } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { FirstDaysRoad } from '@/components/light/FirstDaysRoad';
 import { ROAD_BEND, ROAD_RISE, overWords, type RoadPlace } from '@/components/light/road-place';
 import type { ColorTheme } from '@/constants/colors';
-import { beat } from '@/constants/animations';
+import { Duration, Ease, beat } from '@/constants/animations';
 import { Page, Spacing } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -102,6 +102,28 @@ export function FirstDays({ colors, readingTitle, onContinue, onWithout }: Props
     return () => clearTimeout(timer);
   }, [isPromised, isRefused]);
 
+  // The road goes down before the next page comes, which is dark. Its drawing
+  // would otherwise be gone in one frame.
+  const shown = useSharedValue(1);
+  const goingDown = useAnimatedStyle(() => ({ opacity: shown.value }));
+  const [isGoing, setIsGoing] = useState(false);
+  const continueRef = useRef(onContinue);
+  continueRef.current = onContinue;
+  const leave = () => {
+    if (isGoing) return;
+    if (reducedMotion) {
+      onContinue();
+      return;
+    }
+    setIsGoing(true);
+    shown.value = withTiming(0, { duration: Duration.slow, easing: Ease.loop });
+  };
+  useEffect(() => {
+    if (!isGoing) return;
+    const timer = setTimeout(() => continueRef.current(), Duration.slow);
+    return () => clearTimeout(timer);
+  }, [isGoing]);
+
   const rowHeight = Math.max(tallest + DAY_ROW_AIR, Math.min(DAY_ROW_MAX, Math.max(DAY_ROW_MIN, Math.round(height * 0.13))));
   const onNamesLayout = useCallback((event: LayoutChangeEvent) => {
     const { height: grown } = event.nativeEvent.layout;
@@ -126,7 +148,7 @@ export function FirstDays({ colors, readingTitle, onContinue, onWithout }: Props
   const afterTheRoad = wordsTop !== null && listTop === null ? ROAD_BEATS : 0;
 
   return (
-    <View ref={ref} onLayout={onLayout} style={styles.screen}>
+    <Animated.View ref={ref} onLayout={onLayout} pointerEvents={isGoing ? 'none' : 'auto'} style={[styles.screen, goingDown]}>
       <FirstDaysRoad days={DAYS.length} today={2} place={page === 'days' ? beside ?? over : over} origin={origin} scroll={scroll} still={reducedMotion} />
       {page === 'done' ? (
         <Animated.View key="done" exiting={reducedMotion ? undefined : Leave.quick()} style={styles.screen}>
@@ -183,12 +205,12 @@ export function FirstDays({ colors, readingTitle, onContinue, onWithout }: Props
               size="lg"
               lit
               label={page === 'done' ? 'See my three days' : 'Continue'}
-              onPress={() => (page === 'done' ? setPage('days') : onContinue())}
+              onPress={() => (page === 'done' ? setPage('days') : leave())}
             />
           </Animated.View>
         )}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

@@ -61,6 +61,9 @@ jest.mock('../gift-storage', () => ({
   clearPendingGiftPurchase: jest.fn(async () => undefined),
 }));
 
+const mockResetJournalLock = jest.fn();
+jest.mock('../journal-lock', () => ({ JOURNAL_LOCK_KEY: 'journal-lock-enabled', resetJournalLock: () => mockResetJournalLock() }));
+
 jest.mock('../mmkv-storage', () => ({
   mmkvStorage: {
     getItem: jest.fn((key: string) => mockStore.get(key) ?? null),
@@ -126,10 +129,6 @@ jest.mock('../paywall-diagnostics', () => ({
   clearPaywallDiagnosticsFile: jest.fn(() => Promise.resolve()),
 }));
 
-jest.mock('../tts-service', () => ({
-  clearAudioCache: jest.fn(() => Promise.resolve()),
-}));
-
 jest.mock('../widget-bridge', () => ({
   clearWidgets: jest.fn(),
 }));
@@ -175,6 +174,7 @@ import {
   rotateDeviceId,
   purgeRealStoreForRecoveryReset,
 } from '../mmkv-storage';
+import * as haptics from '../haptics';
 import { cancelAllScheduledNotifications } from '../notifications';
 import { useUnfoldStore } from '../store';
 import { clearBridgeCache } from '../bridge-service';
@@ -188,6 +188,7 @@ import {
   startCompanionRecording,
   writeCompanionDraft,
 } from '../companion-drafts';
+import { usePersonalContextEdit } from '../personal-context-edit';
 import { clearExamenCache } from '../examen-service';
 import { clearScriptureExplainCache } from '../scripture-explain-api';
 import { clearVerseCache } from '../bible-api';
@@ -195,7 +196,6 @@ import { clearTrialNotificationMirror } from '../trial-notification';
 import { clearBugLogEntries } from '../bug-logger';
 import { clearReviewPromptState } from '../review-prompt';
 import { clearPaywallDiagnosticsFile } from '../paywall-diagnostics';
-import { clearAudioCache } from '../tts-service';
 import { clearWidgets } from '../widget-bridge';
 import { clearGiftSession, clearPendingGiftPurchase } from '../gift-storage';
 import {
@@ -312,7 +312,15 @@ describe('performFullLocalReset', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('auto-trial-series-intent-v1');
     expect(FULL_RESET_MMKV_KEYS).toContain('onboarding-completed-reported-v1');
     expect(FULL_RESET_MMKV_KEYS).toContain('sound-effects-enabled');
+    expect(FULL_RESET_MMKV_KEYS).toContain('touch-enabled');
     expect(FULL_RESET_MMKV_KEYS).toContain('success-cue-ledger');
+    expect(FULL_RESET_MMKV_KEYS).toContain('@unfold_bible_recent_searches');
+  });
+
+  it('takes the lock off a journal that is gone', async () => {
+    expect(FULL_RESET_MMKV_KEYS).toContain('journal-lock-enabled');
+    await performFullLocalReset();
+    expect(mockResetJournalLock).toHaveBeenCalled();
   });
 
   it('forgets the profile snapshot the server refused as older', () => {
@@ -370,6 +378,17 @@ describe('performFullLocalReset', () => {
     expect(purgeRealStoreForRecoveryReset).toHaveBeenCalledTimes(1);
   });
 
+  it('lets the phone vibrate again at once for whoever comes next', async () => {
+    mockStore.set('touch-enabled', 'false');
+    const allow = jest.spyOn(haptics, 'allowTouch');
+
+    await performFullLocalReset();
+
+    expect(allow).toHaveBeenCalledTimes(1);
+    expect(allow).toHaveBeenCalledWith(true);
+    allow.mockRestore();
+  });
+
   it('forgets unsent companion drafts, pull marks, and the recording in progress', async () => {
     writeCompanionDraft('conversation-a', 'Half a thought');
     markCompanionDraftEmptied('conversation-b');
@@ -386,7 +405,13 @@ describe('performFullLocalReset', () => {
     expect(readCompanionDraft(companionDraftKey(null))).toBe('For the next new chat');
   });
 
-  it('clears caches, bug log, trial mirror, review marker, diagnostics, TTS cache, widgets, RevenueCat, and rotates identity', async () => {
+  it('forgets what was typed about the reader and not saved', async () => {
+    usePersonalContextEdit.setState({ typed: { aboutMe: 'Half a thought' } });
+    await performFullLocalReset();
+    expect(usePersonalContextEdit.getState().typed).toBeNull();
+  });
+
+  it('clears caches, bug log, trial mirror, review marker, diagnostics, widgets, RevenueCat, and rotates identity', async () => {
     await performFullLocalReset();
 
     expect(clearBridgeCache).toHaveBeenCalledTimes(1);
@@ -397,7 +422,6 @@ describe('performFullLocalReset', () => {
     expect(clearBugLogEntries).toHaveBeenCalledTimes(1);
     expect(clearReviewPromptState).toHaveBeenCalledTimes(1);
     expect(clearPaywallDiagnosticsFile).toHaveBeenCalledTimes(1);
-    expect(clearAudioCache).toHaveBeenCalledTimes(1);
     expect(clearWidgets).toHaveBeenCalledTimes(1);
     expect(clearGiftSession).toHaveBeenCalledTimes(1);
     expect(clearPendingGiftPurchase).toHaveBeenCalledTimes(1);
@@ -678,14 +702,15 @@ describe('performFullLocalReset', () => {
     expect(deletedPaths().some((path) => path.startsWith('file:///documents/'))).toBe(false);
   });
 
-  it('sweeps share cards and exported workbook PDFs from the cache directory and leaves everything else', async () => {
+  it('sweeps share cards, exported workbook PDFs and days once read aloud from the cache directory and leaves everything else', async () => {
     mockCacheEntries.push(
       'share-card-1700000000000.png',
       'My Devotional.pdf',
+      'Unfold journal 2026-12-25.md',
       'Devotional.PDF',
-      // Survivors: TTS cache (owned by clearAudioCache), bug-report export,
-      // expo-print's scratch directory, unrelated files.
       'tts_abc123.mp3',
+      'tts_cache_meta.json',
+      // Survivors: bug-report export, expo-print's scratch directory, unrelated files.
       'unfold-bug-report-2026-09-02.json',
       'Print',
       'some-image.jpg',
@@ -698,8 +723,11 @@ describe('performFullLocalReset', () => {
     const deleted = deletedPaths();
     expect(deleted).toContain('file:///cache/share-card-1700000000000.png');
     expect(deleted).toContain('file:///cache/My Devotional.pdf');
+    expect(deleted).toContain('file:///cache/Unfold journal 2026-12-25.md');
     expect(deleted).toContain('file:///cache/Devotional.PDF');
-    for (const survivor of ['tts_abc123.mp3', 'unfold-bug-report-2026-09-02.json', 'Print', 'some-image.jpg', 'SQLite']) {
+    expect(deleted).toContain('file:///cache/tts_abc123.mp3');
+    expect(deleted).toContain('file:///cache/tts_cache_meta.json');
+    for (const survivor of ['unfold-bug-report-2026-09-02.json', 'Print', 'some-image.jpg', 'SQLite']) {
       expect(deleted).not.toContain(`file:///cache/${survivor}`);
     }
     expect(deleteAsync).toHaveBeenCalledWith(expect.any(String), { idempotent: true });
@@ -757,9 +785,8 @@ describe('performFullLocalReset', () => {
     expect(isLocalResetInProgress()).toBe(false);
   });
 
-  it('a throwing best-effort step (notifications, TTS, widgets) never aborts the reset', async () => {
+  it('a throwing best-effort step (notifications, widgets) never aborts the reset', async () => {
     (cancelAllScheduledNotifications as jest.Mock).mockRejectedValueOnce(new Error('no notification module'));
-    (clearAudioCache as jest.Mock).mockRejectedValueOnce(new Error('disk'));
     (clearWidgets as jest.Mock).mockImplementationOnce(() => {
       throw new Error('no widgets');
     });

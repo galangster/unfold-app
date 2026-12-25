@@ -8,7 +8,14 @@
 import React, { type Ref } from 'react';
 import { TouchableOpacity, type TouchableOpacityProps, type View } from 'react-native';
 import { PressOpacity } from '@/constants/spacing';
+import { pointerStyle } from './utils/pointer';
 
-export function PressFade({ activeOpacity = PressOpacity.default, ...rest }: TouchableOpacityProps & { ref?: Ref<View> }) {
-  return <TouchableOpacity activeOpacity={activeOpacity} {...rest} />;
+type PressFadeProps = TouchableOpacityProps & {
+  ref?: Ref<View>;
+  /** Set when it fills a page or the space around a sheet, so that a pointer resting there lights nothing. */
+  surface?: boolean;
+};
+
+export function PressFade({ activeOpacity = PressOpacity.default, surface = false, style, ...rest }: PressFadeProps) {
+  return <TouchableOpacity activeOpacity={activeOpacity} {...rest} style={[pointerStyle(surface || rest.disabled), style]} />;
 }

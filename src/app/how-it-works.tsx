@@ -10,12 +10,14 @@ import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
 import { IconSize, IconWeight, Page, PressOpacity, Size, Spacing } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { Arrive, Leave } from '@/lib/arrive';
 import { Touch } from '@/lib/haptics';
+import { useUnfoldStore } from '@/lib/store';
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 
-/** The tour on its own, for a link from outside the app. Setting up shows the same pages with the companion between them. */
+/** The tour on its own, from Support, the companion, or a link from outside the app. */
 export default function HowItWorksScreen() {
   return (
     <AlwaysDarkTheme>
@@ -26,6 +28,8 @@ export default function HowItWorksScreen() {
 
 function HowItWorksPages() {
   const router = useRouter();
+  const goBack = useGuardedBack();
+  const isSetUp = useUnfoldStore((s) => s.user?.hasCompletedOnboarding) === true;
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const [at, setAt] = useState(0);
@@ -34,7 +38,9 @@ function HowItWorksPages() {
 
   const leave = () => {
     Touch.tap();
-    router.replace('/onboarding');
+    // A reader who is already set up goes back to where they were, not through setting up again.
+    if (isSetUp) goBack();
+    else router.replace('/onboarding');
   };
   const turn = useCallback((by: 1 | -1) => {
     Touch.tap();
@@ -59,7 +65,7 @@ function HowItWorksPages() {
               <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
             </PressScale>
           ) : <View />}
-          <Button variant="ghost" quiet size="md" haptic={false} label="Skip" accessibilityLabel="Skip introduction" onPress={leave} />
+          <Button variant="ghost" quiet size="md" haptic={false} label={isSetUp ? 'Close' : 'Skip'} accessibilityLabel={isSetUp ? 'Close' : 'Skip introduction'} onPress={leave} />
         </View>
 
         <GestureDetector gesture={swipe}>
@@ -80,7 +86,7 @@ function HowItWorksPages() {
 
         <View style={[PAGE_FRAME, styles.foot]}>
           <TourDots at={at} count={TOUR_PAGES.length} />
-          <Button size="lg" fullWidth haptic={false} label={isLast ? 'Get started' : 'Continue'} onPress={isLast ? leave : () => turn(1)} />
+          <Button size="lg" fullWidth haptic={false} label={isLast ? (isSetUp ? 'Done' : 'Get started') : 'Continue'} onPress={isLast ? leave : () => turn(1)} />
         </View>
       </SafeAreaView>
     </View>

@@ -1,6 +1,9 @@
+import { JOURNAL_LOCK_KEY, resetJournalLock } from '@/lib/journal-lock';
 import { disposeAmbientAudio } from './ambient-audio';
 import { AMBIENT_AUDIO_PERSIST_NAME, AMBIENT_AUDIO_INITIAL_STATE, useAmbientAudioState } from './ambient-audio-state';
 import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
+import { leaveMeditation } from './meditation/player';
+import { MEDITATION_DEFAULTS, MEDITATION_STORAGE_KEY, useMeditationChoices } from './meditation/state';
 /**
  * Canonical full data reset.
  *
@@ -15,9 +18,9 @@ import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
  *     prefixed key families swept from the live key list
  *   - Clear AI caches derived from personal context
  *   - Clear the bug log (plaintext AsyncStorage), the review-prompt marker,
- *     the paywall-diagnostics JSONL, and the TTS audio cache
+ *     the paywall-diagnostics JSONL
  *   - Delete the profile photo (document directory) and the exported share
- *     cards / devotional workbook PDFs (cache directory)
+ *     cards / devotional workbook PDFs / copies of the journal (cache directory)
  *   - Push an empty timeline to the iOS widgets (App Group data)
  *   - Raise the reset fence, then immediately invalidate RevenueCat readiness
  *     and session entitlement resolution
@@ -43,6 +46,7 @@ import {
 } from '@/lib/mmkv-storage';
 import { clearBridgeCache } from '@/lib/bridge-service';
 import { clearCompanionDrafts } from '@/lib/companion-drafts';
+import { clearPersonalContextEdit } from '@/lib/personal-context-edit';
 import { clearStreakMilestone } from '@/lib/streak-helpers';
 import { clearExamenCache } from '@/lib/examen-service';
 import { clearScriptureExplainCache } from '@/lib/scripture-explain-api';
@@ -51,7 +55,6 @@ import { clearTrialNotificationMirror } from '@/lib/trial-notification';
 import { clearBugLogEntries } from '@/lib/bug-logger';
 import { clearReviewPromptState } from '@/lib/review-prompt';
 import { clearPaywallDiagnosticsFile } from '@/lib/paywall-diagnostics';
-import { clearAudioCache } from '@/lib/tts-service';
 import { clearWidgets } from '@/lib/widget-bridge';
 import {
   establishRevenueCatIdentityForCurrentDevice,
@@ -95,6 +98,7 @@ import { REPLACED_SERIES_CHOSEN_AT_KEY, REPLACED_SERIES_KEY, REPLACED_SERIES_STA
 import { CONFIRMED_SERIES_RESUME_KEY } from '@/lib/confirmed-series-resume';
 import { clearDeletedSeriesCache, DELETED_SERIES_KEY } from '@/lib/deleted-series';
 import { COPY_MEMORY_KEY_PREFIX } from '@/lib/copy-variation';
+import { RECENT_SEARCHES_KEY } from '@/lib/bible-recent-searches';
 import { RATE_LIMIT_STORAGE_KEY } from '@/lib/rate-limit';
 import {
   beginLocalResetSession,
@@ -103,9 +107,10 @@ import {
 } from '@/lib/sync-session-fence';
 import {
   VOICE_CHECK_IN_DRAFT_KEY,
-  cancelVoiceCheckInUploads,
   clearVoiceCheckInLocalData,
 } from '@/lib/voice-check-ins';
+import { NOTE_ORDER_KEY } from '@/lib/note-order';
+import { applyTouchSetting, TOUCH_ENABLED_KEY } from '@/lib/touch-setting';
 import { WRITING_DRAFTS_KEY } from '@/lib/writing-drafts';
 import { WRITING_HELD_SINCE_KEY, WRITING_SYNC_BASES_KEY } from '@/lib/writing-sync-base';
 import {
@@ -121,6 +126,7 @@ import {
  */
 export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   AMBIENT_AUDIO_PERSIST_NAME,
+  MEDITATION_STORAGE_KEY,
   FEATURE_ANNOUNCEMENTS_KEY,
   'unfold-storage',
   'unfold-companion-chat',
@@ -138,6 +144,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   DELETED_SERIES_KEY,
   CONFIRMED_SERIES_RESUME_KEY,
   OUTBOX_KEY,
+  NOTE_ORDER_KEY,
   WRITING_DRAFTS_KEY,
   WRITING_SYNC_BASES_KEY,
   WRITING_HELD_SINCE_KEY,
@@ -164,7 +171,12 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   DYNAMIC_EXAMPLE_KEY,
   VOICE_CHECK_IN_DRAFT_KEY,
   SOUND_EFFECTS_ENABLED_KEY,
+  JOURNAL_LOCK_KEY,
   SUCCESS_CUE_LEDGER_KEY,
+  RECENT_SEARCHES_KEY,
+  TOUCH_ENABLED_KEY,
+  // The read-aloud player of older versions kept the last day it played.
+  'audio-player-state',
   // NOTE: 'unfold-trial-notification' is an MMKV INSTANCE id, not a key here — cleared via clearTrialNotificationMirror() below (REVM-8).
 ] as const;
 
@@ -243,12 +255,13 @@ async function deleteProfilePhoto(profilePicture: string | null | undefined): Pr
 /**
  * Files other flows leave in the cache directory that embed personal content:
  * share-card.tsx writes `share-card-<ts>.png`; pdf-export.ts moves the
- * workbook (journal entries, check-ins) to `<Devotional title>.pdf`. Top level
+ * workbook (journal entries, check-ins) to `<Devotional title>.pdf`;
+ * journal-export.ts makes `Unfold journal <day>.pdf` and `.md`. Top level
  * only, and never the Bible DB (documentDirectory/SQLite — non-personal
- * downloaded content).
+ * downloaded content). Versions that read the day aloud left `tts_…` files.
  */
 function isExportedPersonalFile(name: string): boolean {
-  return /^share-card-.*\.png$/i.test(name) || /\.pdf$/i.test(name);
+  return /^share-card-.*\.png$/i.test(name) || /\.(?:pdf|md)$/i.test(name) || /^tts_/.test(name);
 }
 
 async function sweepExportedPersonalFiles(): Promise<void> {
@@ -276,12 +289,11 @@ export function performFullLocalReset(options: FullResetOptions = {}): Promise<F
   // synchronous turn so ordinary retries and store actions cannot reopen
   // the old target before rotation.
   const resetToken = beginLocalResetSession();
-  // Cancel before the first await. This prevents an upload callback from
-  // restoring voice data after the reset clears local ownership.
-  cancelVoiceCheckInUploads();
   cancelSuccessCuePlayback();
   disposeAmbientAudio();
   useAmbientAudioState.getState().patch({ ...AMBIENT_AUDIO_INITIAL_STATE });
+  leaveMeditation();
+  useMeditationChoices.setState(MEDITATION_DEFAULTS);
   invalidateRevenueCatIdentityReadiness();
   useUIState.getState().clearRevenueCatResolved();
   let tracked: Promise<FullResetResult>;
@@ -330,9 +342,11 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   useCompanionChatStore.getState().clearAllConversations();
   useCompanionLook.getState().reset();
   clearCompanionDrafts();
+  clearPersonalContextEdit();
+  resetJournalLock();
 
-  // Voice audio is stored outside Zustand. Clear ownership before the MMKV sweep
-  // so a late upload callback cannot restore an erased draft.
+  // Voice audio is stored outside Zustand. It goes before the MMKV sweep, which
+  // would forget where it is.
   clearVoiceCheckInLocalData();
 
   // 3. MMKV key wipe — enumerated keys, then prefixed families from the live key list
@@ -348,6 +362,8 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   } catch (error) {
     logger.warn('[reset] MMKV prefix sweep failed (continuing)', error);
   }
+
+  applyTouchSetting();
 
   // 3b. Recovery sessions (FAP-LIB-2/FAP-X-2): the wipe above only touched
   //     the throwaway recovery namespace — the user's REAL store file is
@@ -377,11 +393,8 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   // 8. Paywall diagnostics JSONL (document directory, QA builds only)
   await bestEffort('delete paywall diagnostics file', clearPaywallDiagnosticsFile);
 
-  // 9. TTS audio cache (cache directory) + LRU metadata
-  await bestEffort('clear TTS audio cache', clearAudioCache);
-
-  // 9b. Exported personal files left in the cache directory: share cards and
-  //     devotional workbook PDFs that embed journal entries.
+  // 9. Exported personal files left in the cache directory: share cards and
+  //     devotional workbook PDFs that embed journal entries, and copies of the journal.
   await bestEffort('sweep exported personal files', sweepExportedPersonalFiles);
 
   // 10. iOS widgets — App Group data keeps showing the old devotional until

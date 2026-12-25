@@ -17,7 +17,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
+import { openMendedBible } from './mended-bible.mjs';
 
 const [usfmDir, dbPath] = process.argv.slice(2);
 if (!usfmDir || !dbPath) throw new Error('Usage: prepare-bible-layout.mjs <usfm folder> <database>');
@@ -114,7 +114,7 @@ function readBook(file) {
   return chapters;
 }
 
-const db = new DatabaseSync(dbPath, { readOnly: true });
+const db = openMendedBible(dbPath);
 const verseRows = db.prepare("SELECT verse, text FROM verses WHERE translation = 'BSB' AND book_id = ? AND chapter = ? ORDER BY verse");
 const files = readdirSync(usfmDir).filter((name) => name.endsWith('.usfm')).sort();
 if (files.length !== 66) throw new Error(`Expected 66 books, found ${files.length}`);

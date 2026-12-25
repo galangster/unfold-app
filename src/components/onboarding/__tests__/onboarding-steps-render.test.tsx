@@ -12,7 +12,7 @@ const renderer = jest.requireActual('react-test-renderer');
 const { act } = renderer;
 
 const mockReplace = jest.fn();
-const mockFeatureSummaryCarousel = jest.fn((_props: unknown) => null);
+const mockMeetCompanion = jest.fn((_props: unknown) => null);
 const mockMmkvStore = new Map<string, string>();
 let mockOnboardingSearchParams: Record<string, string> = { startAt: 'hook' };
 let mockChapteredSeriesEnabled = false;
@@ -71,6 +71,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockOnboardingSearchParams,
 }));
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
@@ -175,14 +176,14 @@ jest.mock('@/lib/generation-session', () => ({
   isSyncSessionCurrent: () => true,
   SyncSessionInvalidatedError: class SyncSessionInvalidatedError extends Error {},
 }));
-jest.mock('@/components/TypewriterText', () => {
+jest.mock('@/components/light/LightWords', () => {
   const ReactActual = jest.requireActual('react');
   const { Text } = jest.requireActual('react-native');
   return {
-    TypewriterText: ({ text, onComplete }: { text: string; onComplete?: () => void }) => {
+    LightWords: ({ text, onArrive }: { text: string; onArrive?: () => void }) => {
       ReactActual.useEffect(() => {
-        onComplete?.();
-      }, [onComplete]);
+        onArrive?.();
+      }, [onArrive]);
       return ReactActual.createElement(Text, null, text);
     },
   };
@@ -191,19 +192,14 @@ jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({ ThreeStepPaywall:
 jest.mock('@/components/companion/CompanionAvatar', () => ({ CompanionAvatar: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));
-jest.mock('@/components/Current', () => ({ Current: () => null }));
-jest.mock('@/components/ScatterTitle', () => ({ ScatterTitle: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (c: string) => c }));
 jest.mock('@/components/onboarding/OnboardingVoiceAnswerSheet', () => ({ OnboardingVoiceAnswerSheet: () => null }));
 jest.mock('@/components/onboarding/VoiceAnswerButton', () => ({ VoiceAnswerButton: () => null }));
-jest.mock('@/components/onboarding/ShockStat', () => ({ ShockStat: () => null }));
-jest.mock('@/components/onboarding/GrowthGraph', () => ({ GrowthGraph: () => null }));
 jest.mock('@/components/onboarding/MultiSelectPills', () => ({ MultiSelectPills: () => null }));
-jest.mock('@/components/onboarding/VulnerabilityValidation', () => ({ VulnerabilityValidation: () => null }));
-jest.mock('@/components/onboarding/FeatureSummaryCarousel', () => ({
-  FeatureSummaryCarousel: (props: unknown) => mockFeatureSummaryCarousel(props),
+jest.mock('@/components/onboarding/MeetCompanion', () => ({
+  MeetCompanion: (props: unknown) => mockMeetCompanion(props),
 }));
 jest.mock('@/components/onboarding/DevotionalSegue', () => ({ DevotionalSegue: () => null }));
 jest.mock('@/components/onboarding/ReadDevotionalStep', () => ({ ReadDevotionalStep: () => null }));
@@ -261,16 +257,10 @@ afterEach(async () => {
 // 1.1.18 release smoke (F04): VoiceOver spelled the hook out letter by letter
 // and found no button on the founder note.
 describe('onboarding headline and button semantics', () => {
-  it('reads the hook heading as one sentence', async () => {
+  it('keeps the heading of the first story whole', async () => {
     const screen = await openAt('hook');
 
-    const labelled = screen.root.findAll(
-      (n: { props?: { accessible?: boolean; accessibilityLabel?: string } }) =>
-        n.props?.accessible === true
-        && n.props?.accessibilityLabel === 'Ever open your Bible and not know where to start?',
-      { deep: false },
-    );
-    expect(labelled).toHaveLength(1);
+    expect(textNodes(screen, 'Thirty-one thousand verses.')).not.toHaveLength(0);
   });
 
   it('marks the founder note Continue as a button', async () => {
@@ -363,7 +353,7 @@ describe('mirror-back actions', () => {
       await pressableAncestor(textNodes(screen, 'Yes, this feels right')[0]).props.onPress();
     });
 
-    expect(mockFeatureSummaryCarousel).toHaveBeenCalled();
+    expect(mockMeetCompanion).toHaveBeenCalled();
   });
 
   it('opens the correction field in the scroll and drops the pinned actions', async () => {
@@ -460,12 +450,12 @@ describe('optional questions about the reader’s life', () => {
 // name on 2026-09-13 and saved the default 'Grace' for every reader. Nick:
 // "the companion should be named what the user named it in the beginning".
 describe('companion name', () => {
-  type CarouselProps = {
+  type MeetingProps = {
     companionName: string;
     onCompanionNameChange: (name: string) => void;
-    onComplete: () => void;
+    onContinue: () => void;
   };
-  const carouselProps = () => mockFeatureSummaryCarousel.mock.calls.at(-1)?.[0] as unknown as CarouselProps;
+  const meetingProps = () => mockMeetCompanion.mock.calls.at(-1)?.[0] as unknown as MeetingProps;
 
   function findByLabel(root: Tree, label: string) {
     return root.root.findAll(
@@ -492,10 +482,10 @@ describe('companion name', () => {
     await openAt('featureSummary');
 
     await act(async () => {
-      carouselProps().onCompanionNameChange('  Selah ');
+      meetingProps().onCompanionNameChange('  Selah ');
     });
     await act(async () => {
-      carouselProps().onComplete();
+      meetingProps().onContinue();
     });
 
     expect(mockStoreState.setCompanionName).toHaveBeenLastCalledWith('Selah');
@@ -505,7 +495,7 @@ describe('companion name', () => {
     await openAt('featureSummary');
 
     await act(async () => {
-      carouselProps().onComplete();
+      meetingProps().onContinue();
     });
 
     expect(mockStoreState.setCompanionName).toHaveBeenLastCalledWith(null);
@@ -524,7 +514,7 @@ describe('companion name', () => {
   it('keeps a typed name through a relaunch, which never returns to the feature summary', async () => {
     const screen = await openAt('featureSummary');
     await act(async () => {
-      carouselProps().onCompanionNameChange('Selah');
+      meetingProps().onCompanionNameChange('Selah');
     });
     // Let the draft autosave land, then close the app before the carousel ends.
     await act(async () => {

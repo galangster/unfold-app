@@ -7,7 +7,7 @@ module.exports = {
   },
   transform: {
     '^.+\\.(js|ts|tsx)$': 'babel-jest',
-    '\\.(m4a|mp3|wav|woff2)$': '<rootDir>/jest.audio-asset-transformer.js',
+    '\\.(m4a|mp3|wav|woff2|db)$': '<rootDir>/jest.audio-asset-transformer.js',
   },
   testMatch: [
     '**/__tests__/**/*.test.ts',
@@ -18,6 +18,6 @@ module.exports = {
   roots: ['<rootDir>/src'],
   testPathIgnorePatterns: ['/node_modules/', '/.claude/'],
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|@react-native|expo|@expo|expo-modules-core|@react-native-community|nativewind|react-native-css-interop|react-native-reanimated|react-native-gesture-handler|react-native-screens|react-native-safe-area-context|@gorhom|@shopify|react-native-mmkv|zustand|@tanstack|uuid|phosphor-react-native)/)',
+    'node_modules/(?!(react-native|@react-native|expo|@expo|expo-modules-core|@react-native-community|react-native-reanimated|react-native-gesture-handler|react-native-screens|react-native-safe-area-context|@gorhom|@shopify|react-native-mmkv|zustand|@tanstack|uuid|phosphor-react-native)/)',
   ],
 };

@@ -7,10 +7,9 @@ import { CaretDownIcon, PencilSimpleIcon } from '@/components/icons';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
+import { clearPersonalContextEdit, usePersonalContextEdit } from '@/lib/personal-context-edit';
 import { syncUserProfileToBackend } from '@/lib/user-profile-sync';
 import {
-  COMPANION_FALLBACK_NAME,
-  COMPANION_NAME_MAX_LENGTH,
   PERSONAL_CONTEXT_FUTURE_DAYS_COPY,
   PERSONAL_CONTEXT_MAX_LENGTH,
   createPersonalContextDraft,
@@ -19,6 +18,7 @@ import {
   type PersonalContextDraft,
 } from '@/lib/support-clarity';
 import { SettingsIcon } from './SettingsRow';
+import { SETTINGS_TITLES } from './settings-sections';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -27,7 +27,7 @@ import { Type } from '@/constants/typography';
 
 function previewAboutMe(aboutMe: string): string {
   const trimmed = aboutMe.trim();
-  if (!trimmed) return 'Add another focus to what you first shared';
+  if (!trimmed) return 'Tell Unfold where you are now';
   return trimmed.length > 90 ? `${trimmed.slice(0, 87).trimEnd()}…` : trimmed;
 }
 
@@ -35,42 +35,40 @@ function previewAboutMe(aboutMe: string): string {
 export function PersonalContextSection({ children }: { children?: ReactNode }) {
   const { colors } = useTheme();
   const user = useUnfoldStore((s) => s.user);
-  const storeCompanionName = useUnfoldStore((s) => s.companionName);
   const updateUser = useUnfoldStore((s) => s.updateUser);
-  const setCompanionName = useUnfoldStore((s) => s.setCompanionName);
 
   const original = useMemo(
-    () => createPersonalContextDraft(user, storeCompanionName),
-    [user, storeCompanionName],
+    () => createPersonalContextDraft(user),
+    [user],
   );
-  const [expanded, setExpanded] = useState(false);
-  const [draft, setDraft] = useState<PersonalContextDraft>(original);
+  // Kept outside this section, so leaving it never drops what was typed.
+  const typed = usePersonalContextEdit((s) => s.typed);
+  const expanded = typed !== null;
+  const draft: PersonalContextDraft = useMemo(() => ({ ...original, ...typed }), [original, typed]);
   const [isSaving, setIsSaving] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const openEditor = useCallback(() => {
     if (isSaving) return;
     Touch.tap();
-    setDraft(createPersonalContextDraft(user, storeCompanionName));
     setSyncNotice(null);
-    setExpanded(true);
-  }, [isSaving, storeCompanionName, user]);
+    usePersonalContextEdit.setState({ typed: {} });
+  }, [isSaving]);
 
   const handleSave = useCallback(async () => {
     if (!user || isSaving) return;
-    Touch.tap();
     setIsSaving(true);
     const result = await savePersonalContextDraft({
       draft,
       currentUser: user,
       sync: (nextUser) => syncUserProfileToBackend(nextUser),
       updateUser,
-      setCompanionName,
     });
     setIsSaving(false);
-    setExpanded(false);
+    // Words typed on another page while this was saving stay open there.
+    if (usePersonalContextEdit.getState().typed === typed) clearPersonalContextEdit();
     setSyncNotice(result.status === 'pending-sync' ? result.message : null);
-  }, [draft, isSaving, setCompanionName, updateUser, user]);
+  }, [draft, isSaving, typed, updateUser, user]);
 
   const dirty = personalContextDraftHasChanges(draft, original);
 
@@ -79,24 +77,20 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
   const handleCancel = useCallback(() => {
     if (isSaving) return;
     Touch.tap();
-    const close = () => {
-      setDraft(createPersonalContextDraft(user, storeCompanionName));
-      setExpanded(false);
-    };
     if (!dirty) {
-      close();
+      clearPersonalContextEdit();
       return;
     }
     showDialog('Save your changes?', undefined, [
       { text: 'Save', onPress: () => { void handleSave(); } },
-      { text: 'Discard', style: 'destructive', onPress: close },
+      { text: 'Discard', style: 'destructive', onPress: clearPersonalContextEdit },
       { text: 'Keep editing', style: 'cancel' },
     ]);
-  }, [dirty, handleSave, isSaving, storeCompanionName, user]);
+  }, [dirty, handleSave, isSaving]);
 
   return (
     <>
-      <SettingsSectionHeader label="Your readings" />
+      <SettingsSectionHeader label={SETTINGS_TITLES.readings} />
 
       <Text
         style={{
@@ -177,59 +171,21 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
 
         {expanded ? (
           <View style={{ padding: Spacing['4'], gap: Spacing['4'], borderBottomWidth: children ? Stroke.line : 0, borderBottomColor: colors.border }}>
-            <View>
-              <Text
-                style={{
-                  ...Type.read.text.xs,
-                  color: colors.textMuted,
-                  marginBottom: Spacing['2'],
-                }}
-              >
-                Companion name
-              </Text>
-              <Input
-                value={draft.companionName}
-                editable={!isSaving}
-                onChangeText={(companionName) => {
-                  if (isSaving) return;
-                  setDraft((prev) => ({ ...prev, companionName }));
-                }}
-                placeholder={COMPANION_FALLBACK_NAME}
-                maxLength={COMPANION_NAME_MAX_LENGTH}
-                autoCapitalize="words"
-                returnKeyType="next"
-                testID="personal-context-companion-name"
-                accessibilityLabel="Companion name"
-                accessibilityState={{ disabled: isSaving }}
-              />
-            </View>
-
-            <View>
-              <Text
-                style={{
-                  ...Type.read.text.xs,
-                  color: colors.textMuted,
-                  marginBottom: Spacing['2'],
-                }}
-              >
-                What you first shared
-              </Text>
-              <Input
-                value={draft.aboutMe}
-                editable={!isSaving}
-                onChangeText={(aboutMe) => {
-                  if (isSaving) return;
-                  setDraft((prev) => ({ ...prev, aboutMe }));
-                }}
-                placeholder="Add another focus, or a word about where you are now."
-                maxLength={PERSONAL_CONTEXT_MAX_LENGTH}
-                multiline
-                testID="personal-context-about-me"
-                accessibilityLabel="What you first shared"
-                accessibilityState={{ disabled: isSaving }}
-                containerStyle={{ minHeight: 140 }}
-              />
-            </View>
+            <Input
+              value={draft.aboutMe}
+              editable={!isSaving}
+              onChangeText={(aboutMe) => {
+                if (isSaving) return;
+                usePersonalContextEdit.setState({ typed: { aboutMe } });
+              }}
+              placeholder="Add another focus, or a word about where you are now."
+              maxLength={PERSONAL_CONTEXT_MAX_LENGTH}
+              multiline
+              testID="personal-context-about-me"
+              accessibilityLabel="What you shared"
+              accessibilityState={{ disabled: isSaving }}
+              containerStyle={{ minHeight: 140 }}
+            />
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['3'] }}>
               <Button
@@ -243,7 +199,6 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
               />
               <Button
                 size="md"
-                haptic={false}
                 label="Save"
                 loading={isSaving}
                 loadingLabel="Saving…"

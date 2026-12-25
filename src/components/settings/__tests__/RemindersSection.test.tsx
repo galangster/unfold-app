@@ -244,7 +244,7 @@ describe('RemindersSection when the phone does not allow notifications', () => {
   it('opens Settings once the phone has refused, and does not ask again', async () => {
     const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     await act(async () => control('Midday').props.onValueChange(true));
-    await press('Open Settings');
+    await press('Open phone settings');
     expect(open).toHaveBeenCalledTimes(1);
     expect(mockRequest).not.toHaveBeenCalled();
   });

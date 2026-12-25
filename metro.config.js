@@ -3,7 +3,6 @@
 
 const { getDefaultConfig } = require("expo/metro-config");
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
-const { withNativeWind } = require("nativewind/metro");
 const path = require("path");
 const fs = require("fs");
 
@@ -12,7 +11,12 @@ const config = getSentryExpoConfig(__dirname, {
   getDefaultConfig,
   injectReleaseForWeb: false,
   enableSourceContextInDevelopment: false,
+  // The browser's replay and feedback. The app's own replay is native.
+  includeWebReplay: false,
+  includeWebFeedback: false,
 });
+// Sentry's own resolver leaves its server-only parts out of the app.
+const resolveWithSentry = config.resolver.resolveRequest;
 
 // Only configure shared folder if it exists (may not exist during Docker build)
 const sharedFolder = path.resolve(__dirname, "../shared");
@@ -121,6 +125,13 @@ config.resolver = {
       return { type: "empty" };
     }
 
+    // RevenueCat's browser shop, 650 KB. A build for a phone always has the
+    // native module; only Expo Go and the web take the other path, so nothing
+    // can be bought in Expo Go.
+    if (platform !== "web" && moduleName === "@revenuecat/purchases-js-hybrid-mappings") {
+      return { type: "empty" };
+    }
+
     // Mock native-only modules on web
     if (platform === "web") {
       const nativeOnlyModules = [
@@ -161,10 +172,8 @@ config.resolver = {
       }
     }
 
-    // Fallback to default resolution
-    return context.resolveRequest(context, moduleName, platform);
+    return resolveWithSentry(context, moduleName, platform);
   },
 };
 
-// Integrate NativeWind with the Metro configuration.
-module.exports = withNativeWind(config, { input: "./global.css" });
+module.exports = config;

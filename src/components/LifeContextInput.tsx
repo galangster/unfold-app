@@ -7,6 +7,7 @@ import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { Input } from '@/components/ui/Input';
 import { MicrophoneIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
+import { WritingField } from '@/components/ui/WritingField';
 import { OnboardingVoiceAnswerSheet } from '@/components/onboarding/OnboardingVoiceAnswerSheet';
 import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
@@ -17,7 +18,7 @@ import { useCrisisMentions } from '@/hooks/useCrisisMentions';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
 import { Size, Spacing } from '@/constants/spacing';
 
-export function LifeContextInput({ value, onChangeText, colors, isDark, compact = false, page = false, onEditingChange, onRecordingChange }: {
+export function LifeContextInput({ value, onChangeText, colors, isDark, compact = false, page = false, bare = false, onEditingChange, onRecordingChange }: {
   value: string;
   onChangeText: (text: string) => void;
   colors: ColorTheme;
@@ -26,6 +27,8 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
   compact?: boolean;
   /** The screen shows the companion itself, and the field takes the room that is left. */
   page?: boolean;
+  /** No box and no companion: the page is what is written on, and the words are as large as a title. */
+  bare?: boolean;
   onEditingChange?: (editing: boolean) => void;
   onRecordingChange?: (recording: boolean) => void;
 }) {
@@ -48,31 +51,35 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
     onRecordingChange?.(now);
   };
 
+  const field = {
+    defaultValue: value,
+    onChangeText,
+    onFocus: () => changeEditing(true),
+    onBlur: () => changeEditing(false),
+    accessibilityLabel: 'Your life update',
+    placeholder: page || bare ? 'What’s new, what’s hard, or what you’d like to explore' : 'What’s new?',
+    multiline: true,
+  };
+
   return (
     <View style={[styles.container, page && styles.fill]}>
-      {!page && <View style={[styles.companion, compact && styles.companionCompact]} accessible={false} importantForAccessibility="no-hide-descendants">
+      {!page && !bare && <View style={[styles.companion, compact && styles.companionCompact]} accessible={false} importantForAccessibility="no-hide-descendants">
         <CompanionAvatar size={compact ? 64 : 80} expression="welcome" idleStyle="inviting" active={isFocused && !recording && !editing} />
       </View>}
       <View style={page && styles.fill}>
-        <Input
+        {bare ? <WritingField key={inputKey} {...field} scrollEnabled={false} style={styles.inputBare} /> : <Input
           key={inputKey}
-          defaultValue={value}
-          onChangeText={onChangeText}
-          onFocus={() => changeEditing(true)}
-          onBlur={() => changeEditing(false)}
-          accessibilityLabel="Your life update"
-          placeholder={page ? 'What’s new, what’s hard, or what you’d like to explore' : 'What’s new?'}
-          multiline
+          {...field}
           scrollEnabled
           invalid={overLimit}
           wrapperStyle={page && styles.fill}
           containerStyle={[styles.field, page && styles.fill]}
           style={[styles.input, compact && styles.inputCompact, page && [styles.inputPage, { maxHeight: height * (needsHelp ? PAGE_FIELD_SHARE_WITH_HELP : PAGE_FIELD_SHARE) }]]}
-        />
+        />}
         {/* Speaking fills this same field, so its button stands inside it. */}
         <Button
           variant="soft"
-          style={styles.speak}
+          style={bare ? styles.speakUnder : styles.speak}
           label={value.trim() ? 'Add by voice' : 'Speak'}
           icon={<MicrophoneIcon />}
           accessibilityHint="Record up to 2 minutes, then review the text before using it."
@@ -122,6 +129,9 @@ const styles = StyleSheet.create({
   companionCompact: { height: 68 },
   input: { minHeight: 150, maxHeight: 290, ...Type.read.text.body },
   inputCompact: { minHeight: 88 },
+  /** Grows with the words; the page scrolls. */
+  inputBare: { minHeight: Size.rowLarge, ...Type.read.title['2xl'] },
+  speakUnder: { alignSelf: 'flex-start', marginTop: Spacing[3] },
   inputPage: { alignSelf: 'stretch' },
   note: { ...Type.read.text.footnote },
 });

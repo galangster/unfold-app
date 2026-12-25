@@ -516,6 +516,7 @@ function CheckInCelebration({ colors, onDismiss }: { colors: ReturnType<typeof u
 
   return (
     <PressFade
+      surface
       activeOpacity={PressOpacity.none}
       onPress={onDismiss}
       // Each letter of the message is its own element, so one label reads it whole.
@@ -822,7 +823,7 @@ export function CheckInSheet({
         setNotSaved({ words, copied: false });
         return;
       }
-      Touch.success();
+      Touch.kept();
       setSavedWords(words);
       setShowCelebration(true);
     },
@@ -909,6 +910,7 @@ export function CheckInSheet({
         <View style={[styles.modalContainer, { width: '100%', marginTop: insets.top }]} onLayout={handleContainerLayout}>
         {/* Backdrop. A stray tap must not drop words that exist only in this sheet. */}
         <PressFade
+          surface
           testID="check-in-backdrop"
           // The sheet has its own Close button.
           accessible={false}

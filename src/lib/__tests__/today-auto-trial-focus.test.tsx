@@ -1,4 +1,5 @@
 /* eslint-disable import/first */
+import { useTodayTour } from '@/lib/today-tour';
 import React from 'react';
 import { Alert, AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
 import { readFileSync } from 'node:fs';
@@ -153,14 +154,6 @@ jest.mock('@/components/home/TodayCardStack', () => ({
 jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
 jest.mock('@/components/home/BentoGrid', () => ({ BentoGrid: () => null }));
 jest.mock('@/components/StreakBox', () => ({ StreakBox: () => null }));
-let mockTourProps: { layoutRects?: { rhythm: { y: number } | null } } | null = null;
-jest.mock('@/components/HomeOnboardingTooltips', () => ({
-  HomeOnboardingTooltips: (props: { layoutRects?: { rhythm: { y: number } | null } }) => {
-    mockTourProps = props;
-    return null;
-  },
-  sameTargetRect: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
-}));
 jest.mock('@/components/StreakCelebration', () => ({ StreakCelebration: () => null }));
 let mockCheckInSheetProps: Record<string, unknown> | null = null;
 let mockCheckInSheetMounts = 0;
@@ -179,12 +172,11 @@ jest.mock('@/components/CheckInSheet', () => ({
   },
 }));
 jest.mock('@/components/AppFeedbackSheet', () => ({ AppFeedbackSheet: () => null }));
-jest.mock('@/components/voice-check-in/VoiceCheckInSheet', () => ({ VoiceCheckInSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
-jest.mock('@/components/PremiumNudgeCard', () => ({ getPremiumNudgeCardTone: () => 'calm' }));
 
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
 }));
@@ -317,7 +309,6 @@ jest.mock('expo-application', () => ({
 
 jest.mock('expo-widgets', () => ({
   createWidget: jest.fn(() => () => null),
-  createLiveActivity: jest.fn(() => ({})),
 }));
 
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
@@ -1779,7 +1770,7 @@ describe('H7 Today auto-trial focus', () => {
       todaySource.indexOf('const handleCreateNew'),
     );
     expect(discovery).not.toContain('/generating');
-    expect(discovery).toContain("pathname: '/onboarding'");
+    expect(discovery).toContain("'/new-series'");
   });
 
   it('the reconcile push carries autoTrialIntentId', () => {
@@ -1847,7 +1838,7 @@ describe('H7 Today auto-trial focus', () => {
     expect(discovery.indexOf('abandonPurchasedIntentBeforeNewSeries')).toBeLessThan(
       discovery.indexOf('router.push'),
     );
-    expect(discovery).toContain("pathname: '/onboarding'");
+    expect(discovery).toContain("'/new-series'");
     expect(transitionAutoTrialIntent).toEqual(expect.any(Function));
   });
 
@@ -2047,51 +2038,47 @@ describe('Today widget sync', () => {
   });
 });
 
-describe('Today first-run tour targets', () => {
-  afterEach(() => {
-    mockTodayStoreState.hasSeenHomeTooltips = true;
-    mockTourProps = null;
+describe('the first-run tour of Today', () => {
+  afterEach(() => { mockTodayStoreState.hasSeenHomeTooltips = true; });
+
+  it('runs only while it has not been seen and Today is in front, and says what the card shows', async () => {
+    const running = () => useTodayTour.getState().running;
+    let tree: ReturnType<typeof renderer.create> | undefined;
+    await act(async () => { tree = renderer.create(<HomeScreen />); });
+    expect(running()).toBe(false);
+    mockTodayStoreState.hasSeenHomeTooltips = false;
+    await act(async () => { tree!.update(<HomeScreen />); });
+    expect(running()).toBe(true);
+    // Content that moves asks each spot where it is again.
+    const asked = useTodayTour.getState().asked;
+    const scrollView = tree!.root.findAll((node: { props: Record<string, unknown> }) => Boolean(node.props.onContentSizeChange))[0];
+    await act(async () => { scrollView.props.onContentSizeChange(402, 1200); });
+    expect(useTodayTour.getState().asked).toBe(asked + 1);
+    await act(async () => { tree!.unmount(); });
+    expect(running()).toBe(false);
   });
 
-  it('measures a target again when the hero grows above its column', async () => {
+  it('stays until its last light has gone out, though it now counts as seen', async () => {
+    const running = () => useTodayTour.getState().running;
     mockTodayStoreState.hasSeenHomeTooltips = false;
-    let measuredY = 668;
-    // The preset's mocked View gives refs a component instance, so the native
-    // methods go on its prototype. The ScrollView mock here is the same View.
-    const viewPrototype = require('react-native').View.prototype;
-    Object.assign(viewPrototype, {
-      getInnerViewRef: () => ({}),
-      getNativeScrollRef: () => ({ measureInWindow: (done: (x: number, y: number) => void) => done(0, 0) }),
-      measureLayout: (_content: unknown, done: (x: number, y: number, w: number, h: number) => void) => {
-        done(0, measuredY, 402, 134);
-      },
-    });
-    // Today's mount-time measure is on a timer. Only layout events drive this test.
-    const frameSpy = jest.spyOn(global, 'requestAnimationFrame').mockImplementation(() => 0);
     let tree: ReturnType<typeof renderer.create> | undefined;
-    await act(async () => {
-      tree = renderer.create(<HomeScreen />);
-    });
-    await act(async () => {
-      tree!.root
-        .findAll((node: { props: Record<string, unknown>; type: unknown }) => typeof node.type === 'string' && Boolean(node.props.onLayout))
-        .forEach((node: { props: { onLayout: () => void } }) => node.props.onLayout());
-    });
-    expect(mockTourProps?.layoutRects?.rhythm?.y).toBe(668);
+    await act(async () => { tree = renderer.create(<HomeScreen />); });
+    await act(async () => { useTodayTour.getState().set({ ending: true }); });
+    mockTodayStoreState.hasSeenHomeTooltips = true;
+    await act(async () => { tree!.update(<HomeScreen />); });
+    expect(running()).toBe(true);
+    await act(async () => { useTodayTour.getState().set({ ending: false }); });
+    expect(running()).toBe(false);
+    await act(async () => { tree!.unmount(); });
+  });
 
-    // The rhythm card sits in its own column, so its own layout event does not
-    // fire when the hero above that column grows. The scroll content does change.
-    measuredY = 752;
-    const scrollView = tree!.root.findAll((node: { props: Record<string, unknown> }) => Boolean(node.props.onScroll))[0];
-    await act(async () => {
-      scrollView.props.onContentSizeChange?.(402, 1200);
-    });
-
-    expect(mockTourProps?.layoutRects?.rhythm?.y).toBe(752);
-    await act(async () => {
-      tree!.unmount();
-    });
-    frameSpy.mockRestore();
-    ['getInnerViewRef', 'getNativeScrollRef', 'measureLayout'].forEach((name) => delete viewPrototype[name]);
+  it('runs again for a reader who asks for it', async () => {
+    let tree: ReturnType<typeof renderer.create> | undefined;
+    await act(async () => { tree = renderer.create(<HomeScreen />); });
+    await act(async () => { useTodayTour.getState().set({ again: true }); });
+    expect(useTodayTour.getState().running).toBe(true);
+    await act(async () => { useTodayTour.getState().set({ again: false }); });
+    expect(useTodayTour.getState().running).toBe(false);
+    await act(async () => { tree!.unmount(); });
   });
 });

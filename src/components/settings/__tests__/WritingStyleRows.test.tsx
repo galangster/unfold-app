@@ -9,8 +9,9 @@ jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View:
 jest.mock('@/constants/animations', () => ({ Duration: {}, Ease: {} }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: new Proxy({}, { get: () => '#888888' }) }) }));
+let mockUser: Record<string, unknown> = {};
 jest.mock('@/lib/store', () => ({
-  useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { writingStyle: mockStyle }, updateUser: mockUpdateUser }),
+  useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { writingStyle: mockStyle, ...mockUser }, updateUser: mockUpdateUser }),
 }));
 
 import { WritingStyleRows } from '../WritingStyleSection';
@@ -42,4 +43,17 @@ it('saves the usual choices beside the first one a reader makes', () => {
   fireEvent.press(screen.getByLabelText('Tone'));
   fireEvent.press(screen.getByLabelText(/^Straight to the point,/));
   expect(mockUpdateUser).toHaveBeenCalledWith({ writingStyle: { tone: 'direct', depth: 'balanced', faithBackground: 'growing' } });
+});
+
+it('shows and changes how long readings are and which Bible they quote', () => {
+  mockUser = { readingDuration: 30, bibleTranslation: 'KJV' };
+  render(<WritingStyleRows />);
+  expect(screen.getByText('30 minutes')).toBeTruthy();
+  expect(screen.getByText('King James Version')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Length'));
+  fireEvent.press(screen.getByLabelText(/^5 minutes,/));
+  expect(mockUpdateUser).toHaveBeenLastCalledWith({ readingDuration: 5 });
+  fireEvent.press(screen.getByLabelText('Bible translation'));
+  fireEvent.press(screen.getByLabelText(/^Berean Standard Bible,/));
+  expect(mockUpdateUser).toHaveBeenLastCalledWith({ bibleTranslation: 'BSB' });
 });

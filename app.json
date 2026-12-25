@@ -66,7 +66,13 @@
         "expo-secure-store",
         {
           "configureAndroidBackup": true,
-          "faceIDPermission": "Allow Unfold to use Face ID for secure authentication."
+          "faceIDPermission": "Unfold uses Face ID to open your journal when you lock it."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unfold uses Face ID to open your journal when you lock it."
         }
       ],
       [

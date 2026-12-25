@@ -17,6 +17,7 @@ import { ACCENT_THEMES, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
+import { SETTINGS_TITLES } from './settings-sections';
 import { Type } from '@/constants/typography';
 
 interface AppearanceSectionProps {
@@ -43,7 +44,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
 
   return (
     <>
-      <SettingsSectionHeader label="Look and sound" />
+      <SettingsSectionHeader label={SETTINGS_TITLES.appearance} />
       <View testID="appearance-preference-card" style={[getSettingsCardStyle(colors), styles.card]}>
         <PagePreview />
         <View style={[styles.controls, { borderTopColor: colors.border }]}>

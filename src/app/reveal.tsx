@@ -27,7 +27,6 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { PlainWords, RevealOpening } from '@/components/reveal/RevealOpening';
 import { beginRevealHandoff } from '@/lib/reveal-handoff';
 import { revealFor } from '@/lib/reveal-variant';
-import { Touch } from '@/lib/haptics';
 
 /**
  * Pull the series a ready push names onto this device. A failure leaves the
@@ -199,7 +198,6 @@ export default function RevealScreen() {
       return;
     }
     hasNavigated.current = true;
-    Touch.success();
     // Mark this day as revealed — teaser card won't show again
     markDayAsRevealed(revealTarget.devotionalId, revealTarget.dayNumber);
     const { currentDevotionalId, devotionals: latestDevotionals } = useUnfoldStore.getState();

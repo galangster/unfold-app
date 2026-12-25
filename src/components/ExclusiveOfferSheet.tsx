@@ -35,6 +35,7 @@ import {
 } from '@/lib/revenuecatClient';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { useUnfoldStore } from '@/lib/store';
+import { useIsCovered } from '@/lib/covered';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
 import { Tracking } from '@/constants/fonts';
@@ -90,6 +91,7 @@ export function ExclusiveOfferSheet({
   surface,
   context,
 }: ExclusiveOfferSheetProps) {
+  const covered = useIsCovered();
   const { colors, isDark } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
@@ -167,7 +169,7 @@ export function ExclusiveOfferSheet({
   // flow can advance; otherwise it just closes, as it always did.
   const handleEntitlementGranted = (exit: VerifiedEntitlementExit) => {
     updateUser({ isPremium: true });
-    Touch.success();
+    Touch.amen();
     queryClient.invalidateQueries({ queryKey: ['revenuecat'] });
     setErrorMessage(null);
     if (onPurchaseSuccess) {
@@ -266,7 +268,7 @@ export function ExclusiveOfferSheet({
 
   return (
     <Modal
-      visible={visible}
+      visible={visible && !covered}
       animationType="fade"
       transparent={false}
       onRequestClose={handleDismiss}

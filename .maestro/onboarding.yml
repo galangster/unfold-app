@@ -6,7 +6,7 @@
 # SCOPE — READ BEFORE EXTENDING. The rest of onboarding cannot be driven
 # deterministically today:
 #   * Several steps are gated on animation completion (`disabled={!screenReady}`
-#     behind ScatterTitle / TypewriterText), so a tap that arrives early is
+#     behind LightWords), so a tap that arrives early is
 #     silently swallowed.
 #   * The discovery steps call the adaptive-question backend, so their on-screen
 #     copy is generated at runtime and cannot be asserted.
@@ -30,11 +30,11 @@ tags:
 
 # Welcome screen CTA.
 - extendedWaitUntil:
-    visible: "Let's get started."
+    visible: "Begin"
     timeout: 30000
-- tapOn: "Let's get started."
+- tapOn: "Begin"
 
-# We are now inside the onboarding flow's tap-through intro screens.
+# We are now inside the onboarding flow, on the field of verses.
 - extendedWaitUntil:
-    visible: "Tap anywhere to continue"
+    visible: "Thirty-one thousand verses."
     timeout: 30000

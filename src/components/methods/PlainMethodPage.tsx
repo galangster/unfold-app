@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
@@ -7,22 +7,24 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Gap, Measure, Page, Spacing } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 import { labelReference } from '@/lib/bible-translations';
-import { chapterOf, verseList, type MethodExperience } from '@/lib/method-experience';
+import { chapterOf, verseList, type MethodExperience, type Verse } from '@/lib/method-experience';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { useTheme } from '@/lib/theme';
+import { plainLines } from './plain-lines';
 
 /**
  * The same method with nothing to move: every word it holds, in order, on a
  * page that scrolls and grows with the reader's text size. It is where
  * VoiceOver and very large text start.
  */
-export function PlainMethodPage({ experience, reference, title, onClose, onTouch }: {
+export function PlainMethodPage({ experience, reference, verses, title, onClose, onTouch }: {
   experience: MethodExperience;
   reference: string;
+  verses: readonly Verse[];
   title: string;
   onClose: () => void;
-  /** Back to the one you move. */
-  onTouch: () => void;
+  /** Back to the one you move, where the words fit it. */
+  onTouch?: () => void;
 }) {
   const { colors } = useTheme();
   const readingFont = useReadingFont();
@@ -61,6 +63,10 @@ export function PlainMethodPage({ experience, reference, title, onClose, onTouch
             {group('after', <>{said(experience.meaning)}{quoted(experience.question)}</>)}
           </>
         );
+      default:
+        return plainLines(experience, reference, verses).map((lines, index) => group(index, lines.map((line, i) => (
+          <Fragment key={i}>{line.kind === 'quote' ? quoted(line.text) : line.kind === 'own' ? said(line.text) : from(line.text)}</Fragment>
+        ))));
     }
   };
 
@@ -70,11 +76,11 @@ export function PlainMethodPage({ experience, reference, title, onClose, onTouch
         title={title}
         onBack={onClose}
         backLabel="Back to the reading"
-        right={<Button variant="ghost" quiet label="By touch" accessibilityHint="Shows the version you move with a finger" haptic={false} onPress={onTouch} testID="method-touch" />}
+        right={onTouch ? <Button variant="ghost" quiet label="By touch" accessibilityHint="Shows the version you move with a finger" haptic={false} onPress={onTouch} testID="method-touch" /> : undefined}
       />
       <ScrollView contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + Spacing['10'] }]}>
         {page()}
-        <Button size="hero" label="Go on" accessibilityHint="Returns to the reading" onPress={onClose} style={styles.action} testID="method-go-on" />
+        <Button size="hero" haptic={false} label="Go on" accessibilityHint="Returns to the reading" onPress={onClose} style={styles.action} testID="method-go-on" />
       </ScrollView>
     </View>
   );

@@ -17,7 +17,6 @@ jest.mock('react-native-reanimated', () => {
     useSharedValue: (value: number) => useRef({ value }).current,
     useAnimatedStyle: () => ({}),
     withTiming: (value: number) => value,
-    withSpring: (value: number) => value,
     withDelay: (_: number, value: number) => value,
     runOnJS: (run: unknown) => run,
   };
@@ -25,7 +24,6 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { accent: '#C8A55C', background: '#101010', textMuted: '#999999' } }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false, entering: () => undefined }) }));
 jest.mock('@/components/light/StreakSky', () => ({ StreakSky: 'StreakSky' }));
-jest.mock('../AccentGlow', () => ({ AccentGlow: 'AccentGlow' }));
 
 const open = (onComplete = jest.fn()) => {
   const screen = render(<StreakCelebration streak={7} onComplete={onComplete} />);

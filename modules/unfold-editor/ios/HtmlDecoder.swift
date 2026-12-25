@@ -103,6 +103,8 @@ enum HtmlDecoder {
             }
           }
           positionedBlocks.append((location, liBlocks))
+        } else if tag == "blockquote", let inner = blocksInsideQuote(content) {
+          positionedBlocks.append((location, inner))
         } else {
           positionedBlocks.append((location, [Block(tag: tag, attrs: attrs, content: content)]))
         }
@@ -134,6 +136,24 @@ enum HtmlDecoder {
     // Sort by location to get document order, then flatten
     positionedBlocks.sort { $0.location < $1.location }
     return positionedBlocks.flatMap { $0.blocks }
+  }
+
+  /// The web editor puts every paragraph of a quote in one `<blockquote>`,
+  /// while a quote here is one paragraph, so each becomes a quote of its own.
+  /// A list or heading in a quote stays what it is, without the quote. Nil
+  /// when the words sit in the quote directly.
+  private static func blocksInsideQuote(_ content: String) -> [Block]? {
+    let blocks = splitIntoBlocks(content)
+    guard !blocks.isEmpty else { return nil }
+    let outside = content
+      .replacingOccurrences(
+        of: #"<(pre|p|h1|h2|h3|blockquote|ul|ol)([^>]*)>([\s\S]*?)</\1>"#, with: "", options: .regularExpression)
+      .replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard outside.isEmpty else { return nil }
+    return blocks.map { block in
+      block.tag == "p" ? Block(tag: "blockquote", attrs: block.attrs, content: block.content) : block
+    }
   }
 
   private static func parseAttrs(_ raw: String) -> [String: String] {

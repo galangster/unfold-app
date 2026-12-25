@@ -1,39 +1,43 @@
 import { useState } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
-import { Toggle } from '@/components/ui/Toggle';
-import { useTheme } from '@/lib/theme';
+import { SpeakerHighIcon, VibrateIcon } from '@/components/icons';
+import { onIPad } from '@/lib/adaptive-layout';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
-import { Spacing, Size } from '@/constants/spacing';
-import { SpeakerHighIcon } from '@/components/icons';
-import { SettingsIcon } from './SettingsRow';
-import { Type } from '@/constants/typography';
+import { isTouchEnabled, setTouchEnabled } from '@/lib/touch-setting';
+import { SettingsToggleRow } from './SettingsToggleRow';
 
-/** The sound switch: one row for the end of a settings card. */
+/** What the app may be heard and felt doing: the rows for the end of a settings card. An iPad can't vibrate, so it has only the sound. */
 export function SoundEffectsRow() {
-  const { colors } = useTheme();
-  const [enabled, setEnabled] = useState(getSoundEffectsEnabled);
+  const [sounds, setSounds] = useState(getSoundEffectsEnabled);
+  const [vibrates, setVibrates] = useState(isTouchEnabled);
+  const still = onIPad();
   return (
-      <View style={styles.row}>
-        <SettingsIcon icon={SpeakerHighIcon} />
-        <View style={styles.copy}>
-          <Text style={[styles.title, { color: colors.text }]}>Sound effects</Text>
-        </View>
-        <Toggle
-          accessibilityLabel="Sound effects"
-          accessibilityHint="Plays gentle sounds when a reading appears or you complete a day"
-          value={enabled}
+    <>
+      <SettingsToggleRow
+        last={still}
+        icon={SpeakerHighIcon}
+        label="Sound effects"
+        detail="For the light, a new reading and a finished day"
+        hint="Plays gentle sounds as you move the light, when a reading appears and when you finish a day"
+        value={sounds}
+        onValueChange={(next) => {
+          setSoundEffectsEnabled(next);
+          setSounds(next);
+        }}
+      />
+      {still ? null : (
+        <SettingsToggleRow
+          last
+          icon={VibrateIcon}
+          label="Vibration"
+          detail="For what you touch, and the light as it moves"
+          hint="Lets you feel what you touch, and the light as it moves"
+          value={vibrates}
           onValueChange={(next) => {
-            setSoundEffectsEnabled(next);
-            setEnabled(next);
+            setTouchEnabled(next);
+            setVibrates(next);
           }}
         />
-      </View>
+      )}
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], gap: Spacing['3.5'], minHeight: Size.rowLarge },
-  copy: { flex: 1 },
-  title: { ...Type.line.text.subhead },
-});

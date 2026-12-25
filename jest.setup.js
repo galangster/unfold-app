@@ -14,8 +14,7 @@ jest.mock('expo-secure-store', () => ({
 
 // Native-only visual primitives render as the plain View under Jest. Tests
 // that need to inspect their props can still override these with a local
-// jest.mock. No createElement here: the CSS-interop Babel plugin would inject
-// an out-of-scope helper into the factory.
+// jest.mock.
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: require('react-native').View }));
 jest.mock('expo-blur', () => ({ BlurView: require('react-native').View }));
 jest.mock('@react-native-masked-view/masked-view', () => {
@@ -28,9 +27,12 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => undefined),
   notificationAsync: jest.fn(async () => undefined),
   selectionAsync: jest.fn(async () => undefined),
-  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy', Soft: 'soft' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
+
+// Written touches need the phone. Without them the ones above stand in, as on Android.
+jest.mock('./src/lib/unfold-touch', () => ({ unfoldTouch: null }));
 
 jest.mock('expo-background-fetch', () => ({
   BackgroundFetchResult: { NewData: 2, NoData: 1, Failed: 3 },
@@ -92,8 +94,8 @@ jest.mock('@/components/ui/PressScale', () => {
 // uses, so the light is left out here. Its own tests in components/light load
 // the real pieces with jest.requireActual.
 for (const piece of [
-  'Breathing', 'Caught', 'ChatThread', 'FirstDaysRoad', 'FirstLight', 'Flood', 'FocusLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightPass',
-  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'Unfolding', 'WeekThread',
+  'Breathing', 'Caught', 'ChatThread', 'FirstDaysRoad', 'FirstLight', 'Flood', 'FocusLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightOver', 'LightPass',
+  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SeriesPicture', 'SeriesPlate', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'Unfolding', 'VerseLights', 'WeekThread',
 ]) {
   jest.doMock(`@/components/light/${piece}`, () => ({ [piece]: () => null }));
 }
@@ -103,6 +105,7 @@ jest.doMock('@/components/light/TouchLight', () => ({
 }));
 jest.doMock('@/components/light/LightFigure', () => ({ LightFigure: () => null }));
 jest.doMock('@/components/light/MoonGlow', () => ({ MoonGlow: ({ children }) => children }));
+jest.doMock('@/components/light/DimsAway', () => ({ DimsAway: ({ children }) => children }));
 jest.doMock('@/components/light/InkStroke', () => ({
   INK_DRIES: 0,
   InkStroke: ({ style, children }) => require('react').createElement(require('react-native').View, { style }, children),
@@ -121,6 +124,14 @@ for (const [piece, isOn, testID] of [
 jest.doMock('@/lib/lamp-read', () => ({ lampRead: { value: 0 }, useLampRead: () => {} }));
 // There is no graphics chip here to make a land for.
 jest.doMock('@/components/light/land-shaders', () => ({ landEffect: jest.fn(() => ({})) }));
+// The land a new series is made in, with the light always where it was asked to be.
+jest.doMock('@/components/light/PathLand', () => ({ PathLand: () => null }));
+jest.doMock('@/components/light/usePathLand', () => ({
+  giveLasts: () => 0,
+  usePathLand: ({ goals }) => ({
+    now: { value: { at: goals } }, seconds: { value: 0 }, uniforms: { value: {} }, carry: () => {}, letGo: () => {}, ring: () => {}, give: () => {},
+  }),
+}));
 // A breath to follow. Its clock needs all of Reanimated.
 jest.doMock('@/components/light/BreathRing', () => ({ BreathRing: () => null }));
 jest.doMock('@/components/light/useBreath', () => ({
@@ -133,6 +144,13 @@ jest.doMock('@/components/light/Unveil', () => ({
     { accessibilityRole: 'header', style: [style, containerStyle], maxFontSizeMultiplier, testID },
     text,
   ),
+}));
+jest.doMock('@/components/light/LightWords', () => ({
+  LightWords: ({ text, style, header, onArrive, testID }) => {
+    // Its words are there at once.
+    require('react').useEffect(() => { onArrive?.(); }, [text]);
+    return require('react').createElement(require('@/components/ui/AppText').AppText, { accessibilityRole: header ? 'header' : 'text', style, testID }, text);
+  },
 }));
 jest.doMock('@/components/light/RollingNumber', () => ({
   RollingNumber: ({ value, ...rest }) => require('react').createElement(require('@/components/ui/AppText').AppText, rest, value),

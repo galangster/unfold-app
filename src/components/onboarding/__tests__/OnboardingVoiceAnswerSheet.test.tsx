@@ -11,8 +11,8 @@ const mockRequestPermissions = jest.fn(async () => ({ granted: true }));
 const mockSetAudioMode = jest.fn(async (..._args: unknown[]) => undefined);
 const mockTranscribe = jest.fn();
 const mockDeleteAudio = jest.fn();
-const mockPauseForVoiceInput = jest.fn(() => false);
-const mockResumeAfterVoiceInput = jest.fn(async (..._args: unknown[]) => undefined);
+const mockHoldMusic = jest.fn();
+const mockLetMusicBack = jest.fn();
 const mockRecordingLease = {
   configure: jest.fn(async () => true),
   isActive: jest.fn(() => true),
@@ -83,9 +83,9 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
 
-jest.mock('@/hooks/useGlobalAudioPlayer', () => ({
-  pauseForVoiceInput: () => mockPauseForVoiceInput(),
-  resumeAfterVoiceInput: (shouldResume: boolean) => mockResumeAfterVoiceInput(shouldResume),
+jest.mock('@/lib/ambient-audio-coordination', () => ({
+  beginAmbientVoiceInterruption: () => mockHoldMusic(),
+  endAmbientVoiceInterruption: () => mockLetMusicBack(),
 }));
 
 jest.mock('@/hooks/useAccessibility', () => ({
@@ -261,8 +261,8 @@ describe('OnboardingVoiceAnswerSheet', () => {
     mockSetAudioMode.mockResolvedValue(undefined);
     mockTranscribe.mockReset();
     mockDeleteAudio.mockReset();
-    mockPauseForVoiceInput.mockReset();
-    mockResumeAfterVoiceInput.mockReset();
+    mockHoldMusic.mockReset();
+    mockLetMusicBack.mockReset();
     mockRecorder.isRecording = false;
     mockRecorderState.isRecording = false;
     mockRecorder.prepareToRecordAsync.mockClear();
@@ -278,6 +278,14 @@ describe('OnboardingVoiceAnswerSheet', () => {
     mockReviewLease.isActive.mockReturnValue(true);
     mockReviewLease.release.mockClear();
     mockAppStateListeners.length = 0;
+  });
+
+  it('holds music back while it is open, and lets it play again when it goes', async () => {
+    const tree = await renderSheet();
+    expect(mockHoldMusic).toHaveBeenCalledTimes(1);
+    expect(mockLetMusicBack).not.toHaveBeenCalled();
+    act(() => tree.unmount());
+    expect(mockLetMusicBack).toHaveBeenCalledTimes(1);
   });
 
   it('shows listening only while native capture is active and settles after stopping', async () => {

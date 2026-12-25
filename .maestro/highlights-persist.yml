@@ -29,7 +29,7 @@ appId: com.unfoldapp.ios
     id: "bible-navigator-search"
 - inputText: "Genesis 1"
 - tapOn:
-    id: "bible-navigator-goto"
+    id: "bible-search-goto"
 - assertVisible:
     id: "bible-verse-2"
 

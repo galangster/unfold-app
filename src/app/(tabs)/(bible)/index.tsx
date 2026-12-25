@@ -3,15 +3,12 @@ import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
-import { Spinner } from '@/components/ui/Spinner';
-import { Button } from '@/components/ui/Button';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { MMKV } from 'react-native-mmkv';
-import SegmentedControl from '@react-native-segmented-control/segmented-control';
 import { MagnifyingGlassIcon } from '@/components/icons';
-import { FontFamily, Tracking } from '@/constants/fonts';
+import { Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -21,8 +18,6 @@ import {
   NT_BOOKS,
   getBookCategory,
   CATEGORY_LABELS,
-  resolveBookName,
-  BOOK_BY_ID,
   type BibleBookInfo,
   type BibleCategory,
 } from '@/lib/bible-constants';
@@ -30,30 +25,14 @@ import { bibleHubBookPillColumnCount, bibleHubBookPillWidthStyle } from '@/lib/b
 import {
   bibleHubBookChrome,
 } from '@/constants/bible-hub-category-palette';
-import { contrastInk } from '@/constants/contrast';
-import {
-  BIBLE_HUB_OVERVIEW_MIN_TILE,
-  BIBLE_HUB_OVERVIEW_TILE_BORDER,
-  BIBLE_HUB_OVERVIEW_TILE_PADDING_X,
-  BIBLE_HUB_SEGMENTED_MIN_HEIGHT,
-  bibleHubBookAccessibilityHint,
-  bibleHubOverviewMetrics,
-  bibleHubSegmentedMetrics,
-} from '@/lib/bible-hub-overview-layout';
-import {
-  BIBLE_HUB_VIEW_LABELS,
-  BIBLE_HUB_VIEW_STORAGE_KEY,
-  bibleHubViewFromLabel,
-  parseBibleHubViewPreference,
-  type BibleHubView,
-} from '@/lib/bible-hub-view-preference';
 import { Sheet } from '@/components/ui';
 import { WayBackRow } from '@/components/WayBackRow';
+import { AlsoReading } from '@/components/bible/AlsoReading';
 import { ContinueReading } from '@/components/bible/ContinueReading';
 import { NumberGrid } from '@/components/bible/NumberGrid';
 import { bookShare, bookShareInWords, chaptersReadByBook } from '@/lib/bible-progress';
 import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
-import { Spacing, Stroke, Page } from '@/constants/spacing';
+import { Page, Size, Spacing, Stroke } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
@@ -61,18 +40,24 @@ import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { Type, Typography } from '@/constants/typography';
-import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
+import { SearchPrompt } from '@/components/bible/search/SearchPrompt';
+import { SearchResults, submitSearch } from '@/components/bible/search/SearchResults';
+import { useBibleSearch } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
 import { Touch } from '@/lib/haptics';
-import { labelReference } from '@/lib/bible-translations';
 
 // Persisted once the user has ever seen the Bible home screen (book grid +
 // search). Non-sensitive, so this doesn't need encryption — same pattern as
 // other one-off flag stores in src/lib (e.g. bible-db.ts's bibleMeta).
 const bibleHomeMeta = new MMKV({ id: 'unfold-bible-home-meta' });
 const HAS_SEEN_BIBLE_HOME_KEY = 'hasSeenBibleHome';
+
+/** "Law, 50 chapters" */
+function aboutBook(book: BibleBookInfo): string {
+  return `${CATEGORY_LABELS[getBookCategory(book.id)]}, ${book.chapterCount === 1 ? '1 chapter' : `${book.chapterCount} chapters`}`;
+}
 
 export type BibleHomeNavigationDecision =
   | { action: 'navigate'; bookId: number; chapter: number; verse: number }
@@ -116,14 +101,6 @@ export default function BibleHomeScreen() {
     () => bibleHubBookPillWidthStyle(bibleHubBookPillColumnCount(hubWidth, fontScale)),
     [hubWidth, fontScale],
   );
-  const overviewMetrics = useMemo(
-    () => bibleHubOverviewMetrics(hubWidth, fontScale),
-    [hubWidth, fontScale],
-  );
-  const segmentedMetrics = useMemo(
-    () => bibleHubSegmentedMetrics(fontScale, hubWidth),
-    [fontScale, hubWidth],
-  );
   const { isReady, isDownloading, progress, download, error } = useBibleDb();
   const lastPosition = useUnfoldStore((s) => s.bibleReadingHistory[0] ?? null);
   // The bar at the foot of the tab already leads back to the reading it came from.
@@ -131,16 +108,13 @@ export default function BibleHomeScreen() {
   const chaptersRead = useUnfoldStore((s) => s.bibleChaptersRead);
   const read = useMemo(() => chaptersReadByBook(chaptersRead), [chaptersRead]);
   const bibleReaderSettings = useUnfoldStore((s) => s.bibleReaderSettings);
-  const { query, setQuery, results, isSearching, error: searchError, retry: retrySearch } = useBibleSearch({
+  const search = useBibleSearch({
     databaseReady: isReady,
     translation: bibleReaderSettings.translation as BibleTranslation,
   });
   const [selectedBook, setSelectedBook] = useState<BibleBookInfo | null>(null);
-  const searchedBookId = resolveBookName(query);
-  const [viewMode, setViewMode] = useState<BibleHubView>(() =>
-    parseBibleHubViewPreference(bibleHomeMeta.getString(BIBLE_HUB_VIEW_STORAGE_KEY)),
-  );
-
+  const isSearch = search.query.trim() !== '';
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   // The sheet keeps its book while it slides away.
   const [shownBook, setShownBook] = useState<BibleBookInfo | null>(null);
   if (selectedBook !== null && selectedBook !== shownBook) setShownBook(selectedBook);
@@ -169,13 +143,6 @@ export default function BibleHomeScreen() {
     setHomeState('ready');
   }, [isReady, lastPosition, router, homeState]);
 
-  const handleViewChange = useCallback((value: string) => {
-    const next = bibleHubViewFromLabel(value);
-    if (next === viewMode) return;
-    bibleHomeMeta.set(BIBLE_HUB_VIEW_STORAGE_KEY, next);
-    setViewMode(next);
-  }, [viewMode]);
-
   const handleBookPress = useCallback((book: BibleBookInfo) => {
     Touch.tap();
     if (book.chapterCount === 1) {
@@ -198,8 +165,12 @@ export default function BibleHomeScreen() {
     router.push(`/(tabs)/(bible)/reader?bookId=${lastPosition.bookId}&chapter=${lastPosition.chapter}&verse=${lastPosition.verse ?? 1}`);
   }, [lastPosition, router]);
 
-  const handleSearchResultPress = useCallback((result: BibleSearchResultWithMeta) => {
-    router.push(`/(tabs)/(bible)/reader?bookId=${result.bookId}&chapter=${result.chapter}&verse=${result.verse}&fromSearch=true`);
+  const handlePlace = useCallback((bookId: number, chapter: number, verse = 1) => {
+    router.push(`/(tabs)/(bible)/reader?bookId=${bookId}&chapter=${chapter}&verse=${verse}`);
+  }, [router]);
+
+  const handleFound = useCallback((bookId: number, chapter: number, verse = 1) => {
+    router.push(`/(tabs)/(bible)/reader?bookId=${bookId}&chapter=${chapter}&verse=${verse}&fromSearch=true`);
   }, [router]);
 
   const renderBook = useCallback((book: BibleBookInfo) => {
@@ -212,7 +183,6 @@ export default function BibleHomeScreen() {
       text: colors.text,
       inputBackground: colors.inputBackground,
     });
-    const isGrid = viewMode === 'grid';
     const share = bookShare(book.id, read);
     const progress = bookShareInWords(book.id, read);
     return (
@@ -220,28 +190,19 @@ export default function BibleHomeScreen() {
         key={book.id}
         onPress={() => handleBookPress(book)}
         accessibilityLabel={book.name}
-        accessibilityHint={[bibleHubBookAccessibilityHint(book), progress].filter(Boolean).join(', ')}
+        accessibilityHint={[aboutBook(book), progress].filter(Boolean).join(', ')}
         accessibilityRole="button"
         accessibilityState={{ selected: isSelected }}
-        style={isGrid
-          ? [styles.overviewTile, {
-              width: overviewMetrics.tileWidth,
-              minWidth: overviewMetrics.tileWidth,
-              maxWidth: overviewMetrics.tileWidth,
-              minHeight: overviewMetrics.minTileHeight,
-              backgroundColor: chrome.backgroundColor,
-              borderColor: chrome.borderColor,
-            }]
-          : [styles.bookPill, bookPillWidth, {
-              backgroundColor: chrome.backgroundColor,
-              borderColor: chrome.borderColor,
-            }]}
+        style={[styles.bookPill, bookPillWidth, {
+          backgroundColor: chrome.backgroundColor,
+          borderColor: chrome.borderColor,
+        }]}
       >
         <Text
-          style={[isGrid ? styles.overviewAbbrev : styles.bookName, { color: share === 1 ? colors.accent : chrome.color }]}
+          style={[styles.bookName, { color: share === 1 ? colors.accent : chrome.color }]}
           maxFontSizeMultiplier={0}
         >
-          {isGrid ? book.abbreviation : book.name}
+          {book.name}
         </Text>
         {share > 0 ? (
           <View pointerEvents="none" style={styles.share}>
@@ -258,17 +219,9 @@ export default function BibleHomeScreen() {
     colors.text,
     handleBookPress,
     isDark,
-    overviewMetrics,
     read,
     selectedBook,
-    viewMode,
   ]);
-
-  const renderCanonicalGrid = useCallback((books: BibleBookInfo[]) => (
-    <View style={styles.overviewGrid}>
-      {books.map(renderBook)}
-    </View>
-  ), [renderBook]);
 
   /** Group books by literary category and render with sub-labels */
   const renderCategorizedBooks = useCallback((books: BibleBookInfo[]) => {
@@ -346,8 +299,11 @@ export default function BibleHomeScreen() {
       </View>
 
       <Input
-        value={query}
-        onChangeText={setQuery}
+        value={search.query}
+        onChangeText={search.setQuery}
+        onSubmitEditing={() => submitSearch(search, handleFound)}
+        onFocus={() => setIsSearchFocused(true)}
+        onBlur={() => setIsSearchFocused(false)}
         placeholder="Search"
         autoCapitalize="none"
         autoCorrect={false}
@@ -359,43 +315,16 @@ export default function BibleHomeScreen() {
         wrapperStyle={styles.searchBar}
       />
 
+      {isSearch ? (
+        <SearchResults search={search} onOpen={handleFound} onOpenBook={handleBookPress} bottom={ambientPlayerPadding} />
+      ) : (
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: ambientPlayerPadding }]}
+        contentContainerStyle={{ paddingBottom: ambientPlayerPadding }}
         keyboardShouldPersistTaps="handled"
       >
-        {query.trim().length > 0 ? (
-          <View accessibilityLabel="Bible search results">
-            {searchedBookId !== null && results.length > 0 && (
-              <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.searchResultRef, { color: colors.textMuted }]}>
-                {BOOK_BY_ID[searchedBookId].name} · Chapter 1
-              </Text>
-            )}
-            {isSearching ? (
-              <Spinner accessible accessibilityLabel="Searching" style={styles.searchStatus} />
-            ) : searchError ? (
-              <View style={styles.searchFailed}>
-                <Text maxFontSizeMultiplier={0} accessibilityRole="alert" style={[styles.searchMessage, { color: colors.textMuted }]}>Search didn’t work.</Text>
-                <Button variant="soft" label="Try again" onPress={retrySearch} />
-              </View>
-            ) : results.length === 0 ? (
-              <Text maxFontSizeMultiplier={0} style={[styles.searchMessage, { color: colors.textMuted }]}>No verses found</Text>
-            ) : results.map((result) => (
-              <PressFade
-                key={`${result.translation}-${result.bookId}-${result.chapter}-${result.verse}`}
-                onPress={() => handleSearchResultPress(result)}
-                style={[styles.searchResult, { borderBottomColor: colors.border }]}
-                accessibilityRole="button"
-                accessibilityLabel={`${labelReference(result.reference, result.translation)}. ${result.text}`}
-                accessibilityHint="Opens the chapter at this verse"
-              >
-                <Text maxFontSizeMultiplier={0} style={[styles.searchResultRef, { color: colors.accent }]}>{labelReference(result.reference, result.translation)}</Text>
-                <Text maxFontSizeMultiplier={0} style={[styles.searchResultText, { color: colors.text }]}>{result.text}</Text>
-              </PressFade>
-            ))}
-          </View>
-        ) : (
-          <>
+        {isSearchFocused ? <SearchPrompt onlyRecent onPick={search.setQuery} /> : null}
+        <View style={styles.scrollContent}>
         {practiceReturn ? null : <WayBackRow style={styles.wayBack} />}
         {lastPosition && (
           <Animated.View entering={reducedMotion ? undefined : Arrive.rise()}>
@@ -405,41 +334,22 @@ export default function BibleHomeScreen() {
               translation={bibleReaderSettings.translation as BibleTranslation}
               onPress={handleContinueReading}
             />
+            <AlsoReading openBookId={lastPosition.bookId} onOpen={handlePlace} />
           </Animated.View>
         )}
 
-        <View style={styles.testamentRow}>
-          <Text maxFontSizeMultiplier={0} accessibilityRole="header" key={`ot-${fontScale}`} style={[styles.sectionHeader, styles.inRow, { color: colors.text }]}>
-            Old Testament
-          </Text>
-          <SegmentedControl
-            values={[...BIBLE_HUB_VIEW_LABELS]}
-            selectedIndex={viewMode === 'names' ? 1 : 0}
-            onValueChange={handleViewChange}
-            appearance={isDark ? 'dark' : 'light'}
-            tintColor={colors.accent}
-            fontStyle={{ fontFamily: FontFamily.uiMedium, fontSize: segmentedMetrics.fontSize, color: colors.text }}
-            activeFontStyle={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize: segmentedMetrics.fontSize,
-              color: contrastInk(colors.accent),
-            }}
-            style={{
-              width: segmentedMetrics.width,
-              height: segmentedMetrics.height,
-              minHeight: BIBLE_HUB_SEGMENTED_MIN_HEIGHT,
-            }}
-          />
-        </View>
-        {viewMode === 'grid' ? renderCanonicalGrid(OT_BOOKS) : renderCategorizedBooks(OT_BOOKS)}
+        <Text maxFontSizeMultiplier={0} accessibilityRole="header" key={`ot-${fontScale}`} style={[styles.sectionHeader, { color: colors.text }]}>
+          Old Testament
+        </Text>
+        {renderCategorizedBooks(OT_BOOKS)}
 
         <Text maxFontSizeMultiplier={0} accessibilityRole="header" key={`nt-${fontScale}`} style={[styles.sectionHeader, { color: colors.text }]}>
           New Testament
         </Text>
-        {viewMode === 'grid' ? renderCanonicalGrid(NT_BOOKS) : renderCategorizedBooks(NT_BOOKS)}
-          </>
-        )}
+        {renderCategorizedBooks(NT_BOOKS)}
+        </View>
       </ScrollView>
+      )}
       </View>
 
       <Sheet visible={selectedBook !== null} onClose={() => setSelectedBook(null)} bottomPadding={Spacing['6']}>
@@ -486,36 +396,8 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   searchBar: { marginHorizontal: Page.gutter, marginBottom: Spacing[5] },
-  searchStatus: {
-    marginTop: Spacing['8'],
-  },
-  searchFailed: { alignItems: 'center' },
-  searchMessage: {
-    ...Type.block.text.subhead,
-    paddingVertical: Spacing['8'],
-    textAlign: 'center',
-  },
-  searchResult: {
-    paddingVertical: Spacing['3.5'],
-    borderBottomWidth: Stroke.hair,
-  },
-  searchResultRef: {
-    ...Type.line.medium.footnote,
-    marginBottom: Spacing[1],
-  },
-  searchResultText: {
-    ...Type.block.text.subhead,
-  },
   scrollContent: {
     paddingHorizontal: Page.gutter,
-  },
-  testamentRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: Spacing['3'],
-    marginBottom: Spacing['3'],
   },
   sectionHeader: {
     ...Typography.sectionHeader,
@@ -523,7 +405,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing[1],
   },
   wayBack: { marginBottom: Spacing['3'] },
-  inRow: { marginTop: 0, marginBottom: 0 },
   categoryLabel: {
     ...Typography.cardMeta,
     marginBottom: Spacing[2],
@@ -537,7 +418,7 @@ const styles = StyleSheet.create({
     gap: Spacing['1.5'],
   },
   bookPill: {
-    minHeight: BIBLE_HUB_OVERVIEW_MIN_TILE,
+    minHeight: Size.touch,
     justifyContent: 'center',
     paddingHorizontal: Spacing['3'],
     paddingVertical: Spacing['2.5'],
@@ -547,27 +428,6 @@ const styles = StyleSheet.create({
   },
   bookName: {
     ...Type.line.text.footnote,
-    textAlign: 'center',
-  },
-  overviewGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing['1.5'],
-    marginBottom: Spacing['6'],
-  },
-  overviewTile: {
-    flexGrow: 0,
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: BIBLE_HUB_OVERVIEW_TILE_PADDING_X,
-    paddingVertical: Spacing[1],
-    borderRadius: Corner.rowTight,
-    borderWidth: BIBLE_HUB_OVERVIEW_TILE_BORDER,
-    
-  },
-  overviewAbbrev: {
-    ...Type.line.text.micro,
     textAlign: 'center',
   },
   chapterSheetTitle: { ...Type.line.title['2xl'], marginBottom: Spacing['5'] },

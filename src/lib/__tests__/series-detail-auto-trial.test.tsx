@@ -11,7 +11,10 @@ jest.mock('@/components/icons', () => ({
   CheckIcon: 'CheckIcon',
   LockSimpleIcon: 'LockSimpleIcon',
   CircleIcon: 'CircleIcon',
- 
+  BookOpenIcon: 'BookOpenIcon',
+  UploadSimpleIcon: 'UploadSimpleIcon',
+  FilePdfIcon: 'FilePdfIcon',
+  TrashIcon: 'TrashIcon',
 }));
 
 import React from 'react';
@@ -19,7 +22,6 @@ import { canonicalGeneratedDayId } from '../devotional-canonical-days';
 import type { Devotional, DevotionalDay } from '../store';
 
 jest.mock('react-native-gesture-handler', () => ({ GestureDetector: ({ children }: { children: React.ReactNode }) => children }));
-jest.mock('@/components/book/useBookPageOpening', () => ({ useBookPageOpening: ({ onContinue }: { onContinue: () => void }) => ({ open: onContinue, gesture: {}, showHint: false, hidden: false, onLayout: jest.fn() }) }));
 const renderer = require('react-test-renderer');
 const { act } = renderer;
 
@@ -92,6 +94,9 @@ function autoCurrentDay2(): Devotional {
 
 jest.mock('@/hooks/useCalendarNow', () => ({ useCalendarNow: () => new Date() }));
 
+jest.mock('@/lib/pdf-export', () => ({ exportDevotionalToPDF: jest.fn(async () => true), isPDFExportSupported: () => true }));
+jest.mock('@/components/library/SeriesShareSheet', () => ({ SeriesShareSheet: 'SeriesShareSheet' }));
+jest.mock('@/components/ui/ActionSheet', () => ({ ActionSheet: () => null }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ canGoBack: () => true, push: mockPush, back: jest.fn() }),
   useSegments: () => [],
@@ -183,7 +188,10 @@ jest.mock('phosphor-react-native', () => ({
   CheckIcon: 'CheckIcon',
   LockSimpleIcon: 'LockSimpleIcon',
   CircleIcon: 'CircleIcon',
- 
+  BookOpenIcon: 'BookOpenIcon',
+  UploadSimpleIcon: 'UploadSimpleIcon',
+  FilePdfIcon: 'FilePdfIcon',
+  TrashIcon: 'TrashIcon',
 }));
 
 const SeriesDetailScreen = require('@/app/(tabs)/(you)/series-detail').default;

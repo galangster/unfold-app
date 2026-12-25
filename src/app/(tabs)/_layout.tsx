@@ -1,9 +1,10 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { useCallback, useEffect, useState } from 'react';
 import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
+import { useIsFocused } from 'expo-router/react-navigation';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { adaptiveFloatLane } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { FROM_TO_TAB } from '@/hooks/useCrossTabBack';
 import { useOneSetOfTabs } from '@/hooks/useOneSetOfTabs';
@@ -11,6 +12,7 @@ import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 import { litTabGroup } from '@/lib/lit-tab';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { Lamp } from '@/components/navigation/Lamp';
+import { TodayTour } from '@/components/tour/TodayTour';
 import { useLampRoom, useLampStand } from '@/hooks/useLampStand';
 import { foldsSideRail } from '@/lib/side-rail';
 import { BookOpenIcon } from '@/components/icons';
@@ -21,9 +23,9 @@ import { alpha } from '@/components/ui';
 import { FloatingSurface } from '@/components/ui/FloatingSurface';
 import { PressScale } from '@/components/ui/PressScale';
 import { Move } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Layer } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Measure, Size, Layer } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
-import { useAudioPlayerState } from '@/lib/audio-player-state';
+import { isJournalLocked, useJournalLock } from '@/lib/journal-lock';
 import { useStandsAtFoot } from '@/lib/floating-floor';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
 import { isVisibleTabGroup, titleForVisibleTab } from '@/lib/visible-tabs';
@@ -48,6 +50,7 @@ function NoteDraftDock() {
   const reducedMotion = useReducedMotion();
   const draft = useNoteDraftDock((s) => s.draft);
   const clearDraft = useNoteDraftDock((s) => s.clearDraft);
+  const locked = useJournalLock(isJournalLocked);
   const dockOffset = getNoteDraftDockOffset({
     tabBarContentHeight: useTabBarContentHeight(),
     safeAreaBottom: insets.bottom,
@@ -68,9 +71,9 @@ function NoteDraftDock() {
 
   if (!draft) return null;
 
-  // The dock spans the safe area. A paired window moves it into the trailing
-  // pane, so the whole-row button never crosses the fold on the midline.
-  const lane = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { margin: Spacing['4'] });
+  // The dock spans the safe area. On an open folding phone it moves into the
+  // second page, so the whole-row button never crosses the fold.
+  const lane = adaptiveFloatLane(adaptiveLayout, { margin: Spacing['4'], maxWidth: Measure.dock });
 
   const handleRestore = () => {
     const noteId = draft.noteId;
@@ -106,10 +109,10 @@ function NoteDraftDock() {
           </View>
           <View style={styles.draftDockCopy}>
             <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
-              {draft.title}
+              {locked ? 'Your note' : draft.title}
             </Text>
             <Text style={[styles.draftDockPreview, { color: colors.textMuted }]} numberOfLines={1}>
-              {draft.preview}
+              {locked ? 'The journal is locked' : draft.preview}
             </Text>
           </View>
           <Text style={[styles.draftDockAction, { color: colors.accent }]}>Restore</Text>
@@ -120,7 +123,7 @@ function NoteDraftDock() {
 }
 
 /** The app's places: the lamp at the foot of the page, or the side rail on a closed iPhone Duo. */
-function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
+function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & { front: boolean }) {
   const adaptiveLayout = useAdaptiveLayout();
   const stand = useLampStand();
   const sideRail = useSideRail();
@@ -142,10 +145,6 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
       useUIState.getState().setTabBarRowRect({ x, y, width, height });
     });
   }, []);
-
-  // Audio player auto-collapse: sheet → pill on tab switch
-  const playerTier = useAudioPlayerState((s) => s.playerTier);
-  const setPlayerTier = useAudioPlayerState((s) => s.setTier);
 
   const describeTab = (route: TabBarProps['state']['routes'][number], index: number) => {
     const { options } = descriptors[route.key];
@@ -172,11 +171,6 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           navigation.navigate(route.name, { screen: 'index' });
         } else {
           navigation.navigate(route.name, route.params);
-        }
-
-        // Auto-collapse audio player to pill on tab switch
-        if (playerTier === 'sheet') {
-          setPlayerTier('pill');
         }
       }
     };
@@ -214,33 +208,40 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   // A sheet or a tray stands where the lamp does. A page being read only asks for quiet.
   const gone = stand === 'gone';
 
+  const lane = adaptiveFloatLane(adaptiveLayout);
   if (sideRail) {
     return (
-      <SideRailTabs
-        rail={sideRail}
-        folded={sideRailFolded}
-        // The rail covers no content, so a scroll never hides it. Only an open sheet or a book opening does.
-        hidden={gone}
-        onRowRect={publishRailRect}
-        tabs={places.map(({ lit, ...place }) => ({ ...place, selected: lit }))}
-      />
+      <TodayTour lane={lane} hasLamp={false} front={front}>
+        <SideRailTabs
+          rail={sideRail}
+          folded={sideRailFolded}
+          // The rail covers no content, so a scroll never hides it. Only an open sheet or a book opening does.
+          hidden={gone}
+          onRowRect={publishRailRect}
+          tabs={places.map(({ lit, ...place }) => ({ ...place, selected: lit }))}
+        />
+      </TodayTour>
     );
   }
 
   return (
-    <Lamp
-      items={places}
-      // On an open folding phone it stands in the middle of the second page, never on the fold.
-      lane={adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout))}
-      quiet={stand === 'low'}
-      gone={gone}
-      onRect={publishLampRect}
-    />
+    <TodayTour lane={lane} hasLamp front={front}>
+      <Lamp
+        items={places}
+        // On an open folding phone it stands in the middle of the second page, never on the fold.
+        lane={lane}
+        quiet={stand === 'low'}
+        gone={gone}
+        onRect={publishLampRect}
+      />
+    </TodayTour>
   );
 }
 
 export default function TabLayout() {
   useOneSetOfTabs();
+  // A second set of tabs can lie over this one.
+  const front = useIsFocused();
   const { colors } = useTheme();
   const companionName = useUnfoldStore((s) => resolveCompanionDisplayName(s.user?.companionName, s.companionName));
 
@@ -252,7 +253,7 @@ export default function TabLayout() {
     <View style={{ flex: 1 }}>
       <Tabs
         tabBar={(props: any) => (
-          <CustomTabBar {...props} />
+          <CustomTabBar {...props} front={front} />
         )}
         screenOptions={{
           headerShown: false,

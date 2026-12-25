@@ -112,13 +112,10 @@ jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
 jest.mock('@/components/home/BentoGrid', () => ({ BentoGrid: () => null }));
 jest.mock('@/components/home/RecommendedSeriesCard', () => ({ RecommendedSeriesCard: () => null }));
 jest.mock('@/components/StreakBox', () => ({ StreakBox: () => null }));
-jest.mock('@/components/HomeOnboardingTooltips', () => ({ HomeOnboardingTooltips: () => null }));
 jest.mock('@/components/StreakCelebration', () => ({ StreakCelebration: () => null }));
 jest.mock('@/components/CheckInSheet', () => ({ CheckInSheet: () => null }));
-jest.mock('@/components/voice-check-in/VoiceCheckInSheet', () => ({ VoiceCheckInSheet: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
-jest.mock('@/components/PremiumNudgeCard', () => ({ getPremiumNudgeCardTone: () => 'calm' }));
 
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: require('react-native').View,
@@ -152,7 +149,6 @@ jest.mock('expo-application', () => ({
 
 jest.mock('expo-widgets', () => ({
   createWidget: jest.fn(() => () => null),
-  createLiveActivity: jest.fn(() => ({})),
 }));
 
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
@@ -469,9 +465,5 @@ describe('J14 Today auto-trial card', () => {
   it('does not mount a Today notify card', () => {
     expect(todaySource).not.toContain('AutoTrialNotifyCard');
     expect(todaySource).not.toContain('notify={showAutoTrialNotify');
-  });
-
-  it('leaves the Today demoMode QA prop unchanged', () => {
-    expect(todaySource).toContain("demoMode={isQaToolsEnabled() && routeParams.voiceCheckInDemo === '1'}");
   });
 });

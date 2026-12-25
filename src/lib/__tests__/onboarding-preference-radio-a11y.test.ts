@@ -36,8 +36,8 @@ describe('VA-2 onboarding preference radio semantics', () => {
     expectRadioCards(voice, true);
     expectRadioCards(depth);
 
-    expect(src).toContain('label: "Exploring"');
-    expect(src).toContain('label: "Reflective"');
+    expect(src).toContain('label: "I\'m exploring"');
+    expect(src).toContain('label: "I\'m in a reflective season"');
     expect(src).toContain('label: "Take me deeper"');
   });
 

@@ -18,6 +18,7 @@ import { Type, Typography } from '@/constants/typography';
 import { Reach, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
+import { useFloatingPlace } from '@/hooks/useFloatingPlace';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
 import { noteHeading } from '@/lib/note-html';
@@ -27,6 +28,7 @@ import { Touch } from '@/lib/haptics';
 
 export default function RecentlyDeletedScreen() {
   const guardedBack = useGuardedBack();
+  const { bottom } = useFloatingPlace();
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const deletedNotes = useUnfoldStore((s) => s.deletedNotes);
@@ -41,7 +43,7 @@ export default function RecentlyDeletedScreen() {
   );
 
   const handleRestore = (id: string) => {
-    Touch.success();
+    Touch.kept();
     restoreNote(id);
     if (useUnfoldStore.getState().deletedNotes.length === 0) {
       guardedBack();
@@ -67,7 +69,7 @@ export default function RecentlyDeletedScreen() {
 
         <ScrollView
           style={styles.screen}
-          contentContainerStyle={[PAGE_FRAME, styles.content]}
+          contentContainerStyle={[PAGE_FRAME, styles.content, { paddingBottom: bottom + Spacing['4'] }]}
           showsVerticalScrollIndicator={false}
         >
           <Text style={[styles.retention, { color: colors.textMuted }]}>
@@ -127,7 +129,7 @@ export default function RecentlyDeletedScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: Page.gutter, paddingBottom: Spacing['12'] },
+  content: { paddingHorizontal: Page.gutter },
   retention: { ...Type.read.text.sm, marginTop: Spacing['2'], marginBottom: Spacing['3'] },
   empty: { paddingTop: Spacing['12'] },
   monthHeader: { minHeight: Size.large, paddingTop: Spacing['5'], paddingBottom: Spacing['2'], flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },

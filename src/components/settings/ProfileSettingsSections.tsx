@@ -1,12 +1,14 @@
+import { DEVICE_WORD } from '@/lib/device-word';
+import { JournalLockRow } from './JournalLockRow';
 import { SoundEffectsRow } from './SoundEffectsSection';
 import { showDialog } from '@/lib/dialog';
-import { useCallback, useState } from 'react';
-import { View, Linking, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import { View, Linking, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import type { SettingsSection } from '@/components/settings/settings-section-scroll';
+import { SETTINGS_SECTIONS, SETTINGS_TITLES, type SettingsSection } from '@/components/settings/settings-sections';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
-import { BookOpenTextIcon, CreditCardIcon, NoteIcon, GiftIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
+import { BookOpenTextIcon, FireIcon, NoteIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
 import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
@@ -15,47 +17,43 @@ import { logger } from '@/lib/logger';
 import { EraseEverythingSheet } from '@/components/settings/EraseEverythingSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
+import { NewsRow } from '@/components/settings/NewsRow';
+import { AnnounceRow } from '@/components/settings/AnnounceRow';
 import { RemindersSection } from '@/components/settings/RemindersSection';
 import { WritingStyleRows } from '@/components/settings/WritingStyleSection';
 import { SupportSection } from '@/components/settings/SupportSection';
 import { QaToolsSection } from '@/components/settings/QaToolsSection';
 import { PersonalContextSection } from '@/components/settings/PersonalContextSection';
 import { CompanionPersonalitySection } from '@/components/settings/CompanionPersonalitySection';
-import { canGift, hasPremiumGroup } from '@/components/settings/premium-group';
+import { PremiumSection } from '@/components/settings/PremiumSection';
 import { SettingsRow } from '@/components/settings/SettingsRow';
-import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
-import { SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
+import { GroupNamedByPage, SettingsSectionHeader, getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { Touch } from '@/lib/haptics';
 import { Type } from '@/constants/typography';
 
 const SERVER_ERASE_NOT_CONFIRMED_TITLE = 'Not fully erased';
 const SERVER_ERASE_NOT_CONFIRMED_MESSAGE =
-  "This phone is clear, but the copy on Unfold’s servers may remain. Contact support to have it removed.";
-
-export type { SettingsSection } from '@/components/settings/settings-section-scroll';
-export { useSettingsSectionScroll } from '@/components/settings/settings-section-scroll';
+  `This ${DEVICE_WORD} is clear, but the copy on Unfold’s servers may remain. Contact support to have it removed.`;
 
 interface ProfileSettingsSectionsProps {
-  onSectionLayout?: (target: SettingsSection) => (e: LayoutChangeEvent) => void;
+  /** One group by itself, for a page that carries its name. */
+  only?: SettingsSection;
 }
 
 /**
- * Every setting, on the Settings page. On an open folding display it sits beside the profile instead.
+ * Every setting, or one group of them.
  * Owns reset, premium-sheet, and section composition so those are not copied.
  * What shapes the reading comes first; help, legal and data come last.
  */
-export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSectionsProps) {
+export function ProfileSettingsSections({ only }: ProfileSettingsSectionsProps) {
   const router = useRouter();
   const { colors } = useTheme();
   const [premiumFeature, setPremiumFeature] = useState<'voice' | 'theme' | 'font' | 'general' | null>(null);
-  const policy = usePremiumAccessPolicy();
-  const isPremium = policy === 'granted';
   const [isErasing, setIsErasing] = useState(false);
   const [askingToErase, setAskingToErase] = useState(false);
 
   const eraseEverything = useCallback(async () => {
     setIsErasing(true);
-    Touch.press();
     try {
       const { serverErase } = await performFullLocalReset();
       router.dismissAll();
@@ -83,73 +81,50 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
     ]);
   }, [eraseEverything]);
 
-  return (
-    <>
-      <View style={styles.sectionBlock}>
-        <PersonalContextSection>
-          <WritingStyleRows />
-        </PersonalContextSection>
-      </View>
-
-      <View style={styles.sectionBlock} onLayout={onSectionLayout?.('companion')}>
-        <CompanionPersonalitySection />
-      </View>
-
-      <View style={styles.sectionBlock} onLayout={onSectionLayout?.('reminders')}>
+  const groups: Record<SettingsSection, ReactNode> = {
+    readings: (
+      <PersonalContextSection>
+        <WritingStyleRows />
+      </PersonalContextSection>
+    ),
+    companion: <CompanionPersonalitySection />,
+    reminders: (
+      <>
         <RemindersSection />
-      </View>
-
-      <View style={styles.sectionBlock} onLayout={onSectionLayout?.('appearance')}>
-        <AppearanceSection onPremiumFeature={setPremiumFeature}>
-          <SoundEffectsRow />
-        </AppearanceSection>
-      </View>
-
-      {hasPremiumGroup(policy) && (
-        <View style={styles.sectionBlock} onLayout={onSectionLayout?.('premium')}>
-          <SettingsSectionHeader label="Premium" />
-          <View style={getSettingsCardStyle(colors)}>
-            {isPremium && (
-              <SettingsRow
-                icon={CreditCardIcon}
-                label="Manage subscription"
-                detail="Change or cancel it in the App Store"
-                opensLink
-                last={!canGift}
-                onPress={() => { void Linking.openURL('https://apps.apple.com/account/subscriptions'); }}
-              />
-            )}
-            {canGift && (
-              <SettingsRow
-                icon={GiftIcon}
-                label="Gifts"
-                detail="Give Premium, or claim a gift"
-                last
-                onPress={() => router.push('/(tabs)/(you)/gifts')}
-              />
-            )}
-          </View>
-        </View>
-      )}
-
-      <View style={styles.sectionBlock} onLayout={onSectionLayout?.('support')}>
-        <SupportSection />
-      </View>
-
-      <View style={styles.sectionBlock}>
-        <QaToolsSection />
-      </View>
-
-      <View style={styles.sectionBlock} onLayout={onSectionLayout?.('data')}>
-        <SettingsSectionHeader label="Your data" />
+        <NewsRow />
         <View style={getSettingsCardStyle(colors)}>
-          <SettingsRow icon={BookOpenTextIcon} label="Bible translations" onPress={() => router.push('/(tabs)/(you)/bible-translations')} />
+          <SettingsRow icon={FireIcon} label="Your streak" detail="Freezes, and weekends off" last onPress={() => router.push('/streak-settings')} />
+        </View>
+      </>
+    ),
+    appearance: (
+      <AppearanceSection onPremiumFeature={setPremiumFeature}>
+        <SoundEffectsRow />
+      </AppearanceSection>
+    ),
+    premium: <PremiumSection />,
+    support: (
+      <>
+        <SupportSection />
+        <AnnounceRow />
+        {/* A group of its own under Support, so it keeps its name on Support's page. */}
+        <GroupNamedByPage.Provider value={false}>
+          <QaToolsSection />
+        </GroupNamedByPage.Provider>
+      </>
+    ),
+    data: (
+      <>
+        <SettingsSectionHeader label={SETTINGS_TITLES.data} />
+        <View style={getSettingsCardStyle(colors)}>
+          <JournalLockRow />
           <SettingsRow icon={ShieldCheckIcon} label="Privacy Policy" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.privacy); }} />
           <SettingsRow icon={NoteIcon} label="Terms of Use" opensLink onPress={() => { void Linking.openURL(LEGAL_LINKS.terms); }} />
+          <SettingsRow icon={BookOpenTextIcon} label="Bible copyright" onPress={() => router.push('/(tabs)/(you)/bible-translations')} />
           <SettingsRow
             icon={TrashIcon}
             label="Erase everything"
-            detail={isErasing ? 'Erasing. Keep Unfold open' : 'From this phone and Unfold’s servers'}
+            detail={isErasing ? 'Erasing. Keep Unfold open' : `From this ${DEVICE_WORD} and Unfold’s servers`}
             destructive
             busy={isErasing}
             last
@@ -160,27 +135,28 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
             }}
           />
         </View>
+      </>
+    ),
+  };
+  const shown = only ? [only] : SETTINGS_SECTIONS;
 
-        <View style={{ marginTop: Spacing['6'], alignItems: 'center', marginBottom: Spacing['6'] }}>
-          <Text
-            style={{
-              ...Type.line.title.xl,
-              color: colors.textMuted,
-            }}
-          >
-            Unfold
-          </Text>
-          <Text
-            style={{
-              ...Type.line.text.xs,
-              color: colors.textMuted,
-              marginTop: Spacing['1'],
-            }}
-          >
+  return (
+    <GroupNamedByPage.Provider value={only !== undefined}>
+      {shown.map((name) => (
+        <View key={name} style={styles.sectionBlock}>
+          {groups[name]}
+        </View>
+      ))}
+
+      {/* The version is what a reader is asked for when something is wrong. */}
+      {!only || only === 'support' || only === 'data' ? (
+        <View style={styles.foot}>
+          <Text style={[styles.app, { color: colors.textMuted }]}>Unfold</Text>
+          <Text style={[styles.version, { color: colors.textMuted }]}>
             Version {Application.nativeApplicationVersion ?? '1.0.0'}
           </Text>
         </View>
-      </View>
+      ) : null}
 
       <EraseEverythingSheet visible={askingToErase} onClose={() => setAskingToErase(false)} onErase={askOnceMore} />
 
@@ -191,7 +167,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
         }}
         feature={premiumFeature ?? 'general'}
       />
-    </>
+    </GroupNamedByPage.Provider>
   );
 }
 
@@ -199,4 +175,7 @@ const styles = StyleSheet.create({
   sectionBlock: {
     paddingHorizontal: Page.gutter,
   },
+  foot: { alignItems: 'center', marginTop: Spacing['6'], marginBottom: Spacing['6'] },
+  app: { ...Type.line.title.xl },
+  version: { ...Type.line.text.xs, marginTop: Spacing['1'] },
 });

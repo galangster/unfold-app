@@ -24,3 +24,12 @@ export function entryTexts(entry: Written): string[] {
 export function entryWords(entry: Written): string {
   return entryTexts(entry)[0] ?? '';
 }
+
+const OPENING = 240;
+
+/** As much of a long page as is worth hearing in a list. */
+export function openingWords(words: string): string {
+  if (words.length <= OPENING) return words;
+  const space = words.lastIndexOf(' ', OPENING);
+  return `${words.slice(0, space > 0 ? space : OPENING)}…`;
+}

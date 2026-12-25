@@ -15,6 +15,7 @@ import { signalCompanion } from '@/lib/companion-signal';
 import { selectActiveMessages, useCompanionChatStore, type CompanionMessage } from '@/lib/companion-chat-store';
 import { conversationCrisis, namesCrisis } from '@/lib/crisis-words';
 import { logger } from '@/lib/logger';
+import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import type { AskedAction, AskedByReply } from './asked';
@@ -38,13 +39,14 @@ const HOLD_FORM_MS = 4200;
 const RECENT_TURNS = 12;
 /** These leave the chat they are asked in, so no turn is written there. */
 const SILENT = new Set(['chat.new']);
-/** A new try at a reply puts these in new words, and must not save them again. */
-const SAVES_WORDS = new Set(['journal.add', 'prayer.add', 'note.add', 'folder.add']);
+/** A new try at a reply puts these in new words, and must not save or forget them again. */
+const NOT_TWICE = new Set(['journal.add', 'prayer.add', 'note.add', 'folder.add', 'memory.keep', 'memory.forget']);
 /** Of a card's detail, what is read out. The card itself holds the rest. */
 const SPOKEN_CHARS = 120;
 
 const NEW_ACTION = 'action:';
 const PHONE_SETTINGS = 'settings:';
+const ERASE_PAGE = { pathname: '/(tabs)/(you)/settings', params: { section: 'data' } };
 
 const activeMessages = () => selectActiveMessages(useCompanionChatStore.getState());
 
@@ -213,7 +215,8 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     const result = line.current.then(() => perform(call, asked, messageId, from)).finally(() => {
       if (messageId) working.current.delete(messageId);
     });
-    line.current = result;
+    // One that breaks must not hold up what is asked for after it.
+    line.current = result.catch(() => null);
     return result;
   }, [perform]);
 
@@ -304,7 +307,9 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
   }, [goOn, run]);
 
   const open = useCallback((messageId: string) => {
-    const href = activeMessages().find(({ id }) => id === messageId)?.action?.open?.href;
+    const action = activeMessages().find(({ id }) => id === messageId)?.action;
+    // Cards from before each group had its own page still point at Support, where nothing can be erased.
+    const href = action?.id === 'account.reset' ? ERASE_PAGE : action?.id === 'saved.open' ? savedHref() : action?.open?.href;
     if (!href) return;
     if (href.pathname === PHONE_SETTINGS) void Linking.openSettings();
     else if (href.pathname.startsWith(NEW_ACTION)) void run({ id: href.pathname.slice(NEW_ACTION.length) });
@@ -332,7 +337,8 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     };
     const { user, companionName } = useUnfoldStore.getState();
     const name = resolveCompanionDisplayName(user?.companionName, companionName);
-    const heard = hearAction(text, name);
+    const asked = hearAction(text, name);
+    const heard = asked && companionAction(asked.id)?.hears?.(asked.args ?? {}) === false ? null : asked;
     const answer = hearAnswer(text, waiting?.action);
 
     if (waiting?.action && answer) {
@@ -417,7 +423,7 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
     const before = reply.action;
     // A second try at the reply does nothing twice, and nothing they took back.
     const isAgain = ({ id, args }: AskedAction) => before?.id === id && (before.state === 'done' || before.state === 'undone')
-      && (SAVES_WORDS.has(id) || JSON.stringify(before.args ?? {}) === JSON.stringify(args ?? {}));
+      && (NOT_TWICE.has(id) || JSON.stringify(before.args ?? {}) === JSON.stringify(args ?? {}));
     const known = actions.filter((action) => ASKABLE_ACTION_IDS.includes(action.id) && !isAgain(action)
       // Nobody is offered what they would have to pay for.
       && (action.wanted || latest.current.premium === 'granted' || !MEMBER_ACTION_IDS.has(action.id)));

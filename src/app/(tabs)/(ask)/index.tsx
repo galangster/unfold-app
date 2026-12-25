@@ -3,7 +3,7 @@
  * The reader's turns sit in bubbles; replies are open text on the page.
  * Phase 2: rich text with verse pills, blockquotes, scripture tap sheet.
  */
-import React, { useCallback, useEffect, useRef, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useRef, useMemo, useState } from 'react';
 import {
   FlatList,
   ListRenderItemInfo,
@@ -242,6 +242,7 @@ const MessageItem = React.memo(function MessageItem({
   prev.item.interrupted === next.item.interrupted &&
   prev.item.errorCopy === next.item.errorCopy &&
   prev.item.earlierChats === next.item.earlierChats &&
+  prev.item.remembered === next.item.remembered &&
   prev.item.action === next.item.action &&
   prev.actionHandlers === next.actionHandlers &&
   prev.actionWorking === next.actionWorking &&
@@ -725,6 +726,8 @@ export default function CompanionScreen() {
       // ask again sits under the reader's own message.
       if (item.role === 'user' && isLastMessage && !isStreaming && !companionActions.isAnswering) onRetry = handleSendAgain;
 
+      // Only what was just said moves, or what the reader can press. Other messages come up still.
+      const moves = index < 2 || isThisStreaming || item.id === actionsMessageId || Boolean(item.action);
       return (
         <MessageItem
           item={item}
@@ -736,7 +739,7 @@ export default function CompanionScreen() {
           actionsOpen={screenReaderOn || item.id === actionsMessageId}
           onToggleActions={handleToggleActions}
           fontScale={fontScale}
-          motionActive={isFocused && !drawerOpen}
+          motionActive={moves && isFocused && !drawerOpen}
           reducedMotion={reducedMotion}
           onVersePress={handleVersePress}
           onRetry={onRetry}
@@ -769,7 +772,11 @@ export default function CompanionScreen() {
   const last = messages[messages.length - 1];
   const isSpeaking = last?.role === 'companion' && last.content.length > 0;
   // Read again only when the reader says something, not at every word of a reply.
-  const readerWords = JSON.stringify(messages.filter(({ role }) => role === 'user').map(({ content }) => content));
+  // Only the companion's face waits for it, so the chat is drawn first.
+  const readerWords = useDeferredValue(
+    JSON.stringify(messages.filter(({ role }) => role === 'user').map(({ content }) => content)),
+    '[]',
+  );
   const inCrisis = useMemo(
     () => namesCrisis(conversationCrisis((JSON.parse(readerWords) as string[]).map((content) => ({ role: 'user' as const, content })))),
     [readerWords],

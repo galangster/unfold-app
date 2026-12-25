@@ -19,18 +19,6 @@ export function seriesReadingProgress(series: Devotional) {
   return { total, read, complete: total > 0 && read === total };
 }
 
-/** How much of a series has been read, 0 to 1, for its cover. */
-export function seriesReadShare(series: Devotional): number {
-  const { read, total } = seriesReadingProgress(series);
-  return total > 0 ? read / total : 0;
-}
-
-/** One line that says how far a series has been read, for under a small cover. */
-export function shelfProgressLabel(series: Devotional): string {
-  const { read, total, complete } = seriesReadingProgress(series);
-  return complete ? 'Completed' : `${read} of ${total} ${total === 1 ? 'reading' : 'readings'}`;
-}
-
 export function filterShelf(series: readonly Devotional[], filter: ShelfFilter, search: string): Devotional[] {
   const query = search.trim().toLocaleLowerCase();
   return series.filter((book) => {
@@ -42,9 +30,4 @@ export function filterShelf(series: readonly Devotional[], filter: ShelfFilter, 
     const time = (value: string) => { const n = Date.parse(value); return Number.isFinite(n) ? n : 0; };
     return time(b.createdAt) - time(a.createdAt) || a.id.localeCompare(b.id);
   });
-}
-
-export function resolveShelfSelection(books: readonly Pick<Devotional, 'id'>[], selectedId: string | null, previousIndex: number): number {
-  const index = books.findIndex(book => book.id === selectedId);
-  return index >= 0 ? index : Math.max(0, Math.min(previousIndex, books.length - 1));
 }

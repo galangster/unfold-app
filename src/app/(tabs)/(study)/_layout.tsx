@@ -19,11 +19,10 @@ export default function StudyLayout() {
       <Stack.Screen name="index" options={ScreenChange.fade} />
       <Stack.Screen name="past-devotionals" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: false }} />
       <Stack.Screen name="your-sky" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: false }} />
-      <Stack.Screen name="series-detail" options={({ route }) => ({ animation: route.params && 'shelfOpening' in route.params ? 'none' : 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true })} />
-      <Stack.Screen name="reading" options={({ route }) => ({ animation: route.params && 'bookOpening' in route.params ? 'none' : 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true, gestureResponseDistance: { end: 24 } })} />
+      <Stack.Screen name="series-detail" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
+      <Stack.Screen name="reading" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true, gestureResponseDistance: { end: 24 } }} />
       <Stack.Screen name="journal" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
       <Stack.Screen name="journal-detail" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
-      <Stack.Screen name="my-content" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
       <Stack.Screen
         name="day-menu"
         options={{

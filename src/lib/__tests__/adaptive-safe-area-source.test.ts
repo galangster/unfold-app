@@ -21,26 +21,25 @@ describe('primary screens apply left and right safe-area edges', () => {
     }
   });
 
-  it('adds the Profile settings-column origin to section scroll targets', () => {
-    const you = src('app/(tabs)/(you)/index.tsx');
-    expect(you).toContain('useSettingsSectionScroll(');
-    expect(you).toContain('settingsWrapperY');
-    expect(you).toContain('setSettingsWrapperY');
-  });
-
   it('keeps the lamp inside the safe area without replacing the Tabs navigator', () => {
     const layout = src('app/(tabs)/_layout.tsx');
-    expect(layout).toContain('adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout))');
+    expect(layout).toContain('const lane = adaptiveFloatLane(adaptiveLayout);');
+    expect(layout).toMatch(/<Lamp[\s\S]{0,240}lane=\{lane\}/);
     expect(layout).toContain('<Tabs');
     expect(layout).toContain('tabBar={(props: any) => (');
+  });
+
+  it('gives Premium the whole screen of an iPad', () => {
+    // An iPad shows a modal page as a card much narrower than its window.
+    expect(src('app/_layout.tsx')).toMatch(/name="paywall"[\s\S]{0,220}presentation: onIPad\(\) \? 'fullScreenModal' : 'modal'/);
   });
 
   it('swipes Bible chapters and keeps the words inside the reading width', () => {
     const reader = src('app/(tabs)/(bible)/reader.tsx');
     expect(src('components/bible/ChapterPager.tsx')).toContain('chapterSwipeMetrics(width)');
     expect(reader).toContain('adaptiveFrameStyle(readableMaxWidth)');
-    expect(reader).toContain('paddingLeft: insets.left');
-    expect(reader).toContain('paddingRight: insets.right');
+    expect(reader).toContain('paddingLeft: pageInsets.left');
+    expect(reader).toContain('paddingRight: pageInsets.right');
     expect(src('components/bible/ChapterPage.tsx')).toContain('style={[frameStyle, styles.column]}');
   });
 });

@@ -9,10 +9,10 @@
  *  - 3-day cooldown between same nudge type
  *  - Never show nudges to premium users
  *  - Total lifetime cap: 10 nudge impressions then stop
- *  - Priority: streak > audio > journey
+ *  - Priority: streak > journey
  */
 
-export type NudgeType = 'streak_freeze' | 'audio_teaser' | 'journey_completion';
+export type NudgeType = 'streak_freeze' | 'journey_completion';
 
 export interface NudgeImpression {
   type: NudgeType;
@@ -45,7 +45,7 @@ const LIFETIME_CAP = 10;
 const COOLDOWN_DAYS = 3;
 
 /** Priority order — lower index = higher priority */
-const PRIORITY_ORDER: NudgeType[] = ['streak_freeze', 'audio_teaser', 'journey_completion'];
+const PRIORITY_ORDER: NudgeType[] = ['streak_freeze', 'journey_completion'];
 
 // ---------------------------------------------------------------------------
 // Helpers (pure functions — no store access)
@@ -108,40 +108,25 @@ export function pickHighestPriority(eligible: NudgeType[]): NudgeType | null {
 // ---------------------------------------------------------------------------
 
 export interface NudgeContext {
-  screen: 'home' | 'reading';
   isPremium: boolean;
   streakCurrent: number;
   streakJustReset: boolean; // true when streak went from >0 to 0
-  totalReadingsCompleted: number; // total days marked as read across all devotionals
-  hasUsedAudio: boolean; // whether user has ever played audio
   seriesJustCompleted: string | null; // title of the just-completed series, or null
 }
 
 /**
  * Check if the streak freeze nudge should be shown.
- * Trigger: streak reset to 0 (lost) on the home screen.
+ * Trigger: streak reset to 0 (lost).
  */
 export function shouldShowStreakNudge(ctx: NudgeContext): boolean {
-  if (ctx.screen !== 'home') return false;
   return ctx.streakJustReset;
 }
 
 /**
- * Check if the audio teaser nudge should be shown.
- * Trigger: 3+ readings completed, never used audio, on reading screen.
- */
-export function shouldShowAudioNudge(ctx: NudgeContext): boolean {
-  if (ctx.screen !== 'reading') return false;
-  if (ctx.hasUsedAudio) return false;
-  return ctx.totalReadingsCompleted >= 3;
-}
-
-/**
  * Check if the journey completion nudge should be shown.
- * Trigger: user just completed a devotional series, on home screen.
+ * Trigger: user just completed a devotional series.
  */
 export function shouldShowJourneyNudge(ctx: NudgeContext): boolean {
-  if (ctx.screen !== 'home') return false;
   return ctx.seriesJustCompleted !== null && ctx.seriesJustCompleted.length > 0;
 }
 
@@ -178,7 +163,6 @@ export function evaluateNudges(
 
   const candidateCheckers: Record<NudgeType, (ctx: NudgeContext) => boolean> = {
     streak_freeze: shouldShowStreakNudge,
-    audio_teaser: shouldShowAudioNudge,
     journey_completion: shouldShowJourneyNudge,
   };
 
@@ -207,13 +191,6 @@ function buildNudgePayload(type: NudgeType, ctx: NudgeContext): EligibleNudge {
         cta: 'See how',
         premiumFeature: 'streak',
       };
-    case 'audio_teaser':
-      return {
-        type: 'audio_teaser',
-        message: 'Premium can read today\'s devotional aloud when you need scripture to meet you hands-free.',
-        cta: 'Preview audio',
-        premiumFeature: 'audio',
-      };
     case 'journey_completion': {
       const seriesName = ctx.seriesJustCompleted ?? 'your series';
       return {
@@ -223,5 +200,23 @@ function buildNudgePayload(type: NudgeType, ctx: NudgeContext): EligibleNudge {
         premiumFeature: 'series',
       };
     }
+  }
+}
+
+/** The words around a nudge on its card on Today. */
+export function nudgeTone(type: NudgeType): { kicker: string; title: string; footnote: string } {
+  switch (type) {
+    case 'streak_freeze':
+      return {
+        kicker: 'Rhythm support',
+        title: 'Grace for missed days',
+        footnote: 'No pressure — just a softer return.',
+      };
+    case 'journey_completion':
+      return {
+        kicker: 'Premium series',
+        title: 'Open another personal series',
+        footnote: 'No pressure — your free rhythm stays intact.',
+      };
   }
 }

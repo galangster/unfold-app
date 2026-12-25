@@ -127,7 +127,7 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://(tabs)/(you)/series-detail?id=devotional-1725000000000-abc123xyz', '/series-detail');
     expectAllowed('unfold://(tabs)/(you)/settings?section=reminders', '/settings');
     expectAllowed('unfold://(tabs)/(you)/settings?section=appearance', '/settings');
-    for (const section of ['premium', 'support', 'data']) expectAllowed(`unfold://(tabs)/(you)/settings?section=${section}`, '/settings');
+    for (const section of ['readings', 'premium', 'support', 'data']) expectAllowed(`unfold://(tabs)/(you)/settings?section=${section}`, '/settings');
     expectRejected('unfold://(tabs)/(you)/settings?section=unknown', 'invalid-param');
     expectAllowed(
       'unfold://(tabs)/(study)/series-detail?id=devotional-1725000000000-abc123xyz&from=study',
@@ -148,6 +148,7 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://(tabs)/(journal)/note-detail?noteId=note_1725000000000_abc123def', '/note-detail');
     expectAllowed('unfold://note-detail?startEditing=true&folderId=folder_1725000000000_abc123def', '/note-detail');
     expectAllowed('unfold://(tabs)/(journal)/recently-deleted', '/recently-deleted');
+    expectAllowed('unfold://(tabs)/(journal)/calendar', '/calendar');
     expectAllowed('unfold://(tabs)/(you)/settings?from=home', '/settings');
     expectAllowed('unfold://(tabs)/(you)/checkin-schedule?type=evening', '/checkin-schedule');
     expectAllowed('unfold://checkin-schedule?type=midday', '/checkin-schedule');

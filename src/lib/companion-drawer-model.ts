@@ -5,6 +5,7 @@ import {
   type CompanionMessage,
 } from './companion-chat-store';
 import { plainReplyText } from './companion-announcements';
+import { englishDate } from './english-date';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const ONE_WEEK_MS = 7 * ONE_DAY_MS;
@@ -88,7 +89,7 @@ export function formatRelativeDate(timestamp: number, now = Date.now()): string 
   if (diff < ONE_WEEK_MS) {
     return `${Math.floor(diff / ONE_DAY_MS)}d ago`;
   }
-  return new Date(timestamp).toLocaleDateString('en-US', {
+  return englishDate(new Date(timestamp), {
     month: 'short',
     day: 'numeric',
     ...yearUnlessCurrent(timestamp, now),
@@ -105,7 +106,7 @@ function monthLabel(timestamp: number, now: number): string {
   const date = new Date(timestamp);
   const today = new Date(now);
   if (date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth()) return 'Earlier this month';
-  return date.toLocaleDateString('en-US', { month: 'long', ...yearUnlessCurrent(timestamp, now) });
+  return englishDate(date, { month: 'long', ...yearUnlessCurrent(timestamp, now) });
 }
 
 export function conversationMatchesTitleQuery(

@@ -16,7 +16,7 @@ import { isReadableCurrentSeries, resolveCreateNewDuringPendingInitial } from '@
  *   1. The creation gate decides on resolved entitlement first.
  *   2. A series that is still being written resumes instead.
  *   3. Ending a current series asks first, then archives it.
- *   4. The new-series intake opens at its theme step.
+ *   4. The new-series questions open.
  *
  * A reader who has not finished onboarding goes through onboarding instead,
  * which ends in their first series. Today never needs that step: only a
@@ -58,7 +58,7 @@ export function useStartNewSeries(gate: () => boolean, feeling?: string): () => 
 
     const openIntake = () => {
       abandonPurchasedIntentBeforeNewSeries({ nowMs: Date.now() });
-      router.replace({ pathname: '/onboarding', params: { startAt: 'themeType', flow: 'newSeries', ...(feeling ? { feeling } : {}) } });
+      router.replace({ pathname: '/new-series', params: feeling ? { feeling } : {} });
     };
     if (!state.currentDevotionalId) {
       openIntake();

@@ -10,6 +10,7 @@ import { StreakDisplay } from '@/components/StreakDisplay';
 import { LitRing } from '@/components/light/LitRing';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useTourSpot } from '@/hooks/useTourSpot';
 import { todayGreeting } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
@@ -52,6 +53,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, hasRea
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { entering } = useAccessibleAnimation();
+  const tourSpot = useTourSpot('you');
   // Drawn once per hour and local day of the clock Today passes in, not on
   // every minute's render.
   const hour = now.getHours();
@@ -82,7 +84,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, hasRea
         style={{ marginLeft: Spacing['3'], flexDirection: 'row', alignItems: 'center', gap: Spacing['3'] }}
       >
         {quiet ? null : <StreakDisplay bare />}
-        <View>
+        <View {...tourSpot}>
           <ProfileAvatar size={AVATAR} onPress={onAvatarPress} testID={avatarTestID} />
           <LitRing size={AVATAR} lit={hasReadToday} />
         </View>

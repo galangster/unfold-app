@@ -8,7 +8,7 @@ jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => 
  * REAL hub screen.
  */
 import React from 'react';
-import { FlatList, TextInput, TouchableOpacity } from 'react-native';
+import { FlatList, TextInput, TouchableOpacity, View } from 'react-native';
 
 // react-test-renderer types are not installed in this app; keep this aligned
 // with the existing component-test pattern.
@@ -16,12 +16,13 @@ const renderer = require('react-test-renderer');
 const { act } = renderer;
 
 const mockPush = jest.fn();
+let mockParams: Record<string, string> = {};
 /** What the stand-ins for the folder parts were last given. */
 const mockShown: Record<string, any> = {};
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   useRouter: () => ({ canGoBack: () => true, push: (...args: unknown[]) => mockPush(...args),
   useSegments: () => [],
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
@@ -89,6 +90,7 @@ jest.mock('react-native-gesture-handler', () => {
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
+  selectionAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
@@ -112,7 +114,10 @@ jest.mock('@/components/notebook/CreateFolderSheet', () => ({ CreateFolderSheet:
 jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: (props: Record<string, unknown>) => { mockShown.MoveFolderSheet = props; return null; } }));
 jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/saved/SavedSegment', () => ({
-  SavedSegment: () => null,
+  SavedEntryRow: () => null,
+  SavedSegment: (props: Record<string, unknown>) => { mockShown.SavedSegment = props; return null; },
+  SavedMoreHint: () => null,
+  useSavedList: jest.requireActual('@/components/saved/SavedSegment').useSavedList,
   useSavedUndo: () => ({ visible: false, message: '', duration: 3000, remove: jest.fn(), undo: jest.fn(), dismiss: jest.fn() }),
 }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
@@ -144,7 +149,15 @@ jest.mock('@/lib/mmkv-storage', () => {
   };
 });
 
+let mockNow: Date | undefined;
+jest.mock('@/hooks/useCalendarNow', () => {
+  const { useCalendarNow } = jest.requireActual('@/hooks/useCalendarNow');
+  return { useCalendarNow: () => { const now = useCalendarNow(); return mockNow ?? now; } };
+});
+
 import JournalHubScreen from '../../app/(tabs)/(journal)/index';
+import type { SavedList } from '@/components/saved/SavedSegment';
+import type { JournalMatch } from '@/lib/journal-search';
 import { useUnfoldStore, type Note } from '@/lib/store';
 
 const T0 = '2026-09-01T12:00:00.000Z';
@@ -200,7 +213,7 @@ function searchNotebook(tree: any, query: string) {
 }
 
 const listedNoteIds = (tree: any) =>
-  (tree.root.findAllByType(FlatList)[0].props.data as Note[]).map((n) => n.id);
+  (tree.root.findAllByType(FlatList)[0].props.data as JournalMatch[]).flatMap((row) => (row.kind === 'note' ? [row.note.id] : []));
 
 describe('notebook search', () => {
   beforeEach(() => {
@@ -249,6 +262,227 @@ describe('notebook search', () => {
     act(() => { tree = renderer.create(<JournalHubScreen />); });
     searchNotebook(tree, 'shepherd');
     expect(listedNoteIds(tree)).toEqual(['sermon']);
+    act(() => tree.unmount());
+  });
+});
+
+describe('the list a note is opened from', () => {
+  const openFirst = (tree: any) => {
+    const list = tree.root.findAllByType(FlatList)[0].props;
+    let row: any;
+    act(() => { row = renderer.create(list.renderItem({ item: list.data[0], index: 0 })); });
+    mockPush.mockClear();
+    const { SwipeableNoteCard } = require('@/components/notebook/SwipeableNoteCard');
+    act(() => row.root.findByType(SwipeableNoteCard).props.onPress(list.data[0].note));
+    return mockPush.mock.calls[0][0].params;
+  };
+
+  it('goes along to stand beside the note: its folder, the starred ones, or neither from a search', () => {
+    useUnfoldStore.getState().reset();
+    useUnfoldStore.setState({
+      notes: [{ ...NOTES[0], folderId: 'f', isFavorite: true }, NOTES[1]],
+      folders: [{ id: 'f', name: 'Sermons', sortOrder: 0, createdAt: T0, updatedAt: T0 }],
+    } as never);
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalHubScreen />); });
+    act(() => tree.root.findAll((node: any) => node.type === TouchableOpacity && node.props.accessibilityLabel === 'Notebook tab, 2 of 3')[0].props.onPress());
+    expect(openFirst(tree)).toEqual({ noteId: 'sermon' });
+    act(() => mockShown.FolderChips.favorites.onPress());
+    expect(openFirst(tree)).toEqual({ noteId: 'sermon', favorites: 'true' });
+    act(() => mockShown.FolderChips.onSelectFolder('f'));
+    expect(openFirst(tree)).toEqual({ noteId: 'sermon', folderId: 'f' });
+    searchNotebook(tree, 'Sunday');
+    expect(openFirst(tree)).toEqual({ noteId: 'sermon' });
+    act(() => tree.unmount());
+  });
+});
+
+describe('one search', () => {
+  let tree: any;
+  const savedList = () => mockShown.SavedSegment.list as SavedList;
+  const savedFilter = () => ({ source: savedList().source, type: savedList().type });
+  const list = () => tree.root.findAllByType(FlatList)[0].props;
+  const kinds = () => list().data.map((row: JournalMatch) => row.kind);
+  const shows = (label: string) => tree.root.findAll((node: any) => node.props.accessibilityLabel === label).length > 0;
+  const entry = {
+    id: 'page', devotionalId: 'series', dayNumber: 3, createdAt: T0, updatedAt: T0,
+    content: 'A quiet page.', prayerRequests: [{ id: 'p', text: 'Grace for Ruth', isAnswered: false }],
+  };
+  const verse = {
+    id: 'verse', bookId: 45, bookName: 'Romans', chapter: 5, verseStart: 2, verseEnd: 2, text: 'This grace in which we stand.',
+    note: 'Stand here', color: 'yellow', translation: 'BSB', createdAt: T0,
+  };
+  beforeEach(() => {
+    useUnfoldStore.getState().reset();
+    useUnfoldStore.setState({ notes: NOTES, journalEntries: [entry], bibleHighlights: [verse] } as never);
+    act(() => { tree = renderer.create(<JournalHubScreen />); });
+  });
+  afterEach(() => act(() => tree.unmount()));
+
+  it('looks through entries, notes and saved things from any tab, and heads what was saved', () => {
+    searchNotebook(tree, 'grace');
+    expect(kinds()).toEqual(['entry', 'note', 'saved']);
+    const heading = (index: number) => {
+      let row: any;
+      act(() => { row = renderer.create(list().renderItem({ item: list().data[index], index })); });
+      return row.root.findAll((node: any) => node.props.children === 'Saved').length > 0;
+    };
+    expect([0, 1, 2].map(heading)).toEqual([false, false, true]);
+  });
+
+  it('is all that shows while it is open, and starts with everything written', () => {
+    expect(shows('Notebook tab, 2 of 3')).toBe(true);
+    searchNotebook(tree, '');
+    expect(kinds()).toEqual(['entry', 'note', 'note']);
+    expect(shows('Notebook tab, 2 of 3')).toBe(false);
+    expect(shows('Create new note')).toBe(false);
+  });
+
+  it('says when nothing matches', () => {
+    searchNotebook(tree, 'zebra');
+    expect(kinds()).toEqual([]);
+    expect(tree.root.findAll((node: any) => node.props.message === 'Nothing in your journal matches “zebra”.').length).toBeGreaterThan(0);
+  });
+
+  it('opens a result on the first press while the keyboard is up', () => {
+    expect(list().keyboardShouldPersistTaps).toBe('handled');
+    searchNotebook(tree, 'ruth');
+    let row: any;
+    act(() => { row = renderer.create(list().renderItem({ item: list().data[0], index: 0 })); });
+    const lit = row.root.findAll((node: any) => node.type === 'Text' && node.props.children === 'Ruth');
+    expect(lit).toHaveLength(1);
+    mockPush.mockClear();
+    act(() => row.root.findAllByType(TouchableOpacity)[0].props.onPress());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/(journal)/journal-detail', params: { entryId: 'page' } });
+  });
+
+  it('says nothing about matches before anything is typed', () => {
+    act(() => useUnfoldStore.setState({ notes: [], journalEntries: [] }));
+    searchNotebook(tree, '');
+    expect(tree.root.findAll((node: any) => node.props.title === 'No matches')).toHaveLength(0);
+  });
+
+  it('steps aside for a link to one of the tabs', () => {
+    searchNotebook(tree, 'grace');
+    mockParams = { segment: 'saved', at: '2' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(shows('Search entries, notes and saved things')).toBe(false);
+    expect(kinds()).toEqual(['saved']);
+    mockParams = {};
+  });
+
+  it('gives back the filter of Saved when a search over it closes', () => {
+    mockParams = { segment: 'saved', at: '2b' };
+    act(() => tree.update(<JournalHubScreen />));
+    act(() => savedList().setFilter('all', 'bookmarks'));
+    expect(kinds()).toEqual([]);
+    searchNotebook(tree, 'grace');
+    expect(kinds()).toEqual(['entry', 'note', 'saved']);
+    act(() => tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Close journal search')[0].props.onPress());
+    expect(savedFilter()).toEqual({ source: 'all', type: 'bookmarks' });
+    mockParams = {};
+  });
+
+  it('opens Saved on what the link names, and on everything once the reader has been elsewhere', () => {
+    const goTo = (segment: string) => act(() => {
+      tree.root.findAll((node: any) => node.props.tabs && node.props.onChange)[0].props.onChange(segment);
+    });
+    mockParams = { segment: 'saved', source: 'bible', type: 'all', at: '3' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(savedFilter()).toEqual({ source: 'bible', type: 'all' });
+    expect(kinds()).toEqual(['saved']);
+    goTo('notebook');
+    goTo('saved');
+    expect(savedFilter()).toEqual({ source: 'all', type: 'all' });
+    // From a reading it brings the way back, until that is taken.
+    mockParams = { segment: 'saved', source: 'devotional', type: 'all', fromTab: '(study)', fromSeries: 'd1', fromDay: '5', at: '4' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(savedFilter()).toEqual({ source: 'devotional', type: 'all' });
+    expect(kinds()).toEqual([]);
+    act(() => savedList().setFilter('bible', 'notes'));
+    expect(kinds()).toEqual(['saved']);
+    expect(mockShown.SavedSegment.from).toEqual({ tab: '(study)', devotionalId: 'd1', dayNumber: 5 });
+    act(() => (mockShown.SavedSegment.onWentBack as () => void)());
+    expect(mockShown.SavedSegment.from).toBeUndefined();
+    // The reader's own filter stays, over the one the link asked for.
+    expect(savedFilter()).toEqual({ source: 'bible', type: 'notes' });
+    // Nor is it offered after another tab, or by a link from elsewhere.
+    mockParams = { ...mockParams, at: '4b' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.from).toBeDefined();
+    goTo('notebook');
+    goTo('saved');
+    expect(mockShown.SavedSegment.from).toBeUndefined();
+    mockParams = { ...mockParams, at: '4c' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.from).toBeDefined();
+    mockParams = { segment: 'saved', source: 'all', type: 'all', at: '4d' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.from).toBeUndefined();
+    mockParams = {};
+  });
+
+  it('shows what a second link names from the top of a list already scrolled down', () => {
+    mockParams = { segment: 'saved', source: 'all', type: 'all', at: '5' };
+    act(() => tree.update(<JournalHubScreen />));
+    const scrollToOffset = jest.spyOn(tree.root.findAllByType(FlatList)[0].instance, 'scrollToOffset').mockImplementation(() => {});
+    mockParams = { ...mockParams, at: '6' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: false });
+    mockParams = {};
+  });
+
+  it('offers the way back to a reading only on the day it was left', () => {
+    mockParams = { segment: 'saved', source: 'bible', type: 'all', fromTab: '(today)', fromSeries: 'd1', fromDay: '5', at: '7' };
+    act(() => tree.update(<JournalHubScreen />));
+    act(() => savedList().setFilter('all', 'notes'));
+    expect(mockShown.SavedSegment.from).toEqual({ tab: '(today)', devotionalId: 'd1', dayNumber: 5 });
+    mockNow = new Date('2099-01-02T08:00:00');
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.from).toBeUndefined();
+    expect(savedFilter()).toEqual({ source: 'all', type: 'notes' });
+    mockNow = undefined;
+    mockParams = {};
+  });
+
+  it('opens on the way back when the Journal itself is opened by the link', () => {
+    act(() => tree.unmount());
+    mockParams = { segment: 'saved', source: 'bible', type: 'all', fromTab: '(today)', fromSeries: 'd1', fromDay: '5', at: '8' };
+    act(() => { tree = renderer.create(<JournalHubScreen />); });
+    expect(savedFilter()).toEqual({ source: 'bible', type: 'all' });
+    expect(mockShown.SavedSegment.from).toEqual({ tab: '(today)', devotionalId: 'd1', dayNumber: 5 });
+    mockParams = {};
+  });
+});
+
+describe('the order of notes', () => {
+  it('changes from its menu, and has no months under a title order', () => {
+    useUnfoldStore.getState().reset();
+    useUnfoldStore.setState({ notes: [note({ id: 'b', title: 'Bread', updatedAt: '2026-09-03T12:00:00.000Z' }), note({ id: 'a', title: 'Ashes' })] });
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalHubScreen />); });
+    const { measureInWindow } = tree.root.findAllByType(View)[0].instance;
+    measureInWindow.mockImplementation((done: (...at: number[]) => void) => done(24, 200, 90, 44));
+    const press = (label: string) => {
+      const button = tree.root.findAll((node: any) => node.type === TouchableOpacity && node.props.accessibilityLabel === label)[0];
+      if (!button) throw new Error(`No button: ${label}`);
+      act(() => button.props.onPress());
+    };
+    const months = () => {
+      const { data, renderItem } = tree.root.findAllByType(FlatList)[0].props;
+      let row: any;
+      act(() => { row = renderer.create(renderItem({ item: data[0], index: 0 })); });
+      return row.root.findAll((node: any) => node.props.children === 'September 2026').length;
+    };
+    press('Notebook tab, 2 of 3');
+    expect(listedNoteIds(tree)).toEqual(['b', 'a']);
+    expect(months()).toBeGreaterThan(0);
+    press('Sort notes by last edited');
+    press('Title');
+    expect(listedNoteIds(tree)).toEqual(['a', 'b']);
+    expect(months()).toBe(0);
+    press('Sort notes by title');
+    press('Last edited');
     act(() => tree.unmount());
   });
 });
@@ -317,7 +551,7 @@ describe('folders', () => {
   it('counts notes as notes, and names the folder only where notes from several are listed', () => {
     openNotebook();
     const row = () => {
-      const index = rows().data.findIndex((item: Note) => item.id === 'sermon');
+      const index = rows().data.findIndex((item: JournalMatch) => item.kind === 'note' && item.note.id === 'sermon');
       let card: any;
       act(() => { card = renderer.create(rows().renderItem({ item: rows().data[index], index })); });
       return card.root;
@@ -331,11 +565,11 @@ describe('folders', () => {
 
   it('puts the note in the folder that was made while moving it', () => {
     openNotebook();
-    const item = rows().data.find((written: Note) => written.id === 'study');
+    const item = rows().data.find((row: JournalMatch) => row.kind === 'note' && row.note.id === 'study');
     let card: any;
     act(() => { card = renderer.create(rows().renderItem({ item, index: 0 })); });
     const { SwipeableNoteCard } = require('@/components/notebook/SwipeableNoteCard');
-    act(() => card.root.findByType(SwipeableNoteCard).props.onMove(item));
+    act(() => card.root.findByType(SwipeableNoteCard).props.onMove(item.note));
     const { onCreateFolder, onClose } = mockShown.MoveFolderSheet;
     act(() => onClose());
     act(() => onCreateFolder('sermons'));

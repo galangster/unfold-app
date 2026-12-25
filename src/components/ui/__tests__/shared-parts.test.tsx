@@ -10,6 +10,9 @@ import { EmberDots } from '@/components/light/EmberDots';
 import { AnimatedText } from '../AnimatedText';
 import { AppText } from '../AppText';
 import { Input } from '../Input';
+import { OptionRow } from '../OptionRow';
+import { PressFade } from '../PressFade';
+import { SegmentTabs } from '../SegmentTabs';
 import { Slider } from '../Slider';
 import { Spinner } from '../Spinner';
 import { TapAway } from '../TapAway';
@@ -26,6 +29,27 @@ function render(element: React.ReactElement) {
   act(() => { tree = renderer.create(element); });
   return tree.root;
 }
+
+describe('under a trackpad', () => {
+  const cursor = (element: React.ReactElement) => render(element)
+    .findAll((node) => typeof node.type === 'string')
+    .map((node) => (StyleSheet.flatten(node.props.style) as { cursor?: string } | undefined)?.cursor)
+    .find(Boolean);
+  const nothing = () => {};
+
+  it.each([
+    ['PressFade', <PressFade key="fade" onPress={nothing} />],
+    ['OptionRow', <OptionRow key="row" label="Dark" selected={false} onPress={nothing} />],
+    ['SegmentTabs', <SegmentTabs key="tabs" tabs={[{ id: 'all', label: 'All' }, { id: 'new', label: 'New' }]} value="all" onChange={nothing} />],
+  ])('%s lights in its own shape', (_name, part) => {
+    expect(cursor(part)).toBe('pointer');
+  });
+
+  it('nothing lights over a whole page, or over a part that is off', () => {
+    expect(cursor(<PressFade surface onPress={nothing} />)).toBeUndefined();
+    expect(cursor(<PressFade disabled onPress={nothing} />)).toBeUndefined();
+  });
+});
 
 describe('shared parts bring the theme with them', () => {
   it('Spinner is small and in the accent, unless told otherwise', () => {

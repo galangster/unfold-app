@@ -9,10 +9,12 @@ export function useSuccessRevealCue(
   devotionalId: string | null | undefined,
   dayNumber: number,
   ready: boolean,
+  /** False on a page that has its own sound: the cue is used up without being heard. */
+  heard = true,
 ): void {
   const focused = useIsFocused();
   useEffect(() => {
     if (!ready || !devotionalId) return;
-    return emitSuccessCue({ type, devotionalId, dayNumber, eligible: focused });
-  }, [type, devotionalId, dayNumber, ready, focused]);
+    return emitSuccessCue({ type, devotionalId, dayNumber, eligible: heard && focused });
+  }, [type, devotionalId, dayNumber, ready, focused, heard]);
 }

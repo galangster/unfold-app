@@ -28,7 +28,6 @@ export interface ReaderBottomSheetProps {
   dimsPage?: boolean;
   bottomInset?: number;
   testID?: string;
-  accessibilityLabel?: string;
 }
 
 export function ReaderBottomSheet({
@@ -41,7 +40,6 @@ export function ReaderBottomSheet({
   dimsPage = true,
   bottomInset = 0,
   testID,
-  accessibilityLabel = 'Reader preferences',
 }: ReaderBottomSheetProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -73,7 +71,7 @@ export function ReaderBottomSheet({
       onDismiss={closeSheet}
       maxHeight={maxHeight}
       dimsPage={dimsPage}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={title}
       testID="reader-bottom-sheet-surface"
       backdropTestID="reader-bottom-sheet-backdrop"
       style={styles.surface}
@@ -83,7 +81,7 @@ export function ReaderBottomSheet({
           testID="reader-bottom-sheet-grabber"
           style={styles.dragRegion}
           accessibilityRole="button"
-          accessibilityLabel="Swipe down to close reader preferences"
+          accessibilityLabel="Swipe down to close"
         />
       </GestureDetector>
 

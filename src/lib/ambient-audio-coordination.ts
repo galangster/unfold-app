@@ -44,38 +44,8 @@ export function endAmbientVoiceInterruption(): void {
   publishVoiceActivity();
 }
 
-export function notifyNarrationPlayback(): void {
-  lifecycle?.interrupt('Paused for narration');
-}
-
 export function endAmbientReflection(): Promise<void> {
   return Promise.resolve(lifecycle?.finish ? lifecycle.finish() : lifecycle?.stop());
-}
-
-export type MusicAnnouncementGateInput = {
-  isTodayHome: boolean;
-  hasUsed: boolean;
-  soundOff: boolean;
-  timerIdle: boolean;
-  alreadySeen: boolean;
-  narrationActive: boolean;
-  voiceActive: boolean;
-  keyboardVisible: boolean;
-  appActive: boolean;
-};
-
-export function canAnnounceMusic(input: MusicAnnouncementGateInput): boolean {
-  return (
-    input.isTodayHome
-    && !input.hasUsed
-    && input.soundOff
-    && input.timerIdle
-    && !input.alreadySeen
-    && !input.narrationActive
-    && !input.voiceActive
-    && !input.keyboardVisible
-    && input.appActive
-  );
 }
 
 export function isTodayHomeRoute(pathname: string, segments: readonly string[]): boolean {

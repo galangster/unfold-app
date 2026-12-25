@@ -1,0 +1,32 @@
+import { useState } from 'react';
+import { LockSimpleIcon } from '@/components/icons';
+import { useUnlocksWith } from '@/hooks/useUnlocksWith';
+import { DEVICE_WORD } from '@/lib/device-word';
+import { PASSCODE, setJournalLock, useJournalLock } from '@/lib/journal-lock';
+import { SettingsToggleRow } from './SettingsToggleRow';
+
+/** The switch that locks the journal: one row in a settings card. */
+export function JournalLockRow() {
+  const enabled = useJournalLock((lock) => lock.enabled);
+  const kind = useUnlocksWith();
+  const [asking, setAsking] = useState(false);
+  const cannotLock = kind === 'nothing' && !enabled;
+
+  return (
+    <SettingsToggleRow
+      testID="journal-lock"
+      icon={LockSimpleIcon}
+      label="Lock the journal"
+      detail={cannotLock
+        ? `Set a ${PASSCODE} on this ${DEVICE_WORD} first`
+        : `Asks for ${kind && kind !== 'nothing' ? kind : `your ${PASSCODE}`} when you open it. What you wrote can still show in other parts of the app, such as readings and their books, the Bible and the companion.`}
+      hint="Asks who you are before the journal opens"
+      disabled={cannotLock || asking}
+      value={enabled}
+      onValueChange={(next) => {
+        setAsking(true);
+        void setJournalLock(next).finally(() => setAsking(false));
+      }}
+    />
+  );
+}

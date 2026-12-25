@@ -1,6 +1,6 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { Menu } from '@/components/ui/Menu';
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useImperativeHandle, useMemo, type Ref } from 'react';
 import {
   AppState,
   Keyboard,
@@ -16,7 +16,7 @@ import { PageLight } from '@/components/light/PageLight';
 import { Hush, useStillness } from '@/components/journal/Hush';
 import { PressFade } from '@/components/ui/PressFade';
 import { WritingField } from '@/components/ui/WritingField';
-import { useLocalSearchParams, useFocusEffect, useRouter } from 'expo-router';
+import { useLocalSearchParams, useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { MissingContent } from '@/components/MissingContent';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -26,16 +26,6 @@ import {
   ArrowUpRightIcon,
   StarIcon,
   FolderSimpleIcon,
-  ListBulletsIcon,
-  ListNumbersIcon,
-  CheckSquareIcon,
-  TextBIcon,
-  TextItalicIcon,
-  ArrowLineLeftIcon,
-  ArrowLineRightIcon,
-  TextHOneIcon,
-  TextHTwoIcon,
-  TextHThreeIcon,
   ArrowsInSimpleIcon,
   ArrowCounterClockwiseIcon,
   ArrowClockwiseIcon,
@@ -54,11 +44,10 @@ import {
 } from '@10play/tentap-editor';
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
-import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
+import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import {
   noteMoreMenuOverlayPlacement,
   sameNoteHeaderFrame,
@@ -66,13 +55,20 @@ import {
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { flushUnfoldStorePersist, useUnfoldStore, READING_FONTS, type Note, type NoteCategory, type ScriptureRef } from '@/lib/store';
+import { FacingPanes } from '@/components/ui/FacingPanes';
+import { TapAway } from '@/components/ui/TapAway';
+import { NotesPage } from '@/components/notebook/NotesPage';
+import { notesIn, orderNotes, readNoteOrder } from '@/lib/note-order';
 import { ScriptureRefPill } from '@/components/notebook/ScriptureRefPill';
 import { ScriptureSearchSheet } from '@/components/notebook/ScriptureSearchSheet';
 import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
 import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { NoteDetailSaveIndicator } from '@/components/notebook/NoteDetailSaveIndicator';
 import { CompactEditorToolbar } from '@/components/notebook/CompactEditorToolbar';
-import { isHtmlContent, stripHtml } from '@/lib/note-html';
+import { EditorFormatting, type EditorFormat } from '@/components/notebook/EditorFormatting';
+import { isJournalLocked, isLockedNow, useJournalLock } from '@/lib/journal-lock';
+import { countWords } from '@/lib/bridge-text';
+import { isHtmlContent, plainNoteWords, stripHtml } from '@/lib/note-html';
 import { shareNote } from '@/lib/share-note';
 import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui';
@@ -112,13 +108,11 @@ import {
   type AutosaveController,
 } from '@/lib/autosave-controller';
 import { reflectionBodyPx, type ReflectionFontSize } from '@/lib/reflection-typography';
-import { selectedAccentSurface } from '@/constants/contrast';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 import { labelReference } from '@/lib/bible-translations';
-
 
 /* ─────────────────────────────────────────────────────────
  * Helpers
@@ -132,7 +126,6 @@ function formatDate(dateStr: string): string {
     year: 'numeric',
   });
 }
-
 
 /**
  * Reading-font preference → web font family for the tentap WebView editor.
@@ -246,7 +239,6 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
   `;
 }
 
-
 /**
  * iOS uses the native unfold-editor module (Proton + TextKit 1).
  * Android falls back to tentap (WebView + TipTap). Both hooks
@@ -301,29 +293,183 @@ function MissingNote() {
   );
 }
 
-export default function NoteDetailScreen() {
-  const reducedMotion = useReducedMotion();
-  const params = useLocalSearchParams<{
-    noteId?: string;
-    startEditing?: string;
-    devotionalId?: string;
-    dayNumber?: string;
-    bookId?: string;
-    chapter?: string;
-    verse?: string;
-    verseEnd?: string;
-    verseText?: string;
-    reference?: string;
-    folderId?: string;
-  }>();
+type NoteParams = {
+  noteId?: string;
+  startEditing?: string;
+  devotionalId?: string;
+  dayNumber?: string;
+  bookId?: string;
+  chapter?: string;
+  verse?: string;
+  verseEnd?: string;
+  verseText?: string;
+  reference?: string;
+  /** The folder a new note goes in, and whose notes stand beside the open one. */
+  folderId?: string;
+  /** Set when the note was opened from the starred ones, which then stand beside it. */
+  favorites?: string;
+  /** Tells one new note from the next begun on the same screen. */
+  begun?: string;
+};
 
+/** What a note was opened with. The next one on the same screen has none of it. */
+const OPENED_WITH = {
+  noteId: undefined, startEditing: undefined, devotionalId: undefined, dayNumber: undefined, bookId: undefined,
+  chapter: undefined, verse: undefined, verseEnd: undefined, verseText: undefined, reference: undefined, begun: undefined,
+} satisfies NoteParams;
+
+/**
+ * A note, and on two pages the notebook's list beside it. Another note takes
+ * the place of the open one on the same screen, so the way back is one step.
+ */
+export default function NoteDetailScreen() {
+  const params = useLocalSearchParams<NoteParams>();
+  // This screen's own, so a note that opens late never changes a page the reader has gone to since.
+  const navigation = useNavigation<{ setParams: (params: NoteParams) => void }>();
+  const exitToJournal = useGuardedBack();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const panes = resolveAdaptivePanes(useAdaptiveLayout());
+  const creation = useCreationGate();
+  const notes = useUnfoldStore((s) => s.notes);
+  const folders = useUnfoldStore((s) => s.folders);
+  const [order] = useState(readNoteOrder);
+
+  const editorKey = `${params.noteId ?? 'new'}:${params.begun ?? ''}`;
+  // A new note has no id in the route. It gets its row in the list from its first save on.
+  // So do words written in a note that another device deleted, which are kept as a new one.
+  const [firstSave, setFirstSave] = useState<{ editorKey: string; id: string } | null>(null);
+  const openId = firstSave?.editorKey === editorKey ? firstSave.id : params.noteId;
+  const openIdRef = useRef(openId);
+  useEffect(() => { openIdRef.current = openId; }, [openId]);
+
+  const handleFirstSave = useCallback((id: string) => setFirstSave({ editorKey, id }), [editorKey]);
+
+  const folder = params.folderId ? folders.find(({ id }) => id === params.folderId) : undefined;
+  const favorites = params.favorites === 'true';
+  const beside = useMemo(
+    () => orderNotes(notesIn(notes, { folderId: folder?.id, favorites }), order),
+    [notes, folder?.id, favorites, order],
+  );
+
+  const editorRef = useRef<NoteEditorHandle>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Only the last press counts, when a second one comes before the note is put away.
+  const pressRef = useRef(0);
+  const putAwayThen = useCallback(async (next: () => void) => {
+    pressRef.current += 1;
+    const press = pressRef.current;
+    await editorRef.current?.putAway();
+    if (press === pressRef.current) next();
+  }, []);
+
+  const openNote = useCallback((note: Note) => {
+    if (note.id === openIdRef.current) pressRef.current += 1;
+    else void putAwayThen(() => navigation.setParams({ ...OPENED_WITH, noteId: note.id }));
+  }, [putAwayThen, navigation]);
+
+  const { policy, gate } = creation;
+  const beginNote = useCallback(() => {
+    // While the subscription check has no answer, the page opens. Only a known "no" stops it.
+    if (policy !== 'unknown' && !gate()) return;
+    // A new note has no star, so it would be missing from the starred ones.
+    void putAwayThen(() => navigation.setParams({
+      ...OPENED_WITH, folderId: folder?.id, favorites: undefined, startEditing: 'true', begun: String(Date.now()),
+    }));
+  }, [folder?.id, gate, policy, putAwayThen, navigation]);
+
+  // Beside the list, the next note takes the place of a deleted one.
+  const handleGone = () => {
+    const at = beside.findIndex(({ id }) => id === openId);
+    const next = panes ? beside[at + 1] ?? beside[at - 1] : undefined;
+    if (next) navigation.setParams({ ...OPENED_WITH, noteId: next.id });
+    else exitToJournal();
+  };
+
+  // The light lies behind both pages. The editor hides what is behind it, so it ends above that.
+  const [light, setLight] = useState<{ reach: number; strength: number } | null>(null);
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {light ? <PageLight rises strength={light.strength} reach={insets.top + light.reach} /> : null}
+      <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
+        <FacingPanes
+          panes={panes}
+          first={panes ? (
+            <>
+              <NotesPage
+                title={folder?.name ?? (favorites ? 'Favorites' : 'Notes')}
+                empty={folder ? 'Empty folder' : favorites ? 'No favorites' : 'No notes yet'}
+                notes={beside}
+                order={order}
+                openId={openId}
+                folders={folder ? undefined : folders}
+                onBack={() => void putAwayThen(exitToJournal)}
+                onOpen={openNote}
+                onNew={beginNote}
+              />
+              {/* The note's menu lies over its own page. A touch on this one closes it too. */}
+              {menuOpen ? <TapAway testID="notes-beside-tap-away" onPress={() => editorRef.current?.closeMenu()} /> : null}
+            </>
+          ) : null}
+          // Kept through a turn or a fold, with the words, the keyboard and any sheet open on it.
+          second={
+            <NoteEditor
+              key={editorKey}
+              ref={editorRef}
+              params={params}
+              creation={creation}
+              beside={panes !== null}
+              onFirstSave={handleFirstSave}
+              onGone={handleGone}
+              onLight={setLight}
+              onMenu={setMenuOpen}
+            />
+          }
+          unpaired="stack"
+        />
+      </SafeAreaView>
+      <ExclusiveOfferSheet
+        visible={creation.showExclusiveOffer}
+        onDismiss={creation.dismissOffer}
+        onPurchaseSuccess={creation.handleOfferVerifiedExit}
+        surface="churned_sheet"
+        context="churned"
+      />
+    </View>
+  );
+}
+
+type NoteEditorHandle = {
+  /** Saves what is written, before another page takes its place. */
+  putAway: () => Promise<void>;
+  closeMenu: () => void;
+};
+
+type NoteEditorProps = {
+  ref: Ref<NoteEditorHandle>;
+  params: NoteParams;
+  creation: Pick<ReturnType<typeof useCreationGate>, 'policy' | 'isPremium' | 'gate'>;
+  /** The list stands beside it, and has the way back. */
+  beside: boolean;
+  onFirstSave: (id: string) => void;
+  /** The note was deleted, or thrown away before it was saved. */
+  onGone: () => void;
+  /** How far down the page's light may reach, and how strong it is. */
+  onLight: (light: { reach: number; strength: number }) => void;
+  /** The menu opened or closed. */
+  onMenu: (open: boolean) => void;
+};
+
+function NoteEditor({ ref, params, creation, beside, onFirstSave, onGone, onLight, onMenu }: NoteEditorProps) {
+  const reducedMotion = useReducedMotion();
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
   const clusterFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   const readableFrameStyle = adaptiveFrameStyle(adaptiveLayout.readableMaxWidth);
 
-  const { policy, isPremium, gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
+  const { policy, isPremium, gate } = creation;
 
   // Store selectors
   const user = useUnfoldStore((s) => s.user);
@@ -374,10 +520,9 @@ export default function NoteDetailScreen() {
   // Initial folder pre-assignment for NEW notes — inherited from the
   // Journal Notebook's currently-selected folder filter. Captured once at
   // mount via ref so later in-editor folder moves (moveNoteToFolder) aren't
-  // clobbered by this initial value on subsequent addNote fallbacks.
-  const initialFolderIdRef = useRef<string | undefined>(
-    typeof params.folderId === 'string' && params.folderId.length > 0 ? params.folderId : undefined,
-  );
+  // clobbered by this initial value on subsequent addNote fallbacks. A folder
+  // that has been deleted since would hold the note where no list shows it.
+  const initialFolderIdRef = useRef<string | undefined>(folders.find(({ id }) => id === params.folderId)?.id);
 
   // Always-editable model: no read/edit mode state. Non-premium users cannot
   // create or edit notes (defense-in-depth behind the navigation gate).
@@ -540,9 +685,14 @@ export default function NoteDetailScreen() {
     ? 0
     : tabBarContentHeight + insets.bottom + JOURNAL_EDITOR_BOTTOM_BREATHING_ROOM;
 
+  const locked = useJournalLock(isJournalLocked);
+  // Settled once: turning it on again would bring the keyboard up at every unlock.
+  const [mayAutoFocus] = useState(!locked);
+
   useFocusEffect(
     useCallback(() => {
       isMinimizingRef.current = false;
+      if (locked) return;
       const startEditingKey = `${params.noteId ?? 'new'}:${params.startEditing ?? ''}`;
       if (
         mayWrite &&
@@ -560,6 +710,7 @@ export default function NoteDetailScreen() {
         // take, and the note opened with nothing focused and no keyboard.
         // A new note focuses its title (see note-title-input autoFocus).
         setTimeout(() => {
+          if (isLockedNow()) return;
           IS_NATIVE_EDITOR ? editorRef.current?.focus() : editor.focus('end');
         }, 100);
       } else if (mayWrite && isNewNote && appliedStartEditingKeyRef.current !== startEditingKey) {
@@ -569,10 +720,11 @@ export default function NoteDetailScreen() {
         // the focus is dropped — so claim it once the screen is actually
         // focused. Without this the note opens with nothing focused at all.
         setTimeout(() => {
+          if (isLockedNow()) return;
           titleInputRef.current?.focus();
         }, 100);
       }
-    }, [mayWrite, params.noteId, params.startEditing, isNewNote, editor]),
+    }, [locked, mayWrite, params.noteId, params.startEditing, isNewNote, editor]),
   );
 
   // Overlay covers the WebView until CSS is painted (not needed on native)
@@ -640,13 +792,19 @@ export default function NoteDetailScreen() {
     if (nextHeight > 0) setEditorToolbarHeight(nextHeight);
   }, []);
 
-  // The editor hides what is behind it, so the page's light ends above it.
+  // The light behind the page ends above the editor.
   const [editorTop, setEditorTop] = useState(0);
   const handleEditorLayout = useCallback((event: LayoutChangeEvent) => {
     const { y } = event.nativeEvent.layout;
     // It only ever draws in, so a title that wraps while it is written does not redraw it back and forth.
     setEditorTop((top) => (top > 0 ? Math.min(top, y) : y));
   }, []);
+
+  const lightReach = headerFrame.y + headerFrame.height + editorTop;
+  const lightStrength = isKeyboardUp ? 0.45 : 1;
+  useEffect(() => {
+    if (editorTop > 0) onLight({ reach: lightReach, strength: lightStrength });
+  }, [editorTop, lightReach, lightStrength, onLight]);
 
   const handleHeaderLayout = useCallback((event: LayoutChangeEvent) => {
     const { x, y, width, height } = event.nativeEvent.layout;
@@ -669,6 +827,12 @@ export default function NoteDetailScreen() {
     setDeleteConfirm(false);
   }, []);
 
+  useEffect(() => {
+    if (!showMoreMenu) return;
+    onMenu(true);
+    return () => onMenu(false);
+  }, [showMoreMenu, onMenu]);
+
   // Cleanup on unmount — flush (not cancel) any pending autosave so edits
   // survive navigation that bypasses handleBack. The save path reads
   // latestHtmlRef/latestTitleRef synchronously (never awaits the editor
@@ -683,6 +847,14 @@ export default function NoteDetailScreen() {
     };
   }, []);
 
+  // Behind the lock's cover nothing may keep the keyboard, or offer to share.
+  // `Keyboard.dismiss` does not reach the native editor.
+  useEffect(() => {
+    if (!locked) return;
+    if (IS_NATIVE_EDITOR) editorRef.current?.blur()?.catch(() => {});
+    else editor.blur();
+    setShowMoreMenu(false);
+  }, [editor, locked]);
 
   showHtmlRef.current = (html) => {
     if (IS_NATIVE_EDITOR) {
@@ -725,7 +897,6 @@ export default function NoteDetailScreen() {
       showHtmlRef.current(reload.html);
     }
   }, [existingNote, initialContent, editor, reloadChecks]);
-
 
   /* ───── Scripture insertion via pending prop ───── */
 
@@ -796,7 +967,6 @@ export default function NoteDetailScreen() {
     setPendingScriptureInsert(null);
     scheduleAutoSave();
   }, [pendingScriptureInsert, editorState.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
-
 
   /* ───── Debounced auto-save ───── */
 
@@ -916,13 +1086,14 @@ export default function NoteDetailScreen() {
     if (id && !noteIdRef.current) {
       noteIdRef.current = id;
       setNoteId(id);
+      onFirstSave(id);
       if (newNoteLog) {
         logger.log(newNoteLog, id);
       }
     }
 
     return id;
-  }, [updateNote, category, scriptureRefs, addNote, params]);
+  }, [updateNote, category, scriptureRefs, addNote, params, onFirstSave]);
 
   const persistScheduledAutoSave = useCallback(async () => {
     // A merge puts new text in the editor. While someone types there, the
@@ -1008,7 +1179,6 @@ export default function NoteDetailScreen() {
     [scheduleAutoSave],
   );
 
-
   /* ───── Keyboard dismissal ───── */
 
   const handleDismissKeyboard = useCallback(async () => {
@@ -1037,14 +1207,20 @@ export default function NoteDetailScreen() {
     autoSaveControllerRef.current?.flush();
   }, [editor]);
 
-
   /* ───── Navigation ───── */
 
   // Every exit from the editor lands here. note-detail is deep-link
   // allowlisted, so an arrival from an `unfold://` link has no stack to pop.
   const exitToJournal = useGuardedBack();
 
-  const handleBack = useCallback(async () => {
+  // Text written here stays in front of the reader when another device deletes the note.
+  const isMissing = useCallback(() => (
+    Boolean(params.noteId) && !existingNote && !editedRef.current
+  ), [params.noteId, existingNote]);
+
+  const putAway = useCallback(async () => {
+    // Nothing was written, and there is no editor to ask.
+    if (isMissing()) return;
     const html = await getCurrentEditorHtml();
     const titleVal = latestTitleRef.current;
     // What is saved below is the freshest there is, so the waiting autosave is
@@ -1068,9 +1244,13 @@ export default function NoteDetailScreen() {
         newNoteLog: '[NoteDetail] Saved new note on back:',
       });
     }
+  }, [isMissing, getCurrentEditorHtml, persistCurrentSnapshot, deleteNote, isNewNote]);
+  useImperativeHandle(ref, () => ({ putAway, closeMenu: dismissMoreMenu }), [putAway, dismissMoreMenu]);
 
+  const handleBack = useCallback(async () => {
+    await putAway();
     exitToJournal();
-  }, [exitToJournal, getCurrentEditorHtml, persistCurrentSnapshot, deleteNote, isNewNote]);
+  }, [exitToJournal, putAway]);
 
   const handleMinimize = useCallback(async () => {
     if (!gate() || isMinimizingRef.current) return;
@@ -1118,7 +1298,6 @@ export default function NoteDetailScreen() {
     }
   }, [editor, gate, getCurrentEditorHtml, persistCurrentSnapshot, exitToJournal, setDraftDock]);
 
-
   /* ───── Menu actions ───── */
 
   /**
@@ -1163,6 +1342,7 @@ export default function NoteDetailScreen() {
     // editor's own keyboard would cover.
     if (IS_NATIVE_EDITOR) await Promise.resolve(editorRef.current?.blur()).catch(() => {});
     else editor.blur();
+    if (isLockedNow()) return;
     await shareNote({ title: latestTitleRef.current, content });
   }, [editor, getCurrentEditorHtml]);
 
@@ -1173,7 +1353,7 @@ export default function NoteDetailScreen() {
       autoSaveControllerRef.current?.cancel();
       pendingAutoSaveHtmlRef.current = undefined;
       setShowMoreMenu(false);
-      exitToJournal();
+      onGone();
       return;
     }
 
@@ -1186,7 +1366,7 @@ export default function NoteDetailScreen() {
       return;
     }
 
-    Touch.warning();
+    Touch.gone();
     // Cancel any pending autosave BEFORE deleting — the unmount flush would
     // otherwise write the note again as a new one.
     autoSaveControllerRef.current?.cancel();
@@ -1194,8 +1374,8 @@ export default function NoteDetailScreen() {
     deleteNote(noteId);
     dropNoteDraft(noteId);
     setShowMoreMenu(false);
-    exitToJournal();
-  }, [noteId, deleteConfirm, deleteNote, exitToJournal]);
+    onGone();
+  }, [noteId, deleteConfirm, deleteNote, onGone]);
 
   const handleMoveToFolder = useCallback(() => {
     setShowMoreMenu(false);
@@ -1208,7 +1388,7 @@ export default function NoteDetailScreen() {
     async (folderId: string | null) => {
       const id = await ensureNoteSaved();
       moveNoteToFolder(id, folderId);
-      Touch.success();
+      Touch.kept();
     },
     [ensureNoteSaved, moveNoteToFolder],
   );
@@ -1228,11 +1408,10 @@ export default function NoteDetailScreen() {
       const folderId = addFolder(name, color, parentId);
       const id = await ensureNoteSaved();
       moveNoteToFolder(id, folderId);
-      Touch.success();
+      Touch.kept();
     },
     [addFolder, ensureNoteSaved, moveNoteToFolder, gate],
   );
-
 
   /* ───── Scripture actions ───── */
 
@@ -1323,7 +1502,6 @@ export default function NoteDetailScreen() {
     [scriptureRefs, noteId, updateNote],
   );
 
-
   /* ───── Toolbar actions ───── */
 
   const handleUndo = useCallback(() => {
@@ -1336,88 +1514,69 @@ export default function NoteDetailScreen() {
     IS_NATIVE_EDITOR ? editorRef.current?.redo() : editor.redo();
   }, [editor]);
 
-  const handleBold = useCallback(() => {
+  const handleFormat = useCallback((format: EditorFormat) => {
     Touch.tap();
-    IS_NATIVE_EDITOR ? editorRef.current?.toggleBold() : editor.toggleBold();
-  }, [editor]);
-
-  const handleItalic = useCallback(() => {
-    Touch.tap();
-    IS_NATIVE_EDITOR ? editorRef.current?.toggleItalic() : editor.toggleItalic();
-  }, [editor]);
-
-  const handleBulletList = useCallback(() => {
-    Touch.tap();
-    if (IS_NATIVE_EDITOR) {
+    if (!IS_NATIVE_EDITOR) {
+      ({
+        bold: editor.toggleBold,
+        italic: editor.toggleItalic,
+        underline: editor.toggleUnderline,
+        strikethrough: editor.toggleStrike,
+        h1: () => editor.toggleHeading(1),
+        h2: () => editor.toggleHeading(2),
+        h3: () => editor.toggleHeading(3),
+        blockquote: editor.toggleBlockquote,
+        bullet: editor.toggleBulletList,
+        ordered: editor.toggleOrderedList,
+        checklist: editor.toggleTaskList,
+        indent: editor.sink,
+        outdent: editor.lift,
+      })[format]();
+      return;
+    }
+    const native = editorRef.current;
+    if (!native) return;
+    if (format === 'bold') void native.toggleBold();
+    else if (format === 'italic') void native.toggleItalic();
+    else if (format === 'underline') void native.toggleUnderline();
+    else if (format === 'strikethrough') void native.toggleStrikethrough();
+    else if (format === 'indent') void native.indentList();
+    else if (format === 'outdent') void native.outdentList();
+    else {
       // Pull fresh state from native — `didChangeSelectionAt` doesn't
       // always fire on tap-to-reposition, so the cached selectionState
       // can be stale. This guarantees correct toggle direction.
-      editorRef.current?.getSelectionState().then((state) => {
-        const command = getNativeListCommand(state.listType, 'bullet');
-        command.kind === 'clear-list'
-          ? editorRef.current?.clearList()
-          : editorRef.current?.setList(command.value);
+      void native.getSelectionState().then((state) => {
+        if (format === 'bullet' || format === 'ordered' || format === 'checklist') {
+          const command = getNativeListCommand(state.listType, format);
+          return command.kind === 'clear-list' ? native.clearList() : native.setList(command.value);
+        }
+        return native.setBlockType(getNativeBlockTypeCommand(state.blockType, format));
       });
-    } else {
-      editor.toggleBulletList();
     }
   }, [editor]);
 
-  const handleOrderedList = useCallback(() => {
-    Touch.tap();
-    if (IS_NATIVE_EDITOR) {
-      editorRef.current?.getSelectionState().then((state) => {
-        const command = getNativeListCommand(state.listType, 'ordered');
-        command.kind === 'clear-list'
-          ? editorRef.current?.clearList()
-          : editorRef.current?.setList(command.value);
-      });
-    } else {
-      editor.toggleOrderedList();
-    }
-  }, [editor]);
-
-  const handleTaskList = useCallback(() => {
-    Touch.tap();
-    if (IS_NATIVE_EDITOR) {
-      editorRef.current?.getSelectionState().then((state) => {
-        const command = getNativeListCommand(state.listType, 'checklist');
-        command.kind === 'clear-list'
-          ? editorRef.current?.clearList()
-          : editorRef.current?.setList(command.value);
-      });
-    } else {
-      editor.toggleTaskList();
-    }
-  }, [editor]);
-
-  const handleHeading = useCallback((level: 'h1' | 'h2' | 'h3') => {
-    Touch.tap();
-    if (IS_NATIVE_EDITOR) {
-      editorRef.current?.getSelectionState().then((state) => {
-        const next = getNativeBlockTypeCommand(state.blockType, level);
-        editorRef.current?.setBlockType(next);
-      });
-    } else {
-      const numericLevel = level === 'h1' ? 1 : level === 'h2' ? 2 : 3;
-      editor.toggleHeading(numericLevel);
-    }
-  }, [editor]);
-
-  const handleH1 = useCallback(() => handleHeading('h1'), [handleHeading]);
-  const handleH2 = useCallback(() => handleHeading('h2'), [handleHeading]);
-  const handleH3 = useCallback(() => handleHeading('h3'), [handleHeading]);
-
-  const handleIndent = useCallback(() => {
-    Touch.tap();
-    IS_NATIVE_EDITOR ? editorRef.current?.indentList() : editor.sink();
-  }, [editor]);
-
-  const handleOutdent = useCallback(() => {
-    Touch.tap();
-    IS_NATIVE_EDITOR ? editorRef.current?.outdentList() : editor.lift();
-  }, [editor]);
-
+  const activeFormats = useMemo(() => new Set<EditorFormat>(IS_NATIVE_EDITOR ? [
+    ...(['bold', 'italic', 'underline', 'strikethrough'] as const).filter((format) => selectionState[format]),
+    ...(['h1', 'h2', 'h3', 'blockquote'] as const).filter((format) => selectionState.blockType === format),
+    ...(['bullet', 'ordered', 'checklist'] as const).filter((format) => selectionState.listType === format),
+  ] : ([
+    ['bold', editorState.isBoldActive],
+    ['italic', editorState.isItalicActive],
+    ['underline', editorState.isUnderlineActive],
+    ['strikethrough', editorState.isStrikeActive],
+    ['h1', editorState.headingLevel === 1],
+    ['h2', editorState.headingLevel === 2],
+    ['h3', editorState.headingLevel === 3],
+    ['blockquote', editorState.isBlockquoteActive],
+    ['bullet', editorState.isBulletListActive],
+    ['ordered', editorState.isOrderedListActive],
+    ['checklist', editorState.isTaskListActive],
+  ] as const).filter(([, isActive]) => isActive).map(([format]) => format)), [editorState, selectionState]);
+  const disabledFormats = useMemo(() => new Set<EditorFormat>(IS_NATIVE_EDITOR ? [] : [
+    ...(editorState.canSink || editorState.canSinkTaskListItem ? [] : ['indent' as const]),
+    ...(editorState.canLift || editorState.canLiftTaskListItem ? [] : ['outdent' as const]),
+  ]), [editorState]);
 
   /* ───── Derived data ───── */
 
@@ -1438,42 +1597,37 @@ export default function NoteDetailScreen() {
     },
     [liveNote, params.folderId, folders],
   );
+  const wordCount = useMemo(() => countWords(plainNoteWords(liveNote?.content ?? '')), [liveNote?.content]);
+  const wordsLabel = wordCount > 0 ? ` \u00B7 ${wordCount.toLocaleString('en-US')} ${wordCount === 1 ? 'word' : 'words'}` : '';
   const isFavorite = liveNote?.isFavorite ?? existingNote?.isFavorite ?? false;
 
   // Get live scripture refs from the store
   const liveScriptureRefs = liveNote?.scriptureRefs ?? existingNote?.scriptureRefs ?? [];
 
-
   /* ───── Render: Note not found ───── */
 
-  // Text written here stays in front of the reader when another device deletes the note.
-  if (params.noteId && !existingNote && !isNewNote && !editedRef.current) {
+  if (isMissing()) {
     return (
-      <View style={[styles.screen, { backgroundColor: colors.background }]}>
-        <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
-          <View style={[clusterFrameStyle, styles.headerAnchor]}>
-          <ScreenHeader onBack={exitToJournal} />
-          </View>
-          <MissingNote />
-        </SafeAreaView>
+      <View style={styles.flex}>
+        <View style={[clusterFrameStyle, styles.headerAnchor]}>
+          <ScreenHeader onBack={beside ? undefined : exitToJournal} />
+        </View>
+        <MissingNote />
       </View>
     );
   }
 
-
   /* ───── Render: Main screen ───── */
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {editorTop > 0 && <PageLight rises strength={isKeyboardUp ? 0.45 : 1} reach={headerFrame.y + headerFrame.height + editorTop} />}
-      <SafeAreaView style={styles.flex} edges={PRIMARY_SAFE_AREA_EDGES}>
+    <View style={styles.flex}>
         {/* ── Header ── */}
         <View
           style={[clusterFrameStyle, styles.headerAnchor]}
           onLayout={handleHeaderLayout}
         >
         <ScreenHeader
-          onBack={handleBack}
+          onBack={beside ? undefined : handleBack}
           right={<View style={styles.headerRight}>
             {isKeyboardUp && (
               <>
@@ -1560,7 +1714,7 @@ export default function NoteDetailScreen() {
         <Hush quiet={writing}>
         <View style={styles.metadataRow}>
           <Text style={[styles.metadataText, { color: colors.textMuted }]}>
-            {currentDate}
+            {currentDate}{wordsLabel}
           </Text>
           {currentFolder && (
             <View style={styles.metadataGroup}>
@@ -1623,7 +1777,7 @@ export default function NoteDetailScreen() {
           onChangeText={handleTitleChange}
           placeholder="Title"
           editable={mayWrite}
-          autoFocus={isNewNote && mayWrite}
+          autoFocus={isNewNote && mayWrite && mayAutoFocus}
           style={[
             styles.titleInput,
             { color: colors.text, fontFamily: titleFontFamily },
@@ -1683,7 +1837,7 @@ export default function NoteDetailScreen() {
               placeholder={'Write'}
               editable={mayWrite}
               // Only on opening: text from another device must not take the keyboard.
-              autoFocus={shouldAutoFocus && !isNewNote && nativeEditorInstance === 0}
+              autoFocus={shouldAutoFocus && !isNewNote && nativeEditorInstance === 0 && mayAutoFocus}
               keyboardAppearance={isDark ? 'dark' : 'light'}
               colorScheme={isDark ? 'dark' : 'light'}
               keyboardToolbarHeight={nativeEditorToolbarInset}
@@ -1766,91 +1920,7 @@ export default function NoteDetailScreen() {
             ]}
           >
             <View style={clusterFrameStyle}>
-            {showFormatting ? (
-              <View
-                style={[
-                  styles.formattingPanel,
-                  { borderBottomColor: colors.border },
-                ]}
-              >
-                <View style={styles.formattingHeadingRow}>
-                  <Text accessibilityRole="header" style={[styles.formattingTitle, { color: colors.text }]}>Formatting</Text>
-                  <Text style={[styles.formattingDescription, { color: colors.textMuted }]}>Selected text</Text>
-                </View>
-                <View style={styles.formattingGrid}>
-          <ToolbarButton
-            onPress={handleBold}
-            active={IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive}
-            label="Bold"
-          >
-            <TextBIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleItalic}
-            active={IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive}
-            label="Italic"
-          >
-            <TextItalicIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleH1}
-            active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1}
-            label="Heading 1"
-          >
-            <TextHOneIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleH2}
-            active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2}
-            label="Heading 2"
-          >
-            <TextHTwoIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleH3}
-            active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3}
-            label="Heading 3"
-          >
-            <TextHThreeIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleBulletList}
-            active={IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive}
-            label="Bullets"
-          >
-            <ListBulletsIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleOrderedList}
-            active={IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive}
-            label="Numbered"
-          >
-            <ListNumbersIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleTaskList}
-            active={IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive}
-            label="Checklist"
-          >
-            <CheckSquareIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleIndent}
-            label="Indent"
-            disabled={IS_NATIVE_EDITOR ? false : (!editorState.canSink && !editorState.canSinkTaskListItem)}
-          >
-            <ArrowLineRightIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canSink && !editorState.canSinkTaskListItem ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleOutdent}
-            label="Outdent"
-            disabled={IS_NATIVE_EDITOR ? false : (!editorState.canLift && !editorState.canLiftTaskListItem)}
-          >
-            <ArrowLineLeftIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canLift && !editorState.canLiftTaskListItem ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-                </View>
-              </View>
-            ) : null}
+            {showFormatting ? <EditorFormatting active={activeFormats} disabled={disabledFormats} onPress={handleFormat} /> : null}
             <CompactEditorToolbar
               formattingExpanded={showFormatting}
               onOpenFormatting={() => setShowFormatting((visible) => !visible)}
@@ -1859,7 +1929,6 @@ export default function NoteDetailScreen() {
             </View>
           </View>
         )}
-      </SafeAreaView>
 
       {showMoreMenu && (
         <Menu
@@ -1936,59 +2005,9 @@ export default function NoteDetailScreen() {
         parentFolderId={newFolderParent?.id}
         parentFolderName={newFolderParent?.name}
       />
-
-      <ExclusiveOfferSheet
-        visible={showExclusiveOffer}
-        onDismiss={dismissOffer}
-        onPurchaseSuccess={handleOfferVerifiedExit}
-        surface="churned_sheet"
-        context="churned"
-      />
     </View>
   );
 }
-
-
-/* ─────────────────────────────────────────────────────────
- * ToolbarButton
- * ───────────────────────────────────────────────────────── */
-
-function ToolbarButton({
-  onPress,
-  active,
-  label,
-  disabled,
-  children,
-}: {
-  onPress: () => void;
-  active?: boolean;
-  label: string;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  const { colors } = useTheme();
-  return (
-    <PressFade
-      onPress={onPress}
-      disabled={!!disabled}
-      style={[
-        styles.toolbarButton,
-        active && { backgroundColor: selectedAccentSurface(colors.accent) },
-      ]}
-      activeOpacity={disabled ? PressOpacity.none : PressOpacity.default}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: !!active, disabled: !!disabled }}
-    >
-      {/* The icon fades and the name stays readable. */}
-      <View style={disabled ? styles.toolbarIconDisabled : undefined}>{children}</View>
-      <Text style={[styles.toolbarButtonLabel, { color: active ? colors.accent : colors.textMuted }]}>
-        {label}
-      </Text>
-    </PressFade>
-  );
-}
-
 
 /* ─────────────────────────────────────────────────────────
  * Styles
@@ -2102,48 +2121,5 @@ const styles = StyleSheet.create({
   toolbar: {
     borderTopWidth: Stroke.hair,
     paddingBottom: Platform.OS === 'ios' ? NOTEBOOK_TOOLBAR_BOTTOM_PADDING_IOS : 0,
-  },
-  formattingPanel: {
-    borderBottomWidth: Stroke.hair,
-    paddingHorizontal: Spacing['3'],
-    paddingTop: Spacing['2'],
-    paddingBottom: Spacing['2'],
-  },
-  formattingHeadingRow: {
-    minHeight: Size.small,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: Spacing['3'],
-  },
-  formattingTitle: {
-    ...Type.block.title.xl,
-  },
-  formattingDescription: {
-    flexShrink: 1,
-    ...Type.read.text.xs,
-    textAlign: 'right',
-  },
-  formattingGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing['2'],
-  },
-  toolbarButton: {
-    width: '31%',
-    minHeight: 66,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['1'],
-    borderRadius: Corner.well,
-    paddingHorizontal: Spacing['1'],
-  },
-  toolbarIconDisabled: {
-    opacity: DISABLED_OPACITY,
-  },
-  toolbarButtonLabel: {
-    flexShrink: 1,
-    ...Type.block.medium.xs,
-    textAlign: 'center',
   },
 });

@@ -8,15 +8,16 @@ function readSource(relativePath: string): string {
 }
 
 describe('My Library devotional deep-link routing', () => {
-  it('routes reader preference library rows directly into the correct highlights filters', () => {
+  it('opens Saved from each reader on what was saved there', () => {
     const devotionalReader = readSource('app/(tabs)/(today)/reading.tsx');
     const bibleReader = readSource('app/(tabs)/(bible)/reader.tsx');
 
-    expect(devotionalReader).toContain("params: { tab: 'highlights', source: 'devotional', from: 'reader-settings' }");
-    expect(bibleReader).toContain("params: { tab: 'highlights', source: 'bible', from: 'bible' }");
+    expect(devotionalReader).toContain("openSaved({ source: 'devotional' })");
+    expect(devotionalReader).toContain("openSaved({ type: 'bookmarks' })");
+    expect(bibleReader).toContain("savedHref({ source: 'bible' })");
   });
 
-  // What each link shows is covered by components/saved/__tests__/MyLibraryScreen.test.tsx.
+  // What each link shows is covered by components/saved/__tests__/SavedLinks.test.tsx.
 
   it('the devotional reader resolves target bookmarks and passes them into reader content', () => {
     const source = readSource('app/(tabs)/(today)/reading.tsx');

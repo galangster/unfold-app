@@ -10,13 +10,13 @@ function readSource(relativePath: string): string {
 // PR4 Tier-2/3 — Bible search empty state (#24) + single-accent book chips (#25)
 
 describe('Bible search empty state (#24)', () => {
-  const source = readSource('src/app/(tabs)/(bible)/search.tsx');
+  const source = readSource('src/components/bible/search/SearchResults.tsx') + readSource('src/components/bible/search/SearchPrompt.tsx');
 
   // The icon, headline and body are the shared empty screen's.
   const shared = readSource('src/components/ui/EmptyState.tsx');
 
   it('replaces the bare grey hint/no-results text with a designed empty-state component', () => {
-    expect(source).toContain('function SearchEmptyState');
+    expect(source).toContain('title="No verses found"');
     // The old undesigned fallbacks must be gone.
     expect(source).not.toContain('hintText');
     expect(source).not.toContain('No results found for');
@@ -44,11 +44,9 @@ describe('Bible search empty state (#24)', () => {
   });
 
   it('offers a clear next action (suggested searches) in both prompt and no-results modes', () => {
-    expect(source).toContain('SUGGESTED_SEARCHES');
-    expect(source).toContain('onSuggest');
-    expect(source).toContain('mode="prompt"');
-    expect(source).toContain('mode="noResults"');
-    expect(source).toContain('accessibilityLabel={`Search for ${term}`}');
+    expect(source).toContain('<SearchChips words={SUGGESTED}');
+    expect(source).toContain('<SuggestedSearches onPick={search.setQuery} />');
+    expect(source).toContain('accessibilityLabel={`Search for ${one}`}');
   });
 });
 

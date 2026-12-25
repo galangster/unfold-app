@@ -27,7 +27,7 @@ jest.mock('@/lib/auto-trial-intent', () => ({
   abandonPurchasedIntentBeforeNewSeries: () => mockAbandon(),
 }));
 
-const NEW_SERIES_INTAKE = { pathname: '/onboarding', params: { startAt: 'themeType', flow: 'newSeries' } };
+const NEW_SERIES_INTAKE = { pathname: '/new-series', params: {} };
 
 function start(feeling?: string) {
   const { result } = renderHook(() => useStartNewSeries(mockGate, feeling));

@@ -39,7 +39,6 @@ jest.mock('react-native-gesture-handler', () => ({ GestureHandlerRootView: 'Gest
 
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 
-const mockStopNarration = jest.fn();
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
@@ -64,10 +63,6 @@ jest.mock('react-native-reanimated', () => {
     Easing: { bezier: () => (value: number) => value, out: (easing: unknown) => easing, in: (easing: unknown) => easing, inOut: (easing: unknown) => easing, cubic: (value: number) => value },
   };
 });
-jest.mock('@/hooks/useGlobalAudioPlayer', () => ({
-  useGlobalAudioPlayer: () => ({ stopAudio: mockStopNarration }),
-  invalidateNarrationAudioSession: jest.fn(),
-}));
 jest.mock('@/lib/ambient-audio', () => ({
   pauseAmbientSound: jest.fn(),
   playAmbientSound: jest.fn(),
@@ -185,10 +180,9 @@ describe('native sound controls', () => {
     expect(screen.UNSAFE_getAllByType('GestureRoot' as never)).toHaveLength(1);
   });
 
-  it('stops narration before a deliberate sound choice', () => {
+  it('plays the song that is chosen', () => {
     render(<AmbientSoundSheet visible onClose={jest.fn()} />);
     fireEvent.press(screen.getByLabelText('Play Still Waters'));
-    expect(mockStopNarration).toHaveBeenCalledTimes(1);
     expect(playAmbientSound).toHaveBeenCalledWith('river-thread');
   });
 

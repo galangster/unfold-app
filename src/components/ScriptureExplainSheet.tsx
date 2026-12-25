@@ -15,6 +15,7 @@ import { Corner } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
+import { Touch } from '@/lib/haptics';
 import { Button } from '@/components/ui/Button';
 import { AnalyticsEvents, logEvent } from '@/lib/analytics';
 import { useUnfoldStore } from '@/lib/store';
@@ -233,7 +234,7 @@ export function ScriptureExplainSheet({
         </View>
 
         <CloseButton
-          onPress={dismiss}
+          onPress={() => { Touch.tap(); dismiss(); }}
           style={styles.iconButton}
           accessibilityLabel="Close scripture explanation"
         />

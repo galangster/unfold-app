@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { DEVICE_WORD } from '@/lib/device-word';
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, UIManager, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type ViewStyle } from 'react-native';
 import { GestureDetector, type NativeGesture } from 'react-native-gesture-handler';
@@ -22,6 +23,7 @@ import { BOOK_BY_ID, citationBookName } from '@/lib/bible-constants';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { blocksWithin, chapterTitle, layoutChapter, type BiblePageLayout } from '@/lib/bible-layout';
 import { nearestVerse, type VerseTarget } from '@/lib/bible-place';
+import { clearOfFoot, firstInView, type VerseSpan } from '@/lib/bible-chosen-verses';
 import { findVisibleVerseAnchor, isCurrentBibleLayoutReport, resolveBibleResizeVerseAnchor } from '@/lib/bible-reader-params';
 import { markWordsSaid } from '@/lib/bible-said';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
@@ -157,7 +159,7 @@ export const ChapterPage = React.memo(function ChapterPage({
   const anchorRef = useRef(1);
   /** The verse the page is first built around. */
   const opensAtRef = useRef(1);
-  const wantRef = useRef<{ verse: number; found: boolean; glides: boolean } | null>(null);
+  const wantRef = useRef<{ verse: number; found: boolean; glides: boolean; /** How far down the page it stands. */ stands?: number } | null>(null);
   const timersRef = useRef<{ go?: ReturnType<typeof setTimeout>; found?: ReturnType<typeof setTimeout>; rest?: ReturnType<typeof setTimeout>; light?: ReturnType<typeof setTimeout> }>({});
   const offset = useSharedValue(0);
   /** The page is scrolling itself, so the bars stay as they are. */
@@ -177,11 +179,36 @@ export const ChapterPage = React.memo(function ChapterPage({
     opensAtRef.current = Math.max(opensAtRef.current, target.verse);
   }
 
+  const paddingTop = Number(contentStyle.paddingTop ?? 0);
+  const chosenOnPage = () => {
+    const spans: VerseSpan[] = [];
+    if (active) for (const verse of [...chosen].sort((a, b) => a - b)) {
+      const top = topsRef.current[verse];
+      if (top !== undefined) spans.push({ verse, top, bottom: bottomsRef.current[verse] ?? top });
+    }
+    return spans;
+  };
+  const viewAt = (y: number) => ({ y, height: viewHeightRef.current, header: paddingTop });
+  const tray = {
+    /** Has the first chosen verse on the screen stay where it stands, once the verses have their new places. */
+    hold: () => {
+      const held = draggingRef.current ? null : firstInView(chosenOnPage(), viewAt(restedAtRef.current));
+      if (held && !wantRef.current) wantRef.current = { ...held, found: false, glides: false };
+      return held;
+    },
+    clear: (y: number) => (coveredBelow > 0 ? clearOfFoot(chosenOnPage(), viewAt(y), coveredBelow + ROOM_ABOVE) : y),
+    /** The furthest down a verse can stand and still begin on the screen. */
+    lowest: () => viewHeightRef.current - paddingTop - 1,
+  };
+  const trayRef = useRef(tray);
+  trayRef.current = tray;
+
   const setKeysRef = useRef({ contentKey, layoutKey });
   if (setKeysRef.current.contentKey !== contentKey || setKeysRef.current.layoutKey !== layoutKey) {
     // A new text size, width, translation or layout moves every verse, so the
-    // reader is brought back to the one they were on.
-    const verse = resolveBibleResizeVerseAnchor({
+    // reader is brought back to the one they were on. The first chosen verse in
+    // view stays where it stands on the screen.
+    const verse = tray.hold()?.verse ?? resolveBibleResizeVerseAnchor({
       userScrollActive: draggingRef.current,
       layouts: topsRef.current,
       contentOffsetY: restedAtRef.current,
@@ -202,11 +229,6 @@ export const ChapterPage = React.memo(function ChapterPage({
   const setScrollViewRef = useCallback((node: ScrollView | null) => {
     scrollRef.current = node;
     if (node === null) scrollNativeTargetRef.current = null;
-  }, []);
-  const handleScrollViewLayout = useCallback((event: LayoutChangeEvent) => {
-    viewHeightRef.current = event.nativeEvent.layout.height;
-    const nativeTarget = (event.nativeEvent as { target?: number }).target;
-    scrollNativeTargetRef.current = typeof nativeTarget === 'number' ? nativeTarget : null;
   }, []);
   const scrollPageTo = useCallback((y: number, animated: boolean) => {
     draggingRef.current = false;
@@ -231,9 +253,10 @@ export const ChapterPage = React.memo(function ChapterPage({
       const top = topsRef.current[verse];
       if (top === undefined || contentHeightRef.current < top) return;
       wantRef.current = null;
-      anchorRef.current = verse;
       // The first verse is reached from the top of the page, with the chapter's opening in sight.
-      const y = verse === 1 ? 0 : Math.max(0, top - (want.found ? ROOM_ABOVE_FOUND : ROOM_ABOVE));
+      const y = want.stands !== undefined ? trayRef.current.clear(Math.max(0, top - Math.min(want.stands, trayRef.current.lowest())))
+        : verse === 1 ? 0 : Math.max(0, top - (want.found ? ROOM_ABOVE_FOUND : ROOM_ABOVE));
+      anchorRef.current = want.stands === undefined ? verse : findVisibleVerseAnchor(topsRef.current, y, ROOM_ABOVE) ?? verse;
       scrollPageTo(y, want.glides && !reducedMotion);
       setPlaced(true);
       if (want.found) {
@@ -243,6 +266,15 @@ export const ChapterPage = React.memo(function ChapterPage({
       }
     }, PLACES_SETTLE_MS);
   }, [reducedMotion, scrollPageTo, verses]);
+  const handleScrollViewLayout = useCallback((event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout;
+    // A window that turns can keep the width of its words and still lose height.
+    const holds = height < viewHeightRef.current && trayRef.current.hold() !== null;
+    viewHeightRef.current = height;
+    const nativeTarget = (event.nativeEvent as { target?: number }).target;
+    scrollNativeTargetRef.current = typeof nativeTarget === 'number' ? nativeTarget : null;
+    if (holds) goSoon();
+  }, [goSoon]);
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -436,14 +468,8 @@ export const ChapterPage = React.memo(function ChapterPage({
 
   // A verse chosen low on the page is lifted clear of the tray.
   useEffect(() => {
-    if (!anyChosen || coveredBelow === 0) return;
-    const verses = [...chosen];
-    const paddingTop = Number(contentStyle.paddingTop ?? 0);
-    const bottom = Math.max(...verses.map((verse) => bottomsRef.current[verse] ?? 0)) + paddingTop;
-    const top = Math.min(...verses.map((verse) => topsRef.current[verse] ?? 0));
-    const hiddenBy = bottom + ROOM_ABOVE - (offset.value + viewHeightRef.current - coveredBelow);
-    const room = top - offset.value;
-    if (hiddenBy > 0 && room > 0) scrollPageTo(offset.value + Math.min(hiddenBy, room), !reducedMotion);
+    const y = trayRef.current.clear(offset.value);
+    if (y > offset.value) scrollPageTo(y, !reducedMotion);
   }, [anyChosen, chosen, contentStyle.paddingTop, coveredBelow, offset, reducedMotion, scrollPageTo]);
 
   const seen = useSharedValue(placed ? 1 : 0);
@@ -505,7 +531,7 @@ export const ChapterPage = React.memo(function ChapterPage({
             {!isLoading && layout.length === 0 ? (
               <View style={styles.failed}>
                 <Text maxFontSizeMultiplier={0} style={[styles.failedText, { color: colors.textMuted }]}>
-                  {isError ? 'This chapter didn’t open.' : 'This chapter isn’t on your phone yet.'}
+                  {isError ? 'This chapter didn’t open.' : `This chapter isn’t on your ${DEVICE_WORD} yet.`}
                 </Text>
                 <Button variant="secondary" label="Try again" onPress={() => { void refetch(); }} />
               </View>

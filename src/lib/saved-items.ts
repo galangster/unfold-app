@@ -12,6 +12,7 @@ import type { SyncPushChange } from '@/lib/sync-types';
 import { bookmarkKind, EXCERPT_BOOKMARK_LABEL } from '@/lib/bookmark-identity';
 import { unwrapQuotes } from '@/lib/selection-share';
 import { labelReference } from '@/lib/bible-translations';
+import { foldWords, holdsWords } from '@/lib/word-search';
 
 /**
  * Journal › Saved: one list over devotional highlights, Bible highlights,
@@ -36,9 +37,6 @@ export type SavedEntry = SavedItem | SavedBookmarkItem;
 
 export type SavedSourceFilter = 'all' | 'devotional' | 'bible';
 export type SavedTypeFilter = 'all' | 'highlights' | 'notes' | 'bookmarks';
-
-export const SAVED_SOURCE_FILTERS: readonly SavedSourceFilter[] = ['all', 'devotional', 'bible'];
-export const SAVED_TYPE_FILTERS: readonly SavedTypeFilter[] = ['all', 'highlights', 'notes', 'bookmarks'];
 
 export function toBookmarkSavedItem(bookmark: Bookmark, devotional?: Devotional): SavedBookmarkItem {
   const day = devotional?.days.find((d) => d.dayNumber === bookmark.dayNumber);
@@ -96,7 +94,7 @@ function savedEntryMatches(entry: SavedEntry, query: string): boolean {
     entry.kind === 'bookmark'
       ? [entry.label, entry.reference, entry.quote, entry.raw.devotionalTitle]
       : [entry.text, entry.note, entry.contextLabel];
-  return haystack.some((field) => field?.toLowerCase().includes(query));
+  return holdsWords(foldWords(haystack.filter(Boolean).join(' ')), query);
 }
 
 export interface SavedFilter {
@@ -106,7 +104,7 @@ export interface SavedFilter {
 }
 
 export function filterSavedEntries(entries: SavedEntry[], filter: SavedFilter): SavedEntry[] {
-  const query = filter.query?.trim().toLowerCase() ?? '';
+  const query = filter.query?.trim() ?? '';
   return entries.filter(
     (entry) =>
       (filter.source === 'all' || entry.source === filter.source) &&
@@ -227,7 +225,7 @@ export function savedUndoMessage(actions: SavedUndoAction[]): string {
   return 'Highlight removed';
 }
 
-/** The You tab's line under "the Saved page": the same items that screen lists. */
+/** The You tab's line under "Saved": the same items the Journal's Saved tab lists. */
 export function libraryCountLabel(count: number): string {
   if (count === 0) return 'Highlights, notes and bookmarks';
   return `${count} saved ${count === 1 ? 'item' : 'items'}`;

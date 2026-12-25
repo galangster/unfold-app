@@ -153,7 +153,7 @@ describe('what an action does', () => {
 
   it('leaves deleting everything to Settings', async () => {
     const outcome = await run('account.reset');
-    expect(outcome).toMatchObject({ state: 'opened', open: { href: { pathname: '/(tabs)/(you)/settings' } } });
+    expect(outcome).toMatchObject({ state: 'opened', open: { href: { pathname: '/(tabs)/(you)/settings', params: { section: 'data' } } } });
     expect(now().devotionals).toHaveLength(1);
   });
 });

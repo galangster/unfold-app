@@ -6,9 +6,7 @@ const mockRegisterCheckInBackgroundTopup = jest.fn(async (..._args: unknown[]) =
 const mockSyncTrialEnding = jest.fn(async (..._args: unknown[]) => undefined);
 const mockGetPermissions = jest.fn();
 
-jest.mock('@/components/bookshelf/ShelfOpeningOverlay', () => ({ ShelfOpeningOverlay: () => null }));
 jest.mock('@/components/reveal/RevealHandoffOverlay', () => ({ RevealHandoffOverlay: () => null }));
-jest.mock('@/components/book/BookOpeningOverlay', () => ({ BookOpeningOverlay: () => null }));
 
 jest.mock('expo-font', () => ({
   useFonts: () => [true, null],
@@ -66,6 +64,7 @@ jest.mock('react-native-keyboard-controller', () => ({
   KeyboardProvider: ({ children }: { children: unknown }) => children,
 }));
 
+jest.mock('@/lib/touch-setting', () => ({ applyTouchSetting: jest.fn() }));
 jest.mock('@/lib/mmkv-storage', () => ({
   isRecoverySession: () => false,
   getDeviceId: () => 'device-1',
@@ -126,7 +125,6 @@ jest.mock('@/lib/store', () => ({
 jest.mock('@/lib/reading-fonts-loader', () => ({ loadReadingFont: jest.fn() }));
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 jest.mock('@/lib/generation-migration', () => ({ migrateGenerationDataToServer: jest.fn(async () => undefined) }));
-jest.mock('@/lib/widget-bridge', () => ({ endOrphanedReadingSessions: jest.fn() }));
 jest.mock('@/lib/push-notification-helpers', () => ({
   shouldMarkNotificationNavigationReady: () => true,
 }));
@@ -154,10 +152,10 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: (...args: unknown[]) => mockGetPermissions(...args),
 }));
 
+jest.mock('@/constants/animations', () => ({ ScreenChange: { fade: { animation: 'fade' } } }));
 jest.mock('@/components/onboarding/LaterEntryNotifySheet', () => ({
   LaterEntryNotifySheet: () => null,
 }));
-jest.mock('@/components/AudioPlayerOverlay', () => ({ AudioPlayerOverlay: () => null }));
 jest.mock('@/components/ui/DialogHost', () => ({ DialogHost: () => null }));
 jest.mock('@/components/PrivacyShield', () => ({ PrivacyShield: () => null }));
 jest.mock('@/components/ErrorBoundary', () => ({
@@ -213,6 +211,16 @@ describe('G11 layout AppState reconcile', () => {
       expect(mockRefreshRemoteConfig).toHaveBeenCalled();
       expect(mockOnPermissionChanged).toHaveBeenCalled();
       expect(mockRegisterCheckInBackgroundTopup).toHaveBeenCalled();
+
+      const still = jest.spyOn(require('@/lib/haptics').Touch, 'still');
+      await act(async () => {
+        listeners.forEach((listener) => listener('active'));
+      });
+      expect(still).not.toHaveBeenCalled();
+      await act(async () => {
+        listeners.forEach((listener) => listener('inactive'));
+      });
+      expect(still).toHaveBeenCalled();
 
       mockRefreshRemoteConfig.mockClear();
       mockOnPermissionChanged.mockClear();

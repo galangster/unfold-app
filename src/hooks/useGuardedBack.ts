@@ -15,7 +15,7 @@ import { goBackOr, tabRootFromSegments } from '@/lib/navigation';
  * The fallback is derived rather than passed: it is the root of whichever tab
  * the reader is currently in, which is also what a screen mounted in two tabs
  * needs — `(today)/journal` and `(journal)/entry` are one component, as are
- * the `(today)` and `(you)` copies of series-detail, my-content and
+ * the `(today)` and `(you)` copies of series-detail and
  * past-devotionals. Routes outside the tabs resolve to Today, the app's home.
  *
  * Haptics stay at the call site: the caret that fires one and the auto-exit

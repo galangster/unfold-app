@@ -83,8 +83,14 @@ export function QaToolsSection() {
       <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/dev/motion-kit')}>
         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Try the new movements</Text>
       </TouchableOpacity>
+      <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/dev/touch-kit')}>
+        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Feel every vibration</Text>
+      </TouchableOpacity>
       <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/dev/methods')}>
         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Try the study methods</Text>
+      </TouchableOpacity>
+      <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/meditate')}>
+        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Try guided meditation</Text>
       </TouchableOpacity>
       <TouchableOpacity activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Seed bookshelf examples" style={QA_ROW_STYLE}
         onPress={() => {
@@ -250,14 +256,9 @@ export function QaToolsSection() {
         </Text>
       </TouchableOpacity>
 
-      {/* Replay the home-screen first-run tooltips. We navigate to the
+      {/* Replay the first-run tour of Today. We navigate to the
           Today tab FIRST, then flip the persisted flag after the tab
-          settles. Flipping before navigation causes the tooltips to
-          try measuring while the Today tab's elements aren't yet in
-          the window, which returns zero rects and silently fails.
-          Combined with the key={hasSeenHomeTooltips} on
-          <HomeOnboardingTooltips />, the flag-flip forces a clean
-          remount + re-measure once the tab is already visible. */}
+          settles, as it does for a reader who meets the tour for the first time. */}
       <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.7}
         onPress={() => {
@@ -277,7 +278,7 @@ export function QaToolsSection() {
         }}
       >
         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: 14, color: colors.accent }}>
-          Replay Home Tooltips (Dev)
+          Replay Today Tour (Dev)
         </Text>
       </TouchableOpacity>
 

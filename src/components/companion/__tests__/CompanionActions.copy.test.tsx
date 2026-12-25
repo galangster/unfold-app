@@ -3,6 +3,7 @@ import { AccessibilityInfo, Share, StyleSheet } from 'react-native';
 import { act, fireEvent, render, type RenderResult } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
+import { Canvas } from '@shopify/react-native-skia';
 import { CheckIcon, CopyIcon } from '@/components/icons';
 import { CompanionActions } from '../CompanionActions';
 
@@ -75,10 +76,10 @@ async function pressCopy(tree: RenderResult) {
   });
 }
 
-/** Opacity of the layer that holds the icon: 1 is in view, 0 is out of view. */
+/** Opacity of the layer that holds the icon: 1 is in view, 0 is out of view or not there. */
 function iconOpacity(tree: RenderResult, Icon: typeof CheckIcon): number {
-  const layer = tree.UNSAFE_getByType(Icon).parent;
-  return StyleSheet.flatten(layer?.props.style).opacity;
+  const [icon] = tree.UNSAFE_queryAllByType(Icon);
+  return icon ? StyleSheet.flatten(icon.parent?.props.style).opacity ?? 1 : 0;
 }
 
 describe('CompanionActions copy', () => {
@@ -133,6 +134,14 @@ describe('CompanionActions copy', () => {
     expect(copyLabel(tree)).toBe('Copy response');
     expect(iconOpacity(tree, CopyIcon)).toBe(1);
     expect(iconOpacity(tree, CheckIcon)).toBe(0);
+  });
+
+  it('holds the layers of the turn only for a message that was copied', async () => {
+    const tree = renderRow();
+    expect(tree.UNSAFE_queryAllByType(Canvas)).toHaveLength(0);
+
+    await pressCopy(tree);
+    expect(tree.UNSAFE_queryAllByType(Canvas)).toHaveLength(2);
   });
 
   it('writes the reply to the clipboard, shows the check mark, and announces the copy', async () => {

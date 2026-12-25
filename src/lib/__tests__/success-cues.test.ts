@@ -27,7 +27,6 @@ jest.mock("../logger", () => ({ logger: { warn: jest.fn() } }));
 jest.mock("../success-cue-assets", () => ({
   SUCCESS_CUE_SOURCES: {
     "first-devotional-revealed": 1,
-    "new-series-revealed": 2,
     "day-completed": 4,
   },
 }));
@@ -83,7 +82,6 @@ function makeHarness() {
     createPlayer: jest.fn(() => player),
     sources: {
       "first-devotional-revealed": 1,
-      "new-series-revealed": 2,
       "day-completed": 4,
     },
     loadTimeoutMs: 100,
@@ -161,7 +159,7 @@ describe("success cue owner", () => {
     expect(h.player.play).toHaveBeenCalledTimes(1);
 
     h.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-1",
       dayNumber: 1,
     });
@@ -181,7 +179,7 @@ describe("success cue owner", () => {
     const reader = makeHarness();
     reader.setScreenReader(true);
     reader.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-2",
       dayNumber: 2,
     });
@@ -189,7 +187,7 @@ describe("success cue owner", () => {
     const background = makeHarness();
     background.setForeground(false);
     background.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-3",
       dayNumber: 1,
     });
@@ -212,7 +210,7 @@ describe("success cue owner", () => {
   it("abandons playback when identity, preference, foreground, or lease changes after an await", async () => {
     const identity = makeHarness();
     identity.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-a",
       dayNumber: 2,
     });
@@ -220,7 +218,7 @@ describe("success cue owner", () => {
 
     const preference = makeHarness();
     preference.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-b",
       dayNumber: 2,
     });
@@ -228,7 +226,7 @@ describe("success cue owner", () => {
 
     const foreground = makeHarness();
     foreground.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-c",
       dayNumber: 2,
     });
@@ -236,7 +234,7 @@ describe("success cue owner", () => {
 
     const lease = makeHarness();
     lease.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-d",
       dayNumber: 2,
     });
@@ -313,7 +311,6 @@ describe("success cue owner", () => {
       createPlayer: jest.fn(() => player),
       sources: {
         "first-devotional-revealed": 1,
-        "new-series-revealed": 2,
         "day-completed": 4,
       },
       loadTimeoutMs: 100,
@@ -371,7 +368,6 @@ describe("success cue owner", () => {
       createPlayer: jest.fn(() => player),
       sources: {
         "first-devotional-revealed": 1,
-        "new-series-revealed": 2,
         "day-completed": 4,
       },
       loadTimeoutMs: 100,
@@ -399,7 +395,7 @@ describe("success cue owner", () => {
 
     const prior = player.addListener.mock.calls.length;
     owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-later",
       dayNumber: 2,
     });
@@ -436,7 +432,6 @@ describe("success cue owner", () => {
       createPlayer: jest.fn(() => player),
       sources: {
         "first-devotional-revealed": 1,
-        "new-series-revealed": 2,
         "day-completed": 4,
       },
       loadTimeoutMs: 100,
@@ -499,13 +494,12 @@ describe("success cue owner", () => {
       createPlayer: jest.fn(() => player),
       sources: {
         "first-devotional-revealed": 1,
-        "new-series-revealed": 2,
         "day-completed": 4,
       },
       loadTimeoutMs: 100,
     });
     owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-configure",
       dayNumber: 2,
     });
@@ -516,7 +510,7 @@ describe("success cue owner", () => {
     expect(player.play).not.toHaveBeenCalled();
     expect(lease.release).toHaveBeenCalled();
     owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-configure",
       dayNumber: 2,
     });
@@ -530,7 +524,7 @@ describe("success cue owner", () => {
       throw new Error("native play failed");
     });
     h.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-exc",
       dayNumber: 1,
     });
@@ -540,7 +534,7 @@ describe("success cue owner", () => {
     expect(h.lease.release).toHaveBeenCalled();
     expect(h.player.remove).toHaveBeenCalled();
     h.owner.emit({
-      type: "new-series-revealed",
+      type: "first-devotional-revealed",
       devotionalId: "dev-exc",
       dayNumber: 1,
     });
@@ -588,7 +582,6 @@ describe("success cue owner", () => {
       createPlayer: jest.fn(() => h.player),
       sources: {
         "first-devotional-revealed": 1,
-        "new-series-revealed": 2,
         "day-completed": 4,
       },
       loadTimeoutMs: 100,
@@ -611,7 +604,6 @@ describe("success cue owner", () => {
 describe("approved production success cues", () => {
   it.each([
     ["first-devotional-revealed", 1],
-    ["new-series-revealed", 2],
     ["day-completed", 4],
   ] as const)("plays approved %s through the public owner", async (type, source) => {
     const h = makeHarness();

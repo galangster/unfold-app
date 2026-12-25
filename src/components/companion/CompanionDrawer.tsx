@@ -10,7 +10,7 @@
  *   useDrawerGesture   pan gesture hook for the parent screen
  */
 
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   useWindowDimensions,
@@ -278,7 +278,7 @@ function ConversationActionPanel({
           {mode === 'actions' && (
             <PressScale
               activeOpacity={PressOpacity.default}
-              onPress={dismiss}
+              onPress={() => { Touch.tap(); dismiss(); }}
               style={styles.headerClose}
               accessibilityRole="button"
               accessibilityLabel="Close options"
@@ -438,6 +438,9 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       hide.remove();
     };
   }, [docked, windowHeight]);
+
+  // The chat behind the drawer comes first. The rows of every chat follow when it is on screen.
+  const listReady = useDeferredValue(true, docked);
 
   const activeId = useCompanionChatStore((s) => s.activeConversationId);
   // A streaming token flush replaces the active conversation object (content
@@ -607,7 +610,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
 
   const handleConfirmDelete = useCallback(() => {
     if (!activeActionConversation) return;
-    Touch.success();
+    Touch.gone();
     glideRows();
     if (activeActionConversation.id === activeId) {
       onWillSwitchConversation?.();
@@ -731,23 +734,27 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           wrapperStyle={styles.searchRow}
         />
 
-        <ChatThreadList
-          items={items}
-          currentId={activeId}
-          lit={lit}
-          glides={glides}
-          touch={touch}
-          renderRow={renderRow}
-          // Only a search can find nothing: without one there is always a new chat.
-          empty={
-            <View style={styles.emptyState}>
-              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No matches</Text>
-              <Button variant="ghost" label="Clear search" onPress={() => setSearchQuery('')} style={styles.emptyAction} />
-            </View>
-          }
-          // The undo bar takes this row's place while it shows.
-          footer={searching || deleted.length > 0 ? null : talkRow}
-        />
+        {listReady ? (
+          <ChatThreadList
+            items={items}
+            currentId={activeId}
+            lit={lit}
+            glides={glides}
+            touch={touch}
+            renderRow={renderRow}
+            // Only a search can find nothing: without one there is always a new chat.
+            empty={
+              <View style={styles.emptyState}>
+                <Text style={[styles.emptyText, { color: colors.textMuted }]}>No matches</Text>
+                <Button variant="ghost" label="Clear search" onPress={() => setSearchQuery('')} style={styles.emptyAction} />
+              </View>
+            }
+            // The undo bar takes this row's place while it shows.
+            footer={searching || deleted.length > 0 ? null : talkRow}
+          />
+        ) : (
+          <View style={styles.historyContent} />
+        )}
 
         {/* Between the list and the row below it, so it covers neither. */}
         <Toast

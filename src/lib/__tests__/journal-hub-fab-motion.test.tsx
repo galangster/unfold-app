@@ -97,6 +97,7 @@ jest.mock('react-native-gesture-handler', () => {
 });
 
 jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
@@ -123,6 +124,8 @@ jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: () 
 jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/saved/SavedSegment', () => ({
   SavedSegment: () => null,
+  SavedMoreHint: () => null,
+  useSavedList: () => ({ entries: [], visible: [] }),
   useSavedUndo: () => ({ visible: false, message: '', duration: 3000, remove: jest.fn(), undo: jest.fn(), dismiss: jest.fn() }),
 }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));

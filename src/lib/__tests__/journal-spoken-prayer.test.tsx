@@ -10,6 +10,7 @@ const { act } = renderer;
 (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1' };
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: () => undefined,
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
   useLocalSearchParams: () => (globalThis as any).__journalParams,
@@ -120,7 +121,6 @@ jest.mock('expo-speech-recognition', () => ({
 jest.mock('@/lib/voice-audio-session', () => ({
   acquireSpeechRecognitionSession: () => ({ configure: async () => true, isActive: () => true, release: jest.fn() }),
 }));
-jest.mock('@/hooks/useGlobalAudioPlayer', () => ({ pauseForVoiceInput: () => false, resumeAfterVoiceInput: async () => undefined }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/hooks/useCreationGate', () => ({
   useCreationGate: () => ({ gate: () => true, showExclusiveOffer: false, dismissOffer: jest.fn() }),

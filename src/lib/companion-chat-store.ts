@@ -34,7 +34,7 @@ import {
   shouldEnqueueCompanionMessage,
 } from './companion-chat-request';
 import { SONNET_REQUEST_MODEL } from './ai-model';
-import { crisisFailure } from './crisis-words';
+import { crisisFailure, forgetCheckedChats } from './crisis-words';
 import type { CompanionActionRecord } from './companion-actions/types';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -64,6 +64,8 @@ export interface CompanionMessage {
   deepLinks?: DeepLinkData[];
   /** Earlier chats the reply looked at. Kept on this device; not synced. */
   earlierChats?: EarlierChat[];
+  /** The notes about the reader that this reply kept, by id. Kept on this device; not synced. */
+  remembered?: string[];
   /** What this reply did or offers to do in the app. Kept on this device; not synced. */
   action?: CompanionActionRecord;
   updatedAt?: string; // ISO timestamp for sync
@@ -579,6 +581,7 @@ export const useCompanionChatStore = create<CompanionChatState>()(
       deleteConversation: (id) => {
         // A deleted conversation takes its unsent text with it.
         forgetCompanionDraft(id);
+        forgetCheckedChats();
         set((s) => {
           const now = new Date().toISOString();
           const existing = s.conversations.find(c => c.id === id);
@@ -615,6 +618,7 @@ export const useCompanionChatStore = create<CompanionChatState>()(
         }),
 
       clearAllConversations: () => {
+        forgetCheckedChats();
         set((s) => {
           const now = new Date().toISOString();
           s.conversations.forEach((conversation) => {

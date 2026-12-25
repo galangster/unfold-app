@@ -8,6 +8,10 @@ import { peekSyncOutbox, resetDrainStateForTesting, OUTBOX_KEY } from '@/lib/syn
 import { useUnfoldStore } from '@/lib/store';
 import { ReadDevotionalStep } from '../ReadDevotionalStep';
 
+jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View: jest.requireActual('react-native').View } }));
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false }) }));
+jest.mock('@/constants/animations', () => ({ beat: (n: number) => n }));
+jest.mock('@/lib/arrive', () => ({ Arrive: { tell: () => undefined } }));
 jest.mock('@/components/ui/Button', () => ({ Button: () => null }));
 jest.mock('@/components/ui/Spinner', () => ({ Spinner: () => null }));
 jest.mock('@/components/ui/AppText', () => ({ AppText: () => null }));

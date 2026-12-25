@@ -1,7 +1,7 @@
 import { initializeAudioInterruptionHandling } from '@/lib/audio-interruption-events';
+import { Touch } from '@/lib/haptics';
+import { applyTouchSetting } from '@/lib/touch-setting';
 import { DialogHost } from '@/components/ui/DialogHost';
-import { ShelfOpeningOverlay } from '@/components/bookshelf/ShelfOpeningOverlay';
-import { BookOpeningOverlay } from '@/components/book/BookOpeningOverlay';
 import { RevealHandoffOverlay } from '@/components/reveal/RevealHandoffOverlay';
 import { ThemeProvider as NavigationThemeProvider } from 'expo-router/react-navigation';
 import { Stack, useNavigationContainerRef, usePathname, useRootNavigationState } from 'expo-router';
@@ -17,6 +17,7 @@ import { useFonts } from 'expo-font';
 
 import { Colors, Fixed, DarkColors } from '@/constants/colors';
 import { shouldLoadBundledFontsAtRuntime } from '@/constants/fonts';
+import { ScreenChange } from '@/constants/animations';
 import { LaterEntryNotifySheet } from '@/components/onboarding/LaterEntryNotifySheet';
 import { onNotificationPermissionMaybeChanged } from '@/lib/notification-ask';
 import { ensureDeviceCredential } from '@/lib/device-credential';
@@ -40,15 +41,14 @@ import { loadReadingFont } from '@/lib/reading-fonts-loader';
 import { registerPushToken, setNotificationNavigationReady, setupNotificationListeners, syncNotificationPreferences } from '@/lib/push-notifications';
 import { shouldMarkNotificationNavigationReady } from '@/lib/push-notification-helpers';
 import { migrateGenerationDataToServer } from '@/lib/generation-migration';
-import { endOrphanedReadingSessions } from '@/lib/widget-bridge';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { flushLastFatalBreadcrumb, installGlobalErrorHandler } from '@/lib/global-error-handler';
 import { initSentry, registerNavigationContainer, wrapRootComponent } from '@/lib/sentry';
 import { armHealthyBootTimer } from '@/lib/crash-marker';
 import { createSplashGate } from '@/lib/splash-gate';
-import { AudioPlayerOverlay } from '@/components/AudioPlayerOverlay';
 import { AmbientSoundOverlay } from '@/components/ambient/AmbientSoundOverlay';
 import { PrivacyShield } from '@/components/PrivacyShield';
+import { onIPad } from '@/lib/adaptive-layout';
 import { isAlwaysDarkPath } from '@/lib/always-dark-paths';
 
 export const unstable_settings = {
@@ -92,15 +92,49 @@ const queryClient = new QueryClient({
 onlineManager.setEventListener((setOnline) =>
   NetInfo.addEventListener((state) =>
     setOnline(Boolean(state.isConnected && state.isInternetReachable !== false))));
+applyTouchSetting();
 AppState.addEventListener('change', (status) => {
   if (Platform.OS !== 'web') focusManager.setFocused(status === 'active');
+  // What the hand feels belongs to the screen it is looking at.
+  if (status !== 'active') Touch.still();
 });
+
+/**
+ * What has to know the route on every change of screen. It stays out of
+ * RootLayoutNav, which would otherwise draw the whole stack again each time.
+ */
+function FollowRoute() {
+  const { isDark } = useTheme();
+  const pathname = usePathname();
+  const rootNavigationState = useRootNavigationState();
+
+  useEffect(() => {
+    // Cold-start notification routing needs both a concrete pathname AND a
+    // mounted root navigation state. Pathname alone can become truthy before
+    // the native stack is ready to honor a replace(), causing the queued route
+    // to be lost and the app to settle on Home.
+    const ready = shouldMarkNotificationNavigationReady({
+      pathname,
+      rootNavigationKey: rootNavigationState?.key,
+    });
+    logger.log('[push] notification navigation readiness', {
+      pathname,
+      rootNavigationKey: rootNavigationState?.key,
+      ready,
+    });
+    setNotificationNavigationReady(ready);
+  }, [pathname, rootNavigationState?.key]);
+
+  return <StatusBar style={isDark || isAlwaysDarkPath(pathname) ? 'light' : 'dark'} />;
+}
+
+function RouteDialogHost() {
+  return <DialogHost dark={isAlwaysDarkPath(usePathname())} />;
+}
 
 function RootLayoutNav() {
   useEffect(initializeAudioInterruptionHandling, []);
-  const { colors, navigationTheme, isDark } = useTheme();
-  const pathname = usePathname();
-  const rootNavigationState = useRootNavigationState();
+  const { colors, navigationTheme } = useTheme();
   const reminderTime = useUnfoldStore((s) => s.user?.reminderTime ?? '');
   const readingFontId = useUnfoldStore((s) => s.user?.readingFont);
 
@@ -182,33 +216,9 @@ function RootLayoutNav() {
     return cleanup;
   }, []);
 
-  useEffect(() => {
-    // Cold-start notification routing needs both a concrete pathname AND a
-    // mounted root navigation state. Pathname alone can become truthy before
-    // the native stack is ready to honor a replace(), causing the queued route
-    // to be lost and the app to settle on Home.
-    const ready = shouldMarkNotificationNavigationReady({
-      pathname,
-      rootNavigationKey: rootNavigationState?.key,
-    });
-    logger.log('[push] notification navigation readiness', {
-      pathname,
-      rootNavigationKey: rootNavigationState?.key,
-      ready,
-    });
-    setNotificationNavigationReady(ready);
-  }, [pathname, rootNavigationState?.key]);
-
   // One-time migration of local generation data to server
   useEffect(() => {
     migrateGenerationDataToServer().catch(() => {});
-  }, []);
-
-  // NAT-5: sweep reading-session Live Activities orphaned by a previous app
-  // run (app killed mid-session loses the JS ref, so the lock-screen activity
-  // otherwise lingers indefinitely).
-  useEffect(() => {
-    if (Platform.OS === 'ios') endOrphanedReadingSessions();
   }, []);
 
   return (
@@ -223,12 +233,14 @@ function RootLayoutNav() {
         >
         <Stack.Screen name="index" options={{ animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="how-it-works" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="onboarding" options={{ animation: 'slide_from_right', gestureEnabled: false }} />
+        <Stack.Screen name="onboarding" options={{ ...ScreenChange.fade, gestureEnabled: false }} />
         <Stack.Screen name="life-update" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         {/* Full screen with its own Close: a swipe-down dismiss would compete
             with "All feelings", which steps back inside the screen. */}
         <Stack.Screen name="feelings" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="generating" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
+        {/* One land goes on through these two, so nothing moves between them. */}
+        <Stack.Screen name="new-series" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
+        <Stack.Screen name="generating" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen
           name="share-card"
@@ -241,7 +253,8 @@ function RootLayoutNav() {
         <Stack.Screen
           name="paywall"
           options={{
-            presentation: 'modal',
+            // An iPad opens a sheet as a narrow card in the middle, so there it takes the screen.
+            presentation: onIPad() ? 'fullScreenModal' : 'modal',
             animation: 'slide_from_bottom',
             // Opaque modal surface (like share-card) so the paywall can never
             // bleed through the transparent (tabs) background if it lingers on
@@ -286,6 +299,13 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
+          name="companion-memory"
+          options={{
+            animation: 'slide_from_right',
+            gestureEnabled: true,
+          }}
+        />
+        <Stack.Screen
           name="qa-method-readings"
           options={{
             animation: 'slide_from_right',
@@ -300,16 +320,13 @@ function RootLayoutNav() {
           }}
         />
         </Stack>
-        <AudioPlayerOverlay />
         <AmbientSoundOverlay />
         <LaterEntryNotifySheet />
-        <BookOpeningOverlay />
         <RevealHandoffOverlay />
-        <ShelfOpeningOverlay />
-        <DialogHost dark={isAlwaysDarkPath(pathname)} />
+        <RouteDialogHost />
         <PrivacyShield />
       </View>
-      <StatusBar style={isDark || isAlwaysDarkPath(pathname) ? 'light' : 'dark'} />
+      <FollowRoute />
     </NavigationThemeProvider>
   );
 }

@@ -1,6 +1,6 @@
 import { Arrive } from '@/lib/arrive';
 import { showDialog } from '@/lib/dialog';
-import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useId, useRef } from 'react';
 import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
 import { triggerUserDataPull, triggerUserDataPullAfterInFlight } from '@/lib/full-sync-pull';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
@@ -14,7 +14,6 @@ import { IconSize, Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
-import { isVoiceCheckInsEnabled } from '@/lib/voice-feature';
 import {
   flushUnfoldStorePersistAsync,
   updateSyncedDevotionals,
@@ -27,19 +26,12 @@ import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { getFeedbackProgress, shouldOfferAppFeedback } from '@/lib/app-feedback-policy';
 import { useQuery } from '@tanstack/react-query';
 import { StreakBox } from '@/components/StreakBox';
-import {
-  HomeOnboardingTooltips,
-  sameTargetRect,
-  type ContentTargetKey,
-  type OnboardingLayoutRects,
-  type TargetRect,
-} from '@/components/HomeOnboardingTooltips';
+import { TourOwner, tourReading, useTodayTour } from '@/lib/today-tour';
 import { SunMark } from '@/components/light/SunMark';
 import { useLight } from '@/components/light/useLight';
 import { useUIState } from '@/lib/ui-state';
 import { StreakCelebration } from '@/components/StreakCelebration';
 import { CheckInSheet } from '@/components/CheckInSheet';
-import { VoiceCheckInSheet } from '@/components/voice-check-in/VoiceCheckInSheet';
 import { syncWidgets } from '@/lib/widget-bridge';
 import { getWidgetSeriesFields } from '@/lib/widget-timeline';
 import { generateBridge, type BridgeCheckIn } from '@/lib/bridge-service';
@@ -49,7 +41,7 @@ import { useCreationGate } from '@/hooks/useCreationGate';
 import { confirmSeriesSwitch } from '@/lib/confirm-series-switch';
 import { useMiddayNotificationOpen } from '@/hooks/useMiddayNotificationOpen';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
-import { getPremiumNudgeCardTone } from '@/components/PremiumNudgeCard';
+import { nudgeTone } from '@/lib/nudges';
 import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { useFirstDays } from '@/hooks/useFirstDays';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -155,17 +147,6 @@ const QA_TODAY_PROFILE_MARKER = getQaTodayProfileMarker();
 const QA_TODAY_CONTEXT_SLOT_PREFIX = 'QA Today context slot:';
 const QA_TODAY_PREPARING_LOADING_MARKER = 'QA Today preparing loading preview.';
 const QA_BRIDGE_TEXT = 'Nick, today’s reading picks up the thread of waiting with God before you rush toward the next decision. Isaiah slows the pace down and asks what renewed strength actually feels like.';
-// React Native's ScrollView has getInnerViewRef at runtime, but its TypeScript
-// declaration lists only getInnerViewNode, a node handle that measureLayout rejects.
-type ScrollViewWithInnerRef = ScrollView & { getInnerViewRef(): View | null };
-
-const EMPTY_TOOLTIP_RECTS: OnboardingLayoutRects = { reading: null, context: null, rhythm: null };
-// Long enough for a scroll to finish, animated or not, before positions are read.
-const TOOLTIP_REVEAL_SETTLE_MS = 450;
-
-function sameTooltipRects(a: OnboardingLayoutRects, b: OnboardingLayoutRects): boolean {
-  return sameTargetRect(a.reading, b.reading) && sameTargetRect(a.context, b.context) && sameTargetRect(a.rhythm, b.rhythm);
-}
 
 const TODAY_RELATIONSHIP_SPACING = {
   heroToOptionalStack: Spacing['5'],
@@ -174,10 +155,10 @@ const TODAY_RELATIONSHIP_SPACING = {
   rhythmToBento: Spacing['3'],
 } as const;
 
-type TodayPremiumFeature = 'streak' | 'audio' | 'series' | 'general';
+type TodayPremiumFeature = 'streak' | 'series' | 'general';
 
 function getTodayPremiumFeature(feature: string): TodayPremiumFeature {
-  if (feature === 'streak' || feature === 'audio' || feature === 'series') return feature;
+  if (feature === 'streak' || feature === 'series') return feature;
   return 'general';
 }
 
@@ -326,8 +307,6 @@ export default function HomeScreen() {
   const readBudgetBlocked = useReadBudgetBlocked();
   const router = useRouter();
   const routeParams = useLocalSearchParams<{
-    voiceCheckInPrototype?: string | string[];
-    voiceCheckInDemo?: string;
     focus?: string | string[];
   }>();
   const { colors } = useTheme();
@@ -437,132 +416,22 @@ export default function HomeScreen() {
   });
 
   const isTodayFocused = useIsFocused();
-  // The tour is a Modal above every screen, so it runs only while Today is in
-  // front. A reader who leaves mid-tour sees it again from the start.
-  const tourActive = !hasSeenHomeTooltips && isTodayFocused;
-  const [tooltipLayoutRects, setTooltipLayoutRects] = useState<OnboardingLayoutRects>(EMPTY_TOOLTIP_RECTS);
-  const readingTargetRef = useRef<View>(null);
-  const contextTargetRef = useRef<View>(null);
-  const rhythmTargetRef = useRef<View>(null);
-
-  // The first-run tour measures each target inside the scroll content, which
-  // does not move when Today scrolls. Screen position = scroll view origin +
-  // content position - live offset. A window measure taken mid-scroll can
-  // report the pre-scroll position on the new architecture. Nothing is measured
-  // while the tour is not running.
-  const scrollViewRef = useRef<ScrollViewWithInnerRef>(null);
-  const scrollFrameRef = useRef<{ x: number; y: number } | null>(null);
-  const tooltipContentRectsRef = useRef<Partial<Record<ContentTargetKey, TargetRect>>>({});
-
-  const emitTooltipRects = useCallback(() => {
-    const frame = scrollFrameRef.current;
-    if (!frame) return;
-    const offset = scrollY.value;
-    const toScreen = (key: ContentTargetKey): TargetRect | null => {
-      const content = tooltipContentRectsRef.current[key];
-      return content ? { x: frame.x + content.x, y: frame.y + content.y - offset, width: content.width, height: content.height } : null;
-    };
-    const next = { reading: toScreen('reading'), context: toScreen('context'), rhythm: toScreen('rhythm') };
-    setTooltipLayoutRects((prev) => (sameTooltipRects(prev, next) ? prev : next));
-  }, [scrollY]);
-
-  const measureScrollFrame = useCallback(() => {
-    if (!tourActive) return;
-    // Optional calls: a missing handle must cost the tour, never Today itself.
-    scrollViewRef.current?.getNativeScrollRef?.()?.measureInWindow((x, y) => {
-      scrollFrameRef.current = { x, y };
-      emitTooltipRects();
-    });
-  }, [emitTooltipRects, tourActive]);
-
-  const publishTooltipRect = useCallback((
-    key: ContentTargetKey,
-    node: View | null,
-  ) => {
-    if (!tourActive) return;
-    const content = scrollViewRef.current?.getInnerViewRef?.();
-    if (!node || !content) {
-      delete tooltipContentRectsRef.current[key];
-      emitTooltipRects();
-      return;
-    }
-    node.measureLayout(content, (x, y, width, height) => {
-      if (width <= 0 || height <= 0) return;
-      const horizontalInset = Spacing['6'];
-      const topInset = key === 'reading' ? Spacing['5'] : 0;
-      const rect = {
-        x: x + horizontalInset,
-        y: y + topInset,
-        width: Math.max(width - horizontalInset * 2, 0),
-        height: Math.max(height - topInset, 0),
-      };
-      if (rect.width <= 0 || rect.height <= 0) return;
-      tooltipContentRectsRef.current[key] = rect;
-      emitTooltipRects();
-    }, () => {});
-  }, [emitTooltipRects, tourActive]);
-
-  const scrollToday = useCallback((y: number) => {
-    scrollViewRef.current?.scrollTo?.({ y: Math.max(0, y), animated: !reducedMotion });
-  }, [reducedMotion]);
-
-  // Scroll a tour target into view, then re-publish once the scroll settles.
-  const revealTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(revealTimerRef.current), []);
-  const revealTooltipTarget = useCallback((distance: number) => {
-    scrollToday(scrollY.value + distance);
-    clearTimeout(revealTimerRef.current);
-    revealTimerRef.current = setTimeout(emitTooltipRects, TOOLTIP_REVEAL_SETTLE_MS);
-  }, [emitTooltipRects, scrollToday, scrollY]);
-
-  const finishTooltips = useCallback(() => scrollToday(0), [scrollToday]);
-
-  // When the tour stops, drop its positions and any pending re-publish, so a
-  // later tour starts from fresh measurements.
+  // The tour points at things on this page, so it runs only while Today is in
+  // front. A reader who leaves partway sees it again from the start.
+  const tourAgain = useTodayTour((tour) => tour.again);
+  const tourEnding = useTodayTour((tour) => tour.ending);
+  const tourActive = (!hasSeenHomeTooltips || tourAgain || tourEnding) && isTodayFocused;
+  const tourOwner = useId();
+  const scrollViewRef = useRef<ScrollView>(null);
+  const moveTourSpots = useCallback(() => {
+    if (useTodayTour.getState().owner === tourOwner) useTodayTour.getState().ask();
+  }, [tourOwner]);
   useEffect(() => {
-    if (tourActive) return;
-    clearTimeout(revealTimerRef.current);
-    tooltipContentRectsRef.current = {};
-    setTooltipLayoutRects(EMPTY_TOOLTIP_RECTS);
-  }, [tourActive]);
-
-  const handleReadingLayout = useCallback(() => {
-    publishTooltipRect('reading', readingTargetRef.current);
-  }, [publishTooltipRect]);
-
-  const handleContextLayout = useCallback(() => {
-    publishTooltipRect('context', contextTargetRef.current);
-  }, [publishTooltipRect]);
-
-  const handleRhythmLayout = useCallback(() => {
-    publishTooltipRect('rhythm', rhythmTargetRef.current);
-  }, [publishTooltipRect]);
-
-  // A target's own layout event misses a move of its column, such as the hero
-  // growing when its recommendation loads. The scroll content changes size then.
-  const publishAllTooltipRects = useCallback(() => {
-    publishTooltipRect('reading', readingTargetRef.current);
-    publishTooltipRect('context', contextTargetRef.current);
-    publishTooltipRect('rhythm', rhythmTargetRef.current);
-  }, [publishTooltipRect]);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      measureScrollFrame();
-      publishAllTooltipRects();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [
-    adaptiveLayout.width,
-    adaptiveLayout.height,
-    adaptiveLayout.usesSplit,
-    insets.left,
-    insets.right,
-    insets.top,
-    measureScrollFrame,
-    publishAllTooltipRects,
-  ]);
-
+    if (!tourActive) return;
+    scrollViewRef.current?.scrollTo?.({ y: 0, animated: false });
+    useTodayTour.getState().start(tourOwner);
+    return () => useTodayTour.getState().stop(tourOwner);
+  }, [tourActive, tourOwner]);
 
   const [clockNow, setClockNow] = useState(() => new Date());
   // The local day for day-dependent memos. Unlike clockNow it also moves at
@@ -591,16 +460,9 @@ export default function HomeScreen() {
     dayInStore: boolean;
     session: number;
   } | null>(null);
-  const [showVoiceCheckInSheet, setShowVoiceCheckInSheet] = useState(false);
-  const [voiceCheckInAutoStart, setVoiceCheckInAutoStart] = useState(false);
   const [showPremiumSheet, setShowPremiumSheet] = useState(false);
   const [stackPremiumFeature, setStackPremiumFeature] = useState<TodayPremiumFeature | null>(null);
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
-  const voiceCheckInPrototypeParam = Array.isArray(routeParams.voiceCheckInPrototype)
-    ? routeParams.voiceCheckInPrototype[0]
-    : routeParams.voiceCheckInPrototype;
-  const voiceCheckInsEnabled = isVoiceCheckInsEnabled()
-    || (isQaToolsEnabled() && voiceCheckInPrototypeParam === '1');
 
   // Update clock-driven Today card visibility every minute — but only while
   // this screen is focused. Home stays mounted behind other tabs and the
@@ -851,7 +713,7 @@ export default function HomeScreen() {
   // Premium sync handled globally by useRevenueCatSync in _layout.tsx
 
   // Premium nudge system
-  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge({ screen: 'home' });
+  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge();
 
   // Sync widget data whenever home screen mounts or re-focuses
   // Also reset nudge session so one nudge can show per focus cycle
@@ -1203,10 +1065,7 @@ export default function HomeScreen() {
 
   const openNewSeriesDiscovery = () => {
     abandonPurchasedIntentBeforeNewSeries({ nowMs: Date.now() });
-    router.push({
-      pathname: '/onboarding',
-      params: { startAt: 'themeType', flow: 'newSeries' },
-    });
+    router.push('/new-series');
   };
 
   const handleCreateNew = () => {
@@ -1266,18 +1125,6 @@ export default function HomeScreen() {
   const handleLifeUpdate = useCallback(() => {
     router.push('/life-update');
   }, [router]);
-
-  const handleVoiceCheckIn = useCallback(() => {
-    Touch.tap();
-    setVoiceCheckInAutoStart(true);
-    setShowVoiceCheckInSheet(true);
-  }, []);
-
-  const handleVoiceCheckInHistory = useCallback(() => {
-    Touch.tap();
-    setVoiceCheckInAutoStart(false);
-    setShowVoiceCheckInSheet(true);
-  }, []);
 
   const handleCheckInComplete = (data: {
     mood: MoodLevel;
@@ -1549,7 +1396,7 @@ export default function HomeScreen() {
 
   const handleReveal = useCallback(() => {
     if (!currentDevotional || !currentDayData) return;
-    Touch.tap();
+    Touch.opens();
     router.push({
       pathname: '/reveal',
       params: {
@@ -1724,33 +1571,6 @@ export default function HomeScreen() {
       });
     }
 
-    if (voiceCheckInsEnabled) {
-      cards.push({
-        id: 'today-stack-voice-check-in-prototype',
-        kind: 'voice-check-in',
-        priority: 450,
-        title: 'How are you?',
-        actions: [
-          {
-            label: 'Record',
-            onPress: handleVoiceCheckIn,
-            accessibilityLabel: 'Record a voice check-in',
-            accessibilityHint: 'Starts recording after microphone permission',
-          },
-          {
-            label: 'Earlier',
-            onPress: handleVoiceCheckInHistory,
-            accessibilityLabel: 'Review saved voice check-ins',
-            accessibilityHint: 'Opens saved transcripts without starting the microphone',
-            tone: 'secondary',
-          },
-        ],
-        accessibilityLabel: 'Voice check-in. How is your day going?',
-        accessibilityHint: 'Opens voice recording and saved check-ins',
-        testID: 'today-stack-card-voice-check-in-prototype',
-      });
-    }
-
     if (shouldShowEveningStackCard) {
       cards.push({
         id: 'today-stack-evening',
@@ -1902,7 +1722,7 @@ export default function HomeScreen() {
     }
 
     if (premiumNudge) {
-      const premiumTone = getPremiumNudgeCardTone(premiumNudge.type);
+      const premiumTone = nudgeTone(premiumNudge.type);
       cards.push({
         id: `today-stack-premium-${premiumNudge.type}`,
         kind: 'premium-nudge',
@@ -1936,7 +1756,6 @@ export default function HomeScreen() {
     handleDismissRememberThisCard,
     handleDismissResumeCard,
     handleEveningWindDown,
-    handleVoiceCheckIn,
     handlePremiumNudgeStackAction,
     handleSavedEchoPress,
     middayMessage,
@@ -1953,16 +1772,9 @@ export default function HomeScreen() {
     shouldShowEveningStackCard,
     shouldShowMiddayStackCard,
     validBridgeText,
-    voiceCheckInsEnabled,
-    handleVoiceCheckInHistory,
   ]);
 
   const hasOptionalTodayStack = todayStackCards.length > 0;
-  useEffect(() => {
-    if (!hasOptionalTodayStack) {
-      publishTooltipRect('context', null);
-    }
-  }, [hasOptionalTodayStack, publishTooltipRect]);
 
   // Compute devotional card state
   const devotionalState = computeDevotionalState({
@@ -2016,6 +1828,13 @@ export default function HomeScreen() {
   // The reading screen clears this flag ~650ms after mount.
   const { light, mode } = useLight();
   const revealTransitioning = useUIState((s) => s.revealTransitioning);
+  // What the tour says depends on what stands here now.
+  const tourSees = tourReading(devotionalState.type);
+  const hasStar = (readDays?.length ?? 0) > 0;
+  useEffect(() => {
+    if (tourActive) useTodayTour.getState().set({ reading: tourSees, hasStar });
+  }, [hasStar, tourActive, tourSees]);
+
   if (revealTransitioning) {
     return (
       <View
@@ -2039,6 +1858,7 @@ export default function HomeScreen() {
   const sky = dayLight(clockNow.getHours());
 
   return (
+    <TourOwner value={tourOwner}>
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* The page's own light, where there is no sky yet. */}
       <PageLight {...sky} strength={hasDaySky ? 0 : sky.strength} rises />
@@ -2046,8 +1866,7 @@ export default function HomeScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <Animated.ScrollView
           ref={scrollViewRef}
-          onLayout={measureScrollFrame}
-          onContentSizeChange={publishAllTooltipRects}
+          onContentSizeChange={moveTourSpots}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
           contentContainerStyle={{ paddingBottom: ambientPlayerPadding }}
@@ -2066,7 +1885,7 @@ export default function HomeScreen() {
 
           <View style={todayColumnsStyle}>
           {/* Zone 3: Hero Devotional — Today's primary act */}
-          <View ref={readingTargetRef} collapsable={false} onLayout={handleReadingLayout} style={todayHeroColumnStyle}>
+          <View style={todayHeroColumnStyle}>
             {/* No entering here — DevotionalCard runs its own FadeIn; two nested fades compounded (audit #5) */}
             <Animated.View>
               <DevotionalCard
@@ -2096,7 +1915,7 @@ export default function HomeScreen() {
 
           <View style={todayTrailColumnStyle}>
           {hasOptionalTodayStack && (
-            <View ref={contextTargetRef} collapsable={false} onLayout={handleContextLayout} style={styles.todayStackWrapper}>
+            <View style={styles.todayStackWrapper}>
               <TodayCardStack
                 cards={todayStackCards}
                 colors={colors}
@@ -2105,15 +1924,10 @@ export default function HomeScreen() {
           )}
 
           {/* Zone 6: Daily Rhythm */}
-          <View
-            ref={rhythmTargetRef}
-            collapsable={false}
-            onLayout={handleRhythmLayout}
-            style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}
-          >
+          <View style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}>
             {/* With no series there is no reading to start, and the header
-                already says the streak is at zero. The tour points here, so it stays for the tour. */}
-            {(currentDevotional || streakCurrent > 0 || hasReadToday || tourActive) && (
+                already says the streak is at zero. */}
+            {(currentDevotional || streakCurrent > 0 || hasReadToday) && (
               <Animated.View
                 entering={entering(Arrive.soft(Delay.sm))}
                 style={styles.streakWrapper}
@@ -2156,16 +1970,6 @@ export default function HomeScreen() {
 
       <AppFeedbackSheet visible={showAppFeedback} onClose={() => setShowAppFeedback(false)} source="reading-milestone" />
 
-      {voiceCheckInsEnabled && (
-        <VoiceCheckInSheet
-          visible={showVoiceCheckInSheet}
-          onClose={() => setShowVoiceCheckInSheet(false)}
-          demoMode={isQaToolsEnabled() && routeParams.voiceCheckInDemo === '1'}
-          initialDemoPhase="recording"
-          autoStart={voiceCheckInAutoStart}
-        />
-      )}
-
       <PremiumFeatureSheet
         visible={showPremiumSheet}
         onClose={() => setShowPremiumSheet(false)}
@@ -2188,18 +1992,9 @@ export default function HomeScreen() {
 
       {milestone !== null ? <StreakCelebration streak={milestone} onComplete={() => setMilestone(null)} /> : null}
 
-      {/* First-time onboarding tooltips — shown once, persisted in store.
-          The debug "Replay Home Tooltips" button flips the flag back to false,
-          which mounts a fresh tour and re-measures the target rects. */}
-      {tourActive && (
-        <HomeOnboardingTooltips
-          layoutRects={tooltipLayoutRects}
-          onRevealTarget={revealTooltipTarget}
-          onFinish={finishTooltips}
-        />
-      )}
       {devotionalState.type !== 'preparing' ? <SideRailAmbient /> : null}
     </View>
+    </TourOwner>
   );
 }
 

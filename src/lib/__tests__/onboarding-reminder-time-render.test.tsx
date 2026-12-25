@@ -16,6 +16,7 @@ const mockMmkvStore = new Map<string, string>();
 
 let mockOnboardingSearchParams: Record<string, string> = {};
 
+jest.mock('@/hooks/useAccessibility', () => ({ ...jest.requireActual('@/hooks/useAccessibility'), useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('@/components/onboarding/ReturningReaderSheet', () => ({ ReturningReaderSheet: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text: RNText } = require('react-native');
@@ -162,7 +163,7 @@ jest.mock('@/lib/sentry', () => ({ addAppBreadcrumb: jest.fn(), captureAppEvent:
 jest.mock('@/lib/devotional-service', () => ({
   generateAdaptiveQuestion: jest.fn(),
   generateDiagnosticQuestions: jest.fn(),
-  generateMirrorBackText: jest.fn(),
+  generateMirrorBackText: jest.fn().mockResolvedValue({ content: { reflection: 'You are tired.', verse: '', verseRef: '' } }),
 }));
 jest.mock('@/lib/generation-api', () => ({ submitGenerationJob: (...args: unknown[]) => mockSubmitGenerationJob(...args) }));
 jest.mock('@/lib/first-days', () => ({ beginFirstDays: jest.fn(), runFirstDays: jest.fn() }));
@@ -171,14 +172,14 @@ jest.mock('@/lib/generation-session', () => ({
   isSyncSessionCurrent: () => true,
   SyncSessionInvalidatedError: class SyncSessionInvalidatedError extends Error {},
 }));
-jest.mock('@/components/TypewriterText', () => {
+jest.mock('@/components/light/LightWords', () => {
   const ReactActual = require('react');
   const { Text } = require('react-native');
   return {
-    TypewriterText: ({ text, onComplete }: { text: string; onComplete?: () => void }) => {
+    LightWords: ({ text, onArrive }: { text: string; onArrive?: () => void }) => {
       ReactActual.useEffect(() => {
-        onComplete?.();
-      }, [onComplete]);
+        onArrive?.();
+      }, [onArrive]);
       return ReactActual.createElement(Text, null, text);
     },
   };
@@ -189,18 +190,13 @@ jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({
 jest.mock('@/components/companion/CompanionAvatar', () => ({ CompanionAvatar: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));
-jest.mock('@/components/Current', () => ({ Current: () => null }));
-jest.mock('@/components/ScatterTitle', () => ({ ScatterTitle: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (c: string) => c }));
 jest.mock('@/components/onboarding/OnboardingVoiceAnswerSheet', () => ({ OnboardingVoiceAnswerSheet: () => null }));
 jest.mock('@/components/onboarding/VoiceAnswerButton', () => ({ VoiceAnswerButton: () => null }));
-jest.mock('@/components/onboarding/ShockStat', () => ({ ShockStat: () => null }));
-jest.mock('@/components/onboarding/GrowthGraph', () => ({ GrowthGraph: () => null }));
 jest.mock('@/components/onboarding/MultiSelectPills', () => ({ MultiSelectPills: () => null }));
-jest.mock('@/components/onboarding/VulnerabilityValidation', () => ({ VulnerabilityValidation: () => null }));
-jest.mock('@/components/onboarding/FeatureSummaryCarousel', () => ({ FeatureSummaryCarousel: () => null }));
+jest.mock('@/components/onboarding/MeetCompanion', () => ({ MeetCompanion: () => null }));
 jest.mock('@/components/onboarding/DevotionalSegue', () => ({ DevotionalSegue: () => null }));
 jest.mock('@/components/onboarding/ReadDevotionalStep', () => ({ ReadDevotionalStep: () => null }));
 jest.mock('@/components/onboarding/OnboardingCelebration', () => ({ OnboardingCelebration: () => null }));
@@ -452,6 +448,9 @@ describe('going on without Premium', () => {
     resetNotificationAskBaseline();
   });
 
+  /** Today opens once the lights have gathered into one. */
+  const lastLight = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 2000)); });
+
   it('asks for a reminder before Today, and saves the time picked', async () => {
     const { tree, unmount } = await renderOnboarding();
     await decideLater(tree);
@@ -463,6 +462,7 @@ describe('going on without Premium', () => {
 
     expect(mockRequestPermissionsAsync).toHaveBeenCalledTimes(1);
     expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ reminderTime: '6:00 PM', dailyReminderEnabled: true }));
+    await lastLight();
     expect(mockReplace.mock.calls).toEqual([['/(tabs)/(today)']]);
     await unmount();
   });
@@ -474,6 +474,7 @@ describe('going on without Premium', () => {
 
     expect(mockRequestPermissionsAsync).not.toHaveBeenCalled();
     expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ dailyReminderEnabled: false }));
+    await lastLight();
     expect(mockReplace.mock.calls).toEqual([['/(tabs)/(today)']]);
     await unmount();
   });
@@ -557,6 +558,7 @@ describe('going on without Premium', () => {
     mockGetPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: false });
     const { tree, unmount } = await renderOnboarding();
     await decideLater(tree);
+    await lastLight();
     expect(mockReplace.mock.calls).toEqual([['/(tabs)/(today)']]);
     await unmount();
   });

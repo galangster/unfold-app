@@ -10,7 +10,7 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "DARK_MODE=class expo start --web",
+    "web": "expo start --web",
     "lint": "eslint src scripts/*.mjs eslint.config.js babel.config.js metro.config.js --ext .ts,.tsx,.js,.mjs",
     "typecheck": "tsc --noEmit",
     "check:design": "node --test scripts/__tests__/install-hooks.test.mjs && eslint src eslint-rules eslint.config.js --quiet --rule import/namespace:off && jest --silent src/lib/__tests__/design- src/lib/__tests__/eslint- src/lib/__tests__/type-scale src/lib/__tests__/accent-contrast",
@@ -52,14 +52,12 @@
     "@react-native-masked-view/masked-view": "0.3.2",
     "@react-native-menu/menu": "1.2.2",
     "@react-native-picker/picker": "2.11.4",
-    "@react-native-segmented-control/segmented-control": "2.5.7",
     "@rive-app/react-native": "0.4.6",
     "@sentry/react-native": "8.26.0",
     "@shopify/flash-list": "2.0.2",
     "@shopify/react-native-skia": "2.6.2",
     "@tanstack/react-query": "5.90.2",
     "burnt": "^0.13.0",
-    "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "expo": "^57.0.23",
     "expo-apple-authentication": "~57.0.1",
@@ -92,6 +90,7 @@
     "expo-linear-gradient": "~57.0.1",
     "expo-linking": "~57.0.7",
     "expo-live-photo": "~57.0.1",
+    "expo-local-authentication": "~57.0.3",
     "expo-mail-composer": "~57.0.1",
     "expo-manifests": "~57.0.1",
     "expo-media-library": "~57.0.4",
@@ -118,7 +117,6 @@
     "expo-web-browser": "~57.0.2",
     "expo-widgets": "~57.0.12",
     "lottie-react-native": "~7.3.8",
-    "nativewind": "~4.1.23",
     "patch-package": "^8.0.0",
     "phosphor-react-native": "^3.0.3",
     "react": "19.2.3",
@@ -147,8 +145,6 @@
     "react-native-web": "^0.21.0",
     "react-native-webview": "13.16.1",
     "react-native-worklets": "0.10.1",
-    "tailwind-merge": "^3.2.0",
-    "tailwindcss": "^3.4.17",
     "uuid": "^11.1.0",
     "zod": "4.1.11",
     "zustand": "^5.0.9"
@@ -183,7 +179,6 @@
   "private": true,
   "overrides": {
     "react-dom": "19.2.3",
-    "react-native-css-interop": "0.1.22",
     "lodash": "4.18.1"
   },
   "patchedDependencies": {
@@ -191,8 +186,7 @@
     "phosphor-react-native@3.0.3": "patches/phosphor-react-native@3.0.3.patch",
     "expo-notifications@57.0.14": "patches/expo-notifications@57.0.14.patch",
     "expo-audio@57.0.4": "patches/expo-audio@57.0.4.patch",
-    "react-native-webview@13.16.1": "patches/react-native-webview@13.16.1.patch",
-    "react-native-css-interop@0.1.22": "patches/react-native-css-interop@0.1.22.patch"
+    "react-native-webview@13.16.1": "patches/react-native-webview@13.16.1.patch"
   },
   "expo": {
     "autolinking": {

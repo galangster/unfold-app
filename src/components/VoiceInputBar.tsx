@@ -30,7 +30,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { PressScale } from '@/components/ui/PressScale';
-import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
+import { beginAmbientVoiceInterruption, endAmbientVoiceInterruption } from '@/lib/ambient-audio-coordination';
 import {
   acquireSpeechRecognitionSession,
   type AudioSessionLease,
@@ -89,8 +89,6 @@ let activeRecorder: symbol | null = null;
 let activeRecorderHandoff: (() => void) | null = null;
 let speechRecognitionLease: AudioSessionLease | null = null;
 let speechRecognitionLeaseOwner: symbol | null = null;
-/** Narration paused because dictation took the audio session; resume when the last owner ends. */
-let narrationPausedForDictation = false;
 
 function releaseSpeechRecognitionSession(owner: symbol): void {
   if (speechRecognitionLeaseOwner !== owner) return;
@@ -279,13 +277,8 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       activeRecorderHandoff = null;
     }
     releaseSpeechRecognitionSession(instanceId.current);
-    if (activeRecorder === null) {
-      // Last owner ended: STT flipped the shared AVAudioSession into record
-      // mode — re-arm playback mode, and resume narration if dictation paused it.
-      const shouldResume = narrationPausedForDictation;
-      narrationPausedForDictation = false;
-      void resumeAfterVoiceInput(shouldResume);
-    }
+    // Music may start again once nobody dictates.
+    if (activeRecorder === null) endAmbientVoiceInterruption();
     isRecordingRef.current = false;
     userStoppedRef.current = false;
     committedSegmentsRef.current = '';
@@ -309,7 +302,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       const base = valueRef.current;
       const separator = base.trim() ? ' ' : '';
       onChangeRef.current(base + separator + transcript);
-      if (outcome !== 'failed') Touch.success();
+      if (outcome !== 'failed') Touch.heard();
     }
     resetRecordingState();
     if (!mountedRef.current) return;
@@ -339,9 +332,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
         activeRecorderHandoff = null;
         if (isRecordingRef.current) ExpoSpeechRecognitionModule.stop();
         releaseSpeechRecognitionSession(owner);
-        const shouldResume = narrationPausedForDictation;
-        narrationPausedForDictation = false;
-        void resumeAfterVoiceInput(shouldResume);
+        endAmbientVoiceInterruption();
       }
     };
   }, [clearTimer, finishRecording]);
@@ -370,7 +361,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       // Hand off: commit the current owner's dictation to its own field
       // (spoken words must never silently vanish), then take the recognizer.
       // Claim ownership BEFORE the handoff so the outgoing owner's reset sees
-      // a live owner and does not resume narration mid-handoff.
+      // a live owner and does not let music back in mid-handoff.
       const handoff = activeRecorderHandoff;
       activeRecorder = instanceId.current;
       activeRecorderHandoff = null;
@@ -378,9 +369,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       ExpoSpeechRecognitionModule.stop();
     }
 
-    if (pauseForVoiceInput()) {
-      narrationPausedForDictation = true;
-    }
+    beginAmbientVoiceInterruption();
 
     const owner = instanceId.current;
     const lease = acquireSpeechRecognitionSession(() => {
@@ -403,6 +392,8 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
     speechRecognitionLease = lease;
     speechRecognitionLeaseOwner = instanceId.current;
 
+    // Before the microphone opens: iOS holds the phone still while it records.
+    Touch.listens();
     try {
       const ready = await lease.configure();
       if (!ready || !lease.isActive() || !mountedRef.current || generation !== startGenerationRef.current || activeRecorder !== instanceId.current) {
@@ -426,7 +417,6 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
 
     ExpoSpeechRecognitionModule.start(RECOGNITION_OPTIONS);
 
-    Touch.press();
     timerRef.current = setInterval(() => {
       setElapsedSeconds((s) => {
         const next = s + 1;
@@ -478,6 +468,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       return (
         <Button
           variant="soft"
+          haptic={false}
           label={value.trim() ? 'Add by voice' : 'Speak'}
           icon={<MicrophoneIcon />}
           onPress={startRecording}

@@ -83,6 +83,6 @@ export function CompanionLookOptions() {
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingVertical: Spacing['4'] },
   heading: { ...Type.line.medium.sm, marginTop: Spacing['4'], marginBottom: Spacing['2'] },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['2'] },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing['1.5'] },
   cell: { width: CELL, height: CELL, borderRadius: Radius.full, borderWidth: Stroke.line, alignItems: 'center', justifyContent: 'center' },
 });

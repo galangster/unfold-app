@@ -21,7 +21,6 @@ function readSource(relativePath: string): string {
 
 const studyLayout = readSource('app/(tabs)/(study)/_layout.tsx');
 const tabBar = readSource('app/(tabs)/_layout.tsx');
-const tooltips = readSource('components/HomeOnboardingTooltips.tsx');
 
 describe('Study tab route group', () => {
   const studyScreens = readdirSync(studyDir)
@@ -51,7 +50,6 @@ describe('Study tab route group', () => {
       'day-menu',
       'journal',
       'journal-detail',
-      'my-content',
       'your-sky',
     ];
     for (const screen of shared) {
@@ -91,16 +89,13 @@ describe('Study tab bar registration', () => {
     expect(tabBar).toContain("route.name === '(today)' || isFocused");
   });
 
-  it('keeps the first-run spotlight divisor equal to the drawn tab count', () => {
+  it('keeps the list of places equal to the drawn tab count', () => {
     const declared = tabBar.match(/<Tabs\.Screen/g) ?? [];
     const hidden = tabBar.match(/href: null/g) ?? [];
     const visibleTabs = declared.length - hidden.length;
     const registry = readSource('lib/visible-tabs.ts');
     expect(registry).toContain("'(today)'");
     expect(registry).toContain("'(study)'");
-    expect(tooltips).toContain('VISIBLE_TAB_GROUPS.length');
-    expect(tooltips).not.toContain('usableWidth / 4');
-    expect(tooltips).not.toContain('const VISIBLE_TAB_COUNT =');
     const groups = registry.match(/export const VISIBLE_TAB_GROUPS = \[([\s\S]*?)\] as const/)?.[1] ?? '';
     const registryCount = (groups.match(/'\([^']+\)'/g) ?? []).length;
     expect(registryCount).toBe(visibleTabs);

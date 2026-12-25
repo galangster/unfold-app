@@ -20,7 +20,7 @@ jest.mock('@/components/light/Kindled', () => ({
   Kindled: () => jest.requireActual('react').createElement(jest.requireActual('react-native').View, { testID: 'kept-check' }),
 }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
-jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
+jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(), impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
 jest.mock('react-native-gesture-handler', () => ({
   TouchableOpacity: jest.requireActual('react-native').TouchableOpacity,
 }));

@@ -238,7 +238,6 @@ jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
   DevotionalReaderPreferencesSheet: () => null,
 }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
-jest.mock('@/components/PremiumNudgeCard', () => ({ PremiumNudgeCard: () => null }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
 jest.mock('@/components/reading/ScripturePracticeSheet', () => ({
   ScripturePracticeSheet: () => null,
@@ -253,13 +252,7 @@ jest.mock('@/lib/bible-api', () => ({
   fetchVerseLocal: jest.fn(async () => null),
 }));
 
-jest.mock('@/hooks/useGlobalAudioPlayer', () => ({
-  useGlobalAudioPlayer: () => ({ startAudio: jest.fn(), stopAudio: jest.fn() }),
-}));
 jest.mock('@/hooks/useAutoHide', () => ({ useAutoHide: () => undefined }));
-jest.mock('@/hooks/usePremiumNudge', () => ({
-  usePremiumNudge: () => ({ nudge: null, onAction: jest.fn(), onDismiss: jest.fn() }),
-}));
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
   usePremiumAccessPolicy: () => 'granted',
 }));
@@ -276,21 +269,8 @@ jest.mock('@/hooks/useGeneratedDayWatch', () => ({
 
 jest.mock('@/lib/widget-bridge', () => ({
   syncWidgets: jest.fn(),
-  startReadingSession: jest.fn(),
-  endReadingSession: jest.fn(),
-}));
-jest.mock('@/lib/tts-service', () => ({
-  getDefaultVoice: () => 'voice',
-  prefetchDevotionalAudio: jest.fn(),
-  streamDevotionalAudio: jest.fn(),
-  buildTtsText: () => '',
 }));
 jest.mock('@/lib/day-completion-cue', () => ({ emitDayCompletionCueAfterSave: jest.fn() }));
-jest.mock('@/lib/book-opening-capture', () => ({ markBookReaderReadyWithSnapshot: jest.fn() }));
-jest.mock('@/lib/book-opening', () => ({
-  clearBookOpening: jest.fn(),
-  markBookReaderReady: jest.fn(),
-}));
 jest.mock('@/lib/ambient-audio-feature', () => ({
   isAmbientAudioEnabled: () => false,
 }));
@@ -332,7 +312,6 @@ jest.mock('expo-application', () => ({
 }));
 jest.mock('expo-widgets', () => ({
   createWidget: jest.fn(() => () => null),
-  createLiveActivity: jest.fn(() => ({})),
 }));
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn(async () => ({})) }));

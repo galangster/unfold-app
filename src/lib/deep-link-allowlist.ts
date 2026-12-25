@@ -80,7 +80,7 @@ const SCRIPT_PREFIX = /^\s*(?:javascript|data|vbscript):/i;
 
 /** Mirror of the FROM_TO_ROUTE keys in src/hooks/useCrossTabBack.ts. */
 const CROSS_TAB_FROM = ['home', 'journal', 'bible', 'you', 'study'] as const;
-/** Mirrors VALID_TABS / VALID_TYPES / VALID_SOURCES in src/app/(tabs)/(you)/my-content.tsx. */
+/** Links of older versions to the Saved page; +native-intent.tsx sends them to the Journal's Saved tab. */
 const MY_CONTENT_TABS = ['highlights', 'bookmarks'] as const;
 const MY_CONTENT_TYPES = ['all', 'notes', 'highlights'] as const;
 const MY_CONTENT_SOURCES = ['all', 'devotional', 'bible'] as const;
@@ -110,7 +110,7 @@ const MY_CONTENT_ROUTE: RouteSchema = {
  * canonical paths with route groups removed (`/(tabs)/(today)/reading` and
  * `/reading` both resolve to `/reading`). Duplicate file routes that
  * re-export one screen ((today)/(you)/(study) past-devotionals and
- * series-detail, (today)/(you)/(study) my-content; (journal)/entry → journal)
+ * series-detail; (journal)/entry → journal)
  * share a single entry. The reader's in-app-only `from` param (like
  * `readOnly`) is deliberately absent from /reading below.
  */
@@ -171,21 +171,24 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
   '/entry': JOURNAL_ROUTE,
   '/note-detail': { params: { noteId: id(), startEditing: oneOf(['true', 'false']), folderId: id() } },
   '/recently-deleted': { params: {} },
+  '/calendar': { params: { save: oneOf(['true']) } },
   // You tab
-  '/settings': { params: { from: oneOf(CROSS_TAB_FROM), section: oneOf(['companion', 'reminders', 'appearance', 'premium', 'support', 'data']) } },
+  '/settings': { params: { from: oneOf(CROSS_TAB_FROM), section: oneOf(['readings', 'companion', 'reminders', 'appearance', 'premium', 'support', 'data']) } },
   '/checkin-schedule': { params: { type: oneOf(['daily', 'midday', 'evening']) }, required: ['type'] },
 };
 
 /** File routes that exist but must never be opened from outside the app. */
 export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
-  '/unfolded', // the recap; opened from You once there are days to look back on
+  '/unfolded', // the recap; opened from a finished series' page once there are days to look back on
   '/generating', // transitional screen, meaningful only mid-flow
   '/day-menu', // in-reader sheet that needs reader context
   '/qa-method-readings', // QA sample library; in-app only behind the practice gate
+  // Guided meditation, not open to readers yet
+  '/meditate',
   '/method', // a study method over the reading it belongs to
   '/qa-ambient-sound', // Future sound QA; explicit in-app entry only
-  // Onboarding is gated by its in-app callers (Today's New Series runs the
-  // creation gate and the end-series confirm first). A finished reader skips
+  '/new-series', // Today's New Series runs the creation gate and the end-series confirm first
+  // Onboarding is gated by its in-app callers. A finished reader skips
   // its paywall step, and ?startAt= can pass it. `/` sends a finished reader to
   // Today and shows a new one the welcome screen that leads into onboarding.
   '/onboarding',

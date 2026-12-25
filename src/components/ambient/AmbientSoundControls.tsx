@@ -64,10 +64,6 @@ import {
   stopAmbientSound,
 } from '@/lib/ambient-audio';
 import { canStartAmbientPlayback } from '@/lib/ambient-audio-coordination';
-import {
-  invalidateNarrationAudioSession,
-  useGlobalAudioPlayer,
-} from '@/hooks/useGlobalAudioPlayer';
 import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
 import { SoundBars } from '@/components/light/SoundBars';
@@ -89,7 +85,6 @@ const TIMER_RING = 168;
 const SHEET = { songs: 640, timer: 420, timerRunning: 620 } as const;
 
 export function useAmbientSoundActions() {
-  const { stopAudio } = useGlobalAudioPlayer();
   return useCallback(
     (id?: AmbientTrackId) => {
       if (!canStartAmbientPlayback()) {
@@ -105,13 +100,11 @@ export function useAmbientSoundActions() {
       } else if (state.status === 'loading' && (!id || state.selectedTrackId === id)) {
         pauseAmbientSound();
       } else {
-        stopAudio();
-        invalidateNarrationAudioSession();
         void playAmbientSound(id);
       }
       void Touch.select();
     },
-    [stopAudio],
+    [],
   );
 }
 

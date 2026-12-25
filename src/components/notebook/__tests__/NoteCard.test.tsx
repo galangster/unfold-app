@@ -59,6 +59,19 @@ describe('NoteCard category', () => {
   });
 });
 
+it('says and shows which note is on the facing page, and nothing about it elsewhere', () => {
+  const card = (open?: boolean) => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => { tree = renderer.create(<NoteCard note={note('general')} open={open} onPress={jest.fn()} />); });
+    const button = tree.root.findAll((node) => node.props.accessibilityRole === 'button')[0];
+    const lit = JSON.stringify(tree.toJSON()).includes('"backgroundColor"');
+    return { state: button.props.accessibilityState, lit };
+  };
+  expect(card(true)).toEqual({ state: { selected: true }, lit: true });
+  expect(card(false)).toEqual({ state: { selected: false }, lit: false });
+  expect(card()).toEqual({ state: undefined, lit: false });
+});
+
 it('reads the folder, the star and the checklist, and names a note by its first line', () => {
   const written = {
     ...note('general'),
@@ -77,4 +90,29 @@ it('shows the words around what was searched for', () => {
   });
   expect(tree.root.findAll((node) => node.props.children === 'discipline').length).toBeGreaterThan(0);
   act(() => tree.unmount());
+});
+
+describe('NoteCard in a list', () => {
+  const words = (node: any): string => (typeof node === 'string' ? node : (node?.children ?? []).map(words).join(''));
+  const shown = (card: React.ReactElement) => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => { tree = renderer.create(card); });
+    const text = words(tree.toJSON());
+    act(() => tree.unmount());
+    return text;
+  };
+
+  it('goes by the date the list is ordered by', () => {
+    const edited = { ...note('general'), updatedAt: '2026-12-20T10:00:00.000Z' };
+    expect(shown(<NoteCard note={edited} onPress={jest.fn()} />)).toMatch(/^20/);
+    expect(shown(<NoteCard note={edited} dated={edited.createdAt} onPress={jest.fn()} />)).toMatch(/^0?1Sunday/);
+  });
+
+  it('shows the tag that a search found', () => {
+    const tagged = { ...note('general'), tags: ['rest', 'bread', 'river'] };
+    expect(shown(<NoteCard note={tagged} onPress={jest.fn()} />)).not.toContain('river');
+    expect(shown(<NoteCard note={tagged} query="river" onPress={jest.fn()} />)).toContain('#river');
+    // The other word may stand elsewhere in the note.
+    expect(shown(<NoteCard note={tagged} query="river psalm" onPress={jest.fn()} />)).toContain('#river');
+  });
 });

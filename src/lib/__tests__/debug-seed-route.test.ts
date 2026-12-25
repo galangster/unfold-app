@@ -16,8 +16,8 @@ describe('debug seed routes', () => {
     path.join(__dirname, '../../hooks/useRevenueCatSync.ts'),
     'utf-8',
   );
-  const pastDevotionalsSource = fs.readFileSync(
-    path.join(__dirname, '../../app/(tabs)/(you)/past-devotionals.tsx'),
+  const seriesOptionsSource = fs.readFileSync(
+    path.join(__dirname, '../../components/library/useSeriesOptions.tsx'),
     'utf-8',
   );
   // The QA tools section moved out of (you)/index.tsx into the dedicated
@@ -62,11 +62,9 @@ describe('debug seed routes', () => {
     expect(qaToolsSectionSource).not.toContain("onPress={() => router.push('/onboarding')}");
   });
 
-  it('routes Today new-series CTAs to discovery selection instead of first-run onboarding', () => {
+  it('routes Today new-series CTAs to their own questions instead of first-run onboarding', () => {
     expect(todayTabSource).toContain('openNewSeriesDiscovery');
-    expect(todayTabSource).toContain("pathname: '/onboarding'");
-    expect(todayTabSource).toContain("startAt: 'themeType'");
-    expect(todayTabSource).toContain("flow: 'newSeries'");
+    expect(todayTabSource).toContain("router.push('/new-series')");
   });
 
   it('keeps RevenueCat sync as the persisted premium mirror source of truth', () => {
@@ -76,9 +74,9 @@ describe('debug seed routes', () => {
   });
 
   it('routes premium UI actions through the access policy instead of persisted user mirror', () => {
-    expect(pastDevotionalsSource).toContain("import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';");
-    expect(pastDevotionalsSource).toContain('const premiumPolicy = usePremiumAccessPolicy();');
-    expect(pastDevotionalsSource).toContain("if (premiumPolicy !== 'granted')");
-    expect(pastDevotionalsSource).not.toContain('user?.isPremium');
+    expect(seriesOptionsSource).toContain("import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';");
+    expect(seriesOptionsSource).toContain('const premiumPolicy = usePremiumAccessPolicy();');
+    expect(seriesOptionsSource).toContain("if (premiumPolicy !== 'granted')");
+    expect(seriesOptionsSource).not.toContain('user?.isPremium');
   });
 });

@@ -1,19 +1,17 @@
 import { Arrive } from '@/lib/arrive';
-import { AnimatedText } from '@/components/ui/AnimatedText';
 import { Spinner } from '@/components/ui/Spinner';
-import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { View, AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleSheet, Linking } from 'react-native';
+import { AppState, AppStateStatus, AccessibilityInfo, ScrollView, StyleSheet, Linking } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useNavigation, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, { FadeOut } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { Spacing, Measure } from '@/constants/spacing';
-import { Ease, Duration, beat } from '@/constants/animations';
-import { useTheme } from '@/lib/theme';
+import { Spacing } from '@/constants/spacing';
+import { beat } from '@/constants/animations';
+import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
 import { submitGenerationJob, pollJobStatus, retryJob, recoverCompletedGenerationResult, buildInitialArcUserContext } from '@/lib/generation-api';
 import { bindReplacementSeries } from '@/lib/series-replacement';
@@ -78,8 +76,9 @@ import {
 import { resolveGeneratingWaitCopy } from '@/lib/generating-wait-copy';
 import { NotifyNote } from '@/components/generating/NotifyNote';
 import { SeriesReady } from '@/components/generating/SeriesReady';
-import { WaitingVerse } from '@/components/generating/WaitingVerse';
-import { GenerationPulse } from '@/components/generating/GenerationPulse';
+import { SeriesWait } from '@/components/generating/SeriesWait';
+import { SeriesLand } from '@/components/series/SeriesLand';
+import { usePathFootLane } from '@/components/series/land-page';
 import { useAutoTrialGeneration } from '@/hooks/useAutoTrialGeneration';
 import { useRerenderAt } from '@/hooks/useRerenderAt';
 import { abandonAutoTrialIntentForDeletedSeries, readAutoTrialIntent } from '@/lib/auto-trial-intent';
@@ -96,7 +95,7 @@ import { logBugEvent, logBugError } from '@/lib/bug-logger';
 import { logger } from '@/lib/logger';
 import { Type } from '@/constants/typography';
 import { generatingStatusLines } from '@/constants/daily-copy';
-import { passagesForTheWait, wordsForTheWait } from '@/lib/the-wait';
+import { passagesForTheWait } from '@/lib/the-wait';
 import { copyVariationFor } from '@/lib/copy-variation';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
@@ -171,7 +170,12 @@ function isRetryLimitRefusal(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'MAX_RETRIES_EXCEEDED';
 }
 
+/** Dark in every theme: the series is written in the land the questions were asked in. */
 export default function GeneratingScreen() {
+  return <AlwaysDarkTheme><Generating /></AlwaysDarkTheme>;
+}
+
+function Generating() {
   const router = useRouter();
   const navigation = useNavigation();
   // Set only by a tapped generation_failed push, which names the job that died.
@@ -181,7 +185,8 @@ export default function GeneratingScreen() {
     autoTrialIntentId?: string;
   }>();
   const { colors: themeColors } = useTheme();
-  const { entering, exiting } = useAccessibleAnimation();
+  const { entering } = useAccessibleAnimation();
+  const lane = usePathFootLane();
 
   const colors = resolveGeneratingPalette(themeColors);
 
@@ -194,7 +199,6 @@ export default function GeneratingScreen() {
 
   const [isComplete, setIsComplete] = useState(false);
   const [landedRevealId, setLandedRevealId] = useState<string | null>(null);
-  useSuccessRevealCue('new-series-revealed', landedRevealId, 1, isComplete);
   const [devotionalTitle, setDevotionalTitle] = useState('');
   const landedSeries = useUnfoldStore((s) => (landedRevealId ? s.devotionals.find((row) => row.id === landedRevealId) : undefined));
   const newToTheSky = useUnfoldStore((s) => !s.devotionals.some(drewItsPicture));
@@ -386,7 +390,6 @@ export default function GeneratingScreen() {
   // How the reader's "Notify me" tap ended; null until they tap.
   const [notifyOutcome, setNotifyOutcome] = useState<NotifyRequestOutcome | null>(null);
 
-  const waitWords = useMemo(() => wordsForTheWait(user), [user]);
   const waitPassages = useMemo(() => passagesForTheWait(user, copyVariationFor(new Date())), [user]);
 
   // Contemplative status lines: this local day's draw, each shown once from
@@ -574,7 +577,6 @@ export default function GeneratingScreen() {
     setIsGenerating(false);
     setIsComplete(true);
     setIsReconnecting(false);
-    Touch.success();
 
     void logBugEvent('generation', 'server-generation-complete', {
       devotionalId,
@@ -947,7 +949,6 @@ export default function GeneratingScreen() {
   const legacyBeginDayOne = () => {
     if (isNavigating) return;
     setIsNavigating(true);
-    Touch.press();
     // Name the series that landed; without it Reading opens whatever is current.
     router.replace(landedRevealId
       ? { pathname: '/(tabs)/(today)/reading', params: { devotionalId: landedRevealId } }
@@ -1066,7 +1067,8 @@ export default function GeneratingScreen() {
     clearInitialGenerationRequestId();
     clearGenerationSession();
     setError(null);
-    router.replace('/onboarding');
+    // Setup's own first series is asked for there; every later one where new series are.
+    router.replace(user?.hasCompletedOnboarding ? { pathname: '/new-series', params: { again: '1' } } : '/onboarding');
   };
 
   const legacyGoToToday = () => {
@@ -1113,7 +1115,6 @@ export default function GeneratingScreen() {
       notificationPermission,
       hasAskedPermission,
     });
-    Touch.tap();
     router.replace('/(tabs)/(today)');
   };
 
@@ -1150,8 +1151,8 @@ export default function GeneratingScreen() {
       ? 'Your answers are saved.'
       : displayError.startsWith('No connection') ? 'This reading didn’t finish. Your answers are saved.' : displayError;
     return (
-      <View style={genStyles.transparentFlex}>
-        <SafeAreaView style={genStyles.transparentFlex}>
+      <SeriesLand stage="still" days={seriesDays}>
+        <SafeAreaView style={genStyles.fill}>
           <ScrollView contentContainerStyle={genStyles.errorContent} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
           <EmptyState
             icon={WarningCircleIcon}
@@ -1181,23 +1182,25 @@ export default function GeneratingScreen() {
           </EmptyState>
           </ScrollView>
         </SafeAreaView>
-      </View>
+      </SeriesLand>
     );
   }
 
   // ========== RENDER: COMPLETE STATE ==========
 
   if (isComplete) {
+    const readyDays = getServerOwnedSeriesTotalDays(landedSeries) || seriesDays;
     return (
-      <SeriesReady
-        seriesId={landedRevealId}
-        title={devotionalTitle}
-        totalDays={getServerOwnedSeriesTotalDays(landedSeries) || seriesDays}
-        firstDay={landedSeries?.days.find((day) => day.dayNumber === 1)}
-        newToTheSky={newToTheSky}
-        onBegin={handleBeginReading}
-        disabled={isNavigating}
-      />
+      <SeriesLand stage="open" days={readyDays}>
+        <SeriesReady
+          title={devotionalTitle}
+          totalDays={readyDays}
+          firstDay={landedSeries?.days.find((day) => day.dayNumber === 1)}
+          newToTheSky={newToTheSky}
+          onBegin={handleBeginReading}
+          disabled={isNavigating}
+        />
+      </SeriesLand>
     );
   }
 
@@ -1207,54 +1210,20 @@ export default function GeneratingScreen() {
     || notifyControl === 'registration-failed'
     || notifyControl === 'registration-unavailable';
   return (
-    <View style={genStyles.transparentFlex}>
-      <SafeAreaView style={genStyles.transparentFlex} edges={['top', 'bottom']}>
-        <ScrollView contentContainerStyle={genStyles.waiting} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
-          <View style={genStyles.waitingHead}>
-            <View style={genStyles.light}>
-              <GenerationPulse active={isGenerating && !isComplete} words={waitWords} />
-            </View>
-
-            {/* Swapped for the reconnecting line when auto-retrying, or for the
-                soft "still writing" line once the job outlives the long-running
-                threshold (never an error). */}
-            <View style={genStyles.line}>
-              {isReconnecting ? (
-                <AnimatedText key="reconnecting" entering={entering(Arrive.tell())} style={[genStyles.lineText, { color: colors.text }]}>
-                  {'Reconnecting\u2026'}
-                </AnimatedText>
-              ) : showLongRunning ? (
-                <AnimatedText key="long-running" entering={entering(Arrive.tell())} accessibilityLiveRegion="polite" style={[genStyles.lineText, { color: colors.text }]}>
-                  {LONG_RUNNING_MESSAGE}
-                </AnimatedText>
-              ) : (
-                <AnimatedText
-                  key={messageIndex}
-                  entering={entering(Arrive.tell())}
-                  exiting={exiting(FadeOut.duration(Duration.slow).easing(Ease.out))}
-                  style={[genStyles.lineText, { color: colors.text }]}
-                >
-                  {waitingMessages[messageIndex]}
-                </AnimatedText>
-              )}
-            </View>
-
-            {/* Fixed wait estimate. It sits outside the keyed message above, so
-                a message change never remounts it and VoiceOver reads it once. */}
-            <Text style={[genStyles.waitLine, { color: colors.textMuted }]}>
-              {resolveGeneratingWaitCopy(seriesDays, notifyPromise)}
-            </Text>
-          </View>
-
-          <View style={genStyles.verse}>
-            <WaitingVerse passages={waitPassages} />
-          </View>
-        </ScrollView>
+    <SeriesLand stage="wait" days={seriesDays}>
+      <SafeAreaView style={genStyles.fill} edges={['top', 'bottom']}>
+        <SeriesWait
+          line={isReconnecting ? 'Reconnecting\u2026' : showLongRunning ? LONG_RUNNING_MESSAGE : waitingMessages[messageIndex]}
+          // The lines that come and go by themselves are not read out; this one is news.
+          news={showLongRunning && !isReconnecting}
+          about={resolveGeneratingWaitCopy(seriesDays, notifyPromise)}
+          passages={waitPassages}
+        />
 
         {/* Outside the scroll view, so a new passage never moves a button. The
             exit is last, so a notification update above it does not either. */}
         {isGenerating && !isComplete && (
-          <Animated.View entering={entering(Arrive.tell(beat(6)))} style={genStyles.waitingActions}>
+          <Animated.View entering={entering(Arrive.tell(beat(6)))} style={[genStyles.waitingActions, lane]}>
             {notifyControl === 'pending' && (
               <NotifyNote
                 entering={entering(Arrive.soft(beat(2)))}
@@ -1293,8 +1262,7 @@ export default function GeneratingScreen() {
             {offersNotice && (
               <Button
                 variant={notifyControl === 'link' ? 'primary' : 'ghost'}
-                size="lg"
-                fullWidth
+                size="hero"
                 haptic={false}
                 label={notifyControl === 'link' ? 'Tell me when it’s ready' : 'Try again'}
                 accessibilityLabel="Notify me when ready"
@@ -1306,7 +1274,6 @@ export default function GeneratingScreen() {
             <Button
               variant="ghost"
               quiet
-              haptic={false}
               label={resolveGeneratingGoHomeLabel(pendingJobId != null)}
               accessibilityHint={pendingJobId ? resolveAcceptedGenerationExitCopy(notifyPromise) : undefined}
               onPress={handleLeaveForHome}
@@ -1319,15 +1286,12 @@ export default function GeneratingScreen() {
           </Animated.View>
         )}
       </SafeAreaView>
-    </View>
+    </SeriesLand>
   );
 }
 
 const genStyles = StyleSheet.create({
-  transparentFlex: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
+  fill: { flex: 1 },
   // Centered while it fits, scrolling when large text makes it taller than the screen.
   errorSecondary: { marginTop: Spacing['2'] },
   errorContent: {
@@ -1337,21 +1301,7 @@ const genStyles = StyleSheet.create({
     paddingHorizontal: Spacing['8'],
     paddingVertical: Spacing['4'],
   },
-  waiting: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingTop: Spacing['6'],
-    paddingHorizontal: Spacing['8'],
-  },
-  waitingHead: { width: '100%', maxWidth: Measure.panel, alignItems: 'center' },
-  light: { marginBottom: Spacing['6'] },
-  // The time under it stays put between lines.
-  line: { minHeight: 28, width: '100%', justifyContent: 'center', marginBottom: Spacing['2'] },
-  lineText: { ...Type.read.text.body, textAlign: 'center' },
-  waitLine: { ...Type.read.text.sm, textAlign: 'center' },
-  // Fills what is left, with the passage in the middle of it.
-  verse: { flexGrow: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing['8'] },
-  waitingActions: { paddingHorizontal: Spacing['8'], paddingBottom: Spacing['4'], alignItems: 'center' },
-  offer: { marginTop: Spacing['4'], marginBottom: Spacing['2'] },
+  waitingActions: { paddingBottom: Spacing['4'], alignItems: 'center' },
+  offer: { alignSelf: 'stretch', marginTop: Spacing['4'], marginBottom: Spacing['2'] },
   exitNote: { ...Type.read.text.sm, textAlign: 'center', marginTop: Spacing['2'] },
 });

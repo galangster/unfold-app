@@ -27,6 +27,7 @@ import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { PressOpacity } from '@/constants/spacing';
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
+import { useIsCovered } from '@/lib/covered';
 import { useTheme } from '@/lib/theme';
 import { SheetLight } from '@/components/light/SheetLight';
 import { SheetScrim } from './SheetScrim';
@@ -75,9 +76,10 @@ export function SheetFrame({
 }: SheetFrameProps) {
   const { colors, isDark } = useTheme();
   const placement = useSheetPlacement();
+  const covered = useIsCovered();
 
   return (
-    <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={onDismiss}>
+    <Modal visible={visible && !covered} transparent animationType="none" statusBarTranslucent onRequestClose={onDismiss}>
       <GestureHandlerRootView style={styles.fill}>
         {dimsPage ? <SheetScrim motion={motion} /> : null}
         <KeyboardAvoidingView

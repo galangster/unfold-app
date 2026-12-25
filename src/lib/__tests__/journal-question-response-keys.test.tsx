@@ -18,6 +18,7 @@ const { act } = renderer;
 (globalThis as any).__journalParams = { devotionalId: 'dev-1', dayNumber: '1' };
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useFocusEffect: () => undefined,
   useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
   useLocalSearchParams: () => (globalThis as any).__journalParams,

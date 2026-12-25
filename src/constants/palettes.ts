@@ -69,10 +69,8 @@ export const VERSE_LIGHT = {
 
 /** Backgrounds for a shared cover, as three gradient stops. */
 export const COVER_CARD = {
-  parchment: ['#FBF7EF', '#F1E4D0', '#D7C1A0'],
   sage: ['#EEF3EA', '#CAD7C8', '#91A99A'],
   rose: ['#FBF0E8', '#E8C8BD', '#B98888'],
-  mist: ['#EEF3F8', '#CFDCE7', '#91ABC3'],
   dusk: ['#F1EBF5', '#D5C6E1', '#9D8DAF'],
   midnight: ['#617487', '#344457', '#142233'],
 } as const;
@@ -149,8 +147,3 @@ export const CARD_ACCENTS = {
   journal: '#7BC98B', // sage green
 } as const;
 
-/** Light and shade on a drawn book cover, laid over its cloth. */
-export const BOOK_SHADING = {
-  cloth: ['#00000030', '#FFFFFF0A', '#00000008', '#00000040'],
-  spine: ['#00000055', '#FFFFFF42', '#0000000A', '#00000080', '#FFFFFF0C'],
-} as const;

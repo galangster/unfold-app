@@ -15,7 +15,7 @@ export interface SheetAction {
   onPress: () => void;
 }
 
-/** What can be done with one thing, such as a book on the shelf. */
+/** What can be done with one thing, such as a series in the library. */
 export function ActionSheet({ visible, title, actions, onClose }: {
   visible: boolean; title: string; actions: readonly SheetAction[]; onClose: () => void;
 }) {

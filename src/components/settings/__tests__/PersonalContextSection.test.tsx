@@ -2,16 +2,15 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { PersonalContextSection } from '../PersonalContextSection';
 import { PERSONAL_CONTEXT_PENDING_SYNC_COPY } from '@/lib/support-clarity';
+import { clearPersonalContextEdit } from '@/lib/personal-context-edit';
 
 import renderer, { act, type ReactTestInstance } from 'react-test-renderer';
 
 const mockUpdateUser = jest.fn();
-const mockSetCompanionName = jest.fn();
 const mockSync = jest.fn();
 
 const profile = {
   aboutMe: 'I want to grow in patience.',
-  companionName: 'Grace',
   name: 'Sam',
 };
 
@@ -51,9 +50,7 @@ jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       user: profile,
-      companionName: profile.companionName,
       updateUser: (...args: unknown[]) => mockUpdateUser(...args),
-      setCompanionName: (...args: unknown[]) => mockSetCompanionName(...args),
     }),
 }));
 
@@ -67,17 +64,13 @@ function findByTestId(node: ReactTestInstance, testID: string) {
 
 describe('PersonalContextSection', () => {
   beforeEach(() => {
+    clearPersonalContextEdit();
     profile.aboutMe = 'I want to grow in patience.';
-    profile.companionName = 'Grace';
     mockUpdateUser.mockReset();
-    mockSetCompanionName.mockReset();
     mockSync.mockReset();
     mockSync.mockResolvedValue(undefined);
     mockUpdateUser.mockImplementation((updates: Partial<typeof profile>) => {
       Object.assign(profile, updates);
-    });
-    mockSetCompanionName.mockImplementation((name: string | null) => {
-      profile.companionName = name ?? 'Grace';
     });
   });
 
@@ -129,36 +122,42 @@ describe('PersonalContextSection', () => {
     await act(async () => {
       await findByTestId(tree.root, 'personal-context-save').props.onPress();
     });
-    expect(mockUpdateUser).toHaveBeenCalledWith({
-      companionName: 'Grace',
-      aboutMe: nextAboutMe,
-    });
+    expect(mockUpdateUser).toHaveBeenCalledWith({ aboutMe: nextAboutMe });
     expect(findByTestId(tree.root, 'personal-context-about-me')).toBeUndefined();
     expect(findByTestId(tree.root, 'personal-context-pending-sync').props.children).toBe(
       PERSONAL_CONTEXT_PENDING_SYNC_COPY,
     );
   });
 
-  it('suggests Companion, not a stand-in name, and saves no name when the field is cleared', async () => {
+  it('keeps what was typed when the reader opens another group or turns the iPad, until everything is erased', async () => {
     let tree!: ReturnType<typeof renderer.create>;
-    await act(async () => {
-      tree = renderer.create(<PersonalContextSection />);
-    });
-    await act(async () => {
-      findByTestId(tree.root, 'personal-context-toggle').props.onPress();
-    });
+    await act(async () => { tree = renderer.create(<PersonalContextSection />); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-toggle').props.onPress(); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-about-me').props.onChangeText('Half a thought'); });
+    await act(async () => { tree.unmount(); });
 
-    const nameField = findByTestId(tree.root, 'personal-context-companion-name');
-    expect(nameField.props.placeholder).toBe('Companion');
-    await act(async () => {
-      nameField.props.onChangeText('  ');
-    });
-    await act(async () => {
-      await findByTestId(tree.root, 'personal-context-save').props.onPress();
-    });
+    await act(async () => { tree = renderer.create(<PersonalContextSection />); });
+    expect(findByTestId(tree.root, 'personal-context-about-me').props.value).toBe('Half a thought');
+    expect(mockUpdateUser).not.toHaveBeenCalled();
 
-    expect(mockUpdateUser).toHaveBeenCalledWith({ companionName: '', aboutMe: profile.aboutMe });
-    expect(mockSetCompanionName).toHaveBeenCalledWith('');
+    await act(async () => { clearPersonalContextEdit(); });
+    expect(findByTestId(tree.root, 'personal-context-about-me')).toBeUndefined();
+  });
+
+  it('does not close over words typed after the reader left a save and came back', async () => {
+    let release!: () => void;
+    mockSync.mockImplementation(() => new Promise<void>((resolve) => { release = resolve; }));
+    let tree!: ReturnType<typeof renderer.create>;
+    await act(async () => { tree = renderer.create(<PersonalContextSection />); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-toggle').props.onPress(); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-about-me').props.onChangeText('One'); });
+    await act(async () => { void findByTestId(tree.root, 'personal-context-save').props.onPress(); });
+    await act(async () => { tree.unmount(); });
+
+    await act(async () => { tree = renderer.create(<PersonalContextSection />); });
+    await act(async () => { findByTestId(tree.root, 'personal-context-about-me').props.onChangeText('One and two'); });
+    await act(async () => { release(); });
+    expect(findByTestId(tree.root, 'personal-context-about-me').props.value).toBe('One and two');
   });
 
   it('disables the accordion and inputs while Save is pending', async () => {
@@ -189,7 +188,6 @@ describe('PersonalContextSection', () => {
     expect(mockUpdateUser).toHaveBeenCalled();
     expect(findByTestId(tree.root, 'personal-context-toggle').props.disabled).toBe(true);
     expect(findByTestId(tree.root, 'personal-context-about-me').props.editable).toBe(false);
-    expect(findByTestId(tree.root, 'personal-context-companion-name').props.editable).toBe(false);
     expect(findByTestId(tree.root, 'personal-context-cancel').props.disabled).toBe(true);
 
     await act(async () => {

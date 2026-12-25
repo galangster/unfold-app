@@ -6,7 +6,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { bookDayCaption } from '../book-opening';
+import { bookDayCaption } from '../book-page-words';
 import { buildBookOfSeasonsModel } from '../book-of-seasons';
 import type { Devotional, DevotionalDay } from '../store';
 import { makeChapteredArc } from './fixtures/chaptered-arc';
@@ -45,7 +45,6 @@ const R1_COMPONENT_SURFACES: [row: string, file: string][] = [
   ['33 dashboard widget', 'widgets/ios/UnfoldDashboard.tsx'],
   ['33 streak widget', 'widgets/ios/UnfoldStreak.tsx'],
   ['33 verse widget', 'widgets/ios/UnfoldVerse.tsx'],
-  ['33 reading session widget', 'widgets/ios/UnfoldReadingSession.tsx'],
   ['33 widget timeline', 'lib/widget-timeline.ts'],
   ['34 selection share', 'lib/selection-share.ts'],
   ['37 local reminders', 'constants/reading-reminder-messages.ts'],

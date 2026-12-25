@@ -6,7 +6,7 @@
  * words can go back into the field to be said differently.
  * Staggered 80ms fade-in per Storyboard D.
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SymbolView } from 'expo-symbols';
@@ -91,18 +91,32 @@ function IconBlur({ blur }: { blur: SharedValue<number> }) {
   );
 }
 
-function CopySwap({
-  copied,
-  color,
-  activeColor,
-  reducedMotion,
-}: {
+interface CopySwapProps {
   copied: boolean;
   color: string;
   activeColor: string;
   reducedMotion: boolean;
-}) {
-  const progress = useSharedValue(copied ? 1 : 0);
+}
+
+/**
+ * The copy icon, which turns into a check and back. The two blurred layers of
+ * the turn are drawing surfaces of their own on iOS, so a message has them only
+ * once its reader copies it, not every message of a chat all the time.
+ */
+function CopySwap(props: CopySwapProps) {
+  const [turned, setTurned] = useState(props.copied);
+  if (props.copied && !turned) setTurned(true);
+  if (turned) return <TurningIcon {...props} />;
+  return (
+    <View style={styles.iconSlot}>
+      <CopyIcon size={ICON} color={props.color} weight={IconWeight.firm} />
+    </View>
+  );
+}
+
+function TurningIcon({ copied, color, activeColor, reducedMotion }: CopySwapProps) {
+  // It turns from the copy icon, which is what stood here until now.
+  const progress = useSharedValue(copied && reducedMotion ? 1 : 0);
 
   useEffect(() => {
     cancelAnimation(progress);

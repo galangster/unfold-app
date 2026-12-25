@@ -24,9 +24,12 @@ import {
 } from 'expo-file-system/legacy';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { MMKV } from 'react-native-mmkv';
+import { repairBibleText } from '@/lib/bible-text-repairs';
 import { logger } from '@/lib/logger';
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from '@/lib/api-config';
-import { referenceToRoute, resolveBookName, type ParsedReference } from '@/lib/bible-constants';
+import { resolveBookName } from '@/lib/bible-constants';
+import { booksOf, fullTextQuery, LIT_FROM, LIT_TO, type BookCount, type SearchOrder, type SearchPlace } from '@/lib/bible-search';
+import { placeTyped } from '@/lib/bible-typed-place';
 import { expectedVerseNumbers, versesMatchExpected } from '@/lib/bible-verse-integrity';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -51,8 +54,8 @@ export interface BibleSearchResult {
   verse: number;
   text: string;
   translation: BibleTranslation;
-  /** Highlighted snippet from FTS5 with <b> tags around matches */
-  snippet: string;
+  /** The text, with the words that were found between `LIT_FROM` and `LIT_TO`. */
+  marked: string;
 }
 
 export interface BibleDbMeta {
@@ -90,6 +93,7 @@ const bibleMeta = new MMKV({ id: 'unfold-bible-meta' });
 // ─── Singleton DB connection ─────────────────────────────────────────────────
 
 let dbInstance: SQLiteDatabase | null = null;
+let opening: Promise<SQLiteDatabase | null> | null = null;
 
 // ─── In-process download ─────────────────────────────────────────────────────
 
@@ -98,6 +102,14 @@ let dbInstance: SQLiteDatabase | null = null;
 let activeDownload: Promise<boolean> | null = null;
 const downloadProgressListeners = new Set<(progress: number) => void>();
 const statusListeners = new Set<() => void>();
+
+/**
+ * The file, and the notes SQLite keeps beside it: old ones would write over the next download.
+ * All are asked for at once, so that none is left to fall on a download that starts meanwhile.
+ */
+async function deleteBibleFile(): Promise<void> {
+  await Promise.all(['', '-wal', '-shm'].map((ending) => deleteAsync(`${DB_FILE_PATH}${ending}`, { idempotent: true })));
+}
 
 // ─── Status management ───────────────────────────────────────────────────────
 
@@ -180,7 +192,7 @@ export async function verifyBibleDb(): Promise<BibleDbStatus> {
         if (activeDownload) return 'downloading';
         if (!verified) {
           logger.warn('[BibleDB] Existing DB file failed verification — deleting partial file');
-          try { await deleteAsync(DB_FILE_PATH, { idempotent: true }); } catch {}
+          try { await deleteBibleFile(); } catch {}
           if (activeDownload) return 'downloading';
           setStoredStatus('not_downloaded');
           return 'not_downloaded';
@@ -258,7 +270,7 @@ async function runBibleDbDownload(): Promise<boolean> {
     // Remove any partial previous download
     const existingFile = await getInfoAsync(DB_FILE_PATH);
     if (existingFile.exists) {
-      await deleteAsync(DB_FILE_PATH, { idempotent: true });
+      await deleteBibleFile();
     }
 
     // Download with progress tracking via legacy API. Include the same app headers
@@ -318,7 +330,7 @@ async function runBibleDbDownload(): Promise<boolean> {
 
     // Clean up partial download
     try {
-      await deleteAsync(DB_FILE_PATH, { idempotent: true });
+      await deleteBibleFile();
     } catch {
       // Ignore cleanup errors
     }
@@ -371,6 +383,7 @@ async function verifyDownloadedDb(): Promise<boolean> {
  * Useful for re-downloading or debugging.
  */
 export async function deleteBibleDb(): Promise<void> {
+  if (opening) await opening;
   // Close any open connection first
   if (dbInstance) {
     try {
@@ -382,7 +395,7 @@ export async function deleteBibleDb(): Promise<void> {
   }
 
   try {
-    await deleteAsync(DB_FILE_PATH, { idempotent: true });
+    await deleteBibleFile();
   } catch {
     // Ignore if file doesn't exist
   }
@@ -403,7 +416,12 @@ export async function deleteBibleDb(): Promise<void> {
  */
 export async function openBibleDb(): Promise<SQLiteDatabase | null> {
   if (dbInstance) return dbInstance;
+  // Nobody reads before the text is mended.
+  opening ??= openAndMend().finally(() => { opening = null; });
+  return opening;
+}
 
+async function openAndMend(): Promise<SQLiteDatabase | null> {
   const status = await verifyBibleDb();
   if (status !== 'ready') {
     logger.warn('[BibleDB] Cannot open — status is', status);
@@ -411,11 +429,11 @@ export async function openBibleDb(): Promise<SQLiteDatabase | null> {
   }
 
   try {
-    dbInstance = await openDatabaseAsync(DB_FILENAME);
+    const db = await openDatabaseAsync(DB_FILENAME);
 
     // Performance PRAGMAs — optimized for read-heavy Bible queries
     try {
-      await dbInstance.execAsync(`
+      await db.execAsync(`
         PRAGMA journal_mode = WAL;
         PRAGMA synchronous = NORMAL;
         PRAGMA cache_size = -8000;
@@ -429,12 +447,19 @@ export async function openBibleDb(): Promise<SQLiteDatabase | null> {
       logger.warn('[BibleDB] PRAGMA setup failed (non-fatal):', msg);
     }
 
+    try {
+      await repairBibleText(db);
+    } catch (error: unknown) {
+      // The Bible still opens. The next start tries again.
+      logger.warn('[BibleDB] Text repair failed (non-fatal):', error instanceof Error ? error.message : 'Unknown error');
+    }
+
+    dbInstance = db;
     logger.log('[BibleDB] Database opened');
-    return dbInstance;
+    return db;
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     logger.error('[BibleDB] Failed to open database:', message);
-    dbInstance = null;
     return null;
   }
 }
@@ -542,31 +567,64 @@ export async function getVerseByReference(
   }
 }
 
+/**
+ * The verses at these places, in the order they are given. A place this
+ * translation leaves out is skipped.
+ */
+export async function getVersesAt(
+  places: readonly { bookId: number; chapter: number; verse: number }[],
+  translation: BibleTranslation = 'BSB',
+): Promise<BibleVerse[]> {
+  if (places.length === 0) return [];
+  const db = await openBibleDb();
+  if (!db) throw new Error('The Bible didn’t open');
+
+  const rows = await db.getAllAsync<{ id: number; book_id: number; chapter: number; verse: number; text: string }>(
+    `SELECT id, book_id, chapter, verse, text
+     FROM verses
+     WHERE translation = ? AND (book_id, chapter, verse) IN (VALUES ${places.map(() => '(?,?,?)').join(',')})`,
+    [translation, ...places.flatMap((place) => [place.bookId, place.chapter, place.verse])],
+  );
+  const found = new Map(rows.map((row) => [`${row.book_id}:${row.chapter}:${row.verse}`, row]));
+
+  return places.flatMap((place) => {
+    const row = found.get(`${place.bookId}:${place.chapter}:${place.verse}`);
+    return row ? [{ id: row.id, ...place, text: row.text, translation }] : [];
+  });
+}
+
 // ─── Query: FTS5 Search ──────────────────────────────────────────────────────
 
+interface SearchOptions {
+  place?: SearchPlace;
+  order?: SearchOrder;
+  /** How many matches to pass over, to read on where the last ones ended. */
+  offset?: number;
+}
+
+/** "Micah 6:" and "John 99:1" are not words to look for. */
+function isBrokenReference(query: string): boolean {
+  const start = query.trim().match(/^((?:[123]\s*)?[A-Za-z][A-Za-z\s.]*?)\s*\d/);
+  return start !== null && resolveBookName(start[1]) !== null;
+}
+
 /**
- * Full-text search across all Bible verses using FTS5.
- * Uses the Porter stemmer for English-aware matching (e.g., "love" matches "loved", "loving").
- *
- * @param query       - Search query string (supports FTS5 syntax: AND, OR, NOT, "phrase")
- * @param translation - Filter to a specific translation, or undefined for both
- * @param limit       - Maximum results (defaults to 50)
- * @returns Array of search results with highlighted snippets
+ * The verses of a reference, or else the verses that have these words. English
+ * endings don't matter: "love" finds "loved" too. Throws when the search fails.
  */
 export async function searchBible(
   query: string,
   translation?: BibleTranslation,
   limit: number = 50,
+  { place = 'all', order = 'best', offset = 0 }: SearchOptions = {},
 ): Promise<BibleSearchResult[]> {
-  if (!query || !query.trim()) return [];
+  if (!query.trim()) return [];
 
   try {
     const db = await openBibleDb();
     if (!db) return [];
 
-    const bookId = resolveBookName(query);
-    const reference: ParsedReference | null = referenceToRoute(query)
-      ?? (bookId === null ? null : { bookId, chapter: 1 });
+    const reference = placeTyped(query);
     if (reference) {
       const clauses = ['book_id = ?', 'chapter = ?'];
       const params: (string | number)[] = [reference.bookId, reference.chapter];
@@ -614,56 +672,23 @@ export async function searchBible(
         verse: row.verse,
         text: row.text,
         translation: row.translation as BibleTranslation,
-        snippet: row.text,
+        marked: row.text,
       }));
     }
 
-    const referenceLike = query.trim().match(
-      /^((?:[123]\s*)?[A-Za-z][A-Za-z\s.]*?)\s*\d/,
-    );
-    if (referenceLike && resolveBookName(referenceLike[1]) !== null) return [];
+    const words = fullTextQuery(query);
+    if (!words || isBrokenReference(query)) return [];
 
-    // Sanitize query for FTS5 — remove characters that break FTS5 syntax
-    // Keep alphanumeric, spaces, quotes, and basic operators
-    const sanitized = query
-      .replace(/[-–—]/g, ' ')
-      .replace(/[^\w\s"*-]/g, '')
-      .trim();
-
-    if (!sanitized) return [];
-
-    // Build the query — join FTS table with verses table for metadata
-    // Use snippet() to get highlighted matches
-    let sql: string;
-    let params: (string | number)[];
-
+    const clauses = ['verses_fts MATCH ?'];
+    const params: (string | number)[] = [words];
     if (translation) {
-      sql = `
-        SELECT
-          v.id, v.book_id, v.chapter, v.verse, v.text, v.translation,
-          snippet(verses_fts, 0, '<b>', '</b>', '...', 32) as snippet
-        FROM verses_fts fts
-        JOIN verses v ON v.id = fts.rowid
-        WHERE verses_fts MATCH ?
-          AND v.translation = ?
-        ORDER BY rank
-        LIMIT ?
-      `;
-      params = [sanitized, translation, limit];
-    } else {
-      sql = `
-        SELECT
-          v.id, v.book_id, v.chapter, v.verse, v.text, v.translation,
-          snippet(verses_fts, 0, '<b>', '</b>', '...', 32) as snippet
-        FROM verses_fts fts
-        JOIN verses v ON v.id = fts.rowid
-        WHERE verses_fts MATCH ?
-        ORDER BY rank
-        LIMIT ?
-      `;
-      params = [sanitized, limit];
+      clauses.push('v.translation = ?');
+      params.push(translation);
     }
-
+    if (place !== 'all') {
+      clauses.push('v.book_id BETWEEN ? AND ?');
+      params.push(...booksOf(place));
+    }
     const rows = await db.getAllAsync<{
       id: number;
       book_id: number;
@@ -671,8 +696,17 @@ export async function searchBible(
       verse: number;
       text: string;
       translation: string;
-      snippet: string;
-    }>(sql, params);
+      marked: string;
+    }>(
+      `SELECT v.id, v.book_id, v.chapter, v.verse, v.text, v.translation,
+         highlight(verses_fts, 0, '${LIT_FROM}', '${LIT_TO}') AS marked
+       FROM verses_fts
+       JOIN verses v ON v.id = verses_fts.rowid
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY ${order === 'best' ? 'rank, v.id' : 'v.book_id, v.chapter, v.verse, v.translation'}
+       LIMIT ? OFFSET ?`,
+      [...params, limit, offset],
+    );
 
     return rows.map(row => ({
       id: row.id,
@@ -681,12 +715,33 @@ export async function searchBible(
       verse: row.verse,
       text: row.text,
       translation: row.translation as BibleTranslation,
-      snippet: row.snippet,
+      marked: row.marked,
     }));
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    logger.error('[BibleDB] searchBible failed:', message, { query });
-    return [];
+    logger.error('[BibleDB] searchBible failed:', error instanceof Error ? error.message : 'Unknown error');
+    throw error;
+  }
+}
+
+/** How many verses of each book have these words, in the order of the Bible. Throws when that fails. */
+export async function countMatches(query: string, translation: BibleTranslation): Promise<BookCount[]> {
+  const words = fullTextQuery(query);
+  if (!words || isBrokenReference(query)) return [];
+  try {
+    const db = await openBibleDb();
+    if (!db) return [];
+    return await db.getAllAsync<BookCount>(
+      `SELECT v.book_id AS bookId, COUNT(*) AS count
+       FROM verses_fts
+       JOIN verses v ON v.id = verses_fts.rowid
+       WHERE verses_fts MATCH ? AND v.translation = ?
+       GROUP BY v.book_id
+       ORDER BY v.book_id`,
+      [words, translation],
+    );
+  } catch (error: unknown) {
+    logger.error('[BibleDB] countMatches failed:', error instanceof Error ? error.message : 'Unknown error');
+    throw error;
   }
 }
 

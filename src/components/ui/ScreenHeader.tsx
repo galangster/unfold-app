@@ -11,7 +11,8 @@ import { PressScale } from './PressScale';
 type ScreenHeaderProps = {
   /** Leave out when the page below carries its own title. */
   title?: string;
-  onBack: () => void;
+  /** Leave out on a page that stands beside the one with the way back. */
+  onBack?: () => void;
   /** Controls on the right, such as search. */
   right?: React.ReactNode;
   /** Ink for a page with its own ground, such as the library. */
@@ -20,7 +21,7 @@ type ScreenHeaderProps = {
   backTestID?: string;
   /** In place of a title, such as a search field. */
   children?: React.ReactNode;
-  /** Set when the page below is two facing pages, so the header is as wide as both. */
+  /** Set when the page below is wider than one page of words, such as two facing pages or a grid, so the header is as wide as it. */
   spansPages?: boolean;
 };
 
@@ -30,7 +31,7 @@ export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back
   const ink = color ?? colors.text;
   return (
     <View style={[spansPages ? null : PAGE_FRAME, styles.row]}>
-      <PressScale
+      {onBack ? <PressScale
         activeOpacity={PressOpacity.default}
         onPress={onBack}
         style={styles.back}
@@ -39,7 +40,7 @@ export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back
         accessibilityLabel={backLabel}
       >
         <CaretLeftIcon size={IconSize['2xl']} color={ink} weight={IconWeight.base} />
-      </PressScale>
+      </PressScale> : null}
       {children ? <View style={styles.space}>{children}</View> : title ? (
         <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>
           {title}

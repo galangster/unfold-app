@@ -13,6 +13,16 @@ import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 
 describe('redirectSystemPath', () => {
+  it("sends links to the old Saved page to the Journal's Saved tab, with their filter", () => {
+    const opened = (path: string) => new URL(redirectSystemPath({ path, initial: false }), 'https://app');
+    const bible = opened('unfold://(tabs)/(you)/my-content?tab=highlights&source=bible&from=bible');
+    expect(bible.pathname).toBe('/(tabs)/(journal)');
+    expect(Object.fromEntries(bible.searchParams)).toMatchObject({ segment: 'saved', source: 'bible', type: 'all', at: expect.any(String) });
+    expect(opened('unfold://my-content?tab=bookmarks').searchParams.get('type')).toBe('bookmarks');
+    expect(opened('unfold://my-content').searchParams.get('segment')).toBe('saved');
+    expect(redirectSystemPath({ path: 'unfold://my-content?tab=admin', initial: false })).toBe('/');
+  });
+
   it('admits only known reveal preview values behind both QA gates', () => {
     const path = 'unfold://dev/reveal-gradients?variant=prism&accent=lavender&theme=dark&motion=off';
     jest.mocked(isQaToolsEnabled).mockReturnValue(false);
@@ -41,23 +51,17 @@ describe('redirectSystemPath', () => {
   });
 
   it('admits only the exact voice preview route while QA and development gates are active', () => {
-    const path = 'unfold://dev/voice-check-in?state=review&theme=light';
+    const path = 'unfold://dev/onboarding-voice-answer?state=transcript&existing=typed';
     expect(redirectSystemPath({ path, initial: false })).toBe('/');
     jest.mocked(isQaToolsEnabled).mockReturnValue(true);
     expect(redirectSystemPath({ path, initial: false })).toBe(path);
-    const realQaPath = 'unfold://dev/voice-check-in?transport=real&fixtureUrl=http%3A%2F%2F127.0.0.1%3A8789%2Ftest-fixture.m4a';
-    expect(redirectSystemPath({ path: realQaPath, initial: false })).toBe(realQaPath);
-    const onboardingPreview = 'unfold://dev/onboarding-voice-answer?state=transcript&existing=typed';
-    expect(redirectSystemPath({ path: onboardingPreview, initial: false })).toBe(onboardingPreview);
     for (const invalid of [
-      'unfold://dev/voice-check-in/extra',
-      'unfold://dev/voice-check-in?state=unknown',
-      'unfold://dev/voice-check-in?theme=light&upload=1',
-      'unfold://dev/voice-check-in?fixtureUrl=http%3A%2F%2F127.0.0.1%3A8789%2Ftest.m4a',
-      'unfold://dev/voice-check-in?transport=real&fixtureUrl=https%3A%2F%2Fexample.com%2Ftest.m4a',
-      'unfold://dev/voice-check-in?transport=real&fixtureUrl=http%3A%2F%2F192.168.1.2%2Ftest.m4a',
+      'unfold://dev/onboarding-voice-answer/extra',
+      'unfold://dev/onboarding-voice-answer?state=transcript&upload=1',
       'unfold://dev/onboarding-voice-answer?state=unknown',
       'unfold://dev/onboarding-voice-answer?existing=secret-text',
+      // Spoken check-ins are gone.
+      'unfold://dev/voice-check-in?state=review',
     ]) expect(redirectSystemPath({ path: invalid, initial: false })).toBe('/');
     const originalDev = Reflect.get(global, '__DEV__');
     Reflect.set(global, '__DEV__', false);

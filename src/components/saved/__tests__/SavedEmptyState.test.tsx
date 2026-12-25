@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { SavedSegment } from '../SavedSegment';
+import { SavedTab } from './SavedTab';
 
 const mockNavigate = jest.fn();
 jest.mock('react-native-reanimated', () => ({ Easing: new Proxy({}, { get: () => () => (value: number) => value }) }));
@@ -16,7 +16,7 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   selectionAsync: jest.fn(),
 }));
-jest.mock('@/components/icons', () => ({ HighlighterIcon: () => null, MagnifyingGlassIcon: () => null }));
+jest.mock('@/components/icons', () => ({ HighlighterIcon: () => null }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: jest.requireActual('@/constants/colors').Colors, isDark: true }),
 }));
@@ -28,32 +28,24 @@ jest.mock('../SavedRows', () => ({ BookmarkRow: () => null, bookmarkAccessibilit
 jest.mock('../SwipeToDeleteRow', () => ({ SwipeToDeleteRow: () => null }));
 
 it('gives a reader with nothing saved a way to go and read', () => {
-  const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
-  fireEvent.press(view.getByText('Today'));
+  const view = render(<SavedTab />);
+  fireEvent.press(view.getByText('Open today’s reading'));
   expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/(today)');
-});
-
-it('does not offer it for a search with no match', () => {
-  const view = render(<SavedSegment searchQuery="hope" onRemove={jest.fn()} />);
-  expect(view.getByText('No matches')).toBeTruthy();
-  expect(view.queryByText('Today')).toBeNull();
 });
 
 describe('how to save more', () => {
   const hint = 'Highlight a line or tap the bookmark while reading, and it lands here.';
   afterEach(() => { mockBookmarks = []; });
 
-  it('shows under a short list, and not while searching', () => {
+  it('shows under a short list', () => {
     mockBookmarks = [bookmark(1)];
-    const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
+    const view = render(<SavedTab />);
     expect(view.getByText(hint)).toBeTruthy();
-    view.rerender(<SavedSegment searchQuery="day" onRemove={jest.fn()} />);
-    expect(view.queryByText(hint)).toBeNull();
   });
 
   it('is left out once the list is longer', () => {
     mockBookmarks = [1, 2, 3, 4].map(bookmark);
-    const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
+    const view = render(<SavedTab />);
     expect(view.queryByText(hint)).toBeNull();
   });
 });

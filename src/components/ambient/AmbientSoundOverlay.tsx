@@ -15,7 +15,6 @@ import { useAmbientSoundVisibility } from '@/hooks/useAmbientSoundVisibility';
 import {
   initializeAmbientAudio,
   interruptAmbientSound,
-  playAmbientSound,
   setAmbientPlaybackGuard,
   setAmbientTimer,
   stopAmbientSound,
@@ -34,9 +33,9 @@ import {
   listPendingAnnouncementPages,
   type FeatureAnnouncementPage,
 } from '@/lib/feature-announcements';
-import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { useUnfoldStore } from '@/lib/store';
+import { useTodayTour } from '@/lib/today-tour';
 import { useTheme } from '@/lib/theme';
 import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
@@ -83,10 +82,8 @@ function EnabledAmbientSoundOverlay() {
     inTabs,
     keyboardVisible,
     appActive,
-    narrationActive,
   } = useAmbientSoundVisibility();
   const status = useAmbientAudioState((state) => state.status);
-  const hasUsed = useAmbientAudioState((state) => state.hasUsed);
   const timerStatus = useAmbientAudioState((state) => state.timerStatus);
   const sheet = useAmbientSoundChrome((chrome) => chrome.sheet);
   const closeSheet = useAmbientSoundChrome((chrome) => chrome.closeSheet);
@@ -94,8 +91,9 @@ function EnabledAmbientSoundOverlay() {
   const returnFocusRef = useAmbientSoundChrome((chrome) => chrome.returnFocusRef);
   const todayReadingAvailable = useAmbientSoundChrome((chrome) => chrome.todayReadingAvailable);
   const setPlayerDockHeight = useAmbientSoundChrome((chrome) => chrome.setPlayerDockHeight);
-  const premiumPolicy = usePremiumAccessPolicy();
-  const hasSeenTodayTour = useUnfoldStore((state) => state.hasSeenHomeTooltips);
+  // It counts as seen from the moment the reader is done, while its light still goes out over the page.
+  const touring = useTodayTour((tour) => tour.running);
+  const hasSeenTodayTour = useUnfoldStore((state) => state.hasSeenHomeTooltips) && !touring;
   const audioEnabled = isAmbientAudioEnabled();
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementPages, setAnnouncementPages] = useState<FeatureAnnouncementPage[]>([]);
@@ -168,12 +166,7 @@ function EnabledAmbientSoundOverlay() {
 
   useEffect(() => {
     if (announcementOpen || sheet !== null) return;
-    const pending = listPendingAnnouncementPages({
-      bookshelf: true,
-      companion: true,
-      music: audioEnabled && !hasUsed,
-      reflection: premiumPolicy === 'granted',
-    }).filter((page) => !announcedThisVisit.current.has(page.id));
+    const pending = listPendingAnnouncementPages().filter((page) => !announcedThisVisit.current.has(page.id));
     if (
       canAnnounceFeatures({
         hasSeenTodayTour,
@@ -181,7 +174,6 @@ function EnabledAmbientSoundOverlay() {
         todayReadingAvailable,
         soundOff: !audioEnabled || status === 'off',
         timerIdle: timerStatus === 'idle',
-        narrationActive,
         voiceActive,
         keyboardVisible,
         appActive,
@@ -196,10 +188,7 @@ function EnabledAmbientSoundOverlay() {
     announcementOpen,
     appActive,
     audioEnabled,
-    hasUsed,
     keyboardVisible,
-    narrationActive,
-    premiumPolicy,
     hasSeenTodayTour,
     sheet,
     status,
@@ -295,18 +284,9 @@ function EnabledAmbientSoundOverlay() {
         key={announcementPages.map((page) => page.id).join('|') || 'closed'}
         visible={announcementOpen}
         pages={announcementPages}
-        actionLabel="Music"
-        previewAllowed={appActive && !keyboardVisible && !narrationActive && !voiceActive}
         onClose={() => {
           setAnnouncementOpen(false);
           setAnnouncementPages([]);
-        }}
-        onTry={(songId) => {
-          if (!audioEnabled || !todayHome || !todayReadingAvailable || !canStartAmbientPlayback()) return false;
-          void playAmbientSound(songId);
-          const { currentDevotionalId: devotionalId } = useUnfoldStore.getState();
-          router.push({ pathname: '/(tabs)/(today)/reading', params: devotionalId ? { devotionalId } : {} });
-          return true;
         }}
       />
     </>

@@ -9,11 +9,11 @@ import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/comp
 import { resolveEffectiveAccentThemeId } from '@/lib/accent-theme-policy';
 import { ACCENT_THEMES, useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import { canGift, hasPremiumGroup } from './premium-group';
+import { canGift } from './premium-group';
 import { SettingsRow } from './SettingsRow';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { DEPTH_OPTIONS, TONE_OPTIONS } from './WritingStyleSection';
-import type { SettingsSection } from './settings-section-scroll';
+import { SETTINGS_TITLES, type SettingsSection } from './settings-sections';
 import { Touch } from '@/lib/haptics';
 
 /** The reminders that are on, in the order the day meets them. */
@@ -22,8 +22,11 @@ export function remindersSummary(on: { daily: boolean; midday: boolean; evening:
   return names ? names[0].toUpperCase() + names.slice(1) : 'Off';
 }
 
-/** One row for each group on the Settings page, with what is chosen now. */
-export function SettingsDoors() {
+/**
+ * One row for each group of settings, with what is chosen now. Each opens a page
+ * of its own, or lights up as the group beside it when `beside` says which that is.
+ */
+export function SettingsDoors({ beside }: { beside?: { shown: SettingsSection; onShow: (section: SettingsSection) => void } }) {
   const router = useRouter();
   const { colors } = useTheme();
   const user = useUnfoldStore((s) => s.user);
@@ -36,9 +39,11 @@ export function SettingsDoors() {
   const reachable = permission === null || permission === 'granted';
   const wantsDaily = Boolean(user?.reminderTime) && (user?.dailyReminderEnabled ?? true);
 
-  const open = (section?: SettingsSection) => () => {
+  const door = (section: SettingsSection) => ({ onPress: open(section), chosen: beside ? beside.shown === section : undefined });
+  const open = (section: SettingsSection) => () => {
     void Touch.select();
-    router.push({ pathname: '/(tabs)/(you)/settings', params: section ? { section } : {} });
+    if (beside) beside.onShow(section);
+    else router.push({ pathname: '/(tabs)/(you)/settings', params: { section } });
   };
   const tone = TONE_OPTIONS.find((option) => option.value === (user?.writingStyle?.tone ?? 'warm'))?.label;
   const depth = DEPTH_OPTIONS.find((option) => option.value === (user?.writingStyle?.depth ?? 'balanced'))?.label;
@@ -50,35 +55,35 @@ export function SettingsDoors() {
   return (
     <View style={styles.block}>
       <SettingsSectionHeader label="Settings" />
-      <View style={getSettingsCardStyle(colors)}>
-        <SettingsRow icon={BookOpenTextIcon} label="Your readings" detail={`${tone} · ${depth}`} onPress={open()} />
+      <View style={[getSettingsCardStyle(colors), styles.card]}>
+        <SettingsRow icon={BookOpenTextIcon} label={SETTINGS_TITLES.readings} detail={`${tone} · ${depth}`} {...door('readings')} />
         <SettingsRow
           icon={ChatCircleIcon}
-          label="Companion"
+          label={SETTINGS_TITLES.companion}
           detail={COMPANION_PERSONALITIES.find((option) => option.value === personality)?.label}
-          onPress={open('companion')}
+          {...door('companion')}
         />
         <SettingsRow
           icon={BellIcon}
-          label="Reminders"
+          label={SETTINGS_TITLES.reminders}
           detail={remindersSummary({
             daily: reachable && wantsDaily,
             midday: reachable && granted && midday,
             evening: reachable && granted && evening,
           })}
-          onPress={open('reminders')}
+          {...door('reminders')}
         />
-        <SettingsRow icon={TextAaIcon} label="Look and sound" detail={`${theme} · ${accent}`} onPress={open('appearance')} />
+        <SettingsRow icon={TextAaIcon} label={SETTINGS_TITLES.appearance} detail={`${theme} · ${accent}`} {...door('appearance')} />
       </View>
-      <View style={getSettingsCardStyle(colors)}>
-        {policy === 'denied' && canGift ? (
-          <SettingsRow icon={GiftIcon} label="Gifts" detail="Give Premium, or claim a gift" onPress={open('premium')} />
-        ) : null}
-        {policy !== 'denied' && hasPremiumGroup(policy) ? (
-          <SettingsRow icon={CrownIcon} label="Premium" detail={canGift ? 'Your subscription, and gifts' : 'Your subscription'} onPress={open('premium')} />
-        ) : null}
-        <SettingsRow icon={InfoIcon} label="Support" detail="Feedback, a bug, your Support ID" onPress={open('support')} />
-        <SettingsRow icon={ShieldCheckIcon} label="Your data" detail="Privacy, terms, erase everything" last onPress={open('data')} />
+      <View style={[getSettingsCardStyle(colors), styles.card]}>
+        {/* The offer above is called Premium for a reader who has none, so this row says what else is there. */}
+        {policy === 'denied' ? (
+          <SettingsRow icon={GiftIcon} label={canGift ? 'Gifts and purchases' : 'Purchases'} detail={canGift ? 'Give, claim, or restore Premium' : 'Restore Premium'} {...door('premium')} />
+        ) : (
+          <SettingsRow icon={CrownIcon} label={SETTINGS_TITLES.premium} detail={canGift ? 'Your subscription, and gifts' : 'Your subscription'} {...door('premium')} />
+        )}
+        <SettingsRow icon={InfoIcon} label={SETTINGS_TITLES.support} detail="How Unfold works, feedback, a bug" {...door('support')} />
+        <SettingsRow icon={ShieldCheckIcon} label={SETTINGS_TITLES.data} detail="Journal lock, privacy, erase everything" last {...door('data')} />
       </View>
     </View>
   );
@@ -86,4 +91,6 @@ export function SettingsDoors() {
 
 const styles = StyleSheet.create({
   block: { paddingHorizontal: Page.gutter },
+  // The lit row ends where the card's corners do.
+  card: { overflow: 'hidden' },
 });

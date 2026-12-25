@@ -37,6 +37,7 @@ import { readReplacedSeries, recordReplacedSeries } from '../series-replacement'
 import { applyPulledUserData, LAST_PULLED_AT_KEY, pullAllUserData, resetUserDataPullForTesting, triggerUserDataPull, triggerUserDataPullAfterInFlight } from '../full-sync-pull';
 import { drainSyncOutbox, peekSyncOutbox, replaceSyncOutbox, resetDrainStateForTesting } from '../sync-outbox';
 import { flushCompanionChatPersist, useCompanionChatStore } from '../companion-chat-store';
+import { conversationCrisis } from '../crisis-words';
 import { readCompanionDraft, writeCompanionDraft } from '../companion-drafts';
 import { mmkvStorage } from '../mmkv-storage';
 import { beginLocalResetSession, endLocalResetSession, SyncSessionInvalidatedError } from '../sync-session-fence';
@@ -543,6 +544,7 @@ describe('full user-data sync', () => {
         updatedAt: '2026-06-01T00:00:00.000Z',
       } as never],
     });
+    const checked = conversationCrisis([{ role: 'user', content: 'hi' }]);
     const tombstoneAt = new Date(Date.now() + 60_000).toISOString();
     applyPulledUserData({
       timestamp: tombstoneAt,
@@ -551,6 +553,8 @@ describe('full user-data sync', () => {
       },
     });
     expect(useCompanionChatStore.getState().conversations.find((item) => item.id === 'conv-open')).toBeUndefined();
+    // The words that were checked go too.
+    expect(conversationCrisis([{ role: 'user', content: 'hi' }])).not.toBe(checked);
     expect(useCompanionChatStore.getState().activeConversationId).toBeNull();
   });
 

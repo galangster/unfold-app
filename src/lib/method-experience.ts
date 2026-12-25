@@ -9,7 +9,9 @@
  * the app would turn away. A change here has to be made there too.
  */
 
-export interface Verse { verse: number; text: string }
+import { follow, isShaped, plain, readShaped, shapedFault, standsIn, type AnyShaped, type Said, type Verse } from './method-shapes';
+
+export type { Verse } from './method-shapes';
 
 export interface LectioExperience {
   method: 'lectio_divina';
@@ -38,13 +40,43 @@ export interface NarrativeExperience {
   question: string;
 }
 
-export type MethodExperience = LectioExperience | PoetryExperience | NarrativeExperience;
+/** The first three have a shape of their own here. The rest are in `method-shapes`. */
+export type MethodExperience = LectioExperience | PoetryExperience | NarrativeExperience | AnyShaped;
 
-/** What each is called at the top of its screen, and what the button that opens it says. */
-export const METHOD_NAMES: Record<MethodExperience['method'], { title: string; invite: string }> = {
-  lectio_divina: { title: 'Lectio divina', invite: 'Rest in this passage' },
-  poetry_psalms: { title: 'Psalms', invite: 'Bring in the morning' },
-  narrative_study: { title: 'Story', invite: 'Feel the story turn' },
+/** What the button that opens each one says. Its name is in `constants/bible-study-methods`. */
+export const METHOD_INVITES: Record<MethodExperience['method'], string> = {
+  lectio_divina: 'Rest in this passage',
+  poetry_psalms: 'Bring in the morning',
+  narrative_study: 'Feel the story turn',
+  breath_prayer: 'Breathe this passage',
+  scripture_meditation: 'Learn a line by heart',
+  praying_psalms: 'Make this prayer yours',
+  lament_study: 'Bring Him what hurts',
+  examen_with_scripture: 'Look back over your day',
+  covenant_study: 'Hold your end of the promise',
+  soap_journal: 'Write one small page',
+  swedish_method: 'Mark up the passage',
+  ignatian_contemplation: 'Step into the scene',
+  storytelling_renarration: 'Sit down and hear it told',
+  character_study: 'Walk through one life',
+  parable_study: 'Play the parable out',
+  historical_cultural: 'Look inside their world',
+  expository: 'Unroll it line by line',
+  inductive_oia: 'Find the word that comes back',
+  word_study: 'Turn one word in the light',
+  rhetorical_analysis: 'Fold the passage in half',
+  manuscript: 'Read it without the numbers',
+  verse_mapping: 'Map one verse',
+  comparative_translation: 'Compare two translations',
+  epistle_study: 'Open the letter',
+  typological: 'See what it was a shadow of',
+  cross_reference: 'Follow it through the Bible',
+  topical: 'Hear several voices on it',
+  thematic_thread: 'Pull the thread',
+  redemptive_historical: 'Step back to the whole story',
+  prophetic_study: 'Look near, then far',
+  wisdom_study: 'Weigh two proverbs',
+  discovery_bible_study: 'Take a seat at the table',
 };
 
 /** How much each screen holds without crowding, on the smallest phone and at the largest text it is drawn in. */
@@ -92,6 +124,7 @@ const quote = (item: Raw, most: number) => {
 
 /** The day's `experience` for its method, or null if any part is missing, too long or the wrong shape. */
 export function parseMethodExperience(method: string | undefined, raw: unknown): MethodExperience | null {
+  if (isShaped(method)) return readShaped(method, raw).page;
   if (!isObject(raw)) return null;
   const translation = words(raw.translation, 8);
   if (!translation) return null;
@@ -124,34 +157,6 @@ export function parseMethodExperience(method: string | undefined, raw: unknown):
   return null;
 }
 
-/** Curly and straight marks are the same mark, and a line break is a space. */
-const plain = (text: string) =>
-  text.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\s+/g, ' ').trim();
-
-/** `quoted` stands in `passage` as whole words, so "rest" is not found in "restore", nor "man" in "man's". */
-const placeOf = (quoted: string, passage: string, from = 0): number => {
-  const letter = /[\p{L}\p{N}]/u;
-  for (let at = passage.indexOf(quoted, from); at >= 0; at = passage.indexOf(quoted, at + 1)) {
-    const end = at + quoted.length;
-    const joins = (near: string | undefined, next: string | undefined) => letter.test(near ?? ' ') || (near === "'" && letter.test(next ?? ' '));
-    const cutsStart = letter.test(quoted[0]) && joins(passage[at - 1], passage[at - 2]);
-    const cutsEnd = letter.test(quoted[quoted.length - 1]) && joins(passage[end], passage[end + 1]);
-    if (!cutsStart && !cutsEnd) return at;
-  }
-  return -1;
-};
-
-/** Each quote is found after the one before it, so none is told twice or out of turn. */
-const follow = (quotes: readonly string[], passage: string): boolean => {
-  let from = 0;
-  return quotes.every((text) => {
-    const quoted = plain(text);
-    const at = placeOf(quoted, passage, from);
-    from = at + quoted.length;
-    return at >= 0;
-  });
-};
-
 /**
  * Whether every quoted word is in the passage, in the verse it claims and in
  * the passage's own order: a phrase after the last, a morning after its night,
@@ -160,6 +165,7 @@ const follow = (quotes: readonly string[], passage: string): boolean => {
  */
 export function quotesStand(experience: MethodExperience, verses: readonly Verse[]): boolean {
   if (verses.length === 0) return false;
+  if (isFromShape(experience)) return quotesOf(experience).day.every((one) => standsIn(one, verses)) && shapedFault(experience, verses) === null;
   const verseText = (verse: number) => plain(verses.find((v) => v.verse === verse)?.text ?? '');
 
   switch (experience.method) {
@@ -175,6 +181,12 @@ export function quotesStand(experience: MethodExperience, verses: readonly Verse
     }
   }
 }
+
+const isFromShape = (experience: MethodExperience): experience is AnyShaped => isShaped(experience.method);
+
+/** Every quote a page makes: from the day, from elsewhere in the Bible, and from the day in the other translation. */
+export const quotesOf = (experience: MethodExperience): Pick<Said, 'day' | 'cites' | 'other'> =>
+  (isFromShape(experience) ? readShaped(experience.method, experience).said : { day: [], cites: [], other: [] });
 
 /** "Psalm 30:5, 11" from the chapter's name and the verses quoted. */
 export function verseList(chapter: string, verses: readonly number[]): string {

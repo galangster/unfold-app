@@ -29,6 +29,8 @@ export const Leave = {
   quick: () => FadeOut.duration(Duration.fast).easing(Ease.out),
   /** Back down to where it came from. */
   drop: () => FadeOutDown.duration(Duration.fast).easing(Ease.out),
+  /** Stays under what comes in its place (`Arrive.page`) until that is all there, so what they share never dims. */
+  covered: () => FadeOut.duration(Duration.fast).easing(Ease.out).delay(Duration.slow),
 } as const;
 
 function paced<T extends { delay: (ms: number) => T }>(entrance: T, delay?: number) {

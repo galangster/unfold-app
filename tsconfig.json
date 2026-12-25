@@ -12,7 +12,6 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "app.config.ts",
-    "nativewind-env.d.ts",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
   ],

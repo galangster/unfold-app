@@ -156,7 +156,7 @@ enum HtmlEncoder {
   /// whole document.
   ///
   /// Inline booleans are **suppressed / commandable**: bold is false inside
-  /// headings (implicit), italic is false inside blockquotes, etc. This
+  /// headings (implicit), everything is false inside code, etc. This
   /// prevents the toolbar from offering to toggle a trait that would break
   /// block identity.
   static func querySelectionState(
@@ -165,7 +165,7 @@ enum HtmlEncoder {
     typingAttributes: [NSAttributedString.Key: Any]? = nil
   ) -> [String: Any] {
     guard str.length > 0 else {
-      return emptySelectionState(range: range)
+      return emptySelectionState(range: range, typingAttributes: typingAttributes)
     }
 
     let nsString = str.string as NSString
@@ -240,12 +240,11 @@ enum HtmlEncoder {
       || blockType == .heading2
       || blockType == .heading3)
     let isCodeBlock = (blockType == .codeBlock)
-    let isBlockquote = (blockType == .blockquote)
     let isCheckedChecklist = (blockType == .checklist)
       && checklistChecked(in: str, at: paraRange.location)
 
     let bold = isCodeBlock ? false : (isHeading ? false : rawBold)
-    let italic = isCodeBlock ? false : (isBlockquote ? false : rawItalic)
+    let italic = isCodeBlock ? false : rawItalic
     let underline = isCodeBlock ? false : (hasLink ? false : rawUnderline)
     let strikethrough = isCodeBlock ? false
       : (isCheckedChecklist ? false : rawStrikethrough)
@@ -286,12 +285,22 @@ enum HtmlEncoder {
     ]
   }
 
-  private static func emptySelectionState(range: NSRange) -> [String: Any] {
-    [
-      "bold": false, "italic": false, "underline": false,
-      "strikethrough": false, "code": false,
+  private static func emptySelectionState(
+    range: NSRange,
+    typingAttributes: [NSAttributedString.Key: Any]?
+  ) -> [String: Any] {
+    let typing = typingAttributes ?? [:]
+    let marker = typing[.unfoldBlockType] as? String ?? "p"
+    let traits = (typing[.font] as? UIFont)?.fontDescriptor.symbolicTraits ?? []
+    let hasInline = marker == "p" || marker == "blockquote"
+    return [
+      "bold": hasInline && traits.contains(.traitBold),
+      "italic": hasInline && traits.contains(.traitItalic),
+      "underline": (typing[.underlineStyle] as? Int ?? 0) != 0,
+      "strikethrough": (typing[.strikethroughStyle] as? Int ?? 0) != 0,
+      "code": false,
       "hasLink": false, "linkUrl": NSNull(),
-      "blockType": "p", "listType": NSNull(),
+      "blockType": marker == "codeBlock" ? "pre" : marker, "listType": NSNull(),
       "start": range.location, "end": NSMaxRange(range),
     ]
   }
@@ -360,7 +369,7 @@ enum HtmlEncoder {
       let isBoldish = font.fontDescriptor.symbolicTraits.contains(.traitBold)
         || font.fontName.lowercased().contains("semibold")
         || font.fontName.lowercased().contains("bold")
-      if isBoldish {
+      if isBoldish, UnfoldFonts.isLargerThanBody(font) {
         if font.pointSize >= 26 { return .heading1 }
         if font.pointSize >= 20 { return .heading2 }
         if font.pointSize >= 17 { return .heading3 }
@@ -390,7 +399,7 @@ enum HtmlEncoder {
       let isBoldish = font.fontDescriptor.symbolicTraits.contains(.traitBold)
         || font.fontName.lowercased().contains("semibold")
         || font.fontName.lowercased().contains("bold")
-      if isBoldish {
+      if isBoldish, UnfoldFonts.isLargerThanBody(font) {
         if font.pointSize >= 26 { return .heading1 }
         if font.pointSize >= 20 { return .heading2 }
         if font.pointSize >= 17 { return .heading3 }

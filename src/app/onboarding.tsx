@@ -24,19 +24,17 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ADAPTIVE_CLUSTER_MEASURE, adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image as ExpoImage } from 'expo-image';
 import Animated, {
+  interpolate,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   withRepeat,
-  withSequence,
   withDelay,
-  FadeIn,
   FadeOut,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { CaretLeftIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon, CaretRightIcon } from '@/components/icons';
+import { CaretLeftIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { formatReminderTime } from '@/lib/format-reminder-time';
 import { Chip } from '@/components/ui/Chip';
@@ -45,16 +43,21 @@ import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { AlwaysDarkTheme } from '@/lib/theme';
 import { addFeeling, getFeeling, isPickedWord, sayFeeling } from '@/constants/feelings';
 import { GROWTH_GOALS, HOPES } from '@/constants/growth-goals';
-import { FontSize, Tracking, SourceSerifFontFamily } from '@/constants/fonts';
+import { Tracking, SourceSerifFontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
-import { beat, Duration, Ease, Loop, Narrative, Move } from '@/constants/animations';
+import { beat, Duration, Ease, Loop, Move } from '@/constants/animations';
 import { HourSky } from '@/components/light/HourSky';
 import { LitProgress } from '@/components/light/LitProgress';
 import { PageLight } from '@/components/light/PageLight';
 import { parseReminderClock } from '@/lib/push-notification-helpers';
-import { INPUT_LIMITS } from '@/lib/validation';
-import { TypewriterText } from '@/components/TypewriterText';
+import { INPUT_LIMITS, remainingCharsLabel } from '@/lib/validation';
+import { LightWords } from '@/components/light/LightWords';
+import { VerseNames } from '@/components/onboarding/VerseNames';
+import { verseNumber } from '@/lib/verse-number';
+import { turnAround } from '@/components/light/verse-lights';
+import { ringOutFirstRun, soundAnswer, soundPage, soundVerse } from '@/lib/first-run-sound';
+import { AnswerLine } from '@/components/onboarding/AnswerLine';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
 import { LifeContextInput } from '@/components/LifeContextInput';
@@ -76,10 +79,11 @@ import {
 import type { PurchasesPackage } from 'react-native-purchases';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { alpha } from '@/components/ui';
-import { AppearsWhen } from '@/components/onboarding/AppearsWhen';
-import { Unfolding, type WordsPlace } from '@/components/light/Unfolding';
-import { Current } from '@/components/Current';
-import { ScatterTitle } from '@/components/ScatterTitle';
+import { StoryPage } from '@/components/onboarding/StoryPage';
+import { DARK_SIGHT, FIRST_RUN_SIGHTS, WELCOME_SIGHT } from '@/components/onboarding/first-run-sights';
+import { DimsAway } from '@/components/light/DimsAway';
+import { VerseLights, type VerseSight, type WordsArea } from '@/components/light/VerseLights';
+import { TOUCHED_VERSES, verseAt, versesFor } from '@/lib/answer-verses';
 import { ReturningReaderSheet } from '@/components/onboarding/ReturningReaderSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { submitGenerationJob } from '@/lib/generation-api';
@@ -134,12 +138,9 @@ import {
   type KeyPersonRow,
   type OnboardingSampleGenerationRequest,
 } from '@/lib/onboarding-step-helpers';
-import { ShockStat } from '@/components/onboarding/ShockStat';
-import { GrowthGraph } from '@/components/onboarding/GrowthGraph';
 import { StudyBookList } from '@/components/onboarding/StudyBookList';
 import { MultiSelectPills } from '@/components/onboarding/MultiSelectPills';
-import { VulnerabilityValidation } from '@/components/onboarding/VulnerabilityValidation';
-import { FeatureSummaryCarousel } from '@/components/onboarding/FeatureSummaryCarousel';
+import { MeetCompanion } from '@/components/onboarding/MeetCompanion';
 import { DevotionalSegue } from '@/components/onboarding/DevotionalSegue';
 import { ReadDevotionalStep } from '@/components/onboarding/ReadDevotionalStep';
 import { OnboardingCelebration } from '@/components/onboarding/OnboardingCelebration';
@@ -180,10 +181,10 @@ import { FirstDays } from '@/components/onboarding/FirstDays';
 import { seriesLengthOptions } from '@/lib/series-length-options';
 import type { DevotionalLength } from '@/lib/series-length';
 import { useChapteredSeriesSwitch } from '@/hooks/useChapteredSeriesEnabled';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useFrozenWhile } from '@/hooks/useFrozenWhile';
 import { trialLabelToDays } from '@/lib/trial-reminder-copy';
 import { DarkColors } from '@/constants/colors';
-import { Glow } from '@/constants/shadows';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { OptionCard } from '@/components/ui/OptionCard';
@@ -192,46 +193,6 @@ import { easeLayout } from '@/lib/ease-layout';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
-
-/** Lowest fade that keeps the text above 4.5:1 on the dark page. */
-const PULSE_TEXT_FLOOR = 0.8;
-
-/**
- * The only way on from the pages without a button, so it reads as something to
- * press: full text color and an arrow, breathing gently.
- */
-function TapPrompt({ color }: { color: string }) {
-  const opacity = useSharedValue(1);
-  const reducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    if (reducedMotion) {
-      opacity.value = 1;
-      return;
-    }
-    opacity.value = withRepeat(
-      withSequence(
-        withTiming(PULSE_TEXT_FLOOR, { duration: Loop.drift, easing: Ease.loop }),
-        withTiming(1, { duration: Loop.drift, easing: Ease.loop }),
-      ),
-      -1,
-      false,
-    );
-  }, [reducedMotion]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
-
-  return (
-    <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: Spacing['1'] }, animStyle]}>
-      <Text style={{ ...Type.line.medium.subhead, color, flexShrink: 1 }}>
-        Tap anywhere to continue
-      </Text>
-      <CaretRightIcon size={IconSize.sm} color={color} weight={IconWeight.small} />
-    </Animated.View>
-  );
-}
 
 // Types with subject selection
 const TYPES_WITH_SUBJECT_SELECTION = ['book_study', 'character_study'];
@@ -285,16 +246,6 @@ const DEFAULT_SCRIPTURES = [
 // accent-tinted fill (this surface) + accent text. Keep the default tint aligned
 // with the chip/pill controls (alpha 0.18) so every selected control matches.
 
-// Long-text inputs hit INPUT_LIMITS.LONG_TEXT.max silently — nothing told the
-// user they were close to being cut off. Once the remaining budget drops to
-// 10% of the cap or below, surface a quiet "<n> left" counter instead.
-export function remainingCharsLabel(length: number, max: number): string | null {
-  if (max <= 0) return null;
-  const remaining = Math.max(0, max - length);
-  if (remaining > max * 0.1) return null;
-  return `${remaining} left`;
-}
-
 // MirrorBackContent type imported from devotional-service
 
 // Icon map for themes and types — factory function so accent color is dynamic
@@ -331,7 +282,12 @@ function getIconMap(accent: string): Record<string, React.ReactNode> {
   };
 }
 
-const HOOK_HEADLINE = 'Ever open your Bible and not know where to start?';
+/** The pages before the first question. On those that answer, a finger finds a verse in the field. */
+const STORY: Record<string, { headline: string; line?: string; answers?: boolean }> = {
+  hook: { headline: 'Thirty-one thousand verses.', line: 'Each light is one of them. Touch\u00A0one.', answers: true },
+  solution: { headline: 'Ever open your Bible and not know where to\u00A0start?', answers: true },
+  unfoldIntro: { headline: 'Start where you\u00A0are.', line: 'Unfold finds the words that speak to your day, and writes a reading around\u00A0them.', answers: true },
+};
 
 /** Bottom padding of the standard scrolling step layout. */
 const STANDARD_STEP_BOTTOM_PADDING = Spacing['24'] + Spacing['6'];
@@ -339,15 +295,23 @@ const STANDARD_STEP_BOTTOM_PADDING = Spacing['24'] + Spacing['6'];
 const DISCOVERY_FIELD_HEIGHT = Spacing['12'] + Spacing['1'];
 /** Height of the Continue bar under a step, before the home indicator's inset. */
 const CONTINUE_BAR_HEIGHT = 68;
+/** How long the lights take to gather into the one that Today begins from. */
+const LAST_LIGHT_MS = 1900;
+/** Where "We heard you" begins, as a share of the window: under the field of verses. */
+const UNDER_THE_FIELD = 0.29;
+/** The way back and the line under it, over every page. */
+const ABOVE_THE_PAGE = Size.field + Spacing['3'];
+/** The field is dark by the time the words have gone up this far. */
+const FIELD_LEFT_BY = 140;
 /** Height of the fade above the pinned mirror-back actions. */
 const MIRROR_BACK_FADE_HEIGHT = 48;
 
 const ALL_STEPS = [
-  // HOOK: Opening question — problem-naming with an obvious "yes"
+  // HOOK: all the verses at once, each one a light
   { id: 'hook', question: '', subtext: '', type: 'hook' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
-  // SOLUTION: The feeling — chaos freezes on "still"
+  // SOLUTION: in among them, and where to begin
   { id: 'solution', question: '', subtext: '', type: 'solution' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
-  // UNFOLD INTRO: The answer — what Unfold is, particles rise
+  // UNFOLD INTRO: The answer, in what Unfold does
   { id: 'unfoldIntro', question: '', subtext: '', type: 'unfoldIntro' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   { id: 'name', question: "What’s your name?", subtext: 'Just your first name is perfect.', type: 'text' as const, placeholder: 'Your name', adaptive: false, skipIfHasValue: true, hasVariations: false },
   { id: 'aboutMe', question: 'Tell me about\u00A0yourself.', subtext: 'Tap a line to start, then say more. The more you share, the more personal each reading is.', type: 'multiline' as const, placeholder: "I’m a dad, an entrepreneur, and lately I’ve been wrestling with...", adaptive: false, skipIfHasValue: true, hasVariations: false },
@@ -364,7 +328,7 @@ const ALL_STEPS = [
     { value: 'distant', label: 'Feeling distant lately' },
     { value: 'starting', label: 'Just starting or rebuilding' },
   ]},
-  // CONFRONT: Bible reading frequency — feeds shock stat
+  // CONFRONT: Bible reading frequency
   { id: 'bibleFrequency', question: "How often do you spend time in God’s\u00A0Word?", subtext: '', type: 'choice' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: [
     { value: 'daily', label: 'Every day' },
     { value: 'few-times-week', label: 'A few times a week' },
@@ -373,10 +337,6 @@ const ALL_STEPS = [
     { value: 'rarely', label: 'Rarely' },
     { value: 'never', label: 'Never' },
   ]},
-  // CONFRONT: Shock stat — pure problem, 62%/31% gap
-  { id: 'shockStat', question: '', subtext: '', type: 'shockStat' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
-  // CONFRONT: Growth graph — the turn, hope arrives
-  { id: 'growthGraph', question: '', subtext: '', type: 'growthGraph' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATIONS: What do you want to grow in? (multi-select pills, max 3)
   { id: 'growthGoals', question: "What do you want to\u00A0grow\u00A0in?", subtext: 'Pick up to 3 that resonate most.', type: 'multiSelect' as const, adaptive: false, skipIfHasValue: false, hasVariations: false, options: GROWTH_GOALS, maxCount: 3 },
   // OBSTACLES: What gets in the way? (multi-select pills, no max)
@@ -395,11 +355,9 @@ const ALL_STEPS = [
   { id: 'keyPeople', question: "Who’s walking through this with\u00A0you?", subtext: 'Tap anyone who fits, then add a first name. Real names help your devotionals get concrete.', type: 'keyPeople' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
   // ASPIRATION: What would breakthrough look like? (text + pill starters)
   { id: 'aspiration', question: "When you imagine your faith 6\u00A0months from now, what\u2019s\u00A0different?", subtext: "Pick any that fit, or write your\u00A0own.", type: 'multiline' as const, placeholder: "I think what I really need is...", adaptive: true, skipIfHasValue: false, hasVariations: true },
-  // VULNERABILITY VALIDATION: The exhale — acknowledge their courage before mirror-back
-  { id: 'vulnerabilityValidation', question: '', subtext: '', type: 'vulnerabilityValidation' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // MIRROR-BACK: Poetic reflection — like a book introduction
   { id: 'mirrorBack', question: "We heard\u00A0you.", subtext: '', type: 'mirrorBack' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
-  // FEATURE SUMMARY: How-it-works carousel with companion naming
+  // FEATURE SUMMARY: Meeting the companion, and naming it
   { id: 'featureSummary', question: '', subtext: '', type: 'featureSummary' as const, adaptive: false, skipIfHasValue: false, hasVariations: false },
   // FOUNDER NOTE: A personal letter from the founder
   { id: 'founderNote', question: 'A note from the\u00A0founder', subtext: '', type: 'founderNote' as const, placeholder: '', adaptive: false, skipIfHasValue: false, hasVariations: false },
@@ -448,7 +406,7 @@ const FIRST_DAYS_REMINDER = {
 /** One card of a choice step. Only the length cards carry their own VoiceOver label. */
 type ChoiceOption = { value: string | number; label: string; description?: string; time?: string; accessibilityLabel?: string };
 
-type StepId = 'hook' | 'solution' | 'unfoldIntro' | 'name' | 'aboutMe' | 'stylePreferences1' | 'lifeStage' | 'stylePreferences2' | 'contentDepth' | 'relationshipWithGod' | 'bibleFrequency' | 'shockStat' | 'growthGraph' | 'growthGoals' | 'obstacles' | 'keyPeople' | 'aspiration' | 'vulnerabilityValidation' | 'mirrorBack' | 'featureSummary' | 'founderNote' | 'devotionalSegue' | 'readDevotional' | 'celebration' | 'firstDays' | 'commitment1' | 'commitment2' | 'threeStepPaywall' | 'purchaseConfirmation' | 'themeType' | 'studySubject' | 'currentSituation' | 'diagnosticRound' | 'spiritualSeeking' | 'upcomingEvent' | 'readingDuration' | 'devotionalLength' | 'reminderTime';
+type StepId = 'hook' | 'solution' | 'unfoldIntro' | 'name' | 'aboutMe' | 'stylePreferences1' | 'lifeStage' | 'stylePreferences2' | 'contentDepth' | 'relationshipWithGod' | 'bibleFrequency' | 'growthGoals' | 'obstacles' | 'keyPeople' | 'aspiration' | 'mirrorBack' | 'featureSummary' | 'founderNote' | 'devotionalSegue' | 'readDevotional' | 'celebration' | 'firstDays' | 'commitment1' | 'commitment2' | 'threeStepPaywall' | 'purchaseConfirmation' | 'themeType' | 'studySubject' | 'currentSituation' | 'diagnosticRound' | 'spiritualSeeking' | 'upcomingEvent' | 'readingDuration' | 'devotionalLength' | 'reminderTime';
 
 const ALL_STEP_IDS: readonly string[] = ALL_STEPS.map((step) => step.id);
 
@@ -588,22 +546,13 @@ function OnboardingFlow() {
   const colors = useOnboardingDarkColors();
   const isDark = true;
   const reducedMotion = useReducedMotion();
+  /** The same, but also when it is changed later. */
+  const { reducedMotion: standsStill } = useAccessibleAnimation();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const continueBarInset = Math.max(insets.bottom, Spacing['4']);
   // Where the welcome to Premium has its words and its button, on the whole page.
   const { height: windowHeight } = useWindowDimensions();
-  const thanksWords = useRef<View>(null);
-  const thanksButton = useRef<View>(null);
-  const [thanksPlace, setThanksPlace] = useState<{ button: number; words: WordsPlace } | null>(null);
-  const placeThanks = () => {
-    thanksWords.current?.measureInWindow((_x, top, width, height) => {
-      thanksButton.current?.measureInWindow((_left, buttonTop) => {
-        setThanksPlace({ button: buttonTop, words: { width, bottom: top + height } });
-      });
-    });
-  };
-
   const iconMap = useMemo(() => getIconMap(colors.accent), [colors.accent]);
 
   const existingUser = useUnfoldStore((s) => s.user);
@@ -629,9 +578,14 @@ function OnboardingFlow() {
       && intent?.status === 'purchased'
       && intent.entry === 'onboarding';
   });
+  // Setup is over: everything gathers into one light, low on the page, and Today begins from it.
+  // It is already saved as done by then, but it stays the first run until that light has gone.
+  /** The pages as they stood when setup ended. Saving it as done takes most of them away, and the last light belongs to one of them. */
+  const [leaving, setLeaving] = useState<typeof ALL_STEPS | null>(null);
+  const isLeaving = leaving !== null;
+  const isFirstRun = !isNewSeriesFlow && (isLeaving || existingUser?.hasCompletedOnboarding !== true);
   // The three free days take the celebration's place, unless the server's
   // answer never came while the reader waited for it.
-  const isFirstRun = !isNewSeriesFlow && existingUser?.hasCompletedOnboarding !== true;
   const firstDays = useFirstDaysRecord();
   const keepsFirstDays = isFirstRun && hasFirstDays(firstDays);
   // Setup takes the way of the first days once the server has said yes, and
@@ -846,58 +800,33 @@ function OnboardingFlow() {
   const [devStepPickerVisible, setDevStepPickerVisible] = useState(false);
   const [devShowAllSteps, setDevShowAllSteps] = useState(false);
 
-  // Chaos particle speed — shared value so Current can freeze smoothly
-  const chaosSpeed = useSharedValue(1);
-  // Vertical drift — negative = upward. Used on Screen 3.
-  const chaosDrift = useSharedValue(0);
-
-  // Screen 2: "still." reveal state
-  const [showStillWord, setShowStillWord] = useState(false);
-
-  // Gate taps — prevents advancing while animations are still playing
-  const [screenReady, setScreenReady] = useState(false);
-
-  // Drive particle transitions when entering screens
-  useEffect(() => {
-    if (currentStepId === 'unfoldIntro') {
-      // Screen 3: wait a beat, then gently wake particles and drift upward
-      // Delay prevents the visual "jump" at transition
-      setTimeout(() => {
-        chaosSpeed.value = withTiming(0.5, { duration: Loop.tide, easing: Ease.out });
-      }, 600);
-      setTimeout(() => {
-        chaosDrift.value = withTiming(-2.5, { duration: Loop.tide, easing: Ease.out });
-      }, 1200);
-    } else if (currentStepId === 'hook') {
-      // Reset everything for Screen 1
-      chaosSpeed.value = 1;
-      chaosDrift.value = 0;
-    } else if (currentStepId === 'shockStat') {
-      // Shock stat: particles slow to near-still immediately, drift stops
-      chaosSpeed.value = withTiming(0.08, { duration: Narrative.linger, easing: Ease.out });
-      chaosDrift.value = withTiming(0, { duration: Narrative.linger, easing: Ease.out });
-      // When 31% reveals (~3000ms), freeze particles completely
-      setTimeout(() => {
-        chaosSpeed.value = withTiming(0.01, { duration: Narrative.sweep, easing: Ease.out });
-      }, 3000);
-    } else if (currentStepId === 'growthGraph') {
-      // Screen 10: hope arriving — particles begin slow warm drift upward
-      setTimeout(() => {
-        chaosSpeed.value = withTiming(0.4, { duration: Narrative.epilogue, easing: Ease.out });
-      }, 800);
-      setTimeout(() => {
-        chaosDrift.value = withTiming(-1.5, { duration: Loop.tide, easing: Ease.out });
-      }, 1500);
-    }
+  // The field of verses behind the first run: what stands in front of it, and the verse a finger found.
+  const [storyWords, setStoryWords] = useState<{ step: string; area: WordsArea } | null>(null);
+  const [touched, setTouched] = useState<{ step: string; n: number } | null>(null);
+  const placeWords = useCallback((area: WordsArea) => setStoryWords({ step: currentStepId, area }), [currentStepId]);
+  const touchVerse = useCallback((n: number) => {
+    setTouched({ step: currentStepId, n });
+    // The finger felt its ring go out as it came down. This is the verse.
+    Touch.lit();
+    soundVerse();
   }, [currentStepId]);
-
-  // The growth page can be left as soon as its words are up. The curve keeps
-  // drawing, but nobody has to wait for it, and reduced motion waits for nothing.
-  useEffect(() => {
-    if (currentStepId !== 'growthGraph') return;
-    const timer = setTimeout(() => setScreenReady(true), reducedMotion ? 0 : beat(22));
-    return () => clearTimeout(timer);
-  }, [currentStepId, reducedMotion]);
+  const questionBlock = useRef<View>(null);
+  const placeQuestion = useCallback(() => {
+    questionBlock.current?.measureInWindow((x, y, width, height) => {
+      if (Number.isFinite(y) && width > 0) placeWords({ x, y, width, height });
+    });
+  }, [placeWords]);
+  const scrolledUp = useSharedValue(0);
+  // Left as it is when the page goes, since the veil goes down with it.
+  useEffect(() => { if (currentStepId === 'mirrorBack') scrolledUp.value = 0; }, [currentStepId, scrolledUp]);
+  const fieldVeil = useAnimatedStyle(() => ({ opacity: interpolate(scrolledUp.value, [0, FIELD_LEFT_BY], [0, Veil.dense], 'clamp') }));
+  useEffect(() => { setTouched(null); }, [currentStepId]);
+  const forgetVerse = useCallback(() => setTouched(null), []);
+  const readAnother = useCallback(() => {
+    const others = TOUCHED_VERSES.filter((n) => n !== touched?.n);
+    touchVerse(others[Math.floor(Math.random() * others.length)]);
+  }, [touchVerse, touched]);
+  const touchedVerse = touched?.step === currentStepId ? verseAt(touched.n) ?? null : null;
 
   // Track pending auth data to merge into completeOnboarding's setUser/updateUser call.
   const pendingAuthDataRef = useRef<Partial<UserProfile> | null>(null);
@@ -1090,7 +1019,8 @@ function OnboardingFlow() {
     });
     return () => subscription.remove();
   }, [draftAutosave]);
-  const [featureSummaryPage, setFeatureSummaryPage] = useState(0);
+  /** The first reading has come, and its page is open. */
+  const [readingIsOpen, setReadingIsOpen] = useState(false);
 
   // Animated styles
   const inputAnimatedStyle = useAnimatedStyle(() => ({
@@ -1247,6 +1177,7 @@ function OnboardingFlow() {
   const isOnFirstDaysPage = currentStepId === 'firstDays';
 
   const STEPS = useMemo(() => {
+    if (leaving) return leaving;
     // Dev: bypass all filtering to show every screen
     if (__DEV__ && devShowAllSteps) return ALL_STEPS;
 
@@ -1257,10 +1188,25 @@ function OnboardingFlow() {
       wentOnWithoutFirstReading,
       hopeAlreadyGiven,
     });
-  }, [existingUser, data.selectedMainOption, data.selectedType, firstDaysActive, isOnFirstDaysPage, devShowAllSteps, wentOnWithoutFirstReading, hopeAlreadyGiven]);
+  }, [leaving, existingUser, data.selectedMainOption, data.selectedType, firstDaysActive, isOnFirstDaysPage, devShowAllSteps, wentOnWithoutFirstReading, hopeAlreadyGiven]);
 
   // Find current step from filtered STEPS array
   const step = useMemo(() => STEPS.find((s) => s.id === currentStepId), [STEPS, currentStepId]);
+  const scenePage = isLeaving ? 'leaving' : currentStepId === 'devotionalSegue' && readingIsOpen ? 'ready' : currentStepId;
+  useEffect(() => ringOutFirstRun, []);
+  useEffect(() => { if (isFirstRun && !showWelcomeBack) soundPage(scenePage); }, [isFirstRun, scenePage, showWelcomeBack]);
+  const answeredVerses = versesFor({ ...data, aspiration: wholeAnswer(data, 'aspiration') })
+    .filter(({ step: asked }) => STEPS.findIndex(({ id }) => id === asked) <= STEPS.findIndex(({ id }) => id === currentStepId));
+  const answersLit = answeredVerses.filter(({ step: asked }) => asked === currentStepId);
+  const litHere = answersLit.map(({ verse }) => verse.n).join();
+  const wasLit = useRef({ step: currentStepId, lit: litHere });
+  useEffect(() => {
+    // A page they come back to is lit already.
+    // An answer taken away can only bring back an older one before the others, so the last one tells.
+    const last = litHere.split(',').pop();
+    if (isFirstRun && last && wasLit.current.step === currentStepId && !wasLit.current.lit.split(',').includes(last)) soundAnswer();
+    wasLit.current = { step: currentStepId, lit: litHere };
+  }, [currentStepId, isFirstRun, litHere]);
   // The length cards stay put while their step is on screen, even if a config refresh lands.
   // Before the first config answer they follow it, so a cold start cannot lock in "30 days".
   const lengthOptions = useFrozenWhile(
@@ -1380,7 +1326,7 @@ function OnboardingFlow() {
     }
 
     // Mirror-back, AI consent, founder note, companion naming, style preferences, cinematic steps, and three-step paywall always allow proceeding
-    if (step.type === 'mirrorBack' || step.type === 'founderNote' || step.type === 'featureSummary' || step.type === 'devotionalSegue' || step.type === 'readDevotional' || step.type === 'stylePreferences1' || step.type === 'lifeStage' || step.type === 'stylePreferences2' || step.type === 'contentDepth' || step.type === 'threeStepPaywall' || step.type === 'purchaseConfirmation' || step.type === 'shockStat' || step.type === 'growthGraph' || step.type === 'vulnerabilityValidation' || step.type === 'celebration' || step.type === 'firstDays' || step.type === 'commitment1' || step.type === 'commitment2') {
+    if (step.type === 'mirrorBack' || step.type === 'founderNote' || step.type === 'featureSummary' || step.type === 'devotionalSegue' || step.type === 'readDevotional' || step.type === 'stylePreferences1' || step.type === 'lifeStage' || step.type === 'stylePreferences2' || step.type === 'contentDepth' || step.type === 'threeStepPaywall' || step.type === 'purchaseConfirmation' || step.type === 'celebration' || step.type === 'firstDays' || step.type === 'commitment1' || step.type === 'commitment2') {
       return true;
     }
 
@@ -1388,7 +1334,7 @@ function OnboardingFlow() {
   };
 
   // Handle typewriter animation complete
-  const handleTypewriterComplete = () => {
+  const showQuestionInput = () => {
     setShowInput(true);
     inputOpacity.value = withTiming(1, Move.settle);
   };
@@ -1567,6 +1513,8 @@ function OnboardingFlow() {
    * for a completed user and asks only what is still missing.
    */
   const finishToToday = useCallback(() => {
+    setLeaving(STEPS);
+    const gathered = Date.now() + (standsStill ? 0 : LAST_LIGHT_MS);
     void runOnboardingCompletion(completionStateRef.current, 'deferred', {
       retireDraftAutosave,
       clearSampleJob: () => {
@@ -1584,12 +1532,22 @@ function OnboardingFlow() {
         clearOnboardingDraft();
       },
       trackCompleted: (outcome) => trackOnboardingCompleted(outcome, { isFirstRun: true }),
-      navigate: navigateCompletion,
+      navigate: (...to) => {
+        // Setup was closed by then: Today doesn't open over what took its place.
+        setTimeout(() => { if (onboardingMountedRef.current) navigateCompletion(...to); }, Math.max(0, gathered - Date.now()));
+      },
+    }).catch((error) => {
+      // Their page is gone by now. The first screen sends them on to Today, or back into setup if nothing was saved.
+      logger.error('[Onboarding] could not finish setup', error);
+      if (onboardingMountedRef.current) router.replace('/');
     });
   }, [
     navigateCompletion,
+    STEPS,
     persistFirstReading,
+    standsStill,
     retireDraftAutosave,
+    router,
     saveOnboardingData,
   ]);
 
@@ -1640,8 +1598,6 @@ function OnboardingFlow() {
     easeLayout(reducedMotion);
 
     setCurrentStepId(stepId);
-    setScreenReady(false);
-    setShowStillWord(false);
     setShowInput(false);
     setShowListScrollHint(true);
     inputOpacity.value = 0;
@@ -1875,11 +1831,6 @@ function OnboardingFlow() {
       return;
     }
 
-    if (currentStepId === 'featureSummary' && featureSummaryPage > 0) {
-      setFeatureSummaryPage((prev) => Math.max(prev - 1, 0));
-      return;
-    }
-
     // If in theme sub-mode, go back to main selection (but stay on same step)
     if (themeSelectionMode !== 'none') {
       setThemeSelectionMode('none');
@@ -1912,15 +1863,6 @@ function OnboardingFlow() {
 
       easeLayout(reducedMotion);
 
-      // Reset particle + animation state when navigating back
-      chaosSpeed.value = withTiming(1, { duration: Narrative.reveal, easing: Ease.out });
-      chaosDrift.value = withTiming(0, { duration: Narrative.reveal, easing: Ease.out });
-      setShowStillWord(false);
-      setScreenReady(false);
-
-      if (currentStepId === 'featureSummary') {
-        setFeatureSummaryPage(0);
-      }
 
       setCurrentStepId(prevStepId);
       setShowInput(false);
@@ -2053,297 +1995,37 @@ function OnboardingFlow() {
   const renderInput = () => {
     if (!step) return null;
 
-    // Screen 1: Hook question — chaos particles, scatter title, pulsing CTA
-    if (step.type === 'hook') {
+    // The story: every verse of the Bible as one light, and where a reader comes in.
+    const story = STORY[step.id];
+    if (story) {
       return (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <PressFade
-            activeOpacity={PressOpacity.none}
-            disabled={!screenReady}
-            accessibilityRole="button"
-            accessibilityHint="Goes to the next page"
-            onPress={() => {
-              Touch.tap();
-              advanceToNextStep();
-            }}
-            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
-          >
-            {/* Heading — left-aligned, scatter letter animation */}
-            <View style={{ flexGrow: 1, justifyContent: 'center' }}>
-              {/* Each letter is its own element, so VoiceOver spelled the
-                  heading out. One label carries the whole sentence. */}
-              <View accessible accessibilityLabel={HOOK_HEADLINE}>
-                <ScatterTitle
-                  text={HOOK_HEADLINE}
-                  fontSize={FontSize.hero}
-                  baseDelay={400}
-                  stagger={60}
-                  color={colors.text}
-                  onComplete={() => setScreenReady(true)}
-                />
-              </View>
-
-              {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
-              <AppearsWhen ready={screenReady} style={{ marginTop: Spacing['4'] }}>
-                <TapPrompt color={colors.text} />
-              </AppearsWhen>
-            </View>
-
-            {/* Bottom spacer */}
-            <View style={{ paddingBottom: Spacing['8'] }} />
-          </PressFade>
-        </ScrollView>
-      );
-    }
-
-    // Screen 2: The feeling — chaos freezes on "still."
-    // Typewriter runs the full text. "still." is gold via lastWordColor.
-    // Chaos slows during "..." then freezes with haptic on "still."
-    if (step.type === 'solution') {
-      return (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <PressFade
-            activeOpacity={PressOpacity.none}
-            disabled={!screenReady}
-            accessibilityRole="button"
-            accessibilityHint="Goes to the next page"
-            onPress={() => {
-              Touch.tap();
-              advanceToNextStep();
-            }}
-            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
-          >
-            <View style={{ flexGrow: 1, justifyContent: 'center' }}>
-              <TypewriterText
-                text="All that noise. The searching. The not knowing. You just want to be... still."
-                style={{ ...Typography.onboardingHeadline, color: colors.text }}
-                charDelay={40}
-                delay={beat(2)}
-                lastWordColor={colors.accent}
-                lastWordPause={800}
-                onLastWordStart={() => {
-                  // Pause starts — slow particles down as tension builds
-                  chaosSpeed.value = withTiming(0.15, { duration: Narrative.sweep, easing: Ease.out });
-                  // Freeze + haptic when "still." actually appears (after the pause + a beat)
-                  setTimeout(() => {
-                    Touch.heavy();
-                    chaosSpeed.value = withTiming(0.02, { duration: Narrative.settle, easing: Ease.out });
-                  }, 1800); // well after lastWordPause so "still." is fully visible when freeze hits
-                }}
-                onComplete={() => {
-                  setShowStillWord(true);
-                  setScreenReady(true);
-                }}
-              />
-
-              {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
-              <AppearsWhen ready={screenReady} style={{ marginTop: Spacing['4'] }}>
-                <TapPrompt color={colors.text} />
-              </AppearsWhen>
-            </View>
-
-          </PressFade>
-        </ScrollView>
-      );
-    }
-
-    // Screen 3: Unfold intro — the answer. Particles rise. Gradient fades in.
-    if (step.type === 'unfoldIntro') {
-      return (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <PressFade
-            activeOpacity={PressOpacity.none}
-            disabled={!screenReady}
-            accessibilityRole="button"
-            accessibilityHint="Goes to the next page"
-            onPress={() => {
-              Touch.tap();
-              advanceToNextStep();
-            }}
-            style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'] }}
-          >
-            <View style={{ flexGrow: 1, justifyContent: 'center' }}>
-              <TypewriterText
-                text="That’s why we built Unfold. God’s word, written into your story — so every time you open it, you’re already home."
-                style={{ ...Typography.onboardingHeadline, color: colors.text }}
-                charDelay={35}
-                delay={beat(2)}
-                highlightWord="Unfold"
-                highlightColor={colors.accent}
-                onComplete={() => setScreenReady(true)}
-              />
-
-              {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
-              <AppearsWhen ready={screenReady} style={{ marginTop: Spacing['4'] }}>
-                <TapPrompt color={colors.text} />
-              </AppearsWhen>
-            </View>
-
-          </PressFade>
-        </ScrollView>
+        <StoryPage
+          headline={story.headline}
+          line={story.line}
+          verse={touchedVerse}
+          onVerseOver={forgetVerse}
+          onAnother={story.answers ? readAnother : undefined}
+          onWords={placeWords}
+          onContinue={() => {
+            Touch.tap();
+            advanceToNextStep();
+          }}
+        />
       );
     }
 
     if (step.type === 'purchaseConfirmation') {
       const confirmation = getPurchaseConfirmationCopy(keepsFirstDays ? 'first_days' : autoTrialMode ? 'auto_trial' : 'setup');
       return (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <View style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['4'], paddingBottom: continueBarInset + Spacing['1'] }}>
-            <View style={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}>
-              <View ref={thanksWords} onLayout={placeThanks} style={{ alignItems: 'center' }}>
-                <ExpoImage
-                  source={require('../../assets/icon-paywall.png')}
-                  style={{ width: 42, height: 42, opacity: Veil.dense, marginBottom: Spacing['6'] }}
-                  contentFit="contain"
-                  tintColor={colors.accent}
-                  cachePolicy="memory-disk"
-                />
-
-                <TypewriterText
-                  text={confirmation.title}
-                  style={{ ...Type.block.title.headline, letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center' }}
-                  charDelay={34}
-                  delay={beat(2)}
-                  highlightWord={confirmation.highlightWord}
-                  highlightColor={colors.accent}
-                  onComplete={() => setScreenReady(true)}
-                />
-
-                {/* The next step, kept apart from the welcome so each can be read on its own. */}
-                <AppearsWhen ready={screenReady} style={{ marginTop: Spacing['3'], alignItems: 'center' }}>
-                  <Text style={{ ...Type.block.text.lg, color: colors.textMuted, textAlign: 'center' }}>
-                    {confirmation.detail}
-                  </Text>
-                </AppearsWhen>
-              </View>
-            </View>
-            <View ref={thanksButton} onLayout={placeThanks}>
-              <AppearsWhen ready={screenReady} after={Duration.fast}>
-                <Button size="lg" haptic={false} label="Continue" disabled={!screenReady} onPress={() => {
-                  Touch.tap();
-                  advanceToNextStep();
-                }} />
-              </AppearsWhen>
-            </View>
-          </View>
-        </ScrollView>
-      );
-    }
-
-    // Screen 9: Shock stat — pure problem, sit in it
-    if (step.type === 'shockStat') {
-      return (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-          <PressFade
-            activeOpacity={PressOpacity.none}
-            disabled={!screenReady}
-            accessibilityRole="button"
-            accessibilityHint="Goes to the next page"
-            onPress={() => {
-              Touch.tap();
-              advanceToNextStep();
-            }}
-            style={{ flexGrow: 1 }}
-          >
-            <ShockStat
-              colors={colors}
-              onReady={() => setScreenReady(true)}
-            />
-
-            <AppearsWhen ready={screenReady} style={{ paddingBottom: Spacing['8'], paddingHorizontal: Page.gutter }}>
-              <TapPrompt color={colors.text} />
-            </AppearsWhen>
-          </PressFade>
-        </ScrollView>
-      );
-    }
-
-    // Screen 10: Growth graph — the turn, hope arrives
-    if (step.type === 'growthGraph') {
-      const userName = data.name || existingUser?.name || '';
-      return (
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: Page.gutter,
-            paddingTop: Spacing['10'],
-            paddingBottom: Spacing['8'],
+        <StoryPage
+          headline={confirmation.title}
+          line={confirmation.detail}
+          onWords={placeWords}
+          onContinue={() => {
+            Touch.tap();
+            advanceToNextStep();
           }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <PressFade
-            activeOpacity={PressOpacity.none}
-            disabled={!screenReady}
-            accessibilityRole="button"
-            accessibilityHint="Goes to the next page"
-            onPress={() => {
-              Touch.tap();
-              advanceToNextStep();
-            }}
-          >
-            {/* Personal pivot — first time the app uses their name */}
-            <AnimatedText
-              entering={Arrive.linger()}
-              style={{
-                ...Typography.onboardingHeadline,
-                color: colors.text,
-                marginBottom: Spacing['2'],
-              }}
-            >
-              For you{userName ? `, ${userName}` : ''}, that changes today.
-            </AnimatedText>
-
-            <AnimatedText
-              entering={Arrive.tell(beat(3))}
-              style={{
-                ...Typography.bodyMd,
-                color: colors.textMuted,
-                marginBottom: Spacing['8'],
-              }}
-            >
-              Unfold writes devotionals around your life, each more personal than the last.
-            </AnimatedText>
-
-            {/* Growth graph — draws after copy lands */}
-            <Animated.View entering={FadeIn.delay(beat(7)).duration(Narrative.settle).easing(Ease.out)}>
-              <GrowthGraph
-                colors={colors}
-                animationDelay={600}
-              />
-            </Animated.View>
-
-            {/* Graph narration copy */}
-            <AnimatedText
-              entering={Arrive.tell(beat(16))}
-              style={{
-                ...Type.read.text.body,
-                color: colors.text,
-                marginTop: Spacing['10'],
-              }}
-            >
-              Day 1, it’s good. Day 7, it knows your story. Day 30, it feels like it was written by someone who’s been walking beside you the whole time.
-            </AnimatedText>
-
-            {/* Closer */}
-            <AnimatedText
-              entering={Arrive.tell(beat(19))}
-              style={{
-                ...Type.read.text.sm,
-                color: colors.textMuted,
-                marginTop: Spacing['3'],
-              }}
-            >
-              The more you share and reflect, the more it grows with you.
-            </AnimatedText>
-
-            {/* Tap anywhere: shown at the moment it starts to work */}
-            <Animated.View entering={FadeIn.delay(beat(22)).duration(Narrative.settle).easing(Ease.out)} style={{ marginTop: Spacing['6'] }}>
-              <TapPrompt color={colors.text} />
-            </Animated.View>
-          </PressFade>
-        </ScrollView>
+        />
       );
     }
 
@@ -3062,7 +2744,6 @@ function OnboardingFlow() {
       const addPerson = (relationship: string) => {
         // The chips are disabled at the cap, so this only guards a stale press.
         if (maxPeopleReached) return;
-        Touch.tap();
         const next = addKeyPerson(people, relationship);
         lastAddedKeyPersonIdRef.current = next[next.length - 1]?.id ?? null;
         setData((prev) => ({ ...prev, keyPeople: next }));
@@ -3168,7 +2849,6 @@ function OnboardingFlow() {
       const selectedDate = event.date ? new Date(`${event.date}T00:00:00`) : null;
 
       const setEventDate = (dateStr: string) => {
-        Touch.tap();
         setData((prev) => ({ ...prev, upcomingEvent: { ...prev.upcomingEvent, date: dateStr } }));
       };
 
@@ -3353,9 +3033,9 @@ function OnboardingFlow() {
 
       return (
         <View style={{ minHeight: 380, position: 'relative' }}>
-          <View style={{ gap: Spacing['8'] }}>
-            {/* Their own answers come first, so there is something real to say yes to */}
-            {sharedAnswers.length > 0 ? (
+          <View style={{ gap: isFirstRun ? Spacing['5'] : Spacing['8'] }}>
+            {/* Their own answers come first, so there is something real to say yes to. In the first run the verses they lit say it. */}
+            {!isFirstRun && sharedAnswers.length > 0 ? (
               <Animated.View entering={Arrive.tell()}>
                 <Text style={{ ...Typography.bodyMd, color: colors.textMuted }}>
                   {`You shared: ${sharedAnswers.join(', ')}.`}
@@ -3466,6 +3146,7 @@ function OnboardingFlow() {
                 <Button
                   variant="ghost"
                   fullWidth
+                  haptic={false}
                   label="Take me back to my answers instead"
                   onPress={handleBack}
                 />
@@ -3476,32 +3157,15 @@ function OnboardingFlow() {
       );
     }
 
-    // Vulnerability validation: the exhale — acknowledge courage with scripture
-    if (step.type === 'vulnerabilityValidation') {
-      return (
-        <VulnerabilityValidation
-          name={data.name}
-          relationshipWithGod={data.relationshipWithGod}
-          colors={colors}
-          onContinue={advanceToNextStep}
-        />
-      );
-    }
-
-    // Feature summary: how-it-works carousel with companion personality
     if (step.type === 'featureSummary') {
       return (
-        <FeatureSummaryCarousel
+        <MeetCompanion
           colors={colors}
-          name={data.name.trim()}
           companionName={companionNameInput}
           onCompanionNameChange={setCompanionNameInput}
           companionPersonality={companionPersonality}
           onCompanionPersonalityChange={setCompanionPersonality}
-          currentPage={featureSummaryPage}
-          onPageChange={setFeatureSummaryPage}
-          onComplete={() => {
-            setFeatureSummaryPage(0);
+          onContinue={() => {
             // The store keeps the name across a relaunch until the profile is saved.
             const companionName = resolveCompanionNameToPersist(companionNameInput) || undefined;
             updateUser({ companionPersonality, companionName });
@@ -3516,6 +3180,8 @@ function OnboardingFlow() {
       return (
         <DevotionalSegue
           name={data.name}
+          onOpen={setReadingIsOpen}
+          onWords={placeWords}
           colors={colors}
           jobId={onboardingJobIdRef.current}
           devotionalId={onboardingSubmittedDevotionalIdRef.current}
@@ -3554,7 +3220,6 @@ function OnboardingFlow() {
           onContinue={advanceToNextStep}
           onContinueWithout={() => {
             easeLayout(reducedMotion);
-            setScreenReady(false);
             setCurrentStepId('commitment1');
           }}
         />
@@ -3705,9 +3370,9 @@ function OnboardingFlow() {
     // Faith background
     if (step.type === 'stylePreferences1') {
       const faithOptions: { value: FaithBackground; label: string; description: string }[] = [
-        { value: 'new', label: "Exploring", description: "New to faith or rediscovering it" },
-        { value: 'growing', label: "Growing", description: "Familiar, deepening understanding" },
-        { value: 'mature', label: "Grounded", description: "Well-versed, seeking deeper study" },
+        { value: 'new', label: "I'm exploring", description: "New to faith or rediscovering it" },
+        { value: 'growing', label: "I'm growing", description: "Familiar, deepening understanding" },
+        { value: 'mature', label: "I'm grounded", description: "Well-versed, seeking deeper study" },
       ];
       return (
         <View accessibilityRole="radiogroup" style={{ gap: Spacing['2'] }}>
@@ -3730,10 +3395,10 @@ function OnboardingFlow() {
     // Life stage
     if (step.type === 'lifeStage') {
       const lifeOptions: { value: LifeStage; label: string; description: string }[] = [
-        { value: 'student', label: "Student", description: "Figuring things out" },
-        { value: 'building', label: "Building", description: "Career, relationships, big decisions" },
-        { value: 'midlife', label: "In the thick of it", description: "Family, work, responsibilities" },
-        { value: 'reflective', label: "Reflective", description: "Looking back, finding meaning" },
+        { value: 'student', label: "I'm a student", description: "Figuring things out" },
+        { value: 'building', label: "I'm building my life", description: "Career, relationships, big decisions" },
+        { value: 'midlife', label: "I'm in the thick of it", description: "Family, work, responsibilities" },
+        { value: 'reflective', label: "I'm in a reflective season", description: "Looking back, finding meaning" },
       ];
       return (
         <View accessibilityRole="radiogroup" style={{ gap: Spacing['2'] }}>
@@ -3970,38 +3635,67 @@ function OnboardingFlow() {
   }
 
   const answered = shareOfSteps(currentStepIndex, STEPS.length);
-  const hasCurrents = currentStepId === 'hook' || currentStepId === 'solution' || currentStepId === 'unfoldIntro' || currentStepId === 'shockStat' || currentStepId === 'growthGraph';
+  // Without the three free days the plans have a page of their own, with its own light.
+  const plansAlone = scenePage === 'threeStepPaywall' && !(firstDaysActive && keepsFirstDays);
+  const scene = isFirstRun && !plansAlone ? FIRST_RUN_SIGHTS[scenePage] : undefined;
+  const sceneWords = storyWords?.step === currentStepId ? [storyWords.area] : [];
+  const litVerses = touchedVerse ? [touchedVerse.n] : answeredVerses.map(({ verse }) => verse.n);
+  // "We heard you" turns the field until their own verses stand around its middle,
+  // in the middle of the room between the line at the top and the words.
+  const sightOf = ({ sight }: { sight: VerseSight }) => (scenePage === 'mirrorBack'
+    ? { ...sight, turn: turnAround(litVerses, sight.turn), y: (insets.top + ABOVE_THE_PAGE) / windowHeight + UNDER_THE_FIELD / 2 }
+    : sight);
+  /** The first reading's own verse. Its light is the one that becomes the day. */
+  const readingVerse = verseNumber(onboardingDevotionalDay?.scriptureReference) ?? 0;
+  /** The verse this page's own answer lit last. */
+  const lastAnswered = answeredVerses.filter(({ step: asked }) => asked === currentStepId).pop()?.verse;
+  /** The page that gives their answers back has the field over its words. */
+  const standsUnderField = scene !== undefined && currentStepId === 'mirrorBack';
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
 
-      {/* The light starts low and faint, and rises with every answer. */}
-      <PageLight
-        at={{ x: 0.5, y: LIGHT_STARTS * (1 - answered) }}
-        strength={hasCurrents || PROGRESS_HIDDEN_STEP_TYPES.has(step.type) ? 0 : 0.5 + answered / 2}
-      />
-
-      {/* Currents — one continuous particle layer across intro screens */}
-      {hasCurrents && (
-        <Current type="chaos" color={colors.accent} speed={chaosSpeed} drift={chaosDrift} />
-      )}
-
-      {/* Accent gradient — fades in on Screen 3 (unfoldIntro) */}
-      {currentStepId === 'unfoldIntro' && (
-        <Animated.View entering={FadeIn.duration(Narrative.hold).easing(Ease.out)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: Layer.above }} pointerEvents="none">
-          <LinearGradient
-            colors={['transparent', alpha(colors.accent, Tint.firm), alpha(colors.accent, Tint.edge)]}
-            style={{ height: 350 }}
+      <DimsAway>
+        {scene ? (
+          <VerseLights
+            page={scenePage}
+            over={readingVerse}
+            sight={sightOf(scene)}
+            first={currentStepId === 'hook' ? WELCOME_SIGHT : DARK_SIGHT}
+            lasts={scene.lasts}
+            rests={scene.rests}
+            lit={litVerses}
+            words={sceneWords}
+            among={STORY[currentStepId]?.answers ? TOUCHED_VERSES : undefined}
+            onVerse={touchVerse}
           />
-        </Animated.View>
-      )}
-      {/* Premium is theirs: once the button is there, its light opens around the words. */}
-      {currentStepId === 'purchaseConfirmation' && screenReady && thanksPlace ? (
-        <Unfolding foot={windowHeight - thanksPlace.button} words={thanksPlace.words} after={Narrative.reveal} />
-      ) : null}
+        ) : null}
+      </DimsAway>
+      {/* The light starts low and faint, and rises with every answer. It lies over
+          the field, so each can go down while the other comes. */}
+      <DimsAway>
+        {scene ? null : (
+          <PageLight
+            at={{ x: 0.5, y: LIGHT_STARTS * (1 - answered) }}
+            strength={PROGRESS_HIDDEN_STEP_TYPES.has(step.type) ? 0 : 0.5 + answered / 2}
+            rises={isFirstRun}
+          />
+        )}
+      </DimsAway>
+      <DimsAway>
+        {standsUnderField ? (
+          <>
+            <VerseNames verses={litVerses} sight={sightOf(FIRST_RUN_SIGHTS.mirrorBack)} />
+            {/* Words on their way up leave the lights behind them in the dark. */}
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, fieldVeil]} />
+          </>
+        ) : null}
+      </DimsAway>
+
       {/* Above the lights, which would dim the button at the foot of the page. */}
-      <SafeAreaView style={{ flex: 1, zIndex: Layer.over }} edges={['top', 'left', 'right']}>
-        <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
+      <SafeAreaView pointerEvents="box-none" style={{ flex: 1, zIndex: Layer.over }} edges={['top', 'left', 'right']}>
+        {isLeaving ? null : (
+        <Animated.View exiting={FadeOut.duration(Duration.fast).easing(Ease.out)} pointerEvents="box-none" style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
           {/* Above the page: the light of the plans' page reaches behind it. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing[4], paddingVertical: Spacing[3], minHeight: Size.field, zIndex: Layer.above }}>
             {currentStepId === 'purchaseConfirmation' || currentStepId === 'firstDays' ? (
@@ -4041,18 +3735,19 @@ function OnboardingFlow() {
             key={`${currentStepId}-${currentStepId === 'diagnosticRound' ? diagnosticIndex : JSON.stringify(adaptedSteps[currentStepId] || {})}`}
             entering={Arrive.quick()}
             exiting={FadeOut.duration(Duration.instant).easing(Ease.out)}
+            pointerEvents="box-none"
             style={{ flex: 1 }}
           >
-            {/* Full-screen steps that bypass the TypewriterText + showInput layout */}
+            {/* Full-screen steps that bypass the question + input layout */}
             {stepLayoutMode === 'fullScreen' ? (
-              <View style={{ flex: 1 }}>
+              <View pointerEvents="box-none" style={{ flex: 1 }}>
                 {renderInput()}
               </View>
             ) : stepLayoutMode === 'selectionScroll' ? (
               <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={60 + CONTINUE_BAR_HEIGHT}>
                 <View style={{ flex: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['10'] }}>
                   <View>
-                    <TypewriterText
+                    <LightWords
                       text={
                         baseStep?.type === 'themeType' && themeSelectionMode === 'theme'
                           ? "What themes are on your heart?"
@@ -4060,8 +3755,9 @@ function OnboardingFlow() {
                           ? "What would you like to study?"
                           : getStepQuestion()
                       }
-                      onComplete={handleTypewriterComplete}
-                      style={{ ...Typography.onboardingHeadline, color: colors.text }}
+                      header
+                      onArrive={showQuestionInput}
+                      style={Typography.onboardingHeadline}
                     />
                   </View>
                   {showInput && (
@@ -4079,9 +3775,9 @@ function OnboardingFlow() {
                 </View>
               </KeyboardAwareScrollView>
             ) : (
-              <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={100 + CONTINUE_BAR_HEIGHT}>
-                <View style={{ flex: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['10'], paddingBottom: STANDARD_STEP_BOTTOM_PADDING }}>
-                  <View>
+              <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bottomOffset={100 + CONTINUE_BAR_HEIGHT} onScroll={standsUnderField ? ({ nativeEvent }) => { scrolledUp.value = nativeEvent.contentOffset.y; } : undefined} scrollEventThrottle={16}>
+                <View style={{ flex: 1, paddingHorizontal: Page.gutter, paddingTop: standsUnderField ? windowHeight * UNDER_THE_FIELD : Spacing['10'], paddingBottom: STANDARD_STEP_BOTTOM_PADDING }}>
+                  <View ref={questionBlock} onLayout={placeQuestion} collapsable={false}>
                     {(isLoadingAdaptive && step?.adaptive) || (isLoadingDiagnostic && step?.id === 'diagnosticRound') ? (
                       <>
                         <View style={{
@@ -4152,19 +3848,26 @@ function OnboardingFlow() {
                       </>
                     ) : (
                       <>
-                        <TypewriterText
-                          text={getStepQuestion()}
-                          onComplete={handleTypewriterComplete}
-                          style={{ ...Typography.onboardingHeadline, color: colors.text }}
+                        <LightWords
+                          text={standsUnderField && data.name.trim() ? `We heard you, ${data.name.trim()}.` : getStepQuestion()}
+                          header
+                          onArrive={showQuestionInput}
+                          style={Typography.onboardingHeadline}
                         />
-                        {showInput && (
+                        {standsUnderField ? <View style={{ height: Spacing['5'] }} /> : null}
+                        {showInput && !standsUnderField && (
                           <Animated.View entering={Arrive.page()} style={{ marginTop: Spacing['3'], marginBottom: Spacing['6'] }}>
                             <Text style={{ ...Type.block.text.lg, color: colors.textMuted }}>
                               {getStepSubtext()}
                             </Text>
                           </Animated.View>
                         )}
-                        {showInput && <Animated.View style={inputAnimatedStyle}>{renderInput()}</Animated.View>}
+                        {showInput && (
+                          <Animated.View style={inputAnimatedStyle}>
+                            {renderInput()}
+                            {scene && step.type !== 'mirrorBack' ? <AnswerLine verse={lastAnswered} typed={`${data.name}${data.aboutMe}${data.aspiration}`} /> : null}
+                          </Animated.View>
+                        )}
                       </>
                     )}
                   </View>
@@ -4209,7 +3912,8 @@ function OnboardingFlow() {
               </View>
             </KeyboardStickyView>
           ) : null}
-        </View>
+        </Animated.View>
+        )}
       </SafeAreaView>
 
       {aboutMeVoiceEnabled ? (
@@ -4307,7 +4011,6 @@ function OnboardingFlow() {
                     onPress={() => {
                       setCurrentStepId(s.id as StepId);
                       setShowInput(false);
-                      setScreenReady(false);
                       setDevStepPickerVisible(false);
                     }}
                     style={{

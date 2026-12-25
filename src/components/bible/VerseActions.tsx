@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { StyleSheet, View, type LayoutChangeEvent, type TextInput } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { BookOpenIcon, ColumnsIcon, CopyIcon, LockSimpleIcon, NotePencilIcon, UploadSimpleIcon, XIcon } from '@/components/icons';
+import { BookOpenIcon, BooksIcon, CopyIcon, LockSimpleIcon, NotePencilIcon, UploadSimpleIcon, XIcon } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -32,9 +32,10 @@ interface VerseActionsProps {
   onRemoveHighlight: () => void;
   onLockedColor: () => void;
   onExplain: () => void;
+  /** Left out while Study is open beside the page. */
+  onStudy?: () => void;
   onNote: () => void;
   onCopy: () => void;
-  onCompare: () => void;
   onShare: () => void;
   onClose: () => void;
   /** A note is being written to these verses. */
@@ -82,16 +83,16 @@ function NoteComposer({ inputRef, onChange, onSave, onCancel }: {
 
 /** What can be done with the chosen verses. A highlight is one tap away. */
 export function VerseActions({
-  reference, color, isPremium, onHighlight, onRemoveHighlight, onLockedColor, onExplain, onNote, onCopy, onCompare, onShare,
+  reference, color, isPremium, onHighlight, onRemoveHighlight, onLockedColor, onExplain, onStudy, onNote, onCopy, onShare,
   onClose, writing, noteInputRef, onChangeNote, onSaveNote, onCancelNote, insets, lift, onHeight,
 }: VerseActionsProps) {
   const { colors, isDark } = useTheme();
   const { entering, exiting } = useAccessibleAnimation();
   const actions = [
     { label: 'Explain', Icon: BookOpenIcon, onPress: onExplain },
+    ...(onStudy ? [{ label: 'Study', Icon: BooksIcon, onPress: onStudy, testID: 'bible-verse-action-study' }] : []),
     { label: 'Note', Icon: NotePencilIcon, onPress: onNote, testID: 'bible-verse-action-note' },
     { label: 'Copy', Icon: CopyIcon, onPress: onCopy, testID: 'bible-verse-action-copy' },
-    { label: 'Compare', Icon: ColumnsIcon, onPress: onCompare, testID: 'bible-verse-action-compare' },
     { label: 'Share', Icon: UploadSimpleIcon, onPress: onShare },
   ];
 
