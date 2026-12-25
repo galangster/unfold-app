@@ -67,6 +67,11 @@ it('resolves the reported lowercase Micah reference', async () => {
   );
 });
 
+it('reads a reference as it is typed on a phone', async () => {
+  await searchBible('John 3 16', 'BSB');
+  expect(mockGetAllAsync).toHaveBeenCalledWith(expect.stringContaining('WHERE book_id = ?'), [43, 3, 16, 16, 'BSB']);
+});
+
 it('resolves an exact reference through searchBible instead of FTS', async () => {
   await expect(searchBible('John 3:16', 'BSB')).resolves.toEqual([
     expect.objectContaining({ bookId: 43, chapter: 3, verse: 16, marked: john316.text }),

@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { countMatches, searchBible, type BibleSearchResult, type BibleTranslation } from '@/lib/bible-db';
 import { failEmptyReadWithoutDb } from '@/lib/bible-db-read';
-import { BIBLE_BOOKS, BOOK_BY_ID, formatScriptureReference, referenceToRoute, resolveBookName, type BibleBookInfo, type ParsedReference } from '@/lib/bible-constants';
+import { BOOK_BY_ID, formatScriptureReference, type BibleBookInfo, type ParsedReference } from '@/lib/bible-constants';
 import { countIn, litRuns, type BookCount, type SearchOrder, type SearchPlace, type TextRun } from '@/lib/bible-search';
+import { booksTyped, placeTyped } from '@/lib/bible-typed-place';
 import { useBibleDb } from './useBibleDb';
 
 const PAGE = 50;
 const SHORTEST = 2;
-const MOST_BOOKS = 5;
 /** The Bible is on the phone, so being offline must not hold a search back. */
 const KEPT = { networkMode: 'always', staleTime: 5 * 60 * 1000, gcTime: 10 * 60 * 1000 } as const;
 const NO_COUNTS: BookCount[] = [];
@@ -41,7 +41,7 @@ export interface BibleSearch {
   results: FoundVerse[];
   /** The place in the Bible that the field names, such as "John 3". */
   reference: ParsedReference | null;
-  /** Books whose name starts with what is in the field. */
+  /** Books that the field can mean, also by a name with a slip or without its number. */
   books: BibleBookInfo[];
   /** Verses with these words, book by book. Empty for a reference. */
   counts: BookCount[];
@@ -59,14 +59,6 @@ export interface BibleSearch {
   isIncomplete: boolean;
   /** Reads again what failed. */
   retry: () => void;
-}
-
-/** "Jo" is Joshua, Job, Joel, Jonah and John, and "Jn" is John. */
-function booksNamed(typed: string): BibleBookInfo[] {
-  const start = typed.trim().toLowerCase();
-  if (!start) return [];
-  const known = resolveBookName(start);
-  return BIBLE_BOOKS.filter((book) => book.id === known || book.name.toLowerCase().startsWith(start)).slice(0, MOST_BOOKS);
 }
 
 function useRested(value: string, delayMs: number): string {
@@ -92,7 +84,7 @@ export function useBibleSearch({ translation, opensWith = '', databaseReady, deb
   const [chosen, setChosen] = useState<{ looksFor: string; place: SearchPlace }>({ looksFor: '', place: 'all' });
   const place = chosen.looksFor === looksFor ? chosen.place : 'all';
   const [order, setOrder] = useState<SearchOrder>('best');
-  const isReference = referenceToRoute(searched) !== null;
+  const isReference = placeTyped(searched) !== null;
 
   const found = useInfiniteQuery({
     ...KEPT,
@@ -124,8 +116,8 @@ export function useBibleSearch({ translation, opensWith = '', databaseReady, deb
   }, [found.data, isSettled]);
 
   const counts = isSettled && !isReference ? counted.data ?? NO_COUNTS : NO_COUNTS;
-  const reference = useMemo(() => referenceToRoute(query), [query]);
-  const books = useMemo(() => booksNamed(query), [query]);
+  const reference = useMemo(() => placeTyped(query), [query]);
+  const books = useMemo(() => booksTyped(query), [query]);
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = found;
 
   return {

@@ -256,3 +256,24 @@ it('says when the count or the next verses are missing, and reads only those aga
   expect(latest.isIncomplete).toBe(false);
   page.close();
 });
+
+it('takes a loosely typed reference for a place, and counts no words for it', async () => {
+  jest.useFakeTimers();
+  mockSearchBible.mockReset();
+  mockSearchBible.mockResolvedValue([]);
+  mockCountMatches.mockClear();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  let tree: { unmount: () => void };
+  act(() => {
+    tree = renderer.create(<QueryClientProvider client={client}><Probe ready /></QueryClientProvider>);
+  });
+  act(() => latest.setQuery('John 3 16'));
+  await act(async () => { await jest.runAllTimersAsync(); });
+  expect(latest.reference).toEqual({ bookId: 43, chapter: 3, verse: 16 });
+  expect(mockSearchBible).toHaveBeenCalled();
+  expect(mockCountMatches).not.toHaveBeenCalled();
+
+  act(() => tree.unmount());
+  client.clear();
+  jest.useRealTimers();
+});
