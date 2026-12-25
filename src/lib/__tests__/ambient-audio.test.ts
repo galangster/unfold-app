@@ -14,6 +14,7 @@ import {
   setAmbientTimer,
   setAmbientVolume,
   seekAmbientSound,
+  skipAmbientSound,
   stopAmbientSound,
   toggleAmbientSound,
 } from '../ambient-audio';
@@ -331,6 +332,57 @@ describe('ambient audio controller', () => {
     await flush();
     expect(mockCreateAudioPlayer).not.toHaveBeenCalled();
     expect(useAmbientAudioState.getState().status).toBe('off');
+  });
+
+  it('forgets the place in the last song as soon as another is chosen, also when that one is stopped on its way', async () => {
+    playAmbientSound('river-thread');
+    await flush();
+    const last = lastPlayer();
+    last.isLoaded = true;
+    last.emit({ playing: true, currentTime: 41 });
+    await flush();
+    expect(useAmbientAudioState.getState()).toMatchObject({ status: 'playing', currentTime: 41, duration: 60 });
+    playAmbientSound('tideglass-drift');
+    expect(useAmbientAudioState.getState()).toMatchObject({ status: 'loading', currentTime: 0, duration: 0 });
+    pauseAmbientSound('user');
+    last.emit({ playing: false, currentTime: 42 });
+    expect(last.remove).toHaveBeenCalled();
+    expect(useAmbientAudioState.getState()).toMatchObject({ status: 'paused', selectedTrackId: 'tideglass-drift', currentTime: 0, duration: 0 });
+  });
+
+  it('goes on from the chosen song when it is skipped before it came', async () => {
+    playAmbientSound('river-thread');
+    await flush();
+    const last = Object.assign(lastPlayer(), { next: jest.fn(), previous: jest.fn() });
+    last.isLoaded = true;
+    last.emit({ playing: true, currentTime: 41 });
+    await flush();
+    playAmbientSound('tideglass-drift');
+    skipAmbientSound('previous');
+    expect(useAmbientAudioState.getState().selectedTrackId).toBe('river-thread');
+    playAmbientSound('tideglass-drift');
+    pauseAmbientSound('user');
+    skipAmbientSound('next');
+    expect(useAmbientAudioState.getState()).toMatchObject({ status: 'loading', selectedTrackId: 'a-lifetime-spent-with-you' });
+    expect([last.next, last.previous].map((ask) => ask.mock.calls.length)).toEqual([0, 0]);
+  });
+
+  it('keeps a place sought in the last song out of the next', async () => {
+    playAmbientSound('river-thread');
+    await flush();
+    const last = lastPlayer();
+    last.isLoaded = true;
+    last.emit({ playing: true, currentTime: 10 });
+    await flush();
+    let arrive!: () => void;
+    last.seekTo.mockReturnValueOnce(new Promise<void>((done) => { arrive = done; }));
+    const sought = seekAmbientSound(41);
+    playAmbientSound('tideglass-drift');
+    void seekAmbientSound(30);
+    expect(last.seekTo).toHaveBeenCalledTimes(1);
+    arrive();
+    await sought;
+    expect(useAmbientAudioState.getState()).toMatchObject({ selectedTrackId: 'tideglass-drift', currentTime: 0 });
   });
 
   it('cancels interrupted loading without creating a player', async () => {

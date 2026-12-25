@@ -15,6 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Slider } from '@/components/ui/Slider';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   cancelAnimation,
@@ -69,6 +70,8 @@ import {
 } from '@/hooks/useGlobalAudioPlayer';
 import { AmbientPlaybackControls } from './AmbientPlaybackControls';
 import { AmbientMusicEntry } from './AmbientMusicEntry';
+import { SoundBars } from '@/components/light/SoundBars';
+import { TimeRing } from '@/components/light/TimeRing';
 import { IconSize, Spacing, Size, Stroke, Page } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Fixed } from '@/constants/colors';
@@ -81,6 +84,9 @@ import { Touch } from '@/lib/haptics';
 export { AmbientMusicEntry };
 
 const TIMER_CHOICES = [5, 15, 30] as const;
+const TIMER_RING = 168;
+/** How tall the sheet is for each of its pages. */
+const SHEET = { songs: 640, timer: 420, timerRunning: 620 } as const;
 
 export function useAmbientSoundActions() {
   const { stopAudio } = useGlobalAudioPlayer();
@@ -280,16 +286,22 @@ function SheetSoundsList({
             accessibilityState={{ busy: loading }}
             style={[styles.songRow, chosen && { borderColor: colors.accent }]}
           >
-            <AmbientText
-              numberOfLines={1}
-              style={[
-                styles.songNumber,
-                styles.tabular,
-                { color: colors.textMuted, width: songNumberWidth },
-              ]}
-            >
-              {String(index + 1).padStart(2, '0')}
-            </AmbientText>
+            {current && (playing || status === 'paused') ? (
+              <View style={{ width: songNumberWidth }}>
+                <SoundBars playing={playing} color={colors.accent} />
+              </View>
+            ) : (
+              <AmbientText
+                numberOfLines={1}
+                style={[
+                  styles.songNumber,
+                  styles.tabular,
+                  { color: colors.textMuted, width: songNumberWidth },
+                ]}
+              >
+                {String(index + 1).padStart(2, '0')}
+              </AmbientText>
+            )}
             <AmbientText style={[styles.optionTitle, styles.flex, { color: colors.text }]}>
               {track.title}
             </AmbientText>
@@ -395,6 +407,7 @@ function SheetTimerPanel({
 }) {
   const { colors } = useTheme();
   const timerStatus = useAmbientAudioState((state) => state.timerStatus);
+  const timerMinutes = useAmbientAudioState((state) => state.timerMinutes);
   const remainingSeconds = useAmbientAudioState((state) =>
     state.timerStatus === 'running' ? state.remainingSeconds : 0,
   );
@@ -403,16 +416,20 @@ function SheetTimerPanel({
     <>
       {timerStatus === 'running' ? (
         <View style={styles.timerReadout}>
-          <AmbientText
-            accessibilityRole="timer"
-            accessibilityLabel={`${formatAmbientRemaining(remainingSeconds)} remaining`}
-            style={[styles.timerHuge, { color: colors.text }]}
-          >
-            {formatAmbientRemaining(remainingSeconds)}
-          </AmbientText>
-          <AmbientText style={[styles.note, { color: colors.textMuted }]}>
-            remaining
-          </AmbientText>
+          <TimeRing size={TIMER_RING} left={timerMinutes > 0 ? remainingSeconds / (timerMinutes * 60) : 0}>
+            <AmbientText
+              accessibilityRole="timer"
+              accessibilityLabel={`${formatAmbientRemaining(remainingSeconds)} remaining`}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.timerHuge, { color: colors.text }]}
+            >
+              {formatAmbientRemaining(remainingSeconds)}
+            </AmbientText>
+            <AmbientText style={[styles.timerWord, { color: colors.textMuted }]}>
+              remaining
+            </AmbientText>
+          </TimeRing>
         </View>
       ) : timerStatus === 'ended' ? null : (
         <AmbientText style={[styles.timerIdle, { color: colors.textMuted }]}>
@@ -478,17 +495,24 @@ export function AmbientSoundSheet({
   const grabbedAt = useRef(0);
   const title = useRef<View>(null);
   const [timerPanel, setTimerPanel] = useState(initialPanel === 'timer');
+  // As it was when the page opened: starting or stopping the timer closes the sheet, which must not change height on its way.
+  const [timerRunning, setTimerRunning] = useState(false);
+  const showTimer = useCallback((shown: boolean) => {
+    setTimerPanel(shown);
+    if (shown) setTimerRunning(useAmbientAudioState.getState().timerStatus === 'running');
+  }, []);
   const [selectedDuration, setSelectedDuration] = useState(15);
   const timerMinutes = useAmbientAudioState((state) => state.timerMinutes);
   const choose = useAmbientSoundActions();
-  const playbackTrackId = useAmbientAudioState((state) => state.selectedTrackId);
 
   useEffect(() => {
     if (visible) {
-      setTimerPanel(initialPanel === 'timer');
-      setSelectedDuration(timerMinutes || 15);
+      showTimer(initialPanel === 'timer');
     }
-  }, [visible, initialPanel, timerMinutes]);
+  }, [visible, initialPanel, showTimer]);
+  useEffect(() => {
+    if (visible) setSelectedDuration(timerMinutes || 15);
+  }, [visible, timerMinutes]);
 
   const focusTitle = useCallback(() => {
     const handle = findNodeHandle(title.current);
@@ -587,7 +611,7 @@ export function AmbientSoundSheet({
 
   const sheetHeight = Math.min(
     height - insets.top - 12,
-    (timerPanel ? 420 : 640) * Math.min(fontScale, 1.5) + insets.bottom,
+    (!timerPanel ? SHEET.songs : timerRunning ? SHEET.timerRunning : SHEET.timer) * Math.min(fontScale, 1.5) + insets.bottom,
   );
 
   const contents = (
@@ -672,9 +696,9 @@ export function AmbientSoundSheet({
             />
           ) : (
             <>
-              <AmbientPlaybackControls key={playbackTrackId} onToggle={() => choose()} />
+              <AmbientPlaybackControls onToggle={() => choose()} />
               {/* Above the songs: a reading's header leaves the timer to this sheet. */}
-              <SheetTimerStatusRow onPress={() => setTimerPanel(true)} />
+              <SheetTimerStatusRow onPress={() => showTimer(true)} />
               <SheetSoundsList choose={choose} />
               <SheetShuffleRow />
               <AmbientVolumeControl />
@@ -697,7 +721,7 @@ export function AmbientSoundSheet({
   );
 
   return contained ? (
-    visible ? <View style={StyleSheet.absoluteFill}>{contents}</View> : null
+    visible ? <GestureHandlerRootView style={StyleSheet.absoluteFill}>{contents}</GestureHandlerRootView> : null
   ) : (
     <Modal
       visible={visible}
@@ -708,7 +732,8 @@ export function AmbientSoundSheet({
       onDismiss={restoreFocus}
       statusBarTranslucent
     >
-      {visible ? contents : null}
+      {/* A modal is a window of its own, where gestures need their own root. */}
+      {visible ? <GestureHandlerRootView style={styles.flex}>{contents}</GestureHandlerRootView> : null}
     </Modal>
   );
 }
@@ -776,7 +801,8 @@ const styles = StyleSheet.create({
   },
   timerIdle: { ...Type.read.text.sm, marginBottom: Spacing[3] },
   timerReadout: { alignItems: 'center', marginBottom: Spacing[3] },
-  timerHuge: { ...Type.line.title.display, fontVariant: ['tabular-nums'] },
+  timerWord: { ...Type.line.text.xs },
+  timerHuge: { maxWidth: TIMER_RING - Spacing[7], ...Type.line.title.display, fontVariant: ['tabular-nums'] },
   primary: { marginTop: Spacing[5] },
   note: {
     ...Type.read.text.xs,

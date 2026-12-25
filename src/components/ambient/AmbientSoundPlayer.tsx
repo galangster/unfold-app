@@ -13,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { MusicNotesIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
+import { SoundBars } from '@/components/light/SoundBars';
 import { useTheme } from '@/lib/theme';
 import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
@@ -162,11 +163,11 @@ export function AmbientSoundPlayer({
           style={styles.detail}
         >
           <View style={[styles.mark, { borderColor: colors.border }]}>
-            <MusicNotesIcon
-              size={IconSize.xl}
-              color={playing ? colors.accent : colors.textMuted}
-              weight={IconWeight.base}
-            />
+            {playing ? (
+              <SoundBars playing color={colors.accent} />
+            ) : (
+              <MusicNotesIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.base} />
+            )}
           </View>
           <View style={styles.copy}>
             <AmbientText style={[styles.title, { color: colors.text }]}>

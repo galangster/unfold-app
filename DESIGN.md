@@ -309,6 +309,8 @@ How they move:
 
 Where they fit: an ending, a wait, a way to study, a page with one thing on it. Where stillness is better: Scripture and a reading being read, a page someone is writing on, a list, settings, prices, and anything over a picture that already moves. One field to a screen.
 
+The music player (`MusicLine`) is where a song is shown and moved through: seven strings with the shape of the song itself, measured from its file (`lib/ambient-loudness`), close where it is quiet and open where it is loud. What has been heard is lit, the light at its front lifts them as loud as the music is there, and a finger takes the light along. Another song's strings are not put in place of these: these turn into them. It has a clock of its own, because it moves only while music plays. A field that lies on a sheet and not on the page is told so with `ground`.
+
 What they cost: a field is one pass over its area, at most sixty times a second. Leave the pixels a shape has nothing for at once, keep loops under sixteen, and never build a path anew for each frame. A field stops when its screen is not in front, in Low Power Mode, and after `Flow.lasts`.
 
 ## Motion
