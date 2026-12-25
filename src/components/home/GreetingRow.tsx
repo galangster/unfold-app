@@ -20,6 +20,13 @@ export function getGreeting(hour: number, dayIndex: number): string {
   return todayGreeting(hour, { seed: copySeed(), dayIndex });
 }
 
+/** The name goes before a question mark: "Up late, Sam?" */
+export function greetByName(greeting: string, userName?: string): string {
+  const name = userName?.trim();
+  if (!name) return greeting;
+  return greeting.endsWith('?') ? `${greeting.slice(0, -1)}, ${name}?` : `${greeting}, ${name}`;
+}
+
 const AVATAR = 38;
 /** The largest text size at which the greeting is kept to one line. */
 const ONE_LINE_UP_TO = 1.2;
@@ -66,7 +73,7 @@ export function GreetingRow({ userName, now, onAvatarPress, avatarTestID, hasRea
         {/* One line, so the sky under it stands in the same place all day. Large text may need two.
             Past the app limit the sky would start lower than the finish can follow. */}
         <Text numberOfLines={fontScale > ONE_LINE_UP_TO ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TextCap.app} style={{ ...Type.block.text.subhead, color: colors.textMuted }}>
-          {userName ? `${greeting}, ${userName}` : greeting}
+          {greetByName(greeting, userName)}
         </Text>
       </Animated.View>
 
