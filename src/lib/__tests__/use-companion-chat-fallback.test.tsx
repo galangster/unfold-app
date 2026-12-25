@@ -42,6 +42,14 @@ jest.mock('@/lib/logger', () => ({
   },
 }));
 
+const mockRemember = jest.fn((_notes: readonly string[]): string[] => []);
+const mockForget = jest.fn();
+jest.mock('../companion-memory', () => ({
+  companionMemory: () => ({ on: true, notes: [] }),
+  rememberNotes: (notes: readonly string[]) => mockRemember(notes).map((id) => ({ id, text: id, at: 1 })),
+  forgetNotes: (ids: readonly string[]) => mockForget(ids),
+}));
+
 jest.mock('../mmkv-storage', () => {
   const store = new Map<string, string>();
   return {
@@ -1995,6 +2003,43 @@ describe('a finished reply', () => {
         replyId: companionReplies()[0].id, actions: [{ id: 'look.theme', args: { value: 'dark' }, wanted: true }],
       });
       expect(hook().takeAsked()).toBeNull();
+    });
+
+    it('keeps what a reply remembered, and a new try takes its place', async () => {
+      mockRemember.mockReturnValueOnce(['n1']).mockReturnValueOnce(['n2']);
+      const frame = (m: string[]) => streamingResponseFromChunks(['data: {"t":"Ellie. I will remember."}\n\n', doneFrame({ s: [], a: [], m })]);
+      mockFetch.mockResolvedValueOnce(frame(['Your daughter is Ellie.'])).mockResolvedValueOnce(frame(['Your girl is Ellie.']));
+      const hook = await renderHook();
+
+      await act(async () => { await hook().sendMessage('My daughter is Ellie'); });
+      expect(mockRemember).toHaveBeenLastCalledWith(['Your daughter is Ellie.']);
+      expect(companionReplies()[0].remembered).toEqual(['n1']);
+
+      await act(async () => { await hook().regenerateReply({ companionId: companionReplies()[0].id }); });
+      expect(mockForget).toHaveBeenLastCalledWith(['n1']);
+      expect(companionReplies()[0].remembered).toEqual(['n2']);
+    });
+
+    it('leaves the notes of a reply alone when a new try says nothing of them', async () => {
+      mockForget.mockClear();
+      mockRemember.mockReturnValueOnce(['n1']);
+      mockFetch
+        .mockResolvedValueOnce(streamingResponseFromChunks(['data: {"t":"Ellie."}\n\n', doneFrame({ s: [], a: [], m: ['Your daughter is Ellie.'] })]))
+        .mockResolvedValueOnce(streamingResponseFromChunks(['data: {"t":"Ellie!"}\n\n', doneFrame({ s: [] })]));
+      const hook = await renderHook();
+      await act(async () => { await hook().sendMessage('My daughter is Ellie'); });
+      await act(async () => { await hook().regenerateReply({ companionId: companionReplies()[0].id }); });
+      expect(mockForget).not.toHaveBeenCalledWith(['n1']);
+      expect(companionReplies()[0].remembered).toEqual(['n1']);
+    });
+
+    it('remembers nothing from a conversation that named a crisis', async () => {
+      mockRemember.mockClear();
+      mockFetch.mockResolvedValueOnce(streamingResponseFromChunks(['data: {"t":"I am here with you."}\n\n', doneFrame({ s: [], m: ['You want to die.'] })]));
+      const hook = await renderHook();
+      await act(async () => { await hook().sendMessage('I want to kill myself'); });
+      expect(mockRemember).not.toHaveBeenCalled();
+      expect(companionReplies()[0].remembered).toBeUndefined();
     });
 
     it('shows no chips under a refused turn the server replaced with its crisis reply', async () => {

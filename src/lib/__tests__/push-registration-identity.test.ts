@@ -33,6 +33,7 @@ jest.mock('expo-device', () => ({
   },
 }));
 
+jest.mock('expo-application', () => ({ nativeApplicationVersion: '1.1.40' }));
 jest.mock('expo-constants', () => ({
   expoConfig: {
     extra: {
@@ -259,6 +260,12 @@ afterEach(() => {
 });
 
 describe('push registration identity ownership', () => {
+  it('tells the backend which version the phone runs', async () => {
+    await expect(registerPushToken()).resolves.toBe('registered');
+    const [, init] = (global.fetch as jest.Mock).mock.calls[0];
+    expect(JSON.parse(init.body)).toMatchObject({ appVersion: '1.1.40' });
+  });
+
   it('POSTs again for a fresh identity after a completed registration and reset', async () => {
     const first = await registerPushToken();
     simulateReset();

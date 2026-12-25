@@ -64,6 +64,8 @@ export interface CompanionMessage {
   deepLinks?: DeepLinkData[];
   /** Earlier chats the reply looked at. Kept on this device; not synced. */
   earlierChats?: EarlierChat[];
+  /** The notes about the reader that this reply kept, by id. Kept on this device; not synced. */
+  remembered?: string[];
   /** What this reply did or offers to do in the app. Kept on this device; not synced. */
   action?: CompanionActionRecord;
   updatedAt?: string; // ISO timestamp for sync

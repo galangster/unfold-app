@@ -60,14 +60,17 @@ export function buildPushRegistrationRequestBody({
   expoPushToken,
   timezone,
   preferredNotificationTime,
+  appVersion,
 }: {
   expoPushToken: string;
   timezone: string;
   preferredNotificationTime?: string;
+  appVersion?: string | null;
 }): {
   expoPushToken: string;
   timezone: string;
   preferredNotificationTime?: string;
+  appVersion?: string;
 } {
   const normalizedPreferredNotificationTime = normalizePreferredNotificationTime(
     preferredNotificationTime,
@@ -79,6 +82,8 @@ export function buildPushRegistrationRequestBody({
     ...(normalizedPreferredNotificationTime
       ? { preferredNotificationTime: normalizedPreferredNotificationTime }
       : {}),
+    // So a notice about a new version skips the phones that already have it.
+    ...(appVersion ? { appVersion } : {}),
   };
 }
 
@@ -100,6 +105,9 @@ export function buildNotificationPreferenceRequestBody({
 
 /** A daily reminder for a day the device does not hold yet. It opens Today. */
 export const DAILY_REMINDER_TODAY_TYPE = 'daily_reminder';
+
+/** A notification the owner of Unfold wrote and sent. */
+export const ANNOUNCEMENT_TYPE = 'announcement';
 
 /** A daily reminder that names a Bible passage. It opens the passage. */
 export const DAILY_REMINDER_PASSAGE_TYPE = 'daily_reminder_passage';
@@ -355,6 +363,11 @@ export function buildNotificationNavigationRoute(
 
   // Lapse re-entry: the series is waiting on Today.
   if (data?.type === 'lapse_reentry') {
+    return { pathname: '/(tabs)/(today)' };
+  }
+
+  // News from Unfold is about the app, not about one page of it.
+  if (data?.type === ANNOUNCEMENT_TYPE) {
     return { pathname: '/(tabs)/(today)' };
   }
 

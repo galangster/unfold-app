@@ -20,9 +20,9 @@ jest.mock('@/components/light/LightPool', () => ({ LightPool: 'LightPool' }));
 const { LightOver } = jest.requireActual<typeof import('@/components/light/LightOver')>('@/components/light/LightOver');
 
 let tree: ReactTestRenderer;
-const show = (playKey: number | null) => {
+const show = (playKey: number | null, width = 300, height = 200) => {
   act(() => { tree = create(<LightOver playKey={playKey} color="gold" strength={0.2} />); });
-  act(() => { (tree.toJSON() as unknown as { props: { onLayout: (event: object) => void } }).props.onLayout({ nativeEvent: { layout: { width: 300, height: 200 } } }); });
+  act(() => { (tree.toJSON() as unknown as { props: { onLayout: (event: object) => void } }).props.onLayout({ nativeEvent: { layout: { width, height } } }); });
 };
 const pools = () => tree.root.findAll((node) => (node.type as unknown) === 'LightPool');
 afterEach(() => { act(() => tree.unmount()); mockReduced = false; });
@@ -32,6 +32,12 @@ it('reaches past the words on every side and is cut by nothing', () => {
   expect(pools()[0].props).toMatchObject({ width: 390, height: 380 });
   tree.root.findAll((node) => typeof node.type === 'string')
     .forEach((node) => expect(StyleSheet.flatten(node.props.style)?.overflow).not.toBe('hidden'));
+});
+
+it('stays a pool behind one line on a wide page', () => {
+  show(1, 700, 40);
+  const { width, height } = pools()[0].props as { width: number; height: number };
+  expect(height / width).toBeCloseTo(0.45);
 });
 
 it('brings nothing without a key, or where nothing may move', () => {

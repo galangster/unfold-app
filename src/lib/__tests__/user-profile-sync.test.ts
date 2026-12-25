@@ -74,10 +74,21 @@ beforeEach(() => {
 });
 
 describe('user profile sync payloads', () => {
+  it('tells the server whether the reader wants news, once they have chosen', () => {
+    expect(buildUserProfileSyncData(baseUser).settings).not.toHaveProperty('newsNotifications');
+    expect(buildUserProfileSyncData({ ...baseUser, newsNotifications: true }).settings).toMatchObject({ newsNotifications: true });
+    expect(buildUserProfileSyncData({ ...baseUser, newsNotifications: false }).settings).toMatchObject({ newsNotifications: false });
+  });
+
   it('keeps Companion personality separate from devotional preferences', () => {
     const data = buildUserProfileSyncData({ ...baseUser, companionPersonality: 'thoughtful' });
     expect(data.settings).toMatchObject({ companionPersonality: 'thoughtful', writingStyle: baseUser.writingStyle });
     expect(data).not.toHaveProperty('companionPersonality');
+  });
+  it('carries what the companion remembers, so it comes back on a new phone', () => {
+    const companionMemory = { on: true, notes: [{ id: 'a', text: 'You work nights.', at: 1 }] };
+    expect(buildUserProfileSyncData({ ...baseUser, companionMemory }).settings).toMatchObject({ companionMemory });
+    expect(buildUserProfileSyncData(baseUser).settings).not.toHaveProperty('companionMemory');
   });
   it('normalizes an invalid Companion personality before sync', () => {
     const data = buildUserProfileSyncData({ ...baseUser, companionPersonality: 'unknown' as never });

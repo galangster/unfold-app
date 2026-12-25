@@ -6,7 +6,9 @@ jest.mock('../CompanionNameField', () => ({ CompanionNameField: 'CompanionNameFi
 import { CompanionPersonalitySection } from '../CompanionPersonalitySection';
 
 const mockUpdateUser = jest.fn();
-const mockProfile = { companionPersonality: undefined as string | undefined, writingStyle: { tone: 'poetic' } };
+const mockPush = jest.fn();
+const mockProfile = { companionMemory: undefined as unknown, companionPersonality: undefined as string | undefined, writingStyle: { tone: 'poetic' } };
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(), impactAsync: jest.fn(), ImpactFeedbackStyle: {} }));
 jest.mock('react-native-gesture-handler', () => ({ TouchableOpacity: require('react-native').TouchableOpacity }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
@@ -87,5 +89,21 @@ it('opens the name or the look, one at a time, and Done closes the name', () => 
   press(/^Name/);
   act(() => { tree.root.findAll((node) => String(node.type) === 'CompanionNameField')[0].props.onDone(); });
   expect(shown('CompanionNameField')).toBe(0);
+  act(() => { tree.unmount(); });
+});
+
+it.each([
+  [undefined, 'Nothing yet'],
+  [{ on: true, notes: [{ id: 'a', text: 'You sing.', at: 1 }] }, '1 thing'],
+  [{ on: true, notes: [{ id: 'a', text: 'You sing.', at: 1 }, { id: 'b', text: 'You run.', at: 2 }] }, '2 things'],
+  [{ on: false, notes: [{ id: 'a', text: 'You sing.', at: 1 }] }, 'Off'],
+])('says how much is remembered, and opens it', (memory, detail) => {
+  mockProfile.companionMemory = memory;
+  let tree!: renderer.ReactTestRenderer;
+  act(() => { tree = renderer.create(<CompanionPersonalitySection />); });
+  const row = tree.root.findAll((node) => node.props.testID === 'settings-companion-memory' && typeof node.props.onPress === 'function')[0];
+  expect(row.props.detail).toBe(detail);
+  act(() => { row.props.onPress(); });
+  expect(mockPush).toHaveBeenLastCalledWith('/companion-memory');
   act(() => { tree.unmount(); });
 });
