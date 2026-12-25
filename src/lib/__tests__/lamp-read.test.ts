@@ -15,6 +15,8 @@ it('fills with the page in front, and empties as it is left', () => {
   const page = renderHook(({ reading }: { reading: boolean }) => useLampRead(progress, reading), { initialProps: { reading: true } });
   readTo(0.4012);
   expect(lampRead.value).toBeCloseTo(0.4);
+  readTo(1);
+  expect(lampRead.value).toBe(1);
   page.rerender({ reading: false });
   expect(lampRead.value).toBe(0);
   readTo(0.8);

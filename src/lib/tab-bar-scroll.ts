@@ -4,7 +4,7 @@ const TOP_EDGE = 10;
 const DIRECTION_THRESHOLD = 5;
 
 /**
- * Whether the tab bar should be out of the way after a scroll event. Reading
+ * Whether the lamp should sink after a scroll event. Reading
  * on hides it. Scrolling back, the top and the end of the page bring it back.
  */
 export function nextTabBarHidden(input: {

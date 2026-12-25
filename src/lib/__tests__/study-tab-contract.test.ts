@@ -7,7 +7,7 @@ import { resolveStackRoute, type SharedScreen } from '../tab-stack-routes';
  * Source-string contract for the Study tab.
  *
  * These assert on source text (matching tab-chrome-and-library-deslop-pr4 and
- * today-motion-regression) because the tab bar pulls in BlurView / Reanimated
+ * today-motion-regression) because the tabs layout pulls in Reanimated and Skia
  * and is not cheaply renderable under jest. Each case pins one trap that a
  * prior plan fell into.
  */

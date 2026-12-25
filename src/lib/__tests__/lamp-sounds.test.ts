@@ -87,6 +87,19 @@ it('is silent once something else starts to play', async () => {
   lease?.release();
 });
 
+it('holds no session while the app is away', async () => {
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  unload();
+  unload = loadLampSounds();
+  await settle();
+  LampSound.open();
+  await settle();
+  expect(getAudioSessionSnapshot().owner).toBe('lamp');
+  const [, tell] = listen.mock.calls.find(([event]) => event === 'change')!;
+  tell('background');
+  expect(getAudioSessionSnapshot().owner).toBeNull();
+});
+
 it('falls silent for a recording, and never closes the session under it', async () => {
   LampSound.open();
   await settle();

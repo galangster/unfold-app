@@ -49,17 +49,17 @@ export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
     onHidden(false);
   }, [onHidden]);
 
-  // The sunk lamp leads to other places, and it is up again there.
+  // Leaving the page raises what this reader put away, sunk or gone, also while verses are still chosen.
+  // As a cleanup it comes before the next page takes the lamp away for itself.
   useEffect(() => {
     if (!inFront) return;
-    return () => { if (tabBarHiddenRef.current && !held.value) bringBack(); };
-  }, [bringBack, held, inFront]);
-
-  // Only a lamp that this reader put away: it may leave from under another page.
-  useEffect(() => () => { if (tabBarHiddenRef.current) setTabBarHidden(false); }, [setTabBarHidden]);
+    return () => { if (tabBarHiddenRef.current) bringBack(); };
+  }, [bringBack, inFront]);
 
   useEffect(() => {
-    held.value = choosing || fixed;
+    // A page that is not in front may still be rolling, and moves no bars.
+    held.value = choosing || fixed || !inFront;
+    if (!inFront) return;
     if (hasSideRail) {
       // The rail never leaves on scroll, so letting go of the verses always brings it back.
       wasScrolledAwayRef.current = false;
@@ -73,9 +73,9 @@ export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
       wasScrollHiddenBeforeActions: wasScrolledAwayRef.current,
     });
     applyTabBar(next.hidden, next.mode);
-  }, [applyTabBar, choosing, fixed, hasSideRail, held]);
+  }, [applyTabBar, choosing, fixed, hasSideRail, held, inFront]);
 
-  useEffect(() => { if (fixed) bringBack(); }, [bringBack, fixed]);
+  useEffect(() => { if (fixed && inFront) bringBack(); }, [bringBack, fixed, inFront]);
 
   const chrome = useMemo<ReaderChrome>(() => ({ hidden, held, offset, progress, onHidden }), [held, hidden, offset, onHidden, progress]);
   return { chrome, away, isAway, bringBack };

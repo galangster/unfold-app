@@ -572,7 +572,7 @@ export default function JournalHubScreen() {
   const [folderForActions, setFolderForActions] = useState<NoteFolder | null>(null);
   const [folderActionsStartRenaming, setFolderActionsStartRenaming] = useState(false);
 
-  // Hide tab bar when any sheet is open so it doesn't show through the Modal
+  // Take the lamp away when any sheet is open so it doesn't show through the Modal
   const setTabBarHidden = useUIState((s) => s.setTabBarHidden);
   const anySheetOpen = showCreateFolderSheet || showMoveFolderSheet || folderForActions !== null;
   useEffect(() => {

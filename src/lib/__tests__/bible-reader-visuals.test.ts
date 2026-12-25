@@ -41,18 +41,18 @@ describe('Bible reader visual polish helpers', () => {
     });
   });
 
-  it('restores the regular tab bar instantly after context actions when it was visible before selection', () => {
+  it('raises the lamp after context actions when it was up before selection', () => {
     expect(nextBibleTabBarStateAfterActions({
       showActions: false,
       wasScrollHiddenBeforeActions: false,
     })).toEqual({ hidden: false, mode: 'instant' });
   });
 
-  it('keeps a scroll-hidden tab bar in instant mode after context actions close to avoid a bottom flash', () => {
+  it('leaves a lamp that had sunk where it was, and does not take it away', () => {
     expect(nextBibleTabBarStateAfterActions({
       showActions: false,
       wasScrollHiddenBeforeActions: true,
-    })).toEqual({ hidden: true, mode: 'instant' });
+    })).toEqual({ hidden: true, mode: 'slide' });
   });
 });
 

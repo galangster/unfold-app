@@ -1166,7 +1166,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
               <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
             </PressScale>
 
-            {/* In the header, so the keyboard and the tab bar never cover it. */}
+            {/* In the header, so the keyboard and the lamp never cover it. */}
             <AnimatedText
               key={writing ? 'writing' : saved ? 'saved' : 'idle'}
               testID="journal-save-status"
