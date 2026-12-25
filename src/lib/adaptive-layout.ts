@@ -269,12 +269,9 @@ export function adaptiveSheetPlacement(layout: Pick<AdaptiveLayout, 'availableWi
   };
 }
 
-export function companionDrawerWidth(windowWidth: number): number {
+/** How far a finger moves to bring the chats all the way in. */
+export function companionDrawerReach(windowWidth: number): number {
   return Math.min(finitePositive(windowWidth, 390) * 0.8, ADAPTIVE_DRAWER_MAX_WIDTH);
-}
-
-export function companionDrawerClosedTranslate(drawerWidth: number): number {
-  return -finitePositive(drawerWidth, ADAPTIVE_DRAWER_MAX_WIDTH);
 }
 
 /** How far a Bible page has to be dragged before letting go turns it. */

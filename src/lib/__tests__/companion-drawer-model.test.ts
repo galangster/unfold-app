@@ -135,17 +135,17 @@ describe('conversationMatchesTitleQuery', () => {
 });
 
 describe('drawerOpensOnRelease', () => {
-  const width = 300;
+  const reach = 300;
 
   it.each([
-    ['a short flick right opens it', -270, 900, true],
-    ['a short flick left closes it', -30, -900, false],
-    ['a flick back wins over a long drag', -60, -900, false],
-    ['a slow drag past halfway opens it', -140, 0, true],
-    ['a slow drag short of halfway goes back', -160, 0, false],
-    ['a moderate speed carries it over the line', -160, 400, true],
-  ])('%s', (_name, translateX, velocityX, opens) => {
-    expect(drawerOpensOnRelease(translateX, velocityX, width)).toBe(opens);
+    ['a short flick right opens it', 0.1, 900, true],
+    ['a short flick left closes it', 0.9, -900, false],
+    ['a flick back wins over a long drag', 0.8, -900, false],
+    ['a slow drag past halfway opens it', 160 / 300, 0, true],
+    ['a slow drag short of halfway goes back', 140 / 300, 0, false],
+    ['a moderate speed carries it over the line', 140 / 300, 400, true],
+  ])('%s', (_name, shown, velocityX, opens) => {
+    expect(drawerOpensOnRelease(shown, velocityX, reach)).toBe(opens);
   });
 });
 

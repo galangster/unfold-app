@@ -28,7 +28,7 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@/components/icons', () => ({
   DotsThreeIcon: () => null,
   MagnifyingGlassIcon: () => null,
-  PlusCircle: () => null,
+  CaretLeftIcon: () => null,
   XIcon: () => null,
 }));
 jest.mock('@/components/ui/Sheet', () => ({
@@ -77,12 +77,11 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View },
     Easing: { bezier: () => (value: number) => value, out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
-    interpolate: () => 0,
     runOnJS: (fn: unknown) => fn,
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useReducedMotion: () => true,
     useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
+    withTiming: (value: unknown) => value,
   };
 });
 
@@ -118,7 +117,7 @@ function renderDrawer(props: Partial<DrawerProps> = {}) {
   let tree: any;
   act(() => {
     tree = renderer.create(
-      <CompanionDrawer translateX={{ value: -320 } as never} isOpen={false} {...handlers} {...props} />,
+      <CompanionDrawer shown={{ value: 0 } as never} isOpen={false} {...handlers} {...props} />,
     );
   });
   mounted.push(tree);
@@ -154,11 +153,11 @@ describe('CompanionDrawer docked mode', () => {
     jest.restoreAllMocks();
   });
 
-  it('renders the history list without the scrim, close control, or modal flag', () => {
+  it('renders the history list without the page, close control, or modal flag', () => {
     const { tree } = renderDrawer({ docked: true });
 
     expect(byTestId(tree, 'companion-history-docked')).toHaveLength(1);
-    expect(byTestId(tree, 'companion-drawer-scrim')).toHaveLength(0);
+    expect(byTestId(tree, 'companion-history-page')).toHaveLength(0);
     expect(hasText(tree, 'Morning psalm')).toBe(true);
     expect(hasText(tree, 'Anxious week')).toBe(true);
     expect(hasControl(tree, 'Close history')).toBe(false);
@@ -167,11 +166,11 @@ describe('CompanionDrawer docked mode', () => {
     expect(tree.root.findAll((node: any) => node.props.accessibilityElementsHidden === true)).toHaveLength(0);
   });
 
-  it('keeps the compact overlay drawer with its scrim and modal flag', () => {
+  it('covers the conversation in a compact window, with its close control and modal flag', () => {
     const { tree } = renderDrawer({ isOpen: true });
 
     expect(byTestId(tree, 'companion-history-docked')).toHaveLength(0);
-    expect(byTestId(tree, 'companion-drawer-scrim')).toHaveLength(1);
+    expect(byTestId(tree, 'companion-history-page')).toHaveLength(1);
     expect(hasControl(tree, 'Close history')).toBe(true);
     expect(tree.root.findAll((node: any) => node.props.accessibilityViewIsModal === true).length).toBeGreaterThan(0);
   });
@@ -331,7 +330,7 @@ describe('CompanionDrawer docked mode', () => {
 
     act(() => {
       tree.update(
-        <CompanionDrawer translateX={{ value: -320 } as never} isOpen={false} {...handlers} />,
+        <CompanionDrawer shown={{ value: 0 } as never} isOpen={false} {...handlers} />,
       );
     });
 
