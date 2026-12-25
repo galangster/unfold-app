@@ -6,6 +6,7 @@ import type { VoiceCheckInDraft, SavedVoiceCheckIn } from '@/lib/voice-check-ins
 
 const { act } = renderer;
 
+let mockCompanionName: string | undefined;
 const mockSendVoiceCheckInDraft = jest.fn();
 const mockListVoiceCheckIns = jest.fn(async (): Promise<SavedVoiceCheckIn[]> => []);
 const mockPlayer = { replace: jest.fn(), pause: jest.fn(), play: jest.fn(), seekTo: jest.fn() };
@@ -62,6 +63,9 @@ jest.mock('@/lib/voice-recording', () => ({
   buildWaveform: () => [0.2, 0.4, 0.3],
   formatRecordingTime: () => '0:03',
   meterToLevel: () => 0,
+}));
+jest.mock('@/lib/store', () => ({
+  useUnfoldStore: (select: (state: unknown) => unknown) => select({ user: { companionName: mockCompanionName } }),
 }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({
@@ -182,6 +186,27 @@ describe('VoiceCheckInSheet save motion', () => {
     expect(mockSendVoiceCheckInDraft).toHaveBeenCalledTimes(1);
     expect(tree!.root.findByProps({ testID: 'voice-save-check-draw' })).toBeTruthy();
     expect(tree!.root.findAllByProps({ testID: 'voice-processing-bars' })).toHaveLength(0);
+  });
+
+  it.each([['Micah', 'Micah'], [undefined, 'your companion']])('calls the companion what the reader named it (%s)', async (name, shown) => {
+    mockCompanionName = name;
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const wordsOf = (tree: renderer.ReactTestRenderer) => JSON.stringify(tree.toJSON()).replace(/","/g, '');
+    let tree: renderer.ReactTestRenderer;
+    await act(async () => { tree = renderer.create(<VoiceCheckInSheet visible onClose={jest.fn()} />); });
+    expect(wordsOf(tree!)).toContain(`Your readings and ${shown} can use the text.`);
+
+    mockReadVoiceCheckInDraft.mockReturnValue(null);
+    mockListVoiceCheckIns.mockResolvedValue([savedNote]);
+    await act(async () => { tree = renderer.create(<VoiceCheckInSheet visible onClose={jest.fn()} />); });
+    const button = (label: string) => tree!.root.findAll(
+      (node) => node.type === TouchableOpacity && String(node.props.accessibilityLabel ?? '').startsWith(label),
+    )[0];
+    await act(async () => { button('Open voice check-in').props.onPress(); });
+    expect(wordsOf(tree!)).toContain(`Your readings and ${shown} stop using it.`);
+    await act(async () => { button('Delete saved voice check-in').props.onPress(); });
+    expect(alert.mock.calls[0][1]).toContain(`Your readings and ${shown} stop using it.`);
+    alert.mockRestore();
   });
 
   it('opens cached history with a static check and does not send again', async () => {

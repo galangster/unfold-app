@@ -77,6 +77,9 @@ jest.mock('@/lib/voice-recording', () => ({
   formatRecordingTime: () => '0:00',
   meterToLevel: () => 0,
 }));
+jest.mock('@/lib/store', () => ({
+  useUnfoldStore: (select: (state: unknown) => unknown) => select({ user: null }),
+}));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: true, colors: new Proxy({}, { get: () => '#888888' }) }),
 }));
