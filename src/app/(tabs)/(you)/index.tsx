@@ -102,7 +102,6 @@ export default function YouScreen() {
     },
   ];
 
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="you-screen">
       <PageLight at={LIGHT_AT} rises />

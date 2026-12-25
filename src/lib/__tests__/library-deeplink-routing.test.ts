@@ -13,6 +13,7 @@ describe('My Library devotional deep-link routing', () => {
     const bibleReader = readSource('app/(tabs)/(bible)/reader.tsx');
 
     expect(devotionalReader).toContain("openSaved({ source: 'devotional' })");
+    expect(devotionalReader).toContain("openSaved({ type: 'bookmarks' })");
     expect(bibleReader).toContain("savedHref({ source: 'bible' })");
   });
 

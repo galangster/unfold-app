@@ -212,7 +212,7 @@ function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter): { title: s
 }
 
 /** What is saved, filtered: starting from what a link asked for. */
-function useSavedList(link: SavedLink) {
+function useSavedList(link: Pick<SavedLink, 'source' | 'type'>) {
   const highlights = useUnfoldStore((s) => s.highlights);
   const bibleHighlights = useUnfoldStore((s) => s.bibleHighlights);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
@@ -369,8 +369,11 @@ function BackToReading({ from, onUsed }: { from: SavedFrom; onUsed?: () => void 
 }
 
 interface SavedSegmentProps {
-  link?: SavedLink;
-  /** The reader went back to the reading that the link came from. */
+  /** The filter a link asked for. */
+  link?: Pick<SavedLink, 'source' | 'type'>;
+  /** The reading the reader left for Saved, which a row leads back to. */
+  from?: SavedFrom;
+  /** The reader took that way back. */
   onWentBack?: () => void;
   onRemove: (entry: SavedEntry) => void;
 }
@@ -380,11 +383,11 @@ interface SavedSegmentProps {
  * holds notes and search results), so rows here are not virtualized; saved
  * collections are small and rows are memoised.
  */
-export const SavedSegment = memo(function SavedSegment({ link = EVERYTHING_SAVED, onWentBack, onRemove }: SavedSegmentProps) {
+export const SavedSegment = memo(function SavedSegment({ link = EVERYTHING_SAVED, from, onWentBack, onRemove }: SavedSegmentProps) {
   const list = useSavedList(link);
   return (
     <View style={styles.container}>
-      {link.from ? <BackToReading from={link.from} onUsed={onWentBack} /> : null}
+      {from ? <BackToReading from={from} onUsed={onWentBack} /> : null}
       <SavedFilters list={list} />
       {list.visible.length === 0 ? (
         <SavedEmpty list={list} />

@@ -32,7 +32,7 @@ export function storedReferenceFor(kind: Exclude<BookmarkKind, 'scripture'>): st
   return STORED_REFERENCES[kind];
 }
 
-/** What the Saved page shows as the reference of an excerpt. */
+/** What Saved shows as the reference of an excerpt. */
 export const EXCERPT_BOOKMARK_LABEL = 'Excerpt';
 
 /** The mark on each side of a Scripture phrase's words in scriptureText. */
@@ -43,7 +43,7 @@ const PHRASE_ELLIPSIS = '…';
  * text) stores in `scriptureText`: its words between two ellipses,
  * '…goodness and mercy…'. Sync carries only `scriptureReference` and
  * `scriptureText`, so the ellipses keep it a phrase after a round trip
- * (scripturePhraseWords reads them), and the Saved page shows them. A passage
+ * (scripturePhraseWords reads them), and Saved shows them. A passage
  * saved from the passage block or the passage sheet stores its whole text.
  */
 export function storedScripturePhrase(words: string): string {

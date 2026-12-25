@@ -225,7 +225,7 @@ export function savedUndoMessage(actions: SavedUndoAction[]): string {
   return 'Highlight removed';
 }
 
-/** The You tab's line under "the Saved page": the same items that screen lists. */
+/** The You tab's line under "Saved": the same items the Journal's Saved tab lists. */
 export function libraryCountLabel(count: number): string {
   if (count === 0) return 'Highlights, notes and bookmarks';
   return `${count} saved ${count === 1 ? 'item' : 'items'}`;

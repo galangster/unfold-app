@@ -218,7 +218,7 @@ const RULES: Rule[] = [
   [re(`(?:make|write) (?:my |the )?(?:${SERIES}s?|readings?) (?:sound )?(?:a bit |a little |more |less )*(?:direct|practical|poetic|beautiful|warm|warmer|friendly|personal)`), 'reading.tone', (_m, whole): ActionArgs => (/less/i.test(whole) ? {} : { value: /direct|practical/i.test(whole) ? 'direct' : /poetic|beaut/i.test(whole) ? 'poetic' : 'warm' })],
 
   // Look and sound
-  [re(`(?:${ON}|${SET}|go|go to|i prefer|back to)? ?(?:it |the app |the |to |into |my )*(?:screen |theme |phone |app )?(?:to |in |into )?(?:light|dark|night|day|system)(?: mode| theme)|(?:make|turn|go) (?:it |the app |the screen |everything )?(?:dark|light|darker|lighter|bright|brighter)|match my phone`), 'look.theme', (_m, whole): ActionArgs => ({ value: /system|phone\b/i.test(whole) && !/light|dark/i.test(whole) ? 'system' : /light|bright|day/i.test(whole) ? 'light' : 'dark' })],
+  [re(`(?:${ON}|${SET}|go|go to|i prefer|back to)? ?(?:it |the app |the |to |into |my )*(?:screen |theme |phone |ipad |app )?(?:to |in |into )?(?:light|dark|night|day|system)(?: mode| theme)|(?:make|turn|go) (?:it |the app |the screen |everything )?(?:dark|light|darker|lighter|bright|brighter)|match my (?:phone|ipad)`), 'look.theme', (_m, whole): ActionArgs => ({ value: /system|(?:phone|ipad)\b/i.test(whole) && !/light|dark|night|day/i.test(whole) ? 'system' : /light|bright|day/i.test(whole) ? 'light' : 'dark' })],
   [re(`(?:${OFF}) (?:the )?dark (?:mode|theme)`), 'look.theme', () => ({ value: 'light' })],
   [re(`(?:${SET}) (?:the |my |app )*(?:theme|appearance|look of the app)`), 'look.theme'],
   [re(`(?:${SET}) (?:the |my |app )*(?:accent|accent color|app color|highlight color|color of the app|colors?)(?: (?:to|in) .+)?`), 'look.accent', named(ACCENT_WORDS)],
@@ -317,7 +317,7 @@ const RULES: Rule[] = [
   [re('(?:what|which) (?:bible )?translations (?:do you have|are there|can i (?:use|read))'), 'bible.translation'],
   [re('(?:notify|nudge|wake) me (?:up )?(?:(?:every|each) (?:day|morning)|daily)(?: at .+)?|remind me (?:every|each) (?:day|morning|night) to (?:read(?: my (?:bible|devotional))?|pray|do my devotional)(?: at .+)?'), 'reminder.daily', reminderAtTime],
   [re('check in with me (?:at (?:noon|lunch|mid-?day)|in the middle of the day|every afternoon)'), 'reminder.midday', flag(true)],
-  [re('(?:use|match|follow) my phone[\'’]?s (?:theme|setting|mode)'), 'look.theme', () => ({ value: 'system' })],
+  [re('(?:use|match|follow) my (?:phone|ipad)[\'’]?s (?:theme|setting|mode)'), 'look.theme', () => ({ value: 'system' })],
   [re('(?:make|turn) (?:the app|everything|the whole app) ([a-z]+)'), 'look.accent', mustName(ACCENT_WORDS)],
   [re('(?:use |try )?(?:a )?(?:different|new|another) (?:reading )?font|i (?:do not|don[\'’]?t) like (?:this|the) font'), 'look.font'],
   [re('(?:the |this )?(?:text|words|font|letters|print) (?:is|are) (?:too|so) (?:small|tiny)'), 'look.size', () => ({ step: 1 })],
@@ -363,7 +363,7 @@ const WISH_NEEDS: Record<string, RegExp> = {
   'series.new': APP_WORDS, 'series.redirect': APP_WORDS,
   'series.resume': APP_WORDS, 'premium.cancel': /\b(?:free|premium|subscription|membership)\b/i,
   'evening.open': /\bwind\b/i, 'stay.open': /\bpray|\bpassage\b/i,
-  'look.theme': /\b(?:mode|theme|app|screen|phone)\b/i, 'look.accent': /\b(?:accent|app)\b/i,
+  'look.theme': /\b(?:mode|theme|app|screen|phone|ipad)\b/i, 'look.accent': /\b(?:accent|app)\b/i,
   'bible.open': /\d|\bbible\b/i,
   'companion.turn': /\byou\b/i, 'companion.tone': /\byour?\b/i, 'companion.manner': /\byour?\b/i, 'companion.rename': /\byour?\b/i,
 };

@@ -11,6 +11,9 @@ import { act, create } from 'react-test-renderer';
 import { DarkColors } from '@/constants/colors';
 import { RecoveryScreen } from '@/components/RecoveryScreen';
 
+const mockDevice = { word: 'phone' };
+jest.mock('@/lib/device-word', () => ({ get DEVICE_WORD() { return mockDevice.word; } }));
+
 /** Internals a person must never be shown, and the loss this must never imply. */
 const FORBIDDEN_WORDS = ['keychain', 'mmkv', 'encryption', 'recovery', 'namespace'];
 const LOSS_WORDS = ['lost', 'deleted', 'erased', 'gone', 'wiped'];
@@ -32,7 +35,6 @@ function renderScreen(onRetry: () => void = () => {}) {
   return { tree, text: collectText(tree.toJSON()).join(' ') };
 }
 
-
 describe('RecoveryScreen', () => {
   it('tells the person their reading is safe and asks them to unlock the phone', () => {
     const { text } = renderScreen();
@@ -42,6 +44,13 @@ describe('RecoveryScreen', () => {
     expect(lower).toContain('everything is still here');
     expect(lower).toContain('locked');
     expect(lower).toContain('unlock it');
+  });
+
+  it('calls the device what it is', () => {
+    mockDevice.word = 'iPad';
+    expect(renderScreen().text).toContain('Your iPad was locked');
+    mockDevice.word = 'phone';
+    expect(renderScreen().text).toContain('Your phone was locked');
   });
 
   it('never names the storage internals and never implies the data is gone', () => {
