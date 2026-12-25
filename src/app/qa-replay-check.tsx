@@ -3,7 +3,7 @@ import { Image, Pressable, TextInput, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Constants from 'expo-constants';
 import { Redirect, useRouter } from 'expo-router';
-import { CaretLeftIcon } from 'phosphor-react-native';
+import { CaretLeftIcon } from '@/components/icons';
 import { captureAppError, isReplayPilotBuildProfile, isSentryEnabled } from '@/lib/sentry';
 
 /** Internal replay fixture. Open unfold://qa-replay-check on the pilot build. */

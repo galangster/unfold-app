@@ -293,6 +293,18 @@ async function main() {
   assert.equal(config.transformer?.minifierConfig?.compress?.drop_console, true);
   assert.equal(config.resolver?.sourceExts?.includes('svg'), true);
   assert.equal(config.resolver?.assetExts?.includes('svg'), false);
+  // Browser-only code must stay out of the phone's bundle.
+  const resolveOn = (platform, name) =>
+    config.resolver.resolveRequest(
+      { originModulePath: METRO_CONFIG, resolveRequest: () => ({ type: 'sourceFile', filePath: name }) },
+      name,
+      platform,
+    ).type;
+  for (const name of ['@sentry/replay', '@sentry-internal/replay', '@revenuecat/purchases-js-hybrid-mappings']) {
+    assert.equal(resolveOn('ios', name), 'empty', `${name} must stay out of the iOS bundle`);
+  }
+  assert.equal(resolveOn('ios', '@revenuecat/purchases-js'), 'sourceFile');
+  assert.equal(resolveOn('web', '@revenuecat/purchases-js-hybrid-mappings'), 'sourceFile');
   assert.equal(typeof serializer, 'function', 'loaded app config must export a Metro serializer');
   assert.equal(typeof createModuleIdFactory, 'function');
 
