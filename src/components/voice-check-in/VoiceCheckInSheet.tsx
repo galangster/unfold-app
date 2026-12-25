@@ -44,6 +44,8 @@ import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import type { ColorTheme } from '@/constants/colors';
 import { Type } from '@/constants/typography';
 import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { useUnfoldStore } from '@/lib/store';
+import { resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
@@ -115,6 +117,7 @@ export function VoiceCheckInSheet({
   const theme = useTheme();
   const colors = previewColors ?? theme.colors;
   const isDark = previewIsDark ?? theme.isDark;
+  const companion = useUnfoldStore((state) => resolveCompanionDisplayName(state.user?.companionName, state.companionName)) ?? 'your companion';
   const { reducedMotion } = useAccessibleAnimation();
   const { scrollRef, contentRef, fieldRef, onScrollLayout } = useFieldAboveKeyboard(reducedMotion);
   const appForegrounded = useAppForegrounded();
@@ -617,11 +620,11 @@ export function VoiceCheckInSheet({
   }, [selectedCheckIn]);
 
   const confirmRemoveSavedCheckIn = useCallback(() => {
-    Alert.alert('Delete this check-in?', 'Your readings and Theo stop using it. This can’t be undone.', [
+    Alert.alert('Delete this check-in?', `Your readings and ${companion} stop using it. This can’t be undone.`, [
       { text: 'Keep', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => void removeSavedCheckIn() },
     ]);
-  }, [removeSavedCheckIn]);
+  }, [companion, removeSavedCheckIn]);
 
   const retryAfterError = useCallback(() => {
     if (selectedCheckIn) {
@@ -780,7 +783,7 @@ export function VoiceCheckInSheet({
         ) : null}
 
         {!demoMode ? (
-          <Text style={[voiceSheetStyles.disclosure, { color: colors.textMuted }]}>OpenAI turns this into text when you send it. Your readings and Theo can use the text.</Text>
+          <Text style={[voiceSheetStyles.disclosure, { color: colors.textMuted }]}>OpenAI turns this into text when you send it. Your readings and {companion} can use the text.</Text>
         ) : null}
 
         <View style={voiceSheetStyles.reviewActions}>
@@ -859,7 +862,7 @@ export function VoiceCheckInSheet({
               accessibilityHint="Deletes this transcript from future context"
             />
           </View>
-          <Text style={[styles.retentionNote, { color: colors.textMuted }]}>Your readings and Theo stop using it.</Text>
+          <Text style={[styles.retentionNote, { color: colors.textMuted }]}>Your readings and {companion} stop using it.</Text>
         </View>
       ) : null}
       <Button
