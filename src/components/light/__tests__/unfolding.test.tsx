@@ -16,7 +16,8 @@ let mockReduced = false;
 const mockField = jest.fn();
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
 jest.mock('@/components/light/LightField', () => ({ LightField: (props: unknown) => { mockField(props); return null; } }));
-jest.mock('@/components/light/useFlow', () => ({ useFlow: () => ({ value: 0 }), inSteps: (at: number, step: number) => Math.floor(at / step + 0.25) * step }));
+const mockOpening = jest.fn();
+jest.mock('@/components/light/useFlow', () => ({ useOpening: (still: boolean, lasts: number, how: unknown) => { mockOpening(still, lasts, how); return { now: { value: lasts }, seconds: { value: 0 } }; } }));
 jest.mock('@/components/light/light-lines', () => ({ FIELD_KIT: '', lineEffect: () => ({}) }));
 
 const { Unfolding } = jest.requireActual<typeof import('@/components/light/Unfolding')>('@/components/light/Unfolding');
@@ -78,5 +79,6 @@ describe('Unfolding', () => {
     show(<Unfolding foot={76} after={2000} />);
     lay(400, 850);
     expect(last().uniforms.value).toMatchObject({ u_open: 1, u_told: 1 });
+    expect(mockOpening).toHaveBeenLastCalledWith(true, 5900, { after: 2000, ready: true });
   });
 });

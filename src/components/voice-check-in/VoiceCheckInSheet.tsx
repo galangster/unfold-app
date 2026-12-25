@@ -36,11 +36,9 @@ import {
   TrashIcon,
 } from '@/components/icons';
 import { DrawnCheck } from '@/components/motion/DrawnCheck';
-import { ProcessingBars } from '@/components/motion/ProcessingBars';
 import { alpha } from '@/components/ui';
 import { useFieldAboveKeyboard } from '@/hooks/useFieldAboveKeyboard';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import type { ColorTheme } from '@/constants/colors';
 import { Type } from '@/constants/typography';
 import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
@@ -120,7 +118,6 @@ export function VoiceCheckInSheet({
   const companion = useUnfoldStore((state) => resolveCompanionDisplayName(state.user?.companionName, state.companionName)) ?? 'your companion';
   const { reducedMotion } = useAccessibleAnimation();
   const { scrollRef, contentRef, fieldRef, onScrollLayout } = useFieldAboveKeyboard(reducedMotion);
-  const appForegrounded = useAppForegrounded();
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<VoiceCheckInPhase>(demoMode ? initialDemoPhase : 'idle');
@@ -791,12 +788,13 @@ export function VoiceCheckInSheet({
           <Button
             size="lg"
             shape="pill"
-            label={isSending ? 'Saving…' : 'Send'}
-            icon={isSending ? <ProcessingBars active={visible && appForegrounded} color={colors.accent} /> : <CheckIcon weight={IconWeight.small} />}
+            label="Send"
+            loading={isSending}
+            loadingLabel="Saving…"
+            icon={<CheckIcon weight={IconWeight.small} />}
             disabled={isBusy}
             haptic={false}
             accessibilityLabel="Send voice check-in"
-            accessibilityState={{ disabled: isBusy, busy: isSending }}
             accessibilityHint={demoMode ? 'Simulates a saved check-in' : 'Uploads the recording for transcription'}
             onPress={() => void sendCheckIn()}
             style={styles.sendButton}

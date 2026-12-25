@@ -6,17 +6,16 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
-  withSpring,
   withDelay,
   runOnJS,
 } from 'react-native-reanimated';
 import { STREAK_LEVELS, type StreakMilestone } from '@/lib/streak-helpers';
 import { StreakSky } from '@/components/light/StreakSky';
+import { LightMove } from '@/constants/light';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { Layer, Measure, Spacing } from '@/constants/spacing';
-import { Hold, Duration, Ease, Spring, beat, Move } from '@/constants/animations';
-import { AccentGlow } from './AccentGlow';
+import { Hold, Duration, Ease, beat, Move } from '@/constants/animations';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 
 interface StreakCelebrationProps {
@@ -50,11 +49,12 @@ function getMilestoneScale(streak: number): number {
 export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps) {
   const { colors } = useTheme();
   const { reducedMotion, entering } = useAccessibleAnimation();
-  const scale = useSharedValue(0);
   const opacity = useSharedValue(0);
 
   const milestoneLabel = MILESTONE_LABELS[streak as StreakMilestone] ?? `${streak} days`;
   const milestoneScale = getMilestoneScale(streak);
+  // It stands in its place from the first frame and only opens a little.
+  const scale = useSharedValue(milestoneScale * 0.96);
   // A day that begins a new level says its name; the count is already above it.
   const level = STREAK_LEVELS.find((each) => each.minDays === streak);
   const under = level ? `You’ve reached ${level.name}` : streak === 365 ? '365 days in a row' : 'in a row';
@@ -79,8 +79,7 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
     }
     // Fade in
     opacity.value = withTiming(1, Move.arrive);
-    // Critically-damped scale — no bounce
-    scale.value = withSpring(milestoneScale, Spring.gentle);
+    scale.value = withTiming(milestoneScale, LightMove.rise);
     // After hold, fade out and call onComplete
     opacity.value = withDelay(
       Hold.milestone,
@@ -130,19 +129,17 @@ export function StreakCelebration({ streak, onComplete }: StreakCelebrationProps
       >
         <View accessible accessibilityLabel={said} style={{ alignItems: 'center' }}>
           <StreakSky days={streak} />
-          <AccentGlow color={colors.accent} intensity="strong" active>
-            <AnimatedText
-              entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
-              style={{
-                ...(milestoneScale >= 1.2 ? Type.line.title.hero : Type.line.title.headline),
-                color: colors.accent,
-                marginTop: Spacing['4'],
-                textAlign: 'center',
-              }}
-            >
-              {milestoneLabel}
-            </AnimatedText>
-          </AccentGlow>
+          <AnimatedText
+            entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(1)))}
+            style={{
+              ...(milestoneScale >= 1.2 ? Type.line.title.hero : Type.line.title.headline),
+              color: colors.accent,
+              marginTop: Spacing['4'],
+              textAlign: 'center',
+            }}
+          >
+            {milestoneLabel}
+          </AnimatedText>
           <AnimatedText
             entering={entering(FadeIn.duration(Duration.normal).easing(Ease.drift).delay(beat(2)))}
             style={{
