@@ -30,6 +30,10 @@ export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
   const tabBarHiddenRef = useRef(false);
   // Whether scrolling had already sunk the lamp before verses were chosen.
   const wasScrolledAwayRef = useRef(false);
+  const wasChoosingRef = useRef(false);
+  // Read when a bar moves. Turning it on or off moves no bar.
+  const reducedMotionRef = useRef(reducedMotion);
+  useEffect(() => { reducedMotionRef.current = reducedMotion; }, [reducedMotion]);
 
   const applyTabBar = useCallback((next: boolean, mode?: 'slide' | 'instant') => {
     setTabBarHidden(next, mode);
@@ -40,8 +44,8 @@ export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
   const onHidden = useCallback((next: boolean) => {
     applyTabBar(next);
     setIsAway(next);
-    away.value = reducedMotion ? Number(next) : withTiming(Number(next), Move.settle);
-  }, [applyTabBar, away, reducedMotion]);
+    away.value = reducedMotionRef.current ? Number(next) : withTiming(Number(next), Move.settle);
+  }, [applyTabBar, away]);
 
   /** Another chapter begins, so both bars are back. */
   const bringBack = useCallback(() => {
@@ -59,6 +63,8 @@ export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
   useEffect(() => {
     // A page that is not in front may still be rolling, and moves no bars.
     held.value = choosing || fixed || !inFront;
+    const alreadyChoosing = wasChoosingRef.current;
+    wasChoosingRef.current = choosing && inFront;
     if (!inFront) return;
     if (hasSideRail) {
       // The rail never leaves on scroll, so letting go of the verses always brings it back.
@@ -66,7 +72,7 @@ export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
       applyTabBar(choosing, 'instant');
       return;
     }
-    if (choosing) wasScrolledAwayRef.current = tabBarHiddenRef.current;
+    if (choosing && !alreadyChoosing) wasScrolledAwayRef.current = tabBarHiddenRef.current;
     // At once: the tray stands where the lamp was.
     const next = nextBibleTabBarStateAfterActions({
       showActions: choosing,
@@ -75,7 +81,12 @@ export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
     applyTabBar(next.hidden, next.mode);
   }, [applyTabBar, choosing, fixed, hasSideRail, held, inFront]);
 
-  useEffect(() => { if (fixed && inFront) bringBack(); }, [bringBack, fixed, inFront]);
+  useEffect(() => {
+    if (!fixed || !inFront) return;
+    bringBack();
+    // The tray still stands where the lamp was.
+    if (choosing) applyTabBar(true, 'instant');
+  }, [applyTabBar, bringBack, choosing, fixed, inFront]);
 
   const chrome = useMemo<ReaderChrome>(() => ({ hidden, held, offset, progress, onHidden }), [held, hidden, offset, onHidden, progress]);
   return { chrome, away, isAway, bringBack };

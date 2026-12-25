@@ -32,7 +32,7 @@ import { Corner, Radius } from '@/constants/radius';
 import { Tint } from '@/constants/tint';
 import { Type } from '@/constants/typography';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
-// here so this custom tab bar stays decoupled from router internals.
+// here so the lamp and the side rail stay decoupled from router internals.
 type TabBarProps = {
   state: { routes: { key: string; name: string; params?: object }[]; index: number };
   descriptors: Record<string, { options: Record<string, any> }>;

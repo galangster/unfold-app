@@ -120,7 +120,7 @@ it('shrinks the hero book on short screens and larger text', () => {
   expect(small.height).toBeLessThan(568 * 0.44);
   const largeType = heroBookSize(390, 844, 1.6);
   expect(largeType.height).toBeLessThan(phone.height);
-  // An open Duo is wide and short, so the book leaves room for the button above the tab bar.
+  // An open Duo is wide and short, so the book leaves room for the button above the lamp.
   expect(heroBookSize(951, 669, 1).height).toBe(227);
   expect(heroBookSize(1180, 820, 1).height).toBe(353);
 });

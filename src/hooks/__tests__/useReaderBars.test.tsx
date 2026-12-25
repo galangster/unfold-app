@@ -7,11 +7,14 @@ jest.mock('react-native-reanimated', () => ({
   withTiming: (value: unknown) => value,
 }));
 jest.mock('@/constants/animations', () => ({ Move: {} }));
-jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
+let mockReducedMotion = true;
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReducedMotion }) }));
 
 const openReader = () => renderHook(
-  ({ inFront, choosing }: { inFront: boolean; choosing: boolean }) => useReaderBars({ choosing, hasSideRail: false, fixed: false, inFront }),
-  { initialProps: { inFront: true, choosing: false } },
+  ({ inFront, choosing, fixed }: { inFront: boolean; choosing: boolean; fixed?: boolean }) => (
+    useReaderBars({ choosing, hasSideRail: false, fixed: fixed ?? false, inFront })
+  ),
+  { initialProps: { inFront: true, choosing: false } as { inFront: boolean; choosing: boolean; fixed?: boolean } },
 );
 /** What the lamp is told. 'slide' sinks it, 'instant' takes it away. */
 const lamp = () => {
@@ -19,16 +22,19 @@ const lamp = () => {
   return tabBarHidden ? tabBarHideMode : 'up';
 };
 
-afterEach(() => act(() => useUIState.getState().setTabBarHidden(false)));
+afterEach(() => {
+  mockReducedMotion = true;
+  act(() => useUIState.getState().setTabBarHidden(false));
+});
 
-it('brings back a tab bar it put away when the reader closes', () => {
+it('brings back a lamp it put away when the reader closes', () => {
   const reader = openReader();
   act(() => reader.result.current.chrome.onHidden(true));
   reader.unmount();
   expect(useUIState.getState().tabBarHidden).toBe(false);
 });
 
-it('leaves a tab bar that another page put away', () => {
+it('leaves a lamp that another page put away', () => {
   const reader = openReader();
   act(() => useUIState.getState().setTabBarHidden(true));
   reader.unmount();
@@ -71,6 +77,36 @@ it('raises a sunk lamp when verses are let go as the page is left', () => {
   reader.rerender({ inFront: true, choosing: true });
   reader.rerender({ inFront: false, choosing: false });
   expect(lamp()).toBe('up');
+  reader.rerender({ inFront: true, choosing: false });
+  expect(lamp()).toBe('up');
+});
+
+it('keeps the lamp away from chosen verses when Reduce Motion is switched', () => {
+  const reader = openReader();
+  reader.rerender({ inFront: true, choosing: true });
+  mockReducedMotion = false;
+  reader.rerender({ inFront: true, choosing: true });
+  expect(lamp()).toBe('instant');
+});
+
+it('keeps the lamp away from chosen verses when a screen reader comes back to them', () => {
+  const reader = openReader();
+  reader.rerender({ inFront: true, choosing: true, fixed: true });
+  reader.rerender({ inFront: false, choosing: true, fixed: true });
+  expect(lamp()).toBe('up');
+  reader.rerender({ inFront: true, choosing: true, fixed: true });
+  expect(lamp()).toBe('instant');
+  reader.rerender({ inFront: true, choosing: false, fixed: true });
+  expect(lamp()).toBe('up');
+});
+
+it('does not take the tray for a scroll when a screen reader goes on and off over chosen verses', () => {
+  const reader = openReader();
+  reader.rerender({ inFront: true, choosing: true });
+  reader.rerender({ inFront: true, choosing: true, fixed: true });
+  expect(lamp()).toBe('instant');
+  reader.rerender({ inFront: true, choosing: true });
+  expect(lamp()).toBe('instant');
   reader.rerender({ inFront: true, choosing: false });
   expect(lamp()).toBe('up');
 });
