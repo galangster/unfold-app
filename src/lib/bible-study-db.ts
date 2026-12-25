@@ -1,13 +1,13 @@
 import { deleteDatabaseAsync, importDatabaseFromAssetAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { readPassages, readVerseSteps, readWordSpans, versePlace, type OriginalWord, type PassageSpan, type VerseId, type WordSpan } from '@/lib/bible-study';
-import studyData from '../../assets/bible/bible-study-v1.db';
+import studyData from '../../assets/bible/bible-study-v2.db';
 
 /**
  * Linked passages, translators' notes and the Hebrew and Greek words, read from a
  * database inside the app. `scripts/prepare-bible-study.mjs` makes it.
  * New data gets a new file name, so that a phone doesn't keep the old copy.
  */
-const FILE = 'bible-study-v1.db';
+const FILE = 'bible-study-v2.db';
 
 let opening: Promise<SQLiteDatabase> | null = null;
 

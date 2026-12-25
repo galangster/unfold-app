@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getVersesAt, type BibleTranslation } from '@/lib/bible-db';
 import { failEmptyReadWithoutDb } from '@/lib/bible-db-read';
 import { verseId, versePieces, versePlace, type PassageSpan, type VerseId, type VersePiece } from '@/lib/bible-study';
+import { mendedText } from '@/lib/bible-text-repairs';
 import { getOriginalWord, getVerseStudy, getWordMeanings, getWordSpans } from '@/lib/bible-study-db';
 
 /** The data is part of the app: what was read once stays right, and reading it needs no connection. */
@@ -48,7 +49,7 @@ async function readVerses(ids: readonly VerseId[], isWanted: (strong: string) =>
   const [verses, spans] = await Promise.all([getVersesAt(ids.map(versePlace), 'BSB'), getWordSpans(ids)]);
   return failEmptyReadWithoutDb(verses).map((verse) => {
     const id = verseId(verse);
-    return { id, pieces: versePieces(verse.text, (spans.get(id) ?? []).filter((span) => isWanted(span.strong))) };
+    return { id, pieces: versePieces(mendedText(verse), (spans.get(id) ?? []).filter((span) => isWanted(span.strong))) };
   });
 }
 

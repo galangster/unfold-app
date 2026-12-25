@@ -1,7 +1,7 @@
 const mockCalls: string[] = [];
 let mockIsBroken = false;
 
-jest.mock('../../../assets/bible/bible-study-v1.db', () => 1);
+jest.mock('../../../assets/bible/bible-study-v2.db', () => 1);
 jest.mock('expo-sqlite', () => ({
   deleteDatabaseAsync: jest.fn(async () => { mockCalls.push('delete'); mockIsBroken = false; }),
   importDatabaseFromAssetAsync: jest.fn(async () => { mockCalls.push('copy'); }),

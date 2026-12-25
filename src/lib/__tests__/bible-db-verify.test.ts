@@ -142,10 +142,11 @@ describe('verifyBibleDb auto-detect (DAT-5)', () => {
     const result = await verifyBibleDb();
 
     expect(result).toBe('not_downloaded');
-    expect(mockDeleteAsync).toHaveBeenCalledWith(
-      expect.stringContaining('unfold-bible-v1.db'),
-      expect.objectContaining({ idempotent: true }),
-    );
+    expect(mockDeleteAsync.mock.calls.map(([path, options]) => [path.split('/').pop(), options])).toEqual([
+      ['unfold-bible-v1.db', { idempotent: true }],
+      ['unfold-bible-v1.db-wal', { idempotent: true }],
+      ['unfold-bible-v1.db-shm', { idempotent: true }],
+    ]);
     expect(getDbStatus()).toBe('not_downloaded');
   });
 });
@@ -401,6 +402,33 @@ describe('a persisted downloading status (D4)', () => {
     completedDownloadFile();
     finishDownload({ status: 200 });
     await expect(running).resolves.toBe(true);
+  });
+});
+
+describe('opening the Bible', () => {
+  it('gives nobody the text before it is mended, and opens it also when that fails', async () => {
+    jest.resetModules();
+    jest.clearAllMocks();
+    setDbStatus('ready');
+    mockGetInfoAsync.mockResolvedValue({ exists: true, size: 6 * 1024 * 1024, isDirectory: false });
+    let failMending: (error: Error) => void = () => {};
+    mockOpenDatabaseAsync.mockResolvedValue({
+      execAsync: jest.fn(async () => {}),
+      getFirstAsync: jest.fn(() => new Promise((_resolve, reject) => { failMending = reject; })),
+    });
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { openBibleDb } = require('@/lib/bible-db');
+    const opened = jest.fn();
+    const both = Promise.all([openBibleDb().then(opened), openBibleDb().then(opened)]);
+    await new Promise((done) => { setTimeout(done, 5); });
+    const third = openBibleDb().then(opened);
+    await new Promise((done) => { setTimeout(done, 5); });
+    expect(opened).not.toHaveBeenCalled();
+    failMending(new Error('disk full'));
+    await Promise.all([both, third]);
+    expect(mockOpenDatabaseAsync).toHaveBeenCalledTimes(1);
+    expect(opened).toHaveBeenCalledTimes(3);
+    expect(opened.mock.calls[0][0]).not.toBeNull();
   });
 });
 
