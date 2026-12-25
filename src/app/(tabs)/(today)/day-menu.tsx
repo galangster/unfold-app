@@ -4,24 +4,27 @@ import { AnimatedText } from '@/components/ui/AnimatedText';
 import { PressFade } from '@/components/ui/PressFade';
 import { PressScale } from '@/components/ui/PressScale';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
-import { useEffect, useRef, useState } from 'react';
-import { View, ScrollView } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, {
-  FadeInDown,
   useReducedMotion,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
   withSequence,
 } from 'react-native-reanimated';
-import { Duration, Ease, stagger, Move } from '@/constants/animations';
-import { CheckIcon, LockSimpleIcon, XIcon } from '@/components/icons';
-import { Corner, Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Type, Typography } from '@/constants/typography';
+import { stagger, Move } from '@/constants/animations';
+import { Road } from '@/constants/light';
+import { XIcon } from '@/components/icons';
+import type { RoadDay } from '@/components/light/DayRoad';
+import { DayRoadPage } from '@/components/reading/DayRoadPage';
+import { alpha } from '@/components/ui/utils/alpha';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { TextCap, Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
@@ -33,6 +36,7 @@ import {
   resolveInitialReadingDayNumber,
   type DayMenuPresentation,
 } from '@/lib/devotional-day-access';
+import { ROAD_SHEET, dayY, planDayRoad, wordsX } from '@/lib/day-road';
 import { dismissOr, tabRootFromSegments } from '@/lib/navigation';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { Touch } from '@/lib/haptics';
@@ -44,6 +48,9 @@ const GENERIC_UNLOCK_LABEL = 'Unlocks as you continue your reading';
 // How long the tap-triggered emphasis on the unlock caption stays before it
 // settles back to its resting opacity.
 const TAP_EMPHASIS_MS = 900;
+
+// Kept for the sheet's own title until the road under it is measured.
+const TITLE_ROOM = 120;
 
 // Counts the day menu's choices, so the reader can tell a new one apart.
 // The time in front keeps a request from repeating one a restored route
@@ -68,7 +75,14 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const devotional = devotionals.find((d) => d.id === params.devotionalId);
   const currentViewingDay = parseInt(params.currentDay ?? '1', 10);
-  const [pressedDay, setPressedDay] = useState<number | null>(null);
+  const { height: windowHeight, width: windowWidth, fontScale } = useWindowDimensions();
+  const [page, setPage] = useState(() => ({
+    room: Math.round(windowHeight * ROAD_SHEET - TITLE_ROOM),
+    width: Math.min(windowWidth, adaptiveLayout.sheetMaxWidth),
+  }));
+  const day = useSharedValue(1);
+  const held = useSharedValue(0);
+  const touch = useMemo(() => ({ day, held }), [day, held]);
 
   // Tapping a locked day fires a visible response (opacity pulse + emphasized
   // caption) in addition to the haptic, so the tap always reads as
@@ -86,6 +100,44 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     };
   }, []);
 
+  const activeViewingDay = resolveInitialReadingDayNumber(devotional, currentViewingDay);
+  const seriesPaused = isPausedSeries(devotional, currentDevotionalId);
+  const dayCount = Math.max(devotional?.totalDays ?? 0, (devotional?.days ?? []).length);
+  const rows = useMemo(() => {
+    const all = Array.from({ length: dayCount }, (_, i) => {
+      const dayNumber = i + 1;
+      const read = devotional?.days?.find((d) => d.dayNumber === dayNumber)?.isRead ?? false;
+      const locked = !canOpenDevotionalDay(devotional, dayNumber, calendarNow);
+      return {
+        dayNumber,
+        read,
+        locked,
+        state: (locked ? 'closed' : read ? 'read' : 'open') as RoadDay,
+        presentation: getDayMenuPresentation(devotional, dayNumber, calendarNow, seriesPaused),
+      };
+    });
+    // The unwritten days at the end all say the same thing, so they share one stretch.
+    let listed = all.length;
+    while (listed > 0 && all[listed - 1].presentation.kind === 'coming-soon') listed -= 1;
+    return all.length - listed < 2 ? all : all.slice(0, listed);
+  }, [calendarNow, dayCount, devotional, seriesPaused]);
+  const states = useMemo(() => rows.map((row) => row.state), [rows]);
+  const nextLockedDay = rows.find((row) => row.locked)?.dayNumber;
+  const plan = useMemo(() => planDayRoad({
+    days: rows.length,
+    unwritten: dayCount - rows.length,
+    room: page.room,
+    scale: Math.min(fontScale, TextCap.app),
+  }), [dayCount, fontScale, page.room, rows.length]);
+  // A link can name a day the series doesn't have.
+  const here = Math.min(Math.max(activeViewingDay, 1), Math.max(rows.length, 1));
+
+  const press = (dayNumber: number) => {
+    day.value = dayNumber;
+    held.value = withTiming(1, Road.press);
+  };
+  const letGo = () => { held.value = withTiming(0, Road.release); };
+
   if (!devotional) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
@@ -98,9 +150,6 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       </SafeAreaView>
     );
   }
-
-  const activeViewingDay = resolveInitialReadingDayNumber(devotional, currentViewingDay);
-  const seriesPaused = isPausedSeries(devotional, currentDevotionalId);
 
   const handleSelectDay = (dayNumber: number) => {
     if (!canOpenDevotionalDay(devotional, dayNumber, calendarNow)) {
@@ -128,43 +177,22 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     });
   };
 
-  const dayCount = Math.max(devotional.totalDays ?? 0, (devotional.days ?? []).length);
-  const nextLockedDay = Array.from({ length: dayCount }, (_, i) => i + 1)
-    .find((dayNumber) => !canOpenDevotionalDay(devotional, dayNumber, calendarNow));
-  // The unwritten days at the end all say the same thing, so they share one row.
-  let listedDays = dayCount;
-  while (
-    listedDays > 0
-    && getDayMenuPresentation(devotional, listedDays, calendarNow, seriesPaused).kind === 'coming-soon'
-  ) listedDays -= 1;
-  if (dayCount - listedDays < 2) listedDays = dayCount;
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
       <View style={[sheetFrameStyle, { flex: 1 }]}>
       {/* Header */}
       <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingLeft: Spacing['8'], paddingRight: Spacing['5'], paddingTop: Spacing['5'], paddingBottom: Spacing['5'] }}>
         <View style={{ flex: 1 }}>
-        <Text
-          style={{
-            ...Typography.cardMeta,
-            color: colors.textMuted,
-            textAlign: 'left',
-          }}
-        >
-          {devotional.title}
-        </Text>
-        <Text
-          accessibilityRole="header"
-          style={{
-            ...Type.line.title.xl,
-            color: colors.text,
-            textAlign: 'left',
-            marginTop: Spacing['3'],
-          }}
-        >
-          Days
-        </Text>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={2}
+            style={{ ...Type.block.title['2xl'], color: colors.text }}
+          >
+            {devotional.title}
+          </Text>
+          <Text style={{ ...Typography.cardMeta, color: colors.textMuted, marginTop: Spacing['1'] }}>
+            Day {here} of {dayCount}
+          </Text>
         </View>
         <PressScale
           activeOpacity={PressOpacity.default}
@@ -177,64 +205,63 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         </PressScale>
       </Animated.View>
 
-      {/* Day List */}
-      <ScrollView
+      <View
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: Spacing['5'], paddingBottom: Spacing['5'] }}
-        showsVerticalScrollIndicator={false}
+        onLayout={({ nativeEvent: { layout } }) => {
+          const room = Math.round(layout.height);
+          const width = Math.round(layout.width);
+          setPage((now) => (now.room === room && now.width === width ? now : { room, width }));
+        }}
       >
-        {Array.from({ length: listedDays }, (_, i) => {
-          const dayNumber = i + 1;
-          const day = (devotional.days ?? []).find((d) => d.dayNumber === dayNumber);
-          const isActive = dayNumber === activeViewingDay;
-          const isDayRead = day?.isRead ?? false;
-          const isLocked = !canOpenDevotionalDay(devotional, dayNumber, calendarNow);
-          const presentation = getDayMenuPresentation(devotional, dayNumber, calendarNow, seriesPaused);
-
-          return (
+        <DayRoadPage plan={plan} width={page.width} room={page.room} days={states} here={here} touch={touch} framed={page.width < windowWidth}>
+          {rows.length < dayCount ? (
+            <Animated.View
+              entering={reducedMotion ? undefined : Arrive.soft(stagger(rows.length + 1 - here))}
+              accessible
+              accessibilityLabel={`Days ${rows.length + 1} to ${dayCount}. ${GENERIC_UNLOCK_LABEL}`}
+              style={{ height: plan.rest, justifyContent: 'center', paddingLeft: wordsX(plan, plan.end + plan.rest / 2), paddingRight: Spacing['5'] }}
+            >
+              <Text numberOfLines={1} style={{ ...Type.block.title.xl, color: colors.textMuted }}>
+                Days {rows.length + 1} to {dayCount}
+              </Text>
+              <Text numberOfLines={3} style={{ ...Type.block.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+                {GENERIC_UNLOCK_LABEL}
+              </Text>
+            </Animated.View>
+          ) : null}
+          {/* The road climbs, so the last day comes first. */}
+          {[...rows].reverse().map(({ dayNumber, read, locked, presentation }) => (
             <Animated.View
               key={dayNumber}
-              entering={reducedMotion ? undefined : FadeInDown.duration(Duration.slow).delay(stagger(i)).easing(Ease.out)}
+              entering={reducedMotion ? undefined : Arrive.soft(stagger(Math.abs(dayNumber - here)))}
             >
               <DayRow
                 dayNumber={dayNumber}
-                isActive={isActive}
-                isDayRead={isDayRead}
-                isLocked={isLocked}
+                height={plan.row}
+                inset={wordsX(plan, dayY(plan, dayNumber))}
+                isActive={dayNumber === here}
+                isDayRead={read}
+                isLocked={locked}
                 isNextLocked={dayNumber === nextLockedDay}
                 presentation={presentation}
-                isPressed={pressedDay === dayNumber}
-                isPulsing={isLocked && tappedLockedDay === dayNumber}
+                isPulsing={locked && tappedLockedDay === dayNumber}
                 tapToken={tapToken}
                 onPress={() => handleSelectDay(dayNumber)}
-                onPressIn={() => { if (!isLocked) setPressedDay(dayNumber); }}
-                onPressOut={() => setPressedDay(null)}
+                onPressIn={() => { if (!locked) press(dayNumber); }}
+                onPressOut={letGo}
                 colors={colors}
                 reducedMotion={reducedMotion}
               />
             </Animated.View>
-          );
-        })}
-        {listedDays < dayCount ? (
-          <View
-            accessible
-            accessibilityLabel={`Days ${listedDays + 1} to ${dayCount}. ${GENERIC_UNLOCK_LABEL}`}
-            style={{ flexDirection: 'row', alignItems: 'center', padding: Spacing['4'] }}
-          >
-            <View style={{ minWidth: 28, minHeight: 28, borderRadius: Corner.card, backgroundColor: colors.inputBackground, justifyContent: 'center', alignItems: 'center', marginRight: Spacing['3.5'] }}>
-              <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ ...Type.line.medium.base, color: colors.textMuted }}>
-                Days {listedDays + 1} to {dayCount}
-              </Text>
-              <Text style={{ ...Typography.cardMeta, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
-                {GENERIC_UNLOCK_LABEL}
-              </Text>
-            </View>
-          </View>
-        ) : null}
-      </ScrollView>
+          ))}
+        </DayRoadPage>
+        {/* The road goes under the title softly, not at an edge. */}
+        <LinearGradient
+          pointerEvents="none"
+          colors={[colors.background, alpha(colors.background, 0)]}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Spacing['10'] }}
+        />
+      </View>
       </View>
     </SafeAreaView>
   );
@@ -244,17 +271,18 @@ export default function TodayDayMenuScreen() {
   return <DayMenuScreen hostTab="(today)" />;
 }
 
-/** A single selectable/locked day row. Owns its own tap-emphasis animation
+/** The words of one day, beside its light on the road. Owns its own tap-emphasis animation
  * so a locked-day tap always produces a visible response (pulse + a briefly
  * emphasized unlock caption), independent of whether haptics are enabled. */
 function DayRow({
   dayNumber,
+  height,
+  inset,
   isActive,
   isDayRead,
   isLocked,
   isNextLocked,
   presentation,
-  isPressed,
   isPulsing,
   tapToken,
   onPress,
@@ -264,12 +292,13 @@ function DayRow({
   reducedMotion,
 }: {
   dayNumber: number;
+  height: number;
+  inset: number;
   isActive: boolean;
   isDayRead: boolean;
   isLocked: boolean;
   isNextLocked: boolean;
   presentation: DayMenuPresentation;
-  isPressed: boolean;
   isPulsing: boolean;
   tapToken: number;
   onPress: () => void;
@@ -310,105 +339,41 @@ function DayRow({
     opacity: captionShown ? captionEmphasis.value : 0,
   }));
 
+  const status = [isDayRead && 'read', isActive && 'you are here'].filter(Boolean).join(', ');
+
   return (
-    <Animated.View
-      style={[
-        {
-          backgroundColor: isActive
-            ? colors.buttonBackgroundPressed
-            : isPressed
-            ? colors.glassBackground
-            : 'transparent',
-          borderRadius: Corner.card,
-          flexDirection: 'row',
-          alignItems: 'center',
-          marginBottom: Spacing['1.5'],
-          borderWidth: Stroke.line,
-          borderColor: isActive ? colors.border : 'transparent',
-        },
-        pulseStyle,
-      ]}
-    >
-      <PressFade activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
+    <Animated.View style={pulseStyle}>
+      <PressFade
+        activeOpacity={isLocked ? PressOpacity.none : PressOpacity.default}
         accessibilityRole="button"
+        accessibilityState={{ selected: isActive }}
+        accessibilityLabel={[`Day ${dayNumber}`, dayTitle, status, unlockCaption].filter(Boolean).join(', ')}
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
-        // The padding belongs to the touch area, so the whole row answers, edges included.
-        style={{ flexDirection: 'row', alignItems: 'center', flex: 1, padding: Spacing['4'] }}
+        // The whole row answers, its light on the road included.
+        style={{ height, justifyContent: 'center', paddingLeft: inset, paddingRight: Spacing['5'] }}
       >
-        {/* Completion / lock indicator */}
-        <View
-          style={{
-            minWidth: 28,
-            minHeight: 28,
-            borderRadius: Corner.card,
-            backgroundColor: isDayRead ? colors.text : colors.inputBackground,
-            justifyContent: 'center',
-            alignItems: 'center',
-            marginRight: Spacing['3.5'],
-          }}
+        <Text
+          numberOfLines={unlockCaption ? 1 : 2}
+          style={{ ...(isActive ? Type.block.title['2xl'] : Type.block.title.xl), color: isLocked ? colors.textMuted : colors.text }}
         >
-          {isLocked ? (
-            <LockSimpleIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
-          ) : isDayRead ? (
-            <CheckIcon size={IconSize.md} color={colors.background} weight={IconWeight.small} />
-          ) : (
-            <Text
-              style={{
-                ...Type.line.medium.xs,
-                color: colors.textMuted,
-              }}
-            >
-              {dayNumber}
-            </Text>
-          )}
-        </View>
-
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              ...Typography.cardMeta,
-              color: colors.textMuted,
-              marginBottom: Spacing['0.5'],
-            }}
+          {dayTitle}
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={{ ...Type.line.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}
+        >
+          Day {dayNumber}{isDayRead ? ', read' : ''}
+        </Text>
+        {unlockCaption ? (
+          <AnimatedText
+            numberOfLines={3}
+            style={[{ ...Type.block.text.footnote, color: colors.textMuted }, captionStyle]}
           >
-            Day {dayNumber}
-          </Text>
-          <Text
-            style={{
-              ...Type.line.medium.base,
-              color: isLocked ? colors.textMuted : colors.text,
-            }}
-          >
-            {dayTitle}
-          </Text>
-          {unlockCaption ? (
-            <AnimatedText
-              style={[
-                {
-                  ...Type.block.text.xs,
-                  color: colors.textMuted,
-                  marginTop: Spacing['0.5'],
-                },
-                captionStyle,
-              ]}
-            >
-              {unlockCaption}
-            </AnimatedText>
-          ) : null}
-        </View>
-
-        {isActive && !isLocked && (
-          <View
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: Radius.full,
-              backgroundColor: colors.accent,
-            }}
-          />
-        )}
+            {unlockCaption}
+          </AnimatedText>
+        ) : null}
       </PressFade>
     </Animated.View>
   );

@@ -1,4 +1,5 @@
 import { ScreenChange } from '@/constants/animations';
+import { ROAD_SHEET } from '@/lib/day-road';
 import { Stack } from 'expo-router';
 
 export default function TodayLayout() {
@@ -26,7 +27,7 @@ export default function TodayLayout() {
         name="day-menu"
         options={{
           presentation: 'formSheet',
-          sheetAllowedDetents: [0.5, 0.85],
+          sheetAllowedDetents: [ROAD_SHEET],
           sheetGrabberVisible: true,
           sheetCornerRadius: 24,
           headerShown: false,

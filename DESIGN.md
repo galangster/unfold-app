@@ -309,6 +309,8 @@ How they move:
 
 Where they fit: an ending, a wait, a way to study, a page with one thing on it. Where stillness is better: Scripture and a reading being read, a page someone is writing on, a list, settings, prices, and anything over a picture that already moves. One field to a screen.
 
+The days of a series are the one list that moves (`DayRoad`): the road is what the list says, how far a reader has come and what is ahead, and nobody reads it for long. It keeps to the left of the words and never runs behind them. It lies in the scrolled page itself, cut into pieces, so it can't lag behind the titles, and only the pieces near the screen are drawn. `lib/day-road.ts` places the lights, the road and the words.
+
 What they cost: a field is one pass over its area, at most sixty times a second. Leave the pixels a shape has nothing for at once, keep loops under sixteen, and never build a path anew for each frame. A field stops when its screen is not in front, in Low Power Mode, and after `Flow.lasts`.
 
 ## Motion
