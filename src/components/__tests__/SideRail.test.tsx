@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SideRailTools } from '@/components/SideRail';
 import { SideRailTabs, type SideRailTab } from '@/components/SideRailTabs';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Size } from '@/constants/spacing';
 import { SIDE_RAIL_TAB_HEIGHT } from '@/lib/side-rail';
 
@@ -85,6 +85,16 @@ it('folds the tabs into a menu while reading, and closes it on a choice or a tap
   fireEvent.press(screen.getByLabelText('Journal tab'));
   expect(openTab).toHaveBeenCalledWith('Journal');
   expect(screen.queryByText('Journal')).toBeNull();
+});
+
+it('keeps a long name on one line and the menu inside the window', () => {
+  render(renderTabs({ folded: true }));
+  fireEvent.press(screen.getByLabelText('Menu'));
+  expect(screen.getByText('Journal').props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 });
+  const menu = screen.UNSAFE_getAllByType(View).find((view) => view.props.accessibilityViewIsModal)!;
+  const { right, maxWidth } = StyleSheet.flatten(menu.props.style);
+  expect(maxWidth).toBeGreaterThan(208);
+  expect(mockWindow.width - right - maxWidth).toBe(16);
 });
 
 it('does not reopen the menu after a sheet hid the rail', () => {

@@ -59,6 +59,13 @@ it('only brightens under Reduce Motion', () => {
   expect(mockMoves).toEqual([[1, LightMove.gather]]);
 });
 
+it('only brightens the small light shown while reading', () => {
+  const small = (lit: number) => <PlaceSigns folded lit={lit} width={68} height={60} row={60} x={34} y={24} />;
+  const view = render(small(-1));
+  view.rerender(small(0));
+  expect(mockMoves).toEqual([[1, LightMove.gather]]);
+});
+
 it('gives the shader every value it names', () => {
   const { RAIL_SOURCE } = jest.requireActual('@/components/light/rail-shader') as typeof import('@/components/light/rail-shader');
   const own = [...RAIL_SOURCE.matchAll(/uniform float\d? (u_\w+)(?:\[5\])?;/g)].map(([, name]) => name);

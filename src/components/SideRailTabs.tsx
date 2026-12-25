@@ -1,6 +1,6 @@
 import { Arrive } from '@/lib/arrive';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { sideRailGroupStyles } from '@/components/SideRail';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -72,6 +72,8 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
   const count = tabs.length;
   const lit = tabs.findIndex((tab) => tab.selected);
   const inner = rail.width - GROUP_EDGE * 2;
+  const { width: windowWidth } = useWindowDimensions();
+  const menuRight = rail.right + rail.width + Spacing['2'];
   const openness = useSharedValue(folded ? 0 : 1);
   useEffect(() => {
     openness.value = withTiming(folded ? 0 : 1, { duration: reducedMotion ? 0 : Duration.normal, easing: Ease.out });
@@ -100,7 +102,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
           onAccessibilityEscape={closeMenu}
           style={[
             styles.menu,
-            { right: rail.right + rail.width + Spacing['2'], bottom: rail.bottom, backgroundColor: colors.backgroundElevated },
+            { right: menuRight, maxWidth: windowWidth - menuRight - Spacing['4'], bottom: rail.bottom, backgroundColor: colors.backgroundElevated },
             elevated('lg', isDark),
           ]}
         >
@@ -213,7 +215,7 @@ const styles = StyleSheet.create({
   },
   menu: {
     position: 'absolute',
-    minWidth: 208, // Grows with large text, so a long name never pushes into its sign.
+    minWidth: 208, // Grows with large text and long names, up to the far edge of the window.
     borderRadius: Corner.cardLead,
     padding: Spacing['1.5'],
     transformOrigin: 'bottom right',
