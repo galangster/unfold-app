@@ -190,6 +190,17 @@ describe('ChapterPage', () => {
     expect(mockFrame.scrolledTo).toBe(stopped);
   });
 
+  it('leaves the title and the card for the next chapter to a slow press', () => {
+    draw({});
+    const { GestureDetector } = jest.requireMock('react-native-gesture-handler');
+    const { ChapterOpening } = jest.requireMock('@/components/bible/ChapterOpening');
+    const { ChapterEnd } = jest.requireMock('@/components/bible/ChapterEnd');
+    const words = tree!.root.findAllByType(GestureDetector)[1];
+    expect(tree!.root.findAllByType(ChapterOpening)).toHaveLength(1);
+    expect(words.findAllByType(ChapterOpening)).toHaveLength(0);
+    expect(words.findAllByType(ChapterEnd)).toHaveLength(0);
+  });
+
   describe('with a verse chosen, when the window changes', () => {
     const scrolls: number[] = [];
     const place = (layoutKey: string, secondTop: number, secondBottom: number) => act(() => {

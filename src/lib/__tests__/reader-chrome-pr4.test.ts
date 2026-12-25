@@ -12,7 +12,7 @@ function readSource(relativePath: string): string {
 //                               indicators are already accent-toned (asserted below).
 //   #24 (reader portion)      — serif-toned reader loading skeleton, RM-aware.
 //   #13 (Companion portion)   — horizontal edge fade on the suggestion-chip row.
-//   #25 (book-nav portion)    — kill rainbow getBookColor in BookChapterNavigator;
+//   #25 (book-nav portion)    — kill rainbow getBookColor in the book picker;
 //                               delete now-unused getBookColor / CATEGORY_COLORS.
 
 describe('Reader loading skeleton (#24)', () => {

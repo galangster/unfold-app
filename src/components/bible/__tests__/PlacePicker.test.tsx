@@ -167,6 +167,19 @@ describe('PlacePicker', () => {
     expect(onGo).toHaveBeenCalledWith(19, 23, undefined);
   });
 
+  it('counts the verses again after there was no Bible to count them in', async () => {
+    const { getChapterVerseCount } = jest.requireMock('@/lib/bible-db');
+    getChapterVerseCount.mockResolvedValueOnce(0);
+    draw(true);
+    const named = (label: string) => tree.root.findAll((node) => node.props.accessibilityLabel === label && Boolean(node.props.onAccessibilityAction))[0];
+    act(() => named('Ruth').props.onAccessibilityTap());
+    const ask = () => act(async () => { named('Chapter 2').props.onAccessibilityAction({ nativeEvent: { actionName: 'verses' } }); });
+    await ask();
+    expect(title()).toBe('Ruth');
+    await ask();
+    expect(title()).toBe('Ruth 2, which verse?');
+  });
+
   it('goes straight to a book with one chapter', async () => {
     press();
     act(() => button().onUpdate(on(BOOKS, 65)));

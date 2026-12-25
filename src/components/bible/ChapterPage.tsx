@@ -521,10 +521,18 @@ export const ChapterPage = React.memo(function ChapterPage({
     const y = trayRef.current.clear(from);
     if (y > from) scrollPageTo(y, !reducedMotion);
   }, [reducedMotion, scrollPageTo]);
+  /** Where the words begin in the column. A hold belongs to them, and not to the title or the card for the next chapter. */
+  const wordsRef = useRef({ x: 0, y: 0 });
+  const handleWordsLayout = useCallback((event: LayoutChangeEvent) => {
+    const { x, y } = event.nativeEvent.layout;
+    wordsRef.current = { x, y };
+  }, []);
   const verseHold = useVerseHold({
     scroll: guided,
     offset,
-    verseUnder: (x, y) => {
+    verseUnder: (fingerX, fingerY) => {
+      const x = fingerX + wordsRef.current.x;
+      const y = fingerY + wordsRef.current.y;
       let nearest: BlockPlace | null = null;
       let away = Infinity;
       for (const block of blocksRef.current.values()) {
@@ -592,7 +600,6 @@ export const ChapterPage = React.memo(function ChapterPage({
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={arriving}>
-          <GestureDetector gesture={verseHold.gesture}>
           <View ref={rootRef} collapsable={false} style={[frameStyle, { paddingHorizontal: side }]}>
             <VerseLight place={lightPlace} width={width} />
             <ChapterOpening
@@ -616,35 +623,38 @@ export const ChapterPage = React.memo(function ChapterPage({
             ) : null}
             {/* PERF: no inline closures here, and strings where a list is needed, so
                 choosing a verse renders only the blocks it touches. */}
-            {layout.slice(0, count).map((block) => (
-              <ReaderBlock
-                key={`${contentKey}:${block.id}`}
-                block={block}
-                inks={inks}
-                verseByVerse={pageLayout === 'verses'}
-                showNumbers={showNumbers}
-                chosen={anyChosen ? listOf(block.pieces, (verse) => chosen.has(verse)) : ''}
-                marked={listOf(block.pieces, (verse) => Boolean(colorsByVerse[verse]))
-                  .split(',').filter(Boolean).map((verse) => `${verse}:${colorsByVerse[Number(verse)]}`).join(',')}
-                noted={listOf(block.pieces, (verse) => notedVerses.has(verse))}
-                dim={dim}
-                contentKey={contentKey}
-                layoutKey={layoutKey}
-                side={side}
-                rootRef={rootRef}
-                onPress={onPressVerse}
-                onPlace={handlePlace}
-                fontSize={fontSize}
-                lineHeight={lineHeight}
-                fontFamily={fontFamily}
-                fontScale={fontScale}
-              />
-            ))}
+            <GestureDetector gesture={verseHold.gesture}>
+              <View collapsable={false} onLayout={handleWordsLayout}>
+                {layout.slice(0, count).map((block) => (
+                  <ReaderBlock
+                    key={`${contentKey}:${block.id}`}
+                    block={block}
+                    inks={inks}
+                    verseByVerse={pageLayout === 'verses'}
+                    showNumbers={showNumbers}
+                    chosen={anyChosen ? listOf(block.pieces, (verse) => chosen.has(verse)) : ''}
+                    marked={listOf(block.pieces, (verse) => Boolean(colorsByVerse[verse]))
+                      .split(',').filter(Boolean).map((verse) => `${verse}:${colorsByVerse[Number(verse)]}`).join(',')}
+                    noted={listOf(block.pieces, (verse) => notedVerses.has(verse))}
+                    dim={dim}
+                    contentKey={contentKey}
+                    layoutKey={layoutKey}
+                    side={side}
+                    rootRef={rootRef}
+                    onPress={onPressVerse}
+                    onPlace={handlePlace}
+                    fontSize={fontSize}
+                    lineHeight={lineHeight}
+                    fontFamily={fontFamily}
+                    fontScale={fontScale}
+                  />
+                ))}
+              </View>
+            </GestureDetector>
             {complete && layout.length > 0 ? (
               <ChapterEnd key={`end-${fontScale}`} finished={finished} bookDone={bookDone} next={next} onNext={onNext} />
             ) : null}
           </View>
-          </GestureDetector>
         </Animated.View>
       </Animated.ScrollView>
     </GestureDetector>

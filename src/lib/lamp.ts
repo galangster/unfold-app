@@ -15,6 +15,8 @@ export const LAMP_RISE = 36;
 export const LAMP_REACH = 440;
 /** How far it sinks, to the foot of the page, while someone reads. */
 export const LAMP_SINK = 36;
+/** The lamp answers a finger across this much of the foot of the page, its middle in the middle. */
+export const LAMP_WIDTH = 112;
 /** Around the lamp itself, where letting go chooses nothing. */
 export const LAMP_HOLD = 34;
 /** A finger that has gone this far is sliding, not tapping. */

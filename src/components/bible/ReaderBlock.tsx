@@ -142,11 +142,13 @@ const numberType = (fontSize: number) => ({ fontSize: numberSize(fontSize), font
 type Ink = { key: string; seed: number; line: number; order: number; color: BibleHighlightColor; fresh: boolean; before: BibleRun[] | null; through: BibleRun[] | null };
 
 /** The marker's strokes behind the words, one for each line a highlight covers. */
-function BlockInk({ inks, lines, type, fontSize, isDark, fontFamily }: {
+function BlockInk({ inks, lines, type, fontSize, fontScale, isDark, fontFamily }: {
   inks: Ink[];
   lines: BibleSetLine[];
   type: TextStyle;
   fontSize: number;
+  /** The lines come as the phone set them, already grown by the system's text size. */
+  fontScale: number;
   isDark: boolean;
   fontFamily: string;
 }) {
@@ -171,7 +173,7 @@ function BlockInk({ inks, lines, type, fontSize, isDark, fontFamily }: {
             {line && start !== undefined && end !== undefined && end > start ? (
               <MarkerInk
                 line={{ ...line, x: line.x + start, width: end - start }}
-                fontSize={fontSize}
+                fontSize={fontSize * fontScale}
                 fit={fit}
                 color={ink.color}
                 isDark={isDark}
@@ -365,7 +367,7 @@ export const ReaderBlock = React.memo(function ReaderBlock({
             accessibilityHint: 'Double tap to select this verse for highlighting, notes, or sharing',
           } : null)}
         >
-          <BlockInk inks={inkList} lines={lines} type={type} fontSize={fontSize} isDark={inks.isDark} fontFamily={fontFamily} />
+          <BlockInk inks={inkList} lines={lines} type={type} fontSize={fontSize} fontScale={fontScale} isDark={inks.isDark} fontFamily={fontFamily} />
           {showNumbers && numberInMargin && first.opens ? (
             <Text
               key={`number-${fontScale}`}

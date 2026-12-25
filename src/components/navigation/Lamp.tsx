@@ -26,7 +26,7 @@ import { PressOpacity, Size, Spacing } from '@/constants/spacing';
 import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
-import { FACE, fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SIGN, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, lampPlaces, lightOn, PLACE_FOOT, placeOver, placeRoom, placeUnder, SIGN_DROP } from '@/lib/lamp';
+import { FACE, fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SIGN, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, LAMP_WIDTH, lampPlaces, lightOn, PLACE_FOOT, placeOver, placeRoom, placeUnder, SIGN_DROP } from '@/lib/lamp';
 import { lampRead } from '@/lib/lamp-read';
 import { LampSound, loadLampSounds } from '@/lib/lamp-sounds';
 import { useTheme } from '@/lib/theme';
@@ -48,8 +48,6 @@ export type LampItem = {
   onPress: () => void;
 };
 
-/** The lamp answers a finger this far around it. */
-const LAMP_WIDTH = 112;
 const SIGN_HEIGHT = Spacing['10'];
 const FACE_SIZE = Math.round(FACE * LAMP_SIGN);
 /** What a move of the lamp is, to the hand, to the ear and to the tour of Today, which teaches it. */

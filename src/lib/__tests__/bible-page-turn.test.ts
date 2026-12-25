@@ -16,6 +16,13 @@ describe('letting go of a page', () => {
   it('finishes a turn that was caught and helped along', () => {
     expect([letGo(-120, 300, { dragged: 60 }), letGo(120, 0, { dragged: 0 })]).toEqual([0, 0]);
   });
+  it('goes on to the chapter after when a page caught on its way is flicked again', () => {
+    expect(letGo(-120, 900, { dragged: 60 })).toBe(1);
+    expect(letGo(120, -900, { dragged: -60 })).toBe(-1);
+    expect(letGo(-120, 200, { dragged: 60 })).toBe(0);
+    expect(letGo(-120, 900, { dragged: 60, canGoOn: false })).toBe(0);
+  });
+
   it('stays at the first and last chapter', () => {
     expect([letGo(200, 600, { canGoOn: false }), letGo(-200, -600, { canGoBack: false })]).toEqual([0, 0]);
   });

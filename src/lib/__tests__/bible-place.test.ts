@@ -1,9 +1,9 @@
-import { followRoute, goToVerse, nearestVerse, NOWHERE, type ReaderPlace } from '@/lib/bible-place';
+import { followRoute, goToVerse, nearestVerse, NOWHERE, type ReaderPlace, turnsOver, turnsTo } from '@/lib/bible-place';
 
 const open = (before: ReaderPlace, number: number, verse?: number, saved: number | null = null) => followRoute(before, {
   number, routeVerse: verse === undefined ? undefined : String(verse), verse: verse ?? null, savedVerse: () => saved,
 });
-const turn = (before: ReaderPlace, number: number) => open({ ...before, turningTo: number }, number, 1);
+const turn = (before: ReaderPlace, number: number) => open(turnsTo(before, number), number, 1);
 
 describe('where the Bible reader opens', () => {
   it('opens at the verse the route names, with light on it', () => {
@@ -17,14 +17,27 @@ describe('where the Bible reader opens', () => {
 
   it('keeps the same pager and goes to no verse when a page is turned', () => {
     const before = open(NOWHERE, 1000, 16);
-    expect(turn(before, 1001)).toMatchObject({ number: 1001, jumps: before.jumps, target: null, turningTo: null });
+    expect(turn(before, 1001)).toMatchObject({ number: 1001, jumps: before.jumps, target: null, turning: [] });
   });
 
   it('keeps the same pager while quick flicks run ahead of the route', () => {
     const before = open(NOWHERE, 1000, 16);
-    const onTheWay = open({ ...before, turningTo: 1002 }, 1001, 1);
-    expect(onTheWay).toMatchObject({ number: 1001, jumps: before.jumps, target: null, turningTo: 1002 });
-    expect(open(onTheWay, 1002, 1)).toMatchObject({ number: 1002, jumps: before.jumps, target: null, turningTo: null });
+    const onTheWay = open(turnsTo(turnsTo(before, 1001), 1002), 1001, 1);
+    expect(onTheWay).toMatchObject({ number: 1001, jumps: before.jumps, target: null, turning: [1002] });
+    expect(open(onTheWay, 1002, 1)).toMatchObject({ number: 1002, jumps: before.jumps, target: null, turning: [] });
+    // Both at once.
+    expect(open(turnsTo(turnsTo(before, 1001), 1002), 1002, 1)).toMatchObject({ jumps: before.jumps, turning: [] });
+  });
+
+  it('stays where the reader was after a flick on and straight back', () => {
+    const before = open(NOWHERE, 1000, 16);
+    const back = turnsTo(turnsTo(before, 1001), 1000);
+    const between = open(back, 1001, 1);
+    expect(between).toMatchObject({ jumps: before.jumps, target: null, turning: [1000] });
+    expect(open(between, 1000, 1)).toMatchObject({ jumps: before.jumps, target: null, turning: [] });
+    // The route showed neither.
+    expect(open(back, 1000, 1)).toMatchObject({ jumps: before.jumps, moves: before.moves, turning: [] });
+    expect(turnsOver(back).turning).toEqual([]);
   });
 
   it('does not take a later visit for the page turn that came before it', () => {

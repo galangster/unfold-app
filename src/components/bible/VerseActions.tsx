@@ -25,8 +25,6 @@ import { useTheme } from '@/lib/theme';
 interface VerseActionsProps {
   /** The chosen verses, as "Psalm 23:1-2". */
   reference: string;
-  /** What else belongs to these verses, in one line. */
-  line?: React.ReactNode;
   /** The highlight these verses already have. */
   color?: BibleHighlightColor;
   isPremium: boolean;
@@ -85,7 +83,7 @@ function NoteComposer({ inputRef, onChange, onSave, onCancel }: {
 
 /** What can be done with the chosen verses. A highlight is one tap away. */
 export function VerseActions({
-  reference, line, color, isPremium, onHighlight, onRemoveHighlight, onLockedColor, onExplain, onStudy, onNote, onCopy, onShare,
+  reference, color, isPremium, onHighlight, onRemoveHighlight, onLockedColor, onExplain, onStudy, onNote, onCopy, onShare,
   onClose, writing, noteInputRef, onChangeNote, onSaveNote, onCancelNote, insets, lift, onHeight,
 }: VerseActionsProps) {
   const { colors, isDark } = useTheme();
@@ -128,7 +126,6 @@ export function VerseActions({
           <NoteComposer inputRef={noteInputRef} onChange={onChangeNote} onSave={onSaveNote} onCancel={onCancelNote} />
         ) : (
           <>
-            {line}
             <View style={styles.colors} testID="bible-verse-action-highlight">
               {HIGHLIGHT_COLORS.map((item) => {
                 const isLocked = !isPremium && !isHighlightColorFree(item.key);

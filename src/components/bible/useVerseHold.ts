@@ -26,7 +26,7 @@ export interface HoldRoom {
 export function useVerseHold({ scroll, offset, verseUnder, room, onHold, onLetGo }: {
   scroll: AnimatedRef<Animated.ScrollView>;
   offset: SharedValue<number>;
-  /** The verse at a place in the chapter's own column. */
+  /** The verse at a place in the words the gesture is on. */
   verseUnder: (x: number, y: number) => number | null;
   room: () => HoldRoom;
   onHold: (verse: number, starts: boolean) => void;
@@ -34,7 +34,7 @@ export function useVerseHold({ scroll, offset, verseUnder, room, onHold, onLetGo
 }) {
   const holding = useSharedValue(false);
   const finger = useSharedValue({ x: 0, y: 0 });
-  /** From the finger on the screen to its place in the column, while the page is at its top. */
+  /** From the finger on the screen to its place in the words, while the page is at its top. */
   const between = useSharedValue(0);
   const looked = useSharedValue({ x: 0, y: 0 });
   /** The page's own scroll is told to `offset` late, so the hold keeps count itself. */

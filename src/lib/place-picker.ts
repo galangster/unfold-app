@@ -4,8 +4,15 @@
  * measured: the light under the finger and the words can't disagree.
  */
 import { BOOK_BY_ID, OT_BOOKS, citationBookName } from '@/lib/bible-constants';
+import { LAMP_WIDTH } from '@/lib/lamp';
 
-/** Rows shorter than this are hard to hit. */
+/**
+ * Rows shorter than this are hard to hit. The books share one page all the same,
+ * and so do the verses of a long chapter, on the smallest phones too: all of them
+ * at once was chosen over a page that scrolls. A finger that lands beside its
+ * place slides onto it, the title says where it is before it lifts, and a screen
+ * reader reaches every one.
+ */
 const LOWEST_ROW = 36;
 /** A finger covers more than this, so taller rows of books only add travel. */
 const TALLEST_ROW = 46;
@@ -49,6 +56,9 @@ export function pickCell(grid: PickGrid, index: number): PickCell {
     height: grid.cellHeight,
   };
 }
+
+/** Where the line between the Testaments stands. */
+export const testamentLine = (grid: PickGrid): number => pickCell(grid, grid.breakAt).y - (grid.cellHeight * BETWEEN) / 2;
 
 /** The cell under a finger, or -1. */
 export function pickAt(grid: PickGrid, x: number, y: number): number {
@@ -158,4 +168,16 @@ export function stripMarks(count: number, width: number): { verse: number; x: nu
     else if (step >= DOT_NEEDS && !near(verse)) marks.push({ verse, x: step * (verse - 1), named: false });
   }
   return marks;
+}
+
+/** The place button is of use from this width on: a short name and a number. */
+const LEAST_BUTTON = 76;
+
+/** Room for the place button at the right of the page, clear of where the lamp answers a finger. */
+export function besideLamp({ left, right, lamp }: { left: number; right: number; lamp: number }): { right: number; width: number } {
+  const start = lamp + LAMP_WIDTH / 2;
+  if (right - start >= LEAST_BUTTON) return { right, width: right - start };
+  // The page ends about where the lamp stands, so the button is on its other side.
+  const end = Math.min(right, lamp - LAMP_WIDTH / 2);
+  return { right: end, width: end - left };
 }

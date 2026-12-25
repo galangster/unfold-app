@@ -278,13 +278,13 @@ One light at the foot of the page leads to 5 places: **Today**, **Devotional**, 
 
 ### Bible Index
 - [ ] Tap the Bible tab — verify Bible index renders
-- [ ] Verify book list or book navigation appears (BookChapterNavigator)
+- [ ] Verify book list or book navigation appears (PlacePicker)
 
 ### Book & Chapter Navigator
 - [ ] Tap a book of the Bible — verify chapters list appears
 - [ ] Tap a chapter — verify navigation to the reader
 - [ ] Verify Old/New Testament division
-- [ ] Scroll through all 66 books — verify all are present
+- [ ] Verify all 66 books are on one page, with nothing to scroll
 
 ### Bible Reader
 - [ ] Verify the reader screen renders the selected chapter

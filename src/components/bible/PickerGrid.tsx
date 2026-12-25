@@ -10,7 +10,7 @@ import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Arrive, Leave } from '@/lib/arrive';
 import { BOOK_BY_ID } from '@/lib/bible-constants';
-import { pickCell, pickName, type PickGrid } from '@/lib/place-picker';
+import { pickCell, pickName, type PickGrid, testamentLine } from '@/lib/place-picker';
 import { useTheme } from '@/lib/theme';
 
 const NONE: ReadonlySet<number> = new Set();
@@ -38,7 +38,7 @@ export const PickerGrid = memo(function PickerGrid({ grid, of, current, read = N
   const { colors } = useTheme();
   const { entering, exiting } = useAccessibleAnimation();
   const isBooks = of === 'Book';
-  const testament = isBooks ? pickCell(grid, grid.breakAt).y - grid.cellHeight * 0.225 : 0;
+  const testament = isBooks ? testamentLine(grid) : 0;
   return (
     <Animated.View entering={entering(Arrive.quick())} exiting={exiting(Leave.quick())} style={StyleSheet.absoluteFill}>
       {isBooks ? <View style={[styles.between, { top: testament, left: grid.x + Spacing['2'], right: grid.x + Spacing['2'], backgroundColor: colors.border }]} /> : null}

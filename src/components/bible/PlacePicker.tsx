@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -23,14 +23,16 @@ import { IconSize, IconWeight, Layer, Measure, Page, Size, Spacing } from '@/con
 import { Tint } from '@/constants/tint';
 import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useSideRail } from '@/hooks/useSideRail';
+import { adaptiveFloatLane } from '@/lib/adaptive-layout';
 import { Arrive, Leave } from '@/lib/arrive';
 import { BOOK_BY_ID } from '@/lib/bible-constants';
 import { getChapterVerseCount, type BibleTranslation } from '@/lib/bible-db';
 import { chaptersReadByBook } from '@/lib/bible-progress';
 import { Touch } from '@/lib/haptics';
 import { LAMP_RISE } from '@/lib/lamp';
-import { booksGrid, hasRoomAbove, numbersGrid, pickAt, pickCell, pickPlace, type PickGrid, type PickRoom } from '@/lib/place-picker';
+import { besideLamp, booksGrid, hasRoomAbove, numbersGrid, pickAt, pickCell, pickPlace, type PickGrid, type PickRoom } from '@/lib/place-picker';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 
@@ -47,6 +49,8 @@ const OTHERS = Size.touch + Spacing['2'];
 const PILL = Size.touch;
 /** On a phone this narrow the longest names need smaller letters. */
 const NARROW = 390;
+/** About as wide as a letter on the place button. A name that needs more room than there is gets its short form. */
+const LETTER = 8.5;
 /** From here on the picker stands at the right, by the thumb. */
 const BY_THE_THUMB = 900;
 /** The page opens first, then what may be asked for next is made ready (ms). */
@@ -91,13 +95,15 @@ interface PlacePickerProps {
  * chapters under the finger, resting on a chapter opens its verses, and letting
  * go goes there.
  */
-export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClose, onGo, onScrub, teaches, away, isAway, inFront, hidden, beside }: PlacePickerProps) {
+export const PlacePicker = memo(function PlacePicker({ bookId, chapter, translation, open, onOpen, onClose, onGo, onScrub, teaches, away, isAway, inFront, hidden, beside }: PlacePickerProps) {
   const { colors } = useTheme();
   const { light, mode } = useLight();
   const { reducedMotion, entering, exiting } = useAccessibleAnimation();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const sideRail = useSideRail();
+  const layout = useAdaptiveLayout();
+  const lampLane = adaptiveFloatLane(layout);
 
   // ─── Where it stands ──────────────────────────────────────────────────────
   const free = window.width - insets.left - insets.right;
@@ -161,9 +167,15 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
   const counts = useRef(new Map<string, Promise<number>>());
   const versesIn = useCallback((inBook: number, inChapter: number) => {
     const key = `${translation}:${inBook}:${inChapter}`;
-    const known = counts.current.get(key) ?? getChapterVerseCount(inBook, inChapter, translation);
-    counts.current.set(key, known);
-    return known;
+    const known = counts.current.get(key);
+    if (known) return known;
+    // It answers 0 while there is no Bible to count in, which can change.
+    const asked = getChapterVerseCount(inBook, inChapter, translation).then((count) => {
+      if (count === 0) counts.current.delete(key);
+      return count;
+    });
+    counts.current.set(key, asked);
+    return asked;
   }, [translation]);
 
   const show = useCallback((next: Stage, at: Point | null) => {
@@ -200,13 +212,17 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
   const [strip, setStrip] = useState<{ bookId: number; chapter: number; count: number } | null>(null);
   const endStrip = useCallback(() => setStrip(null), []);
   const showsStrip = strip !== null && strip.bookId === bookId && strip.chapter === chapter && strip.count > 1 && !open && !isAway;
-  const go = useCallback((toBook: number, toChapter: number, verse?: number) => {
-    Touch.arrives();
+  const arrive = useCallback((toBook: number, toChapter: number, verse?: number) => {
     onGo(toBook, toChapter, verse);
     setStrip(null);
+    // A verse was named, or the reader goes on where they stopped in another book.
     if (verse !== undefined) return;
-    void versesIn(toBook, toChapter).then((count) => setStrip({ bookId: toBook, chapter: toChapter, count })).catch(() => undefined);
+    void versesIn(toBook, toChapter).then((count) => setStrip({ bookId: toBook, chapter: toChapter, count }));
   }, [onGo, versesIn]);
+  const go = useCallback((toBook: number, toChapter: number, verse?: number) => {
+    Touch.arrives();
+    arrive(toBook, toChapter, verse);
+  }, [arrive]);
   // It has done its part once the reader scrolls on, or goes elsewhere.
   useEffect(() => { if (isAway || open || hidden) setStrip(null); }, [hidden, isAway, open]);
 
@@ -215,7 +231,7 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
     const from = stageRef.current;
     const mark = touch.current.count;
     const opens = async (inBook: number, inChapter: number) => {
-      const count = await versesIn(inBook, inChapter).catch(() => 0);
+      const count = await versesIn(inBook, inChapter);
       // The finger has moved on, or lifted, while the verses were counted.
       if (count === 0 || stageRef.current !== from || touch.current.count !== mark) return;
       show({ kind: 'verses', bookId: inBook, chapter: inChapter, count }, at);
@@ -252,7 +268,7 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
     if (index < 0) return;
     Touch.select();
     if (from.kind === 'verses') return;
-    if (from.kind === 'chapters') void versesIn(from.bookId, index + 1).catch(() => 0);
+    if (from.kind === 'chapters') void versesIn(from.bookId, index + 1);
     const mark = held.count;
     held.rest = setTimeout(() => {
       if (!held.down || held.count !== mark) return;
@@ -385,7 +401,6 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
     });
     return () => pressedBack.remove();
   }, [back, isFirst, onClose, open]);
-  const chooseFound = useCallback((toBook: number, toChapter: number, verse?: number) => onGo(toBook, toChapter, verse), [onGo]);
   const openFoundBook = useCallback((found: number) => {
     setSearching(false);
     choose(found - 1);
@@ -415,8 +430,15 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
   const halo = width / 2;
 
   const pillBottom = Math.max(insets.bottom, Spacing['2']) + LAMP_RISE - PILL / 2;
-  const pageWidth = window.width - beside - insets.left - insets.right;
-  const stripWidth = Math.min(pageWidth - Spacing['4'] * 2, Measure.page);
+  // What stands beside the page covers that edge of the screen.
+  const edge = beside > 0 ? 0 : insets.right;
+  const pageWidth = window.width - beside - insets.left - edge;
+  const pill = besideLamp({ left: insets.left + Spacing['4'], right: window.width - beside - edge - Spacing['4'], lamp: lampLane.left + lampLane.width / 2 });
+  const words = place.length * LETTER + Spacing['4'] * 2 > pill.width ? `${(BOOK_BY_ID[bookId]?.abbreviation ?? '').replace(/^(\d)/, '$1 ')} ${chapter}` : place;
+  // One line, and on an open folding phone it stays off the fold.
+  const stripLane = beside > 0
+    ? { left: insets.left + (pageWidth - Math.min(pageWidth - Spacing['4'] * 2, Measure.page)) / 2, width: Math.min(pageWidth - Spacing['4'] * 2, Measure.page) }
+    : adaptiveFloatLane(layout, { margin: Spacing['4'], maxWidth: Measure.page });
   const button = (
     <GestureDetector gesture={fromButton}>
       <Animated.View
@@ -431,13 +453,13 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
         onAccessibilityAction={begin}
         hitSlop={Spacing['2']}
         style={[styles.pillPlace, {
-          right: beside + insets.right + Spacing['4'],
+          right: window.width - pill.right,
           bottom: pillBottom,
-          maxWidth: Math.max(Size.touch * 2, (window.width - beside) / 2 - Size.touch - Spacing['8']),
+          maxWidth: pill.width,
         }, pillLook]}
       >
         <FloatingSurface style={styles.pill}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={TextCap.label} style={[styles.pillText, { color: colors.text }]}>{place}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={TextCap.label} style={[styles.pillText, { color: colors.text }]}>{words}</Text>
         </FloatingSurface>
       </Animated.View>
     </GestureDetector>
@@ -445,8 +467,8 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
   const foot = hidden ? null : (
     <>
       {showsStrip && strip ? (
-        <View pointerEvents="box-none" style={[styles.strip, { bottom: pillBottom + PILL + Spacing['3'], left: insets.left + (pageWidth - stripWidth) / 2, width: stripWidth }]}>
-          <VerseStrip key={`${strip.bookId}:${strip.chapter}`} count={strip.count} width={stripWidth} onScrub={onScrub} onDone={endStrip} />
+        <View pointerEvents="box-none" style={[styles.strip, { bottom: pillBottom + PILL + Spacing['3'], left: stripLane.left, width: stripLane.width }]}>
+          <VerseStrip key={`${strip.bookId}:${strip.chapter}`} count={strip.count} width={stripLane.width} onScrub={onScrub} onDone={endStrip} />
         </View>
       ) : null}
       {teaches && !showsStrip && !open ? (
@@ -454,7 +476,7 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
           entering={entering(Arrive.rise(beat(4)))}
           exiting={exiting(Leave.quick())}
           pointerEvents="none"
-          style={[styles.hint, { right: beside + insets.right + Spacing['4'], bottom: pillBottom + PILL + Spacing['2'] }]}
+          style={[styles.hint, { right: window.width - pill.right, bottom: pillBottom + PILL + Spacing['2'] }]}
         >
           <Animated.View style={pillLook}>
             <FloatingSurface style={styles.hintBox}>
@@ -483,32 +505,32 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
         >
           <Animated.View style={[styles.panel, { left, width, top: insets.top, height }, rising]}>
             {searching ? (
-              <PickerSearch translation={translation} top={HEAD} bottom={insets.bottom + Page.gutter} onOpen={chooseFound} onOpenBook={openFoundBook} />
+              <PickerSearch translation={translation} top={HEAD} bottom={insets.bottom + Page.gutter} onOpen={arrive} onOpenBook={openFoundBook} />
             ) : (
               <>
                 <GestureDetector gesture={onPage}>
                   <View collapsable={false} style={StyleSheet.absoluteFill}>
-                <Animated.View pointerEvents="none" style={[styles.spot, spot]}>
-                  <View style={[styles.halo, { width: halo, height: halo, marginLeft: -halo / 2, marginTop: -halo / 2 }]}>
-                    <LightPool width={halo} color={light} strength={Glowing.passage[mode]} />
-                  </View>
-                  <View style={[styles.chosen, { backgroundColor: alpha(colors.accent, Tint.wash) }]} />
-                </Animated.View>
-                <PickerGrid
-                  key={grid.id}
-                  grid={grid}
-                  of={stage.kind === 'books' ? 'Book' : stage.kind === 'chapters' ? 'Chapter' : 'Verse'}
-                  current={stage.kind === 'books' ? bookId : stage.kind === 'chapters' && stage.bookId === bookId ? chapter : undefined}
-                  read={stage.kind === 'chapters' ? read[stage.bookId] : undefined}
-                  names={width > Measure.dialog ? 'large' : width < NARROW ? 'small' : 'usual'}
-                  reachable={open}
-                  onChoose={choose}
-                  onVerses={stage.kind === 'chapters' ? openVerses : undefined}
-                />
+                    <Animated.View pointerEvents="none" style={[styles.spot, spot]}>
+                      <View style={[styles.halo, { width: halo, height: halo, marginLeft: -halo / 2, marginTop: -halo / 2 }]}>
+                        <LightPool width={halo} color={light} strength={Glowing.passage[mode]} />
+                      </View>
+                      <View style={[styles.chosen, { backgroundColor: alpha(colors.accent, Tint.wash) }]} />
+                    </Animated.View>
+                    <PickerGrid
+                      key={grid.id}
+                      grid={grid}
+                      of={stage.kind === 'books' ? 'Book' : stage.kind === 'chapters' ? 'Chapter' : 'Verse'}
+                      current={stage.kind === 'books' ? bookId : stage.kind === 'chapters' && stage.bookId === bookId ? chapter : undefined}
+                      read={stage.kind === 'chapters' ? read[stage.bookId] : undefined}
+                      names={width > Measure.dialog ? 'large' : width < NARROW ? 'small' : 'usual'}
+                      reachable={open}
+                      onChoose={choose}
+                      onVerses={stage.kind === 'chapters' ? openVerses : undefined}
+                    />
                   </View>
                 </GestureDetector>
                 {showsOthers && stage.kind === 'books' ? (
-                  <View style={[styles.others, { top: books.y - OTHERS }]}><AlsoReading row openBookId={bookId} onOpen={onGo} /></View>
+                  <View style={[styles.others, { top: books.y - OTHERS }]}><AlsoReading row openBookId={bookId} onOpen={arrive} /></View>
                 ) : null}
                 <View pointerEvents="none" style={styles.head}>
                   <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={TextCap.display} style={[styles.title, { color: colors.text }]}>{title}</Text>
@@ -532,7 +554,7 @@ export function PlacePicker({ bookId, chapter, translation, open, onOpen, onClos
       ) : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFill, zIndex: Layer.float },

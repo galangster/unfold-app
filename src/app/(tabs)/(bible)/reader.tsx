@@ -34,10 +34,10 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { useBibleChapter } from '@/hooks/useBibleChapter';
 import { buildBibleReaderLayoutKey, resolveBibleReaderLocation, resolveInitialVerseAnchor, resolveTargetVerse } from '@/lib/bible-reader-params';
 import { useBibleDb } from '@/hooks/useBibleDb';
-import { BIBLE_BOOKS, citationBookName, getNextChapter, getPreviousChapter, formatScriptureReference, quoteVerses } from '@/lib/bible-constants';
+import { BIBLE_BOOKS, citationBookName, formatScriptureReference, quoteVerses } from '@/lib/bible-constants';
 import { chapterAt, chapterNumber } from '@/lib/bible-chapter-order';
 import { holdsFrom, versesBetween } from '@/lib/bible-chosen-verses';
-import { followRoute, goToVerse, NOWHERE } from '@/lib/bible-place';
+import { followRoute, goToVerse, NOWHERE, turnsOver, turnsTo } from '@/lib/bible-place';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { passageReference, verseId, type VersePlace } from '@/lib/bible-study';
 import { endUnlessAt, followPassage, goBack, lastLeft, NO_TRAIL, turnPage } from '@/lib/bible-trail';
@@ -86,6 +86,8 @@ type NotedVerses = Pick<BibleHighlight, 'bookId' | 'bookName' | 'chapter' | 'ver
 const bibleReaderHints = new MMKV({ id: 'unfold-bible-reader-hints' });
 const HAS_SEEN_SWIPE_HINT_KEY = 'hasSeenChapterSwipeHint';
 const HAS_USED_PLACE_KEY = 'hasUsedPlaceButton';
+/** The route has shown every page turn by now. */
+const TURNS_OVER_MS = 1000;
 
 export default function BibleReaderScreen() {
   const { colors, isDark } = useTheme();
@@ -397,17 +399,22 @@ export default function BibleReaderScreen() {
     setTimeout(() => noteInputRef.current?.focus(), 100);
   }, [verses, selectedVerses, book, bookId, chapter, translation, highlights, clearSelection]);
 
+  const openNoteRef = useRef<NotedVerses | null>(null);
+  useEffect(() => { openNoteRef.current = noteOn; }, [noteOn]);
   /** Writes the note in the composer to its verses. Returns their reference. */
   const commitNote = useCallback(() => {
-    if (!noteOn) return null;
-    const { highlightId, ...passage } = noteOn;
+    // Two turns can come before the first is drawn, and a note is written once.
+    const open = openNoteRef.current;
+    if (!open) return null;
+    openNoteRef.current = null;
+    const { highlightId, ...passage } = open;
     const note = noteTextRef.current.trim();
     const isStillThere = useUnfoldStore.getState().bibleHighlights.some((h) => h.id === highlightId);
     if (highlightId && isStillThere) updateBibleHighlightNote(highlightId, note);
     // No color: a marker next to the verse number, and no highlight on the words.
     else if (note) addBibleHighlight({ ...passage, color: null, note });
     return formatScriptureReference(passage.bookName, passage.chapter, passage.verseStart, passage.verseEnd);
-  }, [noteOn, addBibleHighlight, updateBibleHighlightNote]);
+  }, [addBibleHighlight, updateBibleHighlightNote]);
 
   const handleSaveNote = useCallback(() => {
     const refStr = commitNote();
@@ -464,9 +471,6 @@ export default function BibleReaderScreen() {
 
   // ─── Chapter navigation ───────────────────────────────────────────────────
 
-  const nextChapter = useMemo(() => getNextChapter(bookId, chapter), [bookId, chapter]);
-  const prevChapter = useMemo(() => getPreviousChapter(bookId, chapter), [bookId, chapter]);
-
   /** The pager has turned the page. The route follows it. */
   const navigateChapter = useCallback((turningTo: number, from: number) => {
     const beside = chapterAt(turningTo);
@@ -475,10 +479,19 @@ export default function BibleReaderScreen() {
     keepUnsavedNote();
     clearSelection();
     bringBack();
-    setPlace((before) => ({ ...before, turningTo }));
+    setPlace((before) => turnsTo(before, turningTo));
     setTrail((before) => turnPage(before, from, turningTo));
     router.setParams({ bookId: String(beside.bookId), chapter: String(beside.chapter), verse: '1' });
   }, [router, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
+
+  const isTurning = place.turning.length > 0;
+  const isTurningRef = useRef(isTurning);
+  isTurningRef.current = isTurning;
+  useEffect(() => {
+    if (!isTurning) return;
+    const timer = setTimeout(() => setPlace(turnsOver), TURNS_OVER_MS);
+    return () => clearTimeout(timer);
+  }, [isTurning, number]);
 
   // Another tab can open a chapter here while verses of this one are chosen.
   const leaveVerses = useRef<() => void>(() => {});
@@ -494,6 +507,7 @@ export default function BibleReaderScreen() {
   // The place button says what it does until it has been used.
   const [teaches, setTeaches] = useState(() => !(bibleReaderHints.getBoolean(HAS_USED_PLACE_KEY) ?? false));
   const openNavigator = useCallback(() => {
+    Keyboard.dismiss();
     setShowNavigator(true);
     setTeaches(false);
     bibleReaderHints.set(HAS_USED_PLACE_KEY, true);
@@ -510,8 +524,11 @@ export default function BibleReaderScreen() {
     keepUnsavedNote();
     clearSelection();
     bringBack();
+    // This isn't one of the turns still on their way.
+    setPlace(turnsOver);
     const selected = chapterNumber({ bookId: selectedBookId, chapter: selectedChapter });
-    if (selected === number) {
+    // From the ref, so a turned page doesn't draw the picker's books again.
+    if (selected === chosenRef.current.number) {
       setPlace((before) => goToVerse(before, verse));
       return;
     }
@@ -520,7 +537,7 @@ export default function BibleReaderScreen() {
       chapter: String(selectedChapter),
       verse: String(verse ?? 1),
     });
-  }, [router, number, clearSelection, bringBack, keepUnsavedNote]);
+  }, [router, clearSelection, bringBack, keepUnsavedNote]);
 
   const handleNavigatorSelect = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
     setShowNavigator(false);
@@ -533,7 +550,8 @@ export default function BibleReaderScreen() {
   const wayBack = lastLeft(trail, number);
   const showsWayBack = wayBack !== null && !showActions && !showNavigator;
   // A chapter reached some other way ends it for good, also if the reader returns here later.
-  useEffect(() => setTrail((before) => endUnlessAt(before, number)), [number]);
+  // While pages are still turning, the trail is ahead of the page.
+  useEffect(() => { if (!isTurningRef.current) setTrail((before) => endUnlessAt(before, number)); }, [number]);
 
   const handleFollow = useCallback((to: VersePlace) => {
     if (!studied) return;

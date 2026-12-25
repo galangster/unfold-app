@@ -1,5 +1,6 @@
 import { BIBLE_BOOKS } from '@/lib/bible-constants';
-import { booksGrid, hasRoomAbove, numbersGrid, pickAt, pickCell, pickName, pickPlace, stripMarks, type PickGrid, type PickRoom } from '@/lib/place-picker';
+import { LAMP_WIDTH } from '@/lib/lamp';
+import { besideLamp, booksGrid, hasRoomAbove, numbersGrid, pickAt, pickCell, pickName, pickPlace, stripMarks, type PickGrid, type PickRoom } from '@/lib/place-picker';
 
 const PHONE: PickRoom = { width: 402, top: 56, bottom: 770 };
 const SMALL_PHONE: PickRoom = { width: 375, top: 56, bottom: 640 };
@@ -67,6 +68,18 @@ describe('place picker', () => {
     expect(named[named.length - 1].verse).toBe(count);
     for (let index = 1; index < named.length; index += 1) expect(named[index].x - named[index - 1].x).toBeGreaterThanOrEqual(29.9);
     expect(marks[marks.length - 1].x).toBeLessThanOrEqual(322.01);
+  });
+
+  it.each([
+    ['a phone', { left: 16, right: 386, lamp: 201 }],
+    ['an open iPhone Duo', { left: 84, right: 855, lamp: 713 }],
+    ['an iPad with Study beside the page', { left: 16, right: 581, lamp: 597 }],
+  ])('keeps the place button clear of the lamp on %s', (_name, page) => {
+    const pill = besideLamp(page);
+    expect(pill.right).toBeLessThanOrEqual(page.right);
+    expect(pill.width).toBeGreaterThanOrEqual(76);
+    const start = pill.right - pill.width;
+    expect(start >= page.lamp + LAMP_WIDTH / 2 || pill.right <= page.lamp - LAMP_WIDTH / 2).toBe(true);
   });
 
   it('writes the names out, save for the three that are too long', () => {
