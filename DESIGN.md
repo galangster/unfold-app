@@ -38,7 +38,7 @@ radii:
 ## Overview
 
 Unfold is a React Native app with Expo. Styles use the tokens in `src/constants`.
-NativeWind stays in the build, but `tailwind.config.js` carries no theme and `className` is a lint error.
+There is no NativeWind or Tailwind, and `className` is a lint error.
 The design context file `.impeccable.md` gives the personality: warm, sacred, and personal.
 The interface is a calm editorial devotional companion. It is not a dashboard.
 

@@ -66,7 +66,7 @@ export function ActiveSeriesBookHero({
             >
               {/* The page stays full size for its capture, but only shows behind the front board, never through the book's open corners. */}
               <View testID="book-interior-clip" pointerEvents="none" style={[styles.interiorClip, { width: board.frontWidth, height: board.frontHeight }]}>
-                <View ref={pageRef} testID="book-interior-capture" cssInterop={false} collapsable={false}
+                <View ref={pageRef} testID="book-interior-capture" collapsable={false}
                   accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
                   style={[styles.interior, { width: size.width, height: size.height }, { backgroundColor: paper.surface, padding: 24 * previewScale, gap: 16 * previewScale }]}>
                   <Text allowFontScaling={false} style={interiorCaptionStyle}>{bookDayCaption(page)}</Text>
@@ -76,7 +76,7 @@ export function ActiveSeriesBookHero({
                   {page.scriptureReference ? <Text allowFontScaling={false} style={[interiorCaptionStyle, { color: paper.accent }]}>{page.scriptureReference}</Text> : null}
                 </View>
               </View>
-              <View ref={coverRef} testID="book-cover-capture" cssInterop={false} collapsable={false}>
+              <View ref={coverRef} testID="book-cover-capture" collapsable={false}>
                 <SeriesBookCover devotional={book} width={size.width} height={size.height} read={read} />
               </View>
             </View>

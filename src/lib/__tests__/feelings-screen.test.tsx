@@ -1,6 +1,5 @@
 import React from 'react';
 import * as ReactNative from 'react-native';
-import { cssInterop } from 'react-native-css-interop';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import FeelingsScreen from '@/app/feelings';
@@ -54,9 +53,8 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-// On device React Native 0.86's ScrollView is a function component behind
-// NativeWind's interop; the preset mock is a class. This stand-in sits behind
-// the interop, as on device, and records scrollTo.
+// On device React Native 0.86's ScrollView is a function component; the preset
+// mock is a class. This stand-in is a function, as on device, and records scrollTo.
 jest.mock('react-native/Libraries/Components/ScrollView/ScrollView', () => {
   const { createElement, useImperativeHandle } = jest.requireActual('react');
   function ScrollView({ ref, children }: { ref?: unknown; children?: unknown }) {
@@ -65,7 +63,6 @@ jest.mock('react-native/Libraries/Components/ScrollView/ScrollView', () => {
   }
   return { __esModule: true, default: ScrollView };
 });
-cssInterop(ReactNative.ScrollView, { className: 'style' });
 
 const pressButton = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 const expectList = () => expect(screen.getByRole('header', { name: 'How are you?' })).toBeTruthy();
