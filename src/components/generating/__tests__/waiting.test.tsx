@@ -23,8 +23,8 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: chain,
     FadeOut: chain,
     cancelAnimation: () => undefined,
-    interpolate: () => 0,
-    useSharedValue: (value: unknown) => ({ value }),
+    interpolate: (at: number, [a, b]: number[], [from, to]: number[]) => from + ((at - a) / (b - a)) * (to - from),
+    useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
     useAnimatedStyle: () => ({}),
     withDelay: (_ms: number, value: unknown) => value,
     withRepeat: (value: unknown) => value,
@@ -58,7 +58,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('GenerationPulse', () => {
-  const pulse = <GenerationPulse color="#C8A55A" words={['Maya', 'Patience']} />;
+  const pulse = <GenerationPulse words={['Maya', 'Patience']} />;
 
   it('lets each word rise once', () => {
     const tree = render(pulse);
@@ -72,15 +72,28 @@ describe('GenerationPulse', () => {
     act(() => tree.unmount());
   });
 
+  it('takes the light of each word in, and has it all where no words rise', () => {
+    const light = (tree: renderer.ReactTestRenderer) => tree.root.findByType('LightFigure' as never).props.within.value;
+    const tree = render(pulse);
+    const first = light(tree);
+    wait(5000);
+    expect(light(tree)).toBeGreaterThan(first);
+    expect(light(tree)).toBe(1);
+    mockReducedMotion = true;
+    const still = render(pulse);
+    expect(light(still)).toBe(1);
+    act(() => { tree.unmount(); still.unmount(); });
+  });
+
   it('starts a word over when the reader comes back to the app', () => {
     const tree = render(pulse);
     wait(3000);
     mockForegrounded = false;
-    act(() => tree.update(<GenerationPulse color="#C8A55A" words={['Maya', 'Patience']} />));
+    act(() => tree.update(<GenerationPulse words={['Maya', 'Patience']} />));
     wait(60_000);
     expect(shown(tree)).toEqual([]);
     mockForegrounded = true;
-    act(() => tree.update(<GenerationPulse color="#C8A55A" words={['Maya', 'Patience']} />));
+    act(() => tree.update(<GenerationPulse words={['Maya', 'Patience']} />));
     wait(3000);
     expect(shown(tree)).toEqual(['Maya']);
     act(() => tree.unmount());
@@ -93,28 +106,28 @@ describe('GenerationPulse', () => {
     wait(5000);
     const told = [picture(tree)];
     for (let turn = 0; turn < 4; turn++) {
-      wait(4600);
+      wait(7200);
       told.push(picture(tree));
     }
-    expect(told).toEqual(['you', 'heart', 'book', 'writing', 'you']);
+    expect(told).toEqual(['you', 'heart', 'book', 'flame', 'you']);
     act(() => tree.unmount());
   });
 
   it('keeps its picture while the app is not in front, and goes on from there', () => {
-    const again = () => <GenerationPulse color="#C8A55A" />;
+    const again = () => <GenerationPulse />;
     const tree = render(again());
-    wait(4600);
+    wait(7200);
     expect(picture(tree)).toBe('heart');
     mockForegrounded = false;
     act(() => tree.update(again()));
     for (let turn = 0; turn < 3; turn++) {
-      wait(4600);
+      wait(7200);
       expect(picture(tree)).toBe('heart');
     }
     mockForegrounded = true;
     act(() => tree.update(again()));
     expect(picture(tree)).toBe('heart');
-    wait(4600);
+    wait(7200);
     expect(picture(tree)).toBe('book');
     act(() => tree.unmount());
   });
