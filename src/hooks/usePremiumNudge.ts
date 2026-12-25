@@ -15,6 +15,7 @@ import {
   type EligibleNudge,
 } from '@/lib/nudges';
 import { decideStreakContinuation } from '@/lib/streak-helpers';
+import { useBackFrom } from '@/lib/welcome-back';
 
 interface UsePremiumNudgeResult {
   nudge: EligibleNudge | null;
@@ -23,7 +24,8 @@ interface UsePremiumNudgeResult {
 }
 
 
-export function usePremiumNudge(): UsePremiumNudgeResult {
+/** `now` is Today's clock, which moves at midnight and on resume while Today stays mounted. */
+export function usePremiumNudge(now: Date): UsePremiumNudgeResult {
   // Store selectors — all primitives or stable references
   const premiumPolicy = usePremiumAccessPolicy();
   // Premium nudges are upsells. Suppress them not only for granted access,
@@ -63,12 +65,15 @@ export function usePremiumNudge(): UsePremiumNudgeResult {
     [streakJustResetFlag, streakCurrent, streakLastReadDate, streakGraceDaysUsedThisWeek, streakWeekStart, streakWeekendAmnesty, streakFreezes, isPremiumUser]
   );
 
+  // Nobody who has just come back is shown what they lost.
+  const isBack = useBackFrom(now) !== null;
+
   // Build context and evaluate
   const nudge = useMemo(() => {
     const ctx: NudgeContext = {
       isPremium: shouldSuppressPremiumNudges,
       streakCurrent,
-      streakJustReset,
+      streakJustReset: streakJustReset && !isBack,
       seriesJustCompleted: justCompletedSeriesTitle,
     };
 
@@ -83,6 +88,7 @@ export function usePremiumNudge(): UsePremiumNudgeResult {
     shouldSuppressPremiumNudges,
     streakCurrent,
     streakJustReset,
+    isBack,
     justCompletedSeriesTitle,
     nudgeImpressions,
     nudgeShownThisSession,

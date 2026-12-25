@@ -1,4 +1,5 @@
 import { JOURNAL_LOCK_KEY, resetJournalLock } from '@/lib/journal-lock';
+import { WELCOME_BACK_KEY, forgetReturn } from '@/lib/welcome-back';
 import { disposeAmbientAudio } from './ambient-audio';
 import { AMBIENT_AUDIO_PERSIST_NAME, AMBIENT_AUDIO_INITIAL_STATE, useAmbientAudioState } from './ambient-audio-state';
 import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
@@ -175,6 +176,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   VOICE_CHECK_IN_DRAFT_KEY,
   SOUND_EFFECTS_ENABLED_KEY,
   JOURNAL_LOCK_KEY,
+  WELCOME_BACK_KEY,
   SUCCESS_CUE_LEDGER_KEY,
   RECENT_SEARCHES_KEY,
   TOUCH_ENABLED_KEY,
@@ -349,6 +351,7 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   clearCompanionDrafts();
   clearPersonalContextEdit();
   resetJournalLock();
+  forgetReturn();
 
   // Voice audio is stored outside Zustand. It goes before the MMKV sweep, which
   // would forget where it is.
