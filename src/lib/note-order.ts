@@ -36,6 +36,12 @@ function noteName(note: Note): string {
   return title;
 }
 
+/** The notes of one folder, the starred ones, or all of them. A folder shows its own notes, not those of the folders inside it. */
+export function notesIn(notes: Note[], { folderId, favorites }: { folderId?: string | null; favorites?: boolean }): Note[] {
+  if (folderId) return notes.filter((note) => note.folderId === folderId);
+  return favorites ? notes.filter((note) => note.isFavorite) : notes;
+}
+
 export function orderNotes(notes: Note[], order: NoteOrder): Note[] {
   if (order !== 'title') return sortJournalItemsByDateDescending(notes, (note) => noteDate(note, order));
   return [...notes].sort((a, b) => byName.compare(noteName(a), noteName(b)));

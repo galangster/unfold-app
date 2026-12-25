@@ -59,6 +59,19 @@ describe('NoteCard category', () => {
   });
 });
 
+it('says and shows which note is on the facing page, and nothing about it elsewhere', () => {
+  const card = (open?: boolean) => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => { tree = renderer.create(<NoteCard note={note('general')} open={open} onPress={jest.fn()} />); });
+    const button = tree.root.findAll((node) => node.props.accessibilityRole === 'button')[0];
+    const lit = JSON.stringify(tree.toJSON()).includes('"backgroundColor"');
+    return { state: button.props.accessibilityState, lit };
+  };
+  expect(card(true)).toEqual({ state: { selected: true }, lit: true });
+  expect(card(false)).toEqual({ state: { selected: false }, lit: false });
+  expect(card()).toEqual({ state: undefined, lit: false });
+});
+
 it('reads the folder, the star and the checklist, and names a note by its first line', () => {
   const written = {
     ...note('general'),

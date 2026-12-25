@@ -266,6 +266,37 @@ describe('notebook search', () => {
   });
 });
 
+describe('the list a note is opened from', () => {
+  const openFirst = (tree: any) => {
+    const list = tree.root.findAllByType(FlatList)[0].props;
+    let row: any;
+    act(() => { row = renderer.create(list.renderItem({ item: list.data[0], index: 0 })); });
+    mockPush.mockClear();
+    const { SwipeableNoteCard } = require('@/components/notebook/SwipeableNoteCard');
+    act(() => row.root.findByType(SwipeableNoteCard).props.onPress(list.data[0].note));
+    return mockPush.mock.calls[0][0].params;
+  };
+
+  it('goes along to stand beside the note: its folder, the starred ones, or neither from a search', () => {
+    useUnfoldStore.getState().reset();
+    useUnfoldStore.setState({
+      notes: [{ ...NOTES[0], folderId: 'f', isFavorite: true }, NOTES[1]],
+      folders: [{ id: 'f', name: 'Sermons', sortOrder: 0, createdAt: T0, updatedAt: T0 }],
+    } as never);
+    let tree: any;
+    act(() => { tree = renderer.create(<JournalHubScreen />); });
+    act(() => tree.root.findAll((node: any) => node.type === TouchableOpacity && node.props.accessibilityLabel === 'Notebook tab, 2 of 3')[0].props.onPress());
+    expect(openFirst(tree)).toEqual({ noteId: 'sermon' });
+    act(() => mockShown.FolderChips.favorites.onPress());
+    expect(openFirst(tree)).toEqual({ noteId: 'sermon', favorites: 'true' });
+    act(() => mockShown.FolderChips.onSelectFolder('f'));
+    expect(openFirst(tree)).toEqual({ noteId: 'sermon', folderId: 'f' });
+    searchNotebook(tree, 'Sunday');
+    expect(openFirst(tree)).toEqual({ noteId: 'sermon' });
+    act(() => tree.unmount());
+  });
+});
+
 describe('one search', () => {
   let tree: any;
   const savedList = () => mockShown.SavedSegment.list as SavedList;
