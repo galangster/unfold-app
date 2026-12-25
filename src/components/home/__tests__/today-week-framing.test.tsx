@@ -69,7 +69,12 @@ jest.mock('@/lib/store', () => ({
     selector({ journalEntries: [], getJournalEntry: () => undefined }),
 }));
 
+const mockLand = jest.fn();
+jest.mock('@/components/light/DaySky', () => ({ DaySky: ({ children }: { children?: React.ReactNode }) => children ?? null }));
+jest.mock('@/components/light/DayLand', () => ({ DayLand: (props: object) => { mockLand(props); return null; } }));
+
 import { DevotionalCard } from '../DevotionalCard';
+import { landFor } from '@/lib/day-lands';
 import { computeDevotionalState, type ComputeInput, type DevotionalCardState } from '../compute-devotional-state';
 import type { Devotional, DevotionalDay } from '@/lib/store';
 import { readSeriesWeeks } from '@/lib/series-weeks';
@@ -164,6 +169,20 @@ describe('The day under the title (rows 8-12)', () => {
   it('never caps the week line with a line limit (row 16)', () => {
     const screen = render(<DevotionalCard state={revealReady()} />);
     expect(screen.getByText('Week 2 · Day 3 of 7').props.numberOfLines).toBeUndefined();
+  });
+});
+
+describe('The land under the sky', () => {
+  beforeEach(() => mockLand.mockClear());
+
+  it('is the one the last sun came up over, also when a missed day was read last', () => {
+    render(<DevotionalCard state={tomorrowLocked(null)} seriesId="dev-synthetic" readDays={[1, 3, 4, 2]} />);
+    expect(mockLand).toHaveBeenLastCalledWith(expect.objectContaining({ name: landFor('dev-synthetic', 2), still: true }));
+  });
+
+  it('waits in the dark while there is a reading to do', () => {
+    render(<DevotionalCard state={unread(null)} seriesId="dev-synthetic" readDays={[1, 2]} />);
+    expect(mockLand).not.toHaveBeenCalled();
   });
 });
 

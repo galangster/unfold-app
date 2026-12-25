@@ -151,5 +151,7 @@ export function skyGeometry(width: number, height: number, above = 0) {
   const scale = figureWidth / FIGURE.width;
   const left = (width - figureWidth) / 2;
   const top = above + (room - FIGURE.height * scale) * 0.4;
-  return { horizon, scale, place: ({ x, y }: SkyPlace): SkyPlace => ({ x: left + x * scale, y: top + y * scale }) };
+  /** How far above the horizon the lowest star can stand. */
+  const clear = horizon - top - FIGURE.height * scale;
+  return { horizon, scale, clear, place: ({ x, y }: SkyPlace): SkyPlace => ({ x: left + x * scale, y: top + y * scale }) };
 }

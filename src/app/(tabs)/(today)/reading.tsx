@@ -96,6 +96,8 @@ import { isTransientGenerationError, toFriendlyRemainingDaysGenerationError } fr
 import { logBugEvent, logBugError } from '@/lib/bug-logger';
 import { logger } from '@/lib/logger';
 import { CompletionCelebration } from '@/components/CompletionCelebration';
+import { landEffect } from '@/components/light/land-shaders';
+import { landFor } from '@/lib/day-lands';
 import { getCompletionDismissRoute, type CompletionDismissTarget } from '@/lib/completion-dismiss-route';
 import { completionAnnouncement, resolveWeekCompletion, whatIsAhead } from '@/lib/completion-next-step';
 import { readSeriesWeeks, withholdsWeekPromise } from '@/lib/series-weeks';
@@ -1738,6 +1740,12 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       ahead: whatIsAhead(currentDevotional, viewingDay, new Date(), { seriesPaused: weekSeriesPaused }),
     };
   }, [showCelebration, effectiveDevotionalId, currentDevotional, viewingDay, totalDays, streakCurrent, weekSeriesPaused]);
+  // The land at the end of this day is made ready while the reader reads, not as they finish.
+  useEffect(() => {
+    if (!effectiveDevotionalId) return;
+    const made = setTimeout(() => landEffect(landFor(effectiveDevotionalId, viewingDay)), 2000);
+    return () => clearTimeout(made);
+  }, [effectiveDevotionalId, viewingDay]);
   const completionDismissTarget = getCompletionDismissRoute(celebrationType, params.from, hostTab);
   const completionReturnLabel = completionDismissTarget === '/(tabs)/(study)'
     ? 'Return to Devotional'

@@ -52,7 +52,7 @@ export function lineEffect(name: string, source: string): SkRuntimeEffect | null
   let effect: SkRuntimeEffect | null = null;
   let reason: unknown = new Error('No shader came back');
   try { effect = Skia.RuntimeEffect.Make(source); } catch (error) { reason = error; }
-  if (!effect) void logBugError('light-lines', reason, undefined, { shader: name });
+  if (!effect) void logBugError('light-lines', reason, undefined, { element: name });
   made.set(source, effect);
   return effect;
 }
