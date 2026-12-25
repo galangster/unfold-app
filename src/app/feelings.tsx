@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
   halfRow: { flexBasis: '40%', flexGrow: 1 },
   wholeRow: { flexBasis: '100%' },
   // A 1 pt rule above each word, as the approved prototype draws it.
-  word: { minHeight: 58, justifyContent: 'center', borderTopWidth: Stroke.line, paddingVertical: Spacing['2'] },
+  word: { minHeight: Size.row, justifyContent: 'center', borderTopWidth: Stroke.line, paddingVertical: Spacing['2'] },
   wordText: { ...Type.line.title.headline, letterSpacing: Tracking.tight, marginTop: trimToLine(FontSize.headline, 34) },
   answerWord: {
     ...Type.line.title['6xl'],

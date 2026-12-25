@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: Spacing['3.5'],
-    minHeight: 68,
+    minHeight: Size.rowTall,
     paddingVertical: Spacing['2'],
     paddingHorizontal: Spacing['4'],
   },

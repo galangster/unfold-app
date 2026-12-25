@@ -6,7 +6,7 @@
  *
  * Zero and `transparent` are always fine. `width` and `height` are layout facts
  * rather than scale steps, so they are not checked, except the 44 point touch
- * area and a line drawn as a thin box. `maxWidth` is a step of `Measure`. Vibration goes through lib/haptics.
+ * area, the least height of a row and a line drawn as a thin box. `maxWidth` is a step of `Measure`. Vibration goes through lib/haptics.
  */
 
 const SPACE = /^(padding|margin)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$|^(gap|rowGap|columnGap)$/;
@@ -14,6 +14,8 @@ const RADIUS = /^border([A-Z][a-z]+)*Radius$/;
 const STROKE = /^border([A-Z][a-z]+)?Width$/;
 const TOUCH = /^(min)?(width|height)$/i;
 const TOUCH_AREA = 44;
+/** The least height of a row, in the steps of `Size`. */
+const ROWS = new Set([TOUCH_AREA, 60, 64, 68]);
 /** `height: 1` is a divider, and `Stroke` says how thick. */
 const HAIR = /^(width|height)$/;
 const HAIRS = new Set([0.5, 1, 1.5]);
@@ -65,6 +67,7 @@ const TOKENS = {
   tint: "Tint or Veil in constants/tint",
   stroke: "Stroke in constants/spacing",
   touch: "Size.touch in constants/spacing",
+  row: "Size.touch, row, rowLarge or rowTall in constants/spacing",
   hair: "Stroke in constants/spacing",
   layer: "Layer in constants/spacing",
   measure: "Measure in constants/spacing",
@@ -86,6 +89,7 @@ function kindOf(name) {
   if (SPACE.test(name)) return "space";
   if (RADIUS.test(name)) return "radius";
   if (STROKE.test(name)) return "stroke";
+  if (name === "minHeight") return "row";
   if (TOUCH.test(name)) return "touch";
   if (name === "zIndex") return "layer";
   if (name === "maxWidth") return "measure";
@@ -142,6 +146,7 @@ function isHandTyped(kind, node) {
   if (kind === "fontFamily") return typeof node.value === "string";
   if (kind === "weight") return true;
   if (kind === "touch") return node.value === TOUCH_AREA;
+  if (kind === "row") return ROWS.has(node.value);
   if (kind === "hair") return HAIRS.has(node.value);
   if (kind === "strength") return typeof node.value === "number" && fades(node);
   if (kind === "layer") return typeof node.value === "number" && node.value !== 0;
