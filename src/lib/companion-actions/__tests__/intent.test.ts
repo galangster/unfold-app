@@ -46,6 +46,22 @@ describe('hearing an action', () => {
     ['make my devotionals 5 minutes long', 'reading.length', { value: '5' }],
     ['take my readings deeper', 'reading.depth', { value: 'theological' }],
     ["update what's going on in my life", 'life.update'],
+    // The church year
+    ['show me the church year', 'year.open'],
+    ['open the liturgical calendar', 'year.open'],
+    ['what season are we in in the church year', 'year.open'],
+    ['what liturgical season is it', 'year.open'],
+    ['open the year', 'year.open'],
+    ['change how I keep the year', 'year.keep'],
+    ['hide the church year', 'year.keep', { value: 'none' }],
+    ['turn the church year off', 'year.keep', { value: 'none' }],
+    ['turn on the church year', 'year.keep'],
+    ['turn the church year on', 'year.keep'],
+    ['follow the Greek Orthodox Easter', 'year.easter', { value: 'eastern' }],
+    ['show me my year', 'story.open'],
+    ['follow the Orthodox Easter', 'year.easter', { value: 'eastern' }],
+    ['use the western calendar', 'year.easter', { value: 'western' }],
+    ['show me my story', 'story.open'],
     // Bible
     ['Open Psalm 23', 'bible.open', { reference: 'Psalm 23' }],
     ['take me to 1 Corinthians 13:4', 'bible.open', { reference: '1 Corinthians 13:4' }],
@@ -290,6 +306,7 @@ describe('hearing an action', () => {
     'a study about sleep says I\'m normal', 'series on TV', 'invite my mother', 'I\'m done with church', 'I\'m done with my marriage', 'put my life on hold', 'take a break from work',
     'mute my thoughts', 'find God in the Bible', 'make everything new', 'I want you to be honest', 'I go by faith', 'my prayer was not answered', 'I need help with my marriage',
     'dear God, thank you', 'I deleted my note to her', 'my story is a sad one', 'help me be nicer to my wife', 'I don\'t want this series of losses to continue',
+    'When is Easter?', 'is it Lent already', 'what season is it', 'what season are we in', 'switch to the orthodox church', 'it has been a hard year', 'my church calendar is full',
     'remind me tomorrow', 'remind me tomorrow at 7', 'journal about my day with my mother and how it went',
   ])('leaves this to the conversation: %s', (text) => {
     expect(heard(text)).toBeNull();

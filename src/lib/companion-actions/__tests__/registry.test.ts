@@ -48,6 +48,7 @@ const SCREENS: Record<string, string | null> = {
   'how-it-works': 'how.open',
   'life-update': 'life.update',
   'new-series': 'series.new',
+  year: 'year.open',
   onboarding: 'series.new',
   paywall: 'premium.open',
   'streak-settings': 'streak.open',

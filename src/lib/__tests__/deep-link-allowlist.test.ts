@@ -31,6 +31,7 @@ function expectRejected(url: string, reason?: string) {
 describe('deep-link allowlist — legitimate producers', () => {
   it('opens life updates without accepting an external generation shortcut', () => {
     expectAllowed('unfold://life-update', '/life-update');
+    expectAllowed('unfold://year', '/year');
     expectRejected('unfold://life-update?next=series');
   });
 

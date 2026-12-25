@@ -363,6 +363,24 @@ export const Night = {
   lasts: 11000,
 } as const;
 
+/** The year as a circle (`components/year`). */
+export const YearMove = {
+  /** The light comes round from the top until the ring is whole (ms). */
+  comes: 3600,
+  /** From the whole year to one day, and back. */
+  near: { duration: 2600, easing: Ease.glide },
+  /** The ring makes room for the choice under it. */
+  aside: { duration: 1100, easing: Ease.glide },
+  /** One way of keeping the year turning into another. */
+  changes: { duration: 1200, easing: Ease.glide },
+  /** Coming to rest on a day after the finger has let go. */
+  settles: { duration: 900, easing: Ease.out },
+  /** Going to a day far off, such as today. */
+  returns: { duration: 1800, easing: Ease.glide },
+  /** A day has to stay at the top this long before its verse comes (ms). */
+  rests: 260,
+} as const;
+
 /** What a finger does in a way to study (components/methods). */
 export const Study = {
   /** A thumb held until the light opens, and what happens if it lifts early. */

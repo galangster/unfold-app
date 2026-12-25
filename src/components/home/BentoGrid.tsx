@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { YearRow } from '@/components/year/YearRow';
 import { Touch } from '@/lib/haptics';
 import { TextCap, Type } from '@/constants/typography';
 
@@ -45,32 +46,35 @@ export function BentoGrid({ onNewSeries, music }: {
       entering={entering(Arrive.soft(Delay.sm))}
       style={styles.container}
     >
-      <View style={styles.row}>
-        {items.map((item) => (
-          <PressFade
-            key={item.label}
-            onPress={() => {
-              Touch.tap();
-              router.push(item.href());
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${item.label}`}
-            accessibilityHint="Opens this section from the Today tab"
-            style={item.wide ? styles.pressableWide : styles.pressable}
-          >
-            <GlassSurface radius={Corner.cardPanel} style={styles.box}>
-              <Text
-                style={[styles.label, { color: colors.text }]}
-                numberOfLines={2}
-                maxFontSizeMultiplier={TextCap.label}
-              >
-                {item.label}
-              </Text>
-              <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
-            </GlassSurface>
-          </PressFade>
-        ))}
-        {music ? <GlassSurface radius={Corner.cardPanel} style={styles.music}>{music}</GlassSurface> : null}
+      <View style={styles.rows}>
+        <YearRow />
+        <View style={styles.row}>
+          {items.map((item) => (
+            <PressFade
+              key={item.label}
+              onPress={() => {
+                Touch.tap();
+                router.push(item.href());
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${item.label}`}
+              accessibilityHint="Opens this section from the Today tab"
+              style={item.wide ? styles.pressableWide : styles.pressable}
+            >
+              <GlassSurface radius={Corner.cardPanel} style={styles.box}>
+                <Text
+                  style={[styles.label, { color: colors.text }]}
+                  numberOfLines={2}
+                  maxFontSizeMultiplier={TextCap.label}
+                >
+                  {item.label}
+                </Text>
+                <CaretRightIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.base} />
+              </GlassSurface>
+            </PressFade>
+          ))}
+          {music ? <GlassSurface radius={Corner.cardPanel} style={styles.music}>{music}</GlassSurface> : null}
+        </View>
       </View>
       {onNewSeries ? (
         <Button
@@ -93,6 +97,9 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: Page.gutter,
     gap: Spacing['4'],
+  },
+  rows: {
+    gap: Spacing['2'],
   },
   row: {
     flexDirection: 'row',
