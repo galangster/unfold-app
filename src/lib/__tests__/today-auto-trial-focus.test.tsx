@@ -94,6 +94,7 @@ jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: { background: '#000', accent: '#c8a55c', text: '#fff' } }),
 }));
 
+jest.mock('@/components/evening/EveningAhead', () => ({ EveningAhead: () => null }));
 jest.mock('@/hooks/useAccessibility', () => ({
   useAccessibleAnimation: () => ({ entering: (value: unknown) => value }),
 }));

@@ -6,15 +6,19 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { FloatingBar } from '@/components/ui/FloatingBar';
 import { PressFade } from '@/components/ui/PressFade';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontFamily } from '@/constants/fonts';
+import { Ease, Narrative } from '@/constants/animations';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAmbientSoundVisibility } from '@/hooks/useAmbientSoundVisibility';
 import {
   initializeAmbientAudio,
   interruptAmbientSound,
+  letAmbientSoundSleep,
   setAmbientPlaybackGuard,
   setAmbientTimer,
   stopAmbientSound,
@@ -90,6 +94,12 @@ function EnabledAmbientSoundOverlay() {
   const openSheet = useAmbientSoundChrome((chrome) => chrome.openSheet);
   const returnFocusRef = useAmbientSoundChrome((chrome) => chrome.returnFocusRef);
   const todayReadingAvailable = useAmbientSoundChrome((chrome) => chrome.todayReadingAvailable);
+  const asleep = useAmbientSoundChrome((chrome) => chrome.asleep);
+  const { reducedMotion } = useAccessibleAnimation();
+  // It keeps its place, so the page under it doesn't move as it goes.
+  const dockStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(asleep ? 0 : 1, { duration: reducedMotion ? 0 : Narrative.sweep, easing: Ease.loop }),
+  }), [asleep, reducedMotion]);
   const setPlayerDockHeight = useAmbientSoundChrome((chrome) => chrome.setPlayerDockHeight);
   // It counts as seen from the moment the reader is done, while its light still goes out over the page.
   const touring = useTodayTour((tour) => tour.running);
@@ -123,6 +133,7 @@ function EnabledAmbientSoundOverlay() {
       interrupt: interruptAmbientSound,
       stop: stopAmbientSound,
       finish: interruptAmbientSound,
+      sleep: letAmbientSoundSleep,
     });
     const cleanup = initializeAmbientAudio();
     return () => {
@@ -232,16 +243,18 @@ function EnabledAmbientSoundOverlay() {
         </View>
       ) : null}
       {showDock ? (
-        <View
+        <Animated.View
           testID="ambient-bottom-dock"
-          pointerEvents="box-none"
-          style={{
+          pointerEvents={asleep ? 'none' : 'box-none'}
+          accessibilityElementsHidden={asleep}
+          importantForAccessibility={asleep ? 'no-hide-descendants' : 'auto'}
+          style={[{
             position: 'absolute',
             left: dock.left,
             bottom: dock.bottom,
             width: dock.width,
             gap: Spacing[2],
-          }}
+          }, dockStyle]}
         >
           {timerEnded ? (
             <EndedTimerNotice
@@ -270,7 +283,7 @@ function EnabledAmbientSoundOverlay() {
               />
             </View>
           ) : null}
-        </View>
+        </Animated.View>
       ) : null}
       {audioEnabled ? (
         <AmbientSoundSheet

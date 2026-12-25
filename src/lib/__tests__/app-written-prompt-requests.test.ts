@@ -52,6 +52,7 @@ jest.mock('react-native-mmkv', () => {
     getString(key: string) { return this.store.get(key); }
     set(key: string, value: string) { this.store.set(key, value); }
     delete(key: string) { this.store.delete(key); }
+    getAllKeys() { return [...this.store.keys()]; }
     contains(key: string) { return this.store.has(key); }
     clearAll() { this.store.clear(); }
   }
@@ -62,7 +63,7 @@ import { MMKV } from 'react-native-mmkv';
 import { PERSONA_BRIEF } from '@/constants/persona';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { clearBridgeCache, generateBridge } from '../bridge-service';
-import { clearExamenCache, generateExamen } from '../examen-service';
+import { clearExamenCache, generateExamen, savedExamen } from '../examen-service';
 import { buildGoDeeperRequest } from '../go-deeper-prompt';
 import { withoutName } from '../prompt-history';
 import { bridgeShapeFor, examenShapeFor, goDeeperAnglesFor } from '../prompt-variety';
@@ -246,6 +247,70 @@ describe('examen request', () => {
     expect(nextDay?.movements[0].title).toBe('foxtrot title 0');
   });
 
+  it('never brings back a prayer of the reader’s that is answered, deleted or under lock', async () => {
+    const evening = new Date(2026, 9, 16, 21, 0);
+    const mine = { ...EXAMEN_INPUT, openPrayer: 'Dad, before the call' };
+    respondWith(examenReply('kilo'));
+    expect((await generateExamen(mine, EXAMEN_CONTEXT, evening))?.carries).toBe('Dad, before the call');
+    expect(savedExamen(mine, EXAMEN_CONTEXT, evening)?.movements[0].title).toBe('kilo title 0');
+
+    global.fetch = jest.fn(async () => { throw new Error('no signal'); }) as unknown as typeof fetch;
+    for (const now of [{ ...EXAMEN_INPUT, openPrayer: undefined }, { ...EXAMEN_INPUT, openPrayer: 'Another one' }]) {
+      expect(savedExamen(now, EXAMEN_CONTEXT, evening)).toBeNull();
+      expect(await generateExamen(now, EXAMEN_CONTEXT, evening)).toBeNull();
+    }
+  });
+
+  it('sends nothing of the reader’s own prayer with a later evening', async () => {
+    respondWith(examenReply('Sam’s biopsy'));
+    await generateExamen({ ...EXAMEN_INPUT, openPrayer: 'Sam’s biopsy results' }, EXAMEN_CONTEXT, new Date(2026, 9, 16, 21, 0));
+    respondWith(examenReply('mike'));
+    await generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, new Date(2026, 9, 17, 21, 0));
+    expect(JSON.stringify(lastRequest())).not.toContain('biopsy');
+    // Nor does it stay on the phone.
+    const cache = new MMKV({ id: 'unfold-examen-cache' });
+    expect(cache.getAllKeys().map((key) => cache.getString(key)).join()).not.toContain('biopsy');
+  });
+
+  it('keeps the newest evening when an older one comes in late', async () => {
+    const evening = new Date(2026, 9, 16, 21, 0);
+    const waiting: ((body: unknown) => void)[] = [];
+    global.fetch = jest.fn(() => new Promise((resolve) => { waiting.push((body) => resolve(okJson(body))); })) as unknown as typeof fetch;
+    const turn = () => new Promise((resolve) => setImmediate(resolve));
+    const before = generateExamen({ ...EXAMEN_INPUT, openPrayer: 'answered since' }, EXAMEN_CONTEXT, evening);
+    await turn();
+    const after = generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, evening);
+    await turn();
+    waiting[1](examenReply('new'));
+    await after;
+    waiting[0](examenReply('old'));
+    await before;
+    expect(savedExamen({ openPrayer: undefined }, EXAMEN_CONTEXT, evening)?.movements[0].title).toBe('new title 0');
+  });
+
+  it('keeps the saved evening when a prayer is added and taken away while another is written', async () => {
+    const evening = new Date(2026, 9, 16, 21, 0);
+    respondWith(examenReply('mine'));
+    await generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, evening);
+    let answer!: (body: unknown) => void;
+    global.fetch = jest.fn(() => new Promise((resolve) => { answer = (body) => resolve(okJson(body)); })) as unknown as typeof fetch;
+    const late = generateExamen({ ...EXAMEN_INPUT, openPrayer: 'taken away' }, EXAMEN_CONTEXT, evening);
+    await new Promise((resolve) => setImmediate(resolve));
+    await generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, evening);
+    answer(examenReply('late'));
+    await late;
+    expect(savedExamen({ openPrayer: undefined }, EXAMEN_CONTEXT, evening)?.movements[0].title).toBe('mine title 0');
+  });
+
+  it('gives one from earlier in the day that hands over nothing when no other can be written', async () => {
+    const evening = new Date(2026, 9, 16, 21, 0);
+    respondWith(examenReply('lima'));
+    await generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, evening);
+    global.fetch = jest.fn(async () => { throw new Error('no signal'); }) as unknown as typeof fetch;
+    const later = await generateExamen({ ...EXAMEN_INPUT, openPrayer: 'Dad, before the call' }, EXAMEN_CONTEXT, evening);
+    expect(later?.movements[0].title).toBe('lima title 0');
+  });
+
   it('keeps a night with no closing line when it reads the prayer back from the cache', async () => {
     const night = examenNight(null);
     respondWith(examenReply('hotel'));
@@ -311,6 +376,44 @@ describe('examen request', () => {
 
     expect(authenticatedFetch).toHaveBeenCalledTimes(2);
     expect(prayer?.movements[2].prayer).toBe('juliet opens movement 2 tonight. The rest of the prayer follows here.');
+  });
+});
+
+describe('an evening written ahead of time', () => {
+  const morning = new Date(2026, 9, 10, 8, 0);
+  const evening = new Date(2026, 9, 10, 21, 0);
+
+  it('is there at night, and is written again after an afternoon check-in', async () => {
+    respondWith(examenReply('morning'));
+    await generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, morning);
+    expect((await generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, evening))?.movements[0].title).toBe('morning title 0');
+    expect(authenticatedFetch).toHaveBeenCalledTimes(1);
+
+    const heavy = { ...EXAMEN_INPUT, middayCheckIn: { mood: 2, moodLabel: 'Heavy', chipAnswer: 'Work' } };
+    respondWith(examenReply('afternoon'));
+    expect((await generateExamen(heavy, EXAMEN_CONTEXT, evening))?.movements[0].title).toBe('afternoon title 0');
+  });
+
+  it('keeps the earlier one when a new one can’t be written', async () => {
+    respondWith(examenReply('morning'));
+    await generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, morning);
+    global.fetch = jest.fn(async () => ({ ok: false, status: 400, json: async () => ({}), text: async () => '' })) as unknown as typeof fetch;
+    const later = await generateExamen({ ...EXAMEN_INPUT, currentSituation: 'better' }, EXAMEN_CONTEXT, evening);
+    expect(later?.movements[0].title).toBe('morning title 0');
+  });
+
+  it('is asked for once when the page opens while it is being written', async () => {
+    respondWith(examenReply('once'));
+    const [ahead, opened] = await Promise.all([generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, evening), generateExamen(EXAMEN_INPUT, EXAMEN_CONTEXT, evening)]);
+    expect(opened).toBe(ahead);
+    expect(authenticatedFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands over the reader’s own open prayer, and says so', async () => {
+    respondWith(examenReply('mine'));
+    const prayer = await generateExamen({ ...EXAMEN_INPUT, openPrayer: 'Dad, before the call' }, EXAMEN_CONTEXT, evening);
+    expect(lastRequest().userMessage).toContain('OPEN PRAYER, in their own words: "Dad, before the call"');
+    expect(prayer?.carries).toBe('Dad, before the call');
   });
 });
 

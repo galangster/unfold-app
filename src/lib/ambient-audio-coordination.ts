@@ -3,6 +3,7 @@ interface AmbientLifecycle {
   interrupt: (reason: string) => void;
   stop: () => void | Promise<void>;
   finish?: () => void | Promise<void>;
+  sleep?: (minutes: number) => void;
 }
 
 let lifecycle: AmbientLifecycle | null = null;
@@ -46,6 +47,11 @@ export function endAmbientVoiceInterruption(): void {
 
 export function endAmbientReflection(): Promise<void> {
   return Promise.resolve(lifecycle?.finish ? lifecycle.finish() : lifecycle?.stop());
+}
+
+/** Music that is on ends by itself after this long, without a chime, unless the reader has set a timer. */
+export function letAmbientSleep(minutes: number): void {
+  lifecycle?.sleep?.(minutes);
 }
 
 export function isTodayHomeRoute(pathname: string, segments: readonly string[]): boolean {

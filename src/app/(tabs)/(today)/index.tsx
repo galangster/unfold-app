@@ -37,6 +37,7 @@ import { getWidgetSeriesFields } from '@/lib/widget-timeline';
 import { generateBridge, type BridgeCheckIn } from '@/lib/bridge-service';
 import { isDisplayableBridge } from '@/lib/bridge-text';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
+import { EveningAhead } from '@/components/evening/EveningAhead';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { confirmSeriesSwitch } from '@/lib/confirm-series-switch';
 import { useMiddayNotificationOpen } from '@/hooks/useMiddayNotificationOpen';
@@ -1860,6 +1861,7 @@ export default function HomeScreen() {
   return (
     <TourOwner value={tourOwner}>
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <EveningAhead focused={isTodayFocused} />
       {/* The page's own light, where there is no sky yet. */}
       <PageLight {...sky} strength={hasDaySky ? 0 : sky.strength} rises />
 

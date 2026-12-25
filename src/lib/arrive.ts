@@ -27,6 +27,8 @@ export const Arrive = {
 export const Leave = {
   /** The usual exit. Leaving is quicker than arriving. */
   quick: () => FadeOut.duration(Duration.fast).easing(Ease.out),
+  /** Words of a story that give way to the next, without hurry. */
+  hush: () => FadeOut.duration(Narrative.sweep).easing(Ease.loop),
   /** Back down to where it came from. */
   drop: () => FadeOutDown.duration(Duration.fast).easing(Ease.out),
   /** Stays under what comes in its place (`Arrive.page`) until that is all there, so what they share never dims. */
