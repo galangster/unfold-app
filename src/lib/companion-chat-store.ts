@@ -34,7 +34,7 @@ import {
   shouldEnqueueCompanionMessage,
 } from './companion-chat-request';
 import { SONNET_REQUEST_MODEL } from './ai-model';
-import { crisisFailure } from './crisis-words';
+import { crisisFailure, forgetCheckedChats } from './crisis-words';
 import type { CompanionActionRecord } from './companion-actions/types';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -581,6 +581,7 @@ export const useCompanionChatStore = create<CompanionChatState>()(
       deleteConversation: (id) => {
         // A deleted conversation takes its unsent text with it.
         forgetCompanionDraft(id);
+        forgetCheckedChats();
         set((s) => {
           const now = new Date().toISOString();
           const existing = s.conversations.find(c => c.id === id);
@@ -617,6 +618,7 @@ export const useCompanionChatStore = create<CompanionChatState>()(
         }),
 
       clearAllConversations: () => {
+        forgetCheckedChats();
         set((s) => {
           const now = new Date().toISOString();
           s.conversations.forEach((conversation) => {

@@ -71,6 +71,7 @@ import type {
 } from './store';
 import { flushCompanionChatPersistAsync, useCompanionChatStore } from './companion-chat-store';
 import { forgetCompanionDraft, markCompanionDraftEmptied } from './companion-drafts';
+import { forgetCheckedChats } from './crisis-words';
 import type { CompanionMessage, Conversation } from './companion-chat-store';
 import type { SyncPullResponse, SyncPulledRecord, SyncPushResult, SyncTable } from './sync-types';
 import {
@@ -1240,6 +1241,8 @@ function applyCompanionChanges(payload: SyncPullResponse): void {
       activeConversationId: activeStillPresent ? state.activeConversationId : null,
     };
   });
+
+  forgetCheckedChats();
 
   // A conversation deleted on another device takes its unsent text with it.
   // One that only lost its messages keeps its text, which never moves to a new chat.

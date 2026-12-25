@@ -524,6 +524,10 @@ export const NO_CRISIS: CrisisMentions = { selfHarm: false, abuse: false, assaul
 export function crisisMentions(text: string): CrisisMentions {
   if (!text) return NO_CRISIS;
   const spaced = plainSpacing(text);
+  return { ...namesHarm(spaced), assault: namesAssault(spaced) };
+}
+
+function namesHarm(spaced: readonly string[]): Pick<CrisisMentions, 'selfHarm' | 'abuse'> {
   return {
     selfHarm: spaced.some((lower) => {
       // Only the self-harm words have near misses, such as "die to self".
@@ -535,7 +539,6 @@ export function crisisMentions(text: string): CrisisMentions {
     abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)
       || paragraphs(lower).some((part) => wideForms(part).some((form) => ABUSE_FORMS.test(form)))
       || says(lower, ABUSE_PATTERNS)),
-    assault: namesAssault(spaced),
   };
 }
 
@@ -568,6 +571,16 @@ export function namesCrisis(mentions: CrisisMentions): boolean {
 }
 
 /**
+ * The last conversations checked. One message asks about the same words several
+ * times, and each full check holds a phone for tens of milliseconds.
+ */
+const checkedChats = new Map<string, CrisisMentions>();
+const CHECKED_CHATS_MAX = 8;
+
+/** What a reader deletes must not stay in memory either. */
+export const forgetCheckedChats = () => checkedChats.clear();
+
+/**
  * The crisis words in everything the reader wrote in a conversation. The
  * fixed phrases count here even inside an idiom, as they do in the server's
  * Companion route: a false alarm costs one line, and a miss costs the reply.
@@ -576,14 +589,20 @@ export function conversationCrisis(
   messages: readonly Pick<CompanionMessage, 'role' | 'content'>[],
 ): CrisisMentions {
   const turns = messages.filter((message) => message.role === 'user').map((message) => message.content);
-  const text = turns.join('\n\n');
-  const mentions = crisisMentions(text);
-  return {
-    ...mentions,
-    selfHarm: mentions.selfHarm || plainSpacing(text).some((lower) => names(lower, SELF_HARM_WORDS)),
+  const key = JSON.stringify(turns);
+  const known = checkedChats.get(key);
+  if (known) return known;
+  const spaced = plainSpacing(turns.join('\n\n'));
+  const harm = namesHarm(spaced);
+  const mentions = {
+    ...harm,
+    selfHarm: harm.selfHarm || spaced.some((lower) => names(lower, SELF_HARM_WORDS)),
     // Turn by turn: a book or film named in a later turn must not excuse an earlier one.
     assault: turns.some((turn) => namesAssault(plainSpacing(turn))),
   };
+  if (checkedChats.size >= CHECKED_CHATS_MAX) checkedChats.delete(checkedChats.keys().next().value!);
+  checkedChats.set(key, mentions);
+  return mentions;
 }
 
 export const CRISIS_LINES =

@@ -2,6 +2,7 @@
 import type { JournalEntry, Note } from '@/lib/store';
 import { entryWords } from '@/lib/journal-words';
 import { isBlank, plainNoteWords } from '@/lib/note-html';
+import { englishDate } from './english-date';
 
 const DAY_MS = 86_400_000;
 const WEEK = 7;
@@ -27,7 +28,7 @@ export function lastSevenDays(entries: readonly JournalEntry[], notes: readonly 
   const today = dayStart(now);
   const days = Array.from({ length: WEEK }, (_, index): WrittenDay => {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (WEEK - 1 - index));
-    const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
+    const weekday = englishDate(date, { weekday: 'long' });
     return { key: `${date.getMonth() + 1}-${date.getDate()}`, initial: weekday[0], weekday, isToday: index === WEEK - 1 };
   });
   const dayOf = (iso: string) => days[WEEK - 1 - daysBetween(new Date(iso), now)];
@@ -51,7 +52,7 @@ export function partOfDay(now: Date): string {
   const hour = now.getHours();
   // One in the morning still belongs to the night before.
   const day = hour < 5 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : now;
-  const weekday = day.toLocaleDateString('en-US', { weekday: 'long' });
+  const weekday = englishDate(day, { weekday: 'long' });
   if (hour < 5 || hour >= 21) return `${weekday} night`;
   if (hour < 12) return `${weekday} morning`;
   return `${weekday} ${hour < 17 ? 'afternoon' : 'evening'}`;

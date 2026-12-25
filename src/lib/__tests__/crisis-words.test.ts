@@ -1,4 +1,5 @@
-import { ABUSE_LINE, ASSAULT_LINE, CRISIS_REPLY, CRISIS_REPLY_OPENING, conversationCrisis, crisisFailure, crisisMentions, withCrisisLines } from '@/lib/crisis-words';
+import { ABUSE_LINE, ASSAULT_LINE, CRISIS_REPLY, CRISIS_REPLY_OPENING, conversationCrisis, crisisFailure, crisisMentions, NO_CRISIS, withCrisisLines } from '@/lib/crisis-words';
+import { useCompanionChatStore } from '@/lib/companion-chat-store';
 
 describe('crisisMentions', () => {
   it.each([
@@ -2245,5 +2246,29 @@ describe('crisisFailure', () => {
 
   it('leaves it out when the reader did not name assault', () => {
     expect(failed('I feel suicidal').patch.content).toBe(CRISIS_REPLY);
+  });
+});
+
+describe('a chat checked again', () => {
+  const said = (content: string) => ({ role: 'user' as const, content });
+
+  it('gets the same answer, and a new one as soon as the reader says something else', () => {
+    const chat = [said('Good morning'), { role: 'companion' as const, content: 'Good morning!' }];
+    const calm = conversationCrisis(chat);
+    expect(calm).toEqual(NO_CRISIS);
+    expect(conversationCrisis([...chat])).toBe(calm);
+    expect(conversationCrisis([...chat, said('I want to kill myself')]).selfHarm).toBe(true);
+    // Where one message ends and the next begins is part of the question.
+    expect(conversationCrisis([said('a\n\nb')])).not.toBe(conversationCrisis([said('a'), said('b')]));
+  });
+
+  it('is forgotten when the reader deletes a chat', () => {
+    const chat = [said('Good night')];
+    const first = conversationCrisis(chat);
+    useCompanionChatStore.getState().deleteConversation('any');
+    const second = conversationCrisis(chat);
+    expect(second).not.toBe(first);
+    useCompanionChatStore.getState().clearAllConversations();
+    expect(conversationCrisis(chat)).not.toBe(second);
   });
 });
