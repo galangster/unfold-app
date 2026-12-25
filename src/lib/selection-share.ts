@@ -6,7 +6,7 @@
  * Prose:
  *   “<selected text>”
  *
- *   Excerpt from <series title>, Day <n>: <day title>
+ *   Excerpt from Day <n>: <day title>
  *   Shared from Unfold · https://unfoldapp.co
  *
  * Scripture (YouVersion style):
@@ -15,6 +15,7 @@
  *
  *   Shared from Unfold · https://unfoldapp.co
  *
+ * The series title stays out: it can say what the reader is going through.
  * The link lives only in the message text, so the caller passes no `url`.
  */
 
@@ -27,7 +28,6 @@ export interface SelectionShareInput {
   text: string;
   /** Set when the selection sits inside a Scripture passage. */
   scriptureReference?: string | null;
-  seriesTitle?: string | null;
   dayNumber?: number | null;
   dayTitle?: string | null;
 }
@@ -84,12 +84,10 @@ export function unwrapQuotes(text: string): string {
   return t.trim();
 }
 
-function excerptSource({ seriesTitle, dayNumber, dayTitle }: SelectionShareInput): string {
-  const series = collapse(seriesTitle);
+function excerptSource({ dayNumber, dayTitle }: SelectionShareInput): string {
   const title = collapse(dayTitle);
   const day = typeof dayNumber === 'number' && Number.isInteger(dayNumber) && dayNumber > 0 ? `Day ${dayNumber}` : '';
-  const dayPart = day && title ? `${day}: ${title}` : day || title;
-  return [series, dayPart].filter(Boolean).join(', ');
+  return day && title ? `${day}: ${title}` : day || title;
 }
 
 /** Returns '' when the selection holds no text, so the caller shares nothing. */

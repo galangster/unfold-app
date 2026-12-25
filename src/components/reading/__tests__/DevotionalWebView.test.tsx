@@ -85,7 +85,7 @@ jest.mock('@/lib/store', () => ({
     medium: { body: 18 },
     large: { body: 20 },
   },
-  useUnfoldStore: { getState: jest.fn(() => ({ devotionals: [], bibleReaderSettings: { translation: 'BSB' }, addBookmark: mockAddBookmark, bookmarks: mockBookmarks, removeBookmark: mockRemoveBookmark })) },
+  useUnfoldStore: { getState: jest.fn(() => ({ devotionals: [{ id: 'dev-1', title: 'Quiet Path Series' }], bibleReaderSettings: { translation: 'BSB' }, addBookmark: mockAddBookmark, bookmarks: mockBookmarks, removeBookmark: mockRemoveBookmark })) },
 }));
 
 jest.mock('@/lib/logger', () => ({
@@ -1556,6 +1556,12 @@ describe('DevotionalWebView selection actions (RN side)', () => {
     expect(announceSpy).toHaveBeenCalledWith('Already in Saved');
   });
 
+  it('saves the series title from the store when the page passes none', () => {
+    const tree = renderReader({ devotionalTitle: undefined });
+    send(tree, { type: 'SELECTION_ACTION', action: 'bookmark', requestId: 6, text: 'Rest', reference: '' });
+    expect(mockAddBookmark).toHaveBeenCalledWith(expect.objectContaining({ devotionalTitle: 'Quiet Path Series' }));
+  });
+
   it('closes the bar without saving when the reader has no devotional', () => {
     const tree = renderReader({ devotionalId: undefined });
     send(tree, { type: 'SELECTION_ACTION', action: 'bookmark', requestId: 5, text: 'Rest', reference: '' });
@@ -1566,14 +1572,15 @@ describe('DevotionalWebView selection actions (RN side)', () => {
   });
 
   it('shares prose and Scripture through the share sheet with the link only in the message', async () => {
-    const tree = renderReader();
+    // The reading page passes no title, so the store is where one could come from.
+    const tree = renderReader({ devotionalTitle: undefined });
     send(tree, { type: 'SELECTION_ACTION', action: 'share', requestId: 1, text: 'Rest is a gift.', reference: '' });
     send(tree, { type: 'SELECTION_ACTION', action: 'share', requestId: 2, text: 'Come to me', reference: 'Matthew 11:28' });
     await act(async () => {});
 
     expect(shareSpy).toHaveBeenCalledTimes(2);
     expect(shareSpy.mock.calls[0]).toEqual([{
-      message: '“Rest is a gift.”\n\nExcerpt from Quiet Path Series, Day 1: A Quiet Path\nShared from Unfold · https://unfoldapp.co',
+      message: '“Rest is a gift.”\n\nExcerpt from Day 1: A Quiet Path\nShared from Unfold · https://unfoldapp.co',
     }]);
     expect(shareSpy.mock.calls[1]).toEqual([{
       message: '“Come to me”\nMatthew 11:28 BSB\n\nShared from Unfold · https://unfoldapp.co',

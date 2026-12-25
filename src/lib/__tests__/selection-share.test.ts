@@ -1,16 +1,15 @@
 import { formatSelectionShareText, UNFOLD_SHARE_LINE } from '@/lib/selection-share';
 
 describe('formatSelectionShareText', () => {
-  it('formats prose as an excerpt with the series, day, and link', () => {
+  it('formats prose as an excerpt with the day and link', () => {
     expect(formatSelectionShareText({
       text: 'Grace meets you in the next act of trust.',
-      seriesTitle: 'A Quiet Path',
       dayNumber: 3,
       dayTitle: 'Held in Grace',
     })).toBe([
       '“Grace meets you in the next act of trust.”',
       '',
-      'Excerpt from A Quiet Path, Day 3: Held in Grace',
+      'Excerpt from Day 3: Held in Grace',
       'Shared from Unfold · https://unfoldapp.co',
     ].join('\n'));
   });
@@ -19,7 +18,6 @@ describe('formatSelectionShareText', () => {
     expect(formatSelectionShareText({
       text: 'Be still, and know that I am God.',
       scriptureReference: 'Psalm 46:10',
-      seriesTitle: 'A Quiet Path',
       dayNumber: 3,
       dayTitle: 'Held in Grace',
     })).toBe([
@@ -64,9 +62,8 @@ describe('formatSelectionShareText', () => {
 
   it.each([
     [{ dayNumber: 3, dayTitle: 'Held in Grace' }, 'Excerpt from Day 3: Held in Grace'],
-    [{ seriesTitle: 'A Quiet Path', dayTitle: 'Held in Grace' }, 'Excerpt from A Quiet Path, Held in Grace'],
-    [{ seriesTitle: 'A Quiet Path', dayNumber: 3 }, 'Excerpt from A Quiet Path, Day 3'],
-    [{ seriesTitle: 'A Quiet Path' }, 'Excerpt from A Quiet Path'],
+    [{ dayTitle: 'Held in Grace' }, 'Excerpt from Held in Grace'],
+    [{ dayNumber: 3 }, 'Excerpt from Day 3'],
     [{ dayNumber: 0, dayTitle: '' }, null],
     [{}, null],
   ])('omits each missing part of the excerpt line (%o)', (source, expected) => {
@@ -84,15 +81,14 @@ describe('formatSelectionShareText', () => {
     expect(formatSelectionShareText({
       text: 'Grace',
       scriptureReference: ' ',
-      seriesTitle: 'A Quiet Path',
-    })).toBe(['“Grace”', '', 'Excerpt from A Quiet Path', UNFOLD_SHARE_LINE].join('\n'));
+      dayNumber: 3,
+    })).toBe(['“Grace”', '', 'Excerpt from Day 3', UNFOLD_SHARE_LINE].join('\n'));
   });
 
   it('puts the link in the message exactly once', () => {
     const message = formatSelectionShareText({
       text: 'Grace',
       scriptureReference: 'John 1:16',
-      seriesTitle: 'A Quiet Path',
       dayNumber: 1,
       dayTitle: 'Grace',
     });
