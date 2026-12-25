@@ -1,6 +1,7 @@
 import NetInfo from '@react-native-community/netinfo';
 
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from './api-config';
+import { clockAfter } from './clock-after';
 import { authenticatedFetch } from './device-credential';
 import { asNextPick, asTrimmedString, isAutoTrialSeries, isFirstDaysSeries, shouldInsertPulledDevotional } from './auto-trial-series';
 import { finishConfirmedResume } from './confirmed-series-resume';
@@ -45,8 +46,14 @@ import {
 import { entryTexts } from './journal-words';
 import { hasMeaningfulNoteContent } from './note-html';
 import { parkJournalPages } from './kept-journal-pages';
-import { mergeNoteThreeWay, parkNote } from './note-merge';
-import { forgetWritingSyncBases, readWritingSyncBase, setWritingSyncBase, type LookAtOtherDevices } from './writing-sync-base';
+import { asOwnNote, holdsNoteWords, mergeNoteThreeWay, parkNote, sameWords } from './note-merge';
+import {
+  forgetWritingSyncBases,
+  noteSentWriting,
+  readWritingSyncBase,
+  setWritingSyncBase,
+  type LookAtOtherDevices,
+} from './writing-sync-base';
 import type {
   BibleHighlight,
   BibleReadingPosition,
@@ -123,11 +130,7 @@ function pendingDeletedRecords(): Set<string> {
  * the server's row, even after the device clock moved back.
  */
 function repairClock(now: string, folded: string | undefined, pending: string | undefined): string {
-  const after = (value: string | undefined) => {
-    const ms = value ? Date.parse(value) : Number.NaN;
-    return Number.isFinite(ms) ? new Date(ms + 1).toISOString() : now;
-  };
-  return [now, after(folded), after(pending)].reduce((latest, value) => (value > latest ? value : latest));
+  return [now, clockAfter(folded) ?? now, clockAfter(pending) ?? now].reduce((latest, value) => (value > latest ? value : latest));
 }
 
 function pendingDevotionalArchivedStateAtById(): Map<string, string> {
@@ -754,6 +757,8 @@ function applyMainStoreChanges(
   let leftPages: JournalEntry[] = [];
   let mergedEntries: MergedWriting<JournalEntry>[] = [];
   let mergedNotes: MergedWriting<Note>[] = [];
+  /** Notes whose queued delete replaces words this device had not seen. */
+  const overwrittenByDelete = new Set<string>();
   let keptNoteCopies: Note[] = [];
   useUnfoldStore.setState((state) => {
     const previousDevotionals = state.devotionals;
@@ -1045,6 +1050,12 @@ function applyMainStoreChanges(
       ...(() => {
         const merges: MergedWriting<Note>[] = [];
         const copies: Note[] = [];
+        const isUnseenUnderDelete = (record: SyncPulledRecord) => {
+          if (record.deleted || !pendingDeletes.has(pendingKey('notes', record.id))) return false;
+          const base = readWritingSyncBase('notes', record.id);
+          const clock = recordUpdatedAt(record);
+          return base?.clock !== clock && !base?.sent.includes(clock);
+        };
         let deletedNotes = parkJournalPages(state.deletedNotes, deletedJournalPages, previousDevotionals, collapsedAt);
         const notes = (changes.notes ?? []).reduce((items, record) => {
           const mine = items.find((item) => item.id === record.id);
@@ -1072,6 +1083,21 @@ function applyMainStoreChanges(
             && hasMeaningfulNoteContent({ title: mine.title, html: mine.content })
           ) {
             deletedNotes = parkNote(deletedNotes, { note: mine, deletedAt: collapsedAt });
+          }
+          // Deleted here, and written on elsewhere before the delete went out. The
+          // delete replaces those words on the server, so they wait beside the
+          // note in Recently Deleted.
+          if (!mine && next === items && isUnseenUnderDelete(record)) {
+            const unseen = asOwnNote(mapNote(record));
+            const known = items.some((note) => sameWords(note, unseen)) || deletedNotes.some(({ note }) => (
+              note.id === unseen.id || (note.id === record.id && holdsNoteWords(note, unseen))
+            ));
+            if (!known && hasMeaningfulNoteContent({ title: unseen.title, html: unseen.content })) {
+              // An earlier copy kept this way gives way to one that holds its words.
+              const isOlderCopy = (note: Note) => note.id.startsWith(`${record.id}_`) && holdsNoteWords(unseen, note);
+              deletedNotes = [...deletedNotes.filter(({ note }) => !isOlderCopy(note)), { note: unseen, deletedAt: collapsedAt }];
+              overwrittenByDelete.add(record.id);
+            }
           }
           return next;
         }, state.notes);
@@ -1134,6 +1160,11 @@ function applyMainStoreChanges(
     setWritingSyncBase('notes', record.id, { data: noteSyncData(remote), clock: recordUpdatedAt(record) });
   }
   for (const copy of keptNoteCopies) enqueueNote(undefined, copy);
+  // Such a delete is not taken back: a restore under the same id would replace
+  // those words too. Counted as sent, it goes out and the restore gets its own id.
+  noteSentWriting(peekSyncOutbox().filter((change) => (
+    change.table === 'notes' && change.deleted && overwrittenByDelete.has(change.id)
+  )));
 
   const mergedKeys = new Set([
     ...mergedEntries.map(({ record }) => pendingKey('journal_entries', record.id)),

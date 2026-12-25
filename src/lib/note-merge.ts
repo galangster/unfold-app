@@ -73,7 +73,13 @@ export function mergeNoteThreeWay(base: Note | null, local: Note, remote: Note):
 
 export type DeletedNote = { note: Note; deletedAt: string };
 
-const sameWords = (left: Note, right: Note) => left.title === right.title && left.content === right.content;
+export const sameWords = (left: Note, right: Note) => left.title === right.title && left.content === right.content;
+
+/** Whether `note` already says everything `other` says. */
+export function holdsNoteWords(note: Note, other: Note): boolean {
+  const holds = (text: string, part: string) => !part.trim() || holdsWholeWords(text, part);
+  return holds(note.title, other.title) && holds(visible(note.content), visible(other.content));
+}
 
 export function newNoteId(): string {
   return `note_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;

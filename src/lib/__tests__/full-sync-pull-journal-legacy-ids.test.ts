@@ -5,6 +5,10 @@
  * back — and it upserts by id, so without a day-level collapse the duplicates
  * the migration just merged reappear on the very next sync.
  */
+// The real step past a clock differs each time. One fixed step here, so a stamp can be named.
+jest.mock('../clock-after', () => ({
+  clockAfter: (clock: string | undefined) => (clock ? new Date(Date.parse(clock) + 1).toISOString() : undefined),
+}));
 jest.mock('../api-config', () => ({
   PRIMARY_BACKEND_URL: 'https://example.test',
   getAuthHeaders: jest.fn(async () => ({ 'Content-Type': 'application/json' })),

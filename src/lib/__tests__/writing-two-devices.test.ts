@@ -206,6 +206,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.restoreAllMocks();
   jest.clearAllTimers();
   jest.useRealTimers();
 });
@@ -263,8 +264,10 @@ describe('one day written on two phones', () => {
     a.write(() => 'Shared.');
     pass(-10 * 60_000);
     await settle(a, b);
+    const step = jest.spyOn(Math, 'random').mockReturnValue(0);
     a.write((text) => `${text}\nFrom A.`);
     b.write((text) => `${text}\nFrom B.`);
+    step.mockRestore();
     expect(a.entry?.updatedAt).toBe(b.entry?.updatedAt);
     await settle(a, b);
     for (const phone of [a, b]) expect(phone.entry?.content.split('\n').sort()).toEqual(['From A.', 'From B.', 'Shared.']);
@@ -502,7 +505,7 @@ describe('one day written on two phones', () => {
     a.actions.restoreNote(id);
     if (event === 'a crash') {
       a.crash();
-      for (const deleted of a.actions.deletedNotes) a.actions.restoreNote(deleted.note.id);
+      if (a.actions.deletedNotes.some(({ note: deleted }) => deleted.id === id)) a.actions.restoreNote(id);
     } else {
       a.use(({ store, undo }) => store.useUnfoldStore.setState((state) => undo.undoJournalDeletions(state, [{ type: 'note', note }])));
     }
@@ -674,6 +677,232 @@ describe('writing through a bad week', () => {
     const kept = phones.flatMap(({ actions }) => [...actions.notes, ...actions.deletedNotes.map(({ note }) => note)])
       .map((note) => note.content).join();
     expect(written.filter((line) => !kept.includes(line))).toEqual([]);
+  });
+});
+
+describe('writing on three phones whose clocks disagree', () => {
+  /** Does something on a phone whose clock is `ms` off. */
+  const at = async (ms: number, work: () => unknown) => {
+    pass(ms);
+    try { await work(); } finally { pass(-ms); }
+  };
+  const threePhones = () => ['a', 'b', 'c'].map((name) => new Phone(name));
+  const addSharedNote = (phone: Phone) => phone.actions.addNote({
+    title: 'Synthetic note', content: '<p>Line first.</p>', category: 'general', tags: [], isFavorite: false, scriptureRefs: [],
+  });
+  const wordsIn = (phone: Phone) => [...phone.actions.notes, ...phone.actions.deletedNotes.map(({ note }) => note)]
+    .map((note) => note.content).join();
+
+  it('does not take another phone\'s page for its own when both answered the same row dated ahead', async () => {
+    const [a, b, ahead] = threePhones();
+    await at(10 * 60_000, () => ahead.write(() => 'Shared.'));
+    await settle(ahead, a, b);
+    a.write((text) => `${text}\nFrom A.`);
+    b.write((text) => `${text}\nFrom B.`);
+    // B's push leaves and never arrives, so B counts its clock as one it sent.
+    mockNetwork = (url) => (url.endsWith('/push') ? 'down' : 'ok');
+    await b.sync();
+    mockNetwork = () => 'ok';
+    await a.sync();
+    await settle(b, a, ahead);
+    for (const phone of [a, b, ahead]) {
+      expect(phone.entry?.content.split('\n').sort()).toEqual(['From A.', 'From B.', 'Shared.']);
+    }
+  });
+
+  it('keeps words a deleting phone never saw when a third phone brings the note back', async () => {
+    const [a, b, c] = threePhones();
+    const id = addSharedNote(a);
+    await settle(a, b, c);
+    a.actions.updateNote(id, { content: '<p>Line first.</p><p>From A.</p>' });
+    await a.sync();
+    pass(1_000);
+    b.actions.deleteNote(id);
+    pass(1_000);
+    c.actions.updateNote(id, { content: '<p>Line first.</p><p>From C.</p>' });
+    await b.sync();
+    expect(b.actions.notes).toEqual([]);
+    expect(wordsIn(b)).toContain('From A.');
+    await b.sync();
+    expect(b.actions.deletedNotes).toHaveLength(2);
+    await settle(c, a, b);
+    expect(a.actions.notes.map((note) => note.content)).toEqual(['<p>Line first.</p><p>From C.</p>']);
+  });
+
+  it('puts nothing new in Recently Deleted when a note is deleted as the server holds it', async () => {
+    const [a, b] = threePhones();
+    const id = addSharedNote(a);
+    await settle(a, b);
+    b.actions.updateNote(id, { content: '<p>Line.</p>' });
+    mockNetwork = (url) => (url.endsWith('/push') ? 'answer-lost' : 'ok');
+    await b.sync();
+    b.actions.deleteNote(id);
+    await settle(b, a);
+    for (const phone of [a, b]) expect(phone.actions.deletedNotes).toHaveLength(1);
+  });
+
+  it.each(['restored', 'undone'])('leaves another phone\'s words live when a delete that met them is %s', async (way) => {
+    const [a, b] = threePhones();
+    const id = addSharedNote(a);
+    await settle(a, b);
+    const [note] = b.actions.notes;
+    a.actions.updateNote(id, { content: '<p>Line first.</p><p>From A.</p>' });
+    await a.sync();
+    pass(1_000);
+    b.actions.deleteNote(id);
+    // A pull alone, as at launch: the delete is still queued.
+    await b.use(({ pull }) => pull.triggerUserDataPull('test'));
+    if (way === 'restored') b.actions.restoreNote(id);
+    else b.use(({ store, undo }) => store.useUnfoldStore.setState((state) => undo.undoJournalDeletions(state, [{ type: 'note', note }])));
+    await settle(b, a);
+    for (const phone of [a, b]) {
+      expect(phone.actions.notes.map(({ content }) => content)).toEqual(['<p>Line first.</p>']);
+      expect(wordsIn(phone)).toContain('From A.');
+    }
+  });
+
+  it.each([
+    ['only marks it a favorite', { isFavorite: true }],
+    ['clears it', { title: '', content: '<p></p>' }],
+  ])('adds nothing to Recently Deleted when another phone %s before the delete', async (_, change) => {
+    const [a, b] = threePhones();
+    const id = addSharedNote(a);
+    await settle(a, b);
+    a.actions.updateNote(id, change);
+    await a.sync();
+    pass(1_000);
+    b.actions.deleteNote(id);
+    await settle(b);
+    expect(b.actions.deletedNotes.map(({ note }) => note.content)).toEqual(['<p>Line first.</p>']);
+  });
+
+  it('adds no blank note to Recently Deleted when it was cleared on both phones', async () => {
+    const [a, b] = threePhones();
+    const id = addSharedNote(a);
+    await settle(a, b);
+    a.actions.updateNote(id, { title: '', content: '' });
+    await a.sync();
+    pass(1_000);
+    b.actions.updateNote(id, { title: '', content: '<p></p>' });
+    b.actions.deleteNote(id);
+    await settle(b);
+    expect(b.actions.deletedNotes).toEqual([]);
+  });
+
+  it('does not keep an unseen copy again once it was restored', async () => {
+    const [a, b] = threePhones();
+    const id = addSharedNote(a);
+    await settle(a, b);
+    a.actions.updateNote(id, { content: '<p>Line first.</p><p>From A.</p>' });
+    await a.sync();
+    pass(1_000);
+    b.actions.deleteNote(id);
+    await b.use(({ pull }) => pull.triggerUserDataPull('test'));
+    b.actions.restoreNote(b.actions.deletedNotes.find(({ note }) => note.id !== id)!.note.id);
+    await b.use(({ pull }) => pull.pullAllUserData({ full: true }));
+    expect(b.actions.notes).toHaveLength(1);
+    expect(b.actions.deletedNotes.map(({ note }) => note.content)).toEqual(['<p>Line first.</p>']);
+  });
+
+  it('keeps only the latest unseen copy while a delete cannot go out', async () => {
+    const [a, b] = threePhones();
+    const id = addSharedNote(a);
+    await settle(a, b);
+    await at(5 * 60_000, () => b.actions.deleteNote(id));
+    mockNetwork = (url) => (mockDevice === 'b' && url.endsWith('/push') ? 'down' : 'ok');
+    for (const line of ['One.', 'Two.', 'Three.']) {
+      a.actions.updateNote(id, { content: `${a.actions.notes[0].content}<p>${line}</p>` });
+      await a.sync();
+      await b.sync();
+    }
+    expect(b.actions.deletedNotes.map(({ note }) => note.content))
+      .toEqual(['<p>Line first.</p>', '<p>Line first.</p><p>One.</p><p>Two.</p><p>Three.</p>']);
+  });
+
+  /**
+   * Pages, notes, drafts, folders, deletes, crashes and a bad network, with
+   * clocks up to six minutes off. The first six lost words before a
+   * clock past another differed on each phone and a delete looked first.
+   */
+  it.each([1021, 101014, 101030, 101039, 201040, 201055, 1, 2, 3, 4, 5, 6])('loses no line, seed %i', async (seed) => {
+    let state = (seed * 7919) % 2147483648;
+    const random = (limit: number) => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return Math.floor((state / 2147483648) * limit);
+    };
+    // The steps past a clock repeat with the seed too.
+    let draw = seed;
+    jest.spyOn(Math, 'random').mockImplementation(() => {
+      draw = (draw * 48271) % 2147483647;
+      return draw / 2147483647;
+    });
+    const phones = threePhones();
+    const offsets = phones.map(() => (random(7) - 3) * 120_000);
+    const onPage: string[] = [];
+    const inNotes = ['Line first.'];
+    const newLine = (lines: string[], kind: string, phone: Phone) => {
+      const line = `${kind} ${lines.length} on ${phone.name}.`;
+      lines.push(line);
+      return line;
+    };
+    addSharedNote(phones[0]);
+    await settle(...phones);
+    for (let step = 0; step < 70; step += 1) {
+      const index = random(3);
+      const phone = phones[index];
+      pass(1 + random(90_000));
+      const action = random(16);
+      await at(offsets[index], async () => {
+        const { notes, deletedNotes, folders } = phone.actions;
+        if (action < 3) {
+          const line = newLine(onPage, 'Page', phone);
+          phone.write((text) => {
+            const lines = text ? text.split('\n') : [];
+            lines.splice(random(lines.length + 1), 0, line);
+            return lines.join('\n');
+          });
+        } else if (action === 3) {
+          const line = newLine(onPage, 'Page draft', phone);
+          const base = phone.entry?.content ?? '';
+          phone.use(({ drafts }) => drafts.keepJournalDraft({
+            devotionalId: SERIES, dayNumber: DAY, field: 'content', base, text: base ? `${base}\n${line}` : line,
+          }));
+          phone.crash();
+        } else if (action < 6 && notes.length > 0) {
+          const note = notes[random(notes.length)];
+          phone.actions.updateNote(note.id, { content: `${note.content}<p>${newLine(inNotes, 'Note', phone)}</p>` });
+        } else if (action === 6 && notes.length > 0) {
+          const { id, title, content } = notes[random(notes.length)];
+          const typed = `${content}<p>${newLine(inNotes, 'Note draft', phone)}</p>`;
+          phone.use(({ drafts }) => drafts.keepNoteDraft({
+            id, title, content: typed, baseTitle: title, base: content, typedAt: new Date().toISOString(),
+          }));
+          phone.crash();
+        } else if (action === 7 && notes.length > 0) phone.actions.deleteNote(notes[random(notes.length)].id);
+        else if (action === 8 && deletedNotes.length > 0) phone.actions.restoreNote(deletedNotes[random(deletedNotes.length)].note.id);
+        else if (action === 9) {
+          if (folders.length === 0 || random(2)) {
+            const folder = phone.actions.addFolder(`Folder ${step}`);
+            if (notes.length > 0) phone.actions.moveNoteToFolder(notes[0].id, folder);
+          } else phone.actions.deleteFolder(folders[random(folders.length)].id, false);
+        } else if (action === 10) {
+          if (random(2)) phone.use(({ store }) => store.flushUnfoldStorePersist());
+          phone.crash();
+        } else {
+          mockNetwork = () => (['ok', 'ok', 'down', 'answer-lost'] as const)[random(4)];
+          await phone.sync();
+        }
+      });
+    }
+    mockNetwork = () => 'ok';
+    for (let round = 0; round < 4; round += 1) {
+      for (const [index, phone] of phones.entries()) await at(offsets[index], () => phone.sync());
+    }
+    for (const phone of phones) {
+      expect(phone.entry?.content.split('\n').filter(Boolean).sort()).toEqual([...onPage].sort());
+    }
+    const kept = phones.map(wordsIn).join();
+    expect(inNotes.filter((line) => !kept.includes(line))).toEqual([]);
   });
 });
 
