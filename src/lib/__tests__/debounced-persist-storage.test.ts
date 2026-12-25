@@ -282,3 +282,109 @@ describe('createDebouncedJSONStorage (WR-23)', () => {
     expect(storage.getItem('missing')).toBeNull();
   });
 });
+
+describe('saving only when something changed', () => {
+  type Library = {
+    series: { id: string; days: { text: string; read?: boolean }[] }[];
+    settings: { theme: string } | null;
+    count: number;
+    label?: string;
+  };
+  const library = (): Library => ({
+    series: [
+      { id: 'a', days: [{ text: 'In the "beginning"\n\u2028 🌅' }, { text: 'light', read: undefined }] },
+      { id: 'b', days: [] },
+    ],
+    settings: { theme: 'dark' },
+    count: 1,
+    label: undefined,
+  });
+  const at = (state: Library, version = 1) => ({ state, version });
+
+  it('writes nothing when no part changed, also right after loading', () => {
+    const { inner, data } = makeInner();
+    data.set('k', JSON.stringify(at(library())));
+    const storage = createDebouncedJSONStorage<Library>(inner);
+    const loaded = storage.getItem('k') as { state: Library };
+
+    storage.setItem('k', at({ ...loaded.state }));
+    expect(storage.flushPendingWrites()).toBe(true);
+    expect(inner.setItem).not.toHaveBeenCalled();
+
+    storage.setItem('k', at({ ...loaded.state, count: 5 }));
+    storage.flushPendingWrites();
+    storage.setItem('k', at({ ...loaded.state, count: 5 }));
+    storage.flushPendingWrites();
+    expect(inner.setItem).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes a state that was repaired or migrated while loading', () => {
+    const { inner, data } = makeInner();
+    data.set('k', JSON.stringify(at(library())));
+    const storage = createDebouncedJSONStorage<Library>(inner);
+    const loaded = storage.getItem('k') as { state: Library };
+
+    loaded.state.series = loaded.state.series.slice(0, 1);
+    storage.setItem('k', at(loaded.state));
+    storage.flushPendingWrites();
+    expect(JSON.parse(data.get('k')!).state.series).toHaveLength(1);
+
+    storage.setItem('k', at(loaded.state, 2));
+    storage.flushPendingWrites();
+    expect(JSON.parse(data.get('k')!).version).toBe(2);
+  });
+
+  it('writes again after a failed write and after a removal', () => {
+    const { inner, data } = makeInner();
+    const storage = createDebouncedJSONStorage<Library>(inner);
+    const state = library();
+    (inner.setItem as jest.Mock).mockImplementationOnce(() => { throw new Error('disk full'); });
+    storage.setItem('k', at(state));
+    expect(() => storage.flushPendingWrites()).toThrow('disk full');
+    storage.setItem('k', at(state));
+    storage.flushPendingWrites();
+    expect(data.has('k')).toBe(true);
+
+    storage.removeItem('k');
+    storage.setItem('k', at(state));
+    storage.flushPendingWrites();
+    expect(data.has('k')).toBe(true);
+  });
+
+  it('does not trust an earlier write while another is on its way', async () => {
+    const data = new Map<string, string>();
+    const inner: StateStorage = {
+      getItem: async (name) => data.get(name) ?? null,
+      setItem: async (name, text) => { await Promise.resolve(); data.set(name, text); },
+      removeItem: async (name) => { data.delete(name); },
+    };
+    const storage = createDebouncedJSONStorage<Library>(inner);
+    const first = library();
+    storage.setItem('k', at(first));
+    await storage.flushPendingWritesAsync();
+    storage.setItem('k', at({ ...first, count: 2 }));
+    storage.flushPendingWrites();
+    storage.setItem('k', at(first));
+    await storage.flushPendingWritesAsync();
+    expect(JSON.parse(data.get('k')!).state.count).toBe(1);
+  });
+
+  it.each([
+    ['a list that was written', false],
+    ['a list that was just loaded', true],
+  ])('says so when a saved list was changed in place: %s', (_name, loaded) => {
+    const { inner, data } = makeInner();
+    const storage = createDebouncedJSONStorage<Library>(inner);
+    let state = library();
+    if (loaded) {
+      data.set('k', JSON.stringify(at(state)));
+      state = (storage.getItem('k') as { state: Library }).state;
+    } else {
+      storage.setItem('k', at(state));
+      storage.flushPendingWrites();
+    }
+    state.series.push({ id: 'c', days: [] });
+    storage.setItem('k', at({ ...state }));
+    expect(() => storage.flushPendingWrites()).toThrow('changed in place');
+  });
+});

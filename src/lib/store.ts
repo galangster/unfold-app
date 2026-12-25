@@ -2394,13 +2394,10 @@ export const useUnfoldStore = create<UnfoldState>()(
         }),
 
       // Deferred generation
-      addUsedStoryId: (devotionalId, storyId) => set((state) => {
-        const devo = state.devotionals.find((d) => d.id === devotionalId);
-        if (devo) {
-          devo.usedStoryIds = [...(devo.usedStoryIds ?? []), storyId];
-        }
-        return { devotionals: [...state.devotionals] };
-      }),
+      addUsedStoryId: (devotionalId, storyId) => set((state) => ({
+        devotionals: state.devotionals.map((d) =>
+          d.id === devotionalId ? { ...d, usedStoryIds: [...(d.usedStoryIds ?? []), storyId] } : d),
+      })),
 
       // Server-side generation tracking
       setPendingJobId: (id) => set({ pendingJobId: id }),
