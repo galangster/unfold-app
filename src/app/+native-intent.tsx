@@ -13,6 +13,7 @@
  * are the only protection.
  */
 import { DEEP_LINK_FALLBACK_PATH, resolveExternalDeepLink } from '@/lib/deep-link-allowlist';
+import { readLightLink } from '@/lib/light-link';
 import { logger } from '@/lib/logger';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { isTrialSeriesFixtureState } from '@/lib/trial-series-fixtures';
@@ -66,6 +67,12 @@ export function redirectSystemPath({ path, initial }: { path: string; initial: b
           && [...preview.searchParams].every(([key, value]) => route.params[key]?.(value) === true);
         if (validPreview) return path;
       }
+    }
+    // A verse that someone sent (`associatedDomains`). Its name goes to the page as plain text, and never to the log.
+    const passed = readLightLink(path);
+    if (passed) {
+      const { bookId, chapter, verses, from = '' } = passed;
+      return `/reader?${new URLSearchParams({ bookId: String(bookId), chapter: String(chapter), verse: String(verses[0]), passed: verses.join(), passedBy: from, at: String(Date.now()) })}`;
     }
     const decision = resolveExternalDeepLink(path);
     if (decision.allowed) {

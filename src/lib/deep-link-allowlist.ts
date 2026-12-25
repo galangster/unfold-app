@@ -17,8 +17,10 @@
  *   - Notification taps never travel as URLs (expo-notifications response
  *     listener → router.replace in src/lib/push-notification-helpers.ts), so
  *     they bypass this layer entirely.
- *   - No universal links / associated domains and no Android VIEW intent
- *     filters are configured; no share flow emits an `unfold://` URL.
+ *   - The one universal link is `https://unfoldapp.co/v#…`, a verse sent as a
+ *     light. `+native-intent` reads it with `src/lib/light-link.ts` before this
+ *     layer. No Android VIEW intent filters are configured; no share flow
+ *     emits an `unfold://` URL.
  *   - Info.plist registers a second scheme, `com.unfoldapp.ios`; the parser
  *     is scheme-agnostic so it is treated exactly like `unfold`.
  *
@@ -181,6 +183,7 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
 /** File routes that exist but must never be opened from outside the app. */
 export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
   '/unfolded', // the recap; opened from a finished series' page once there are days to look back on
+  '/pass-light', // the reader's own share; a verse someone sent opens in the Bible reader
   '/generating', // transitional screen, meaningful only mid-flow
   '/day-menu', // in-reader sheet that needs reader context
   // Guided meditation, not open to readers yet

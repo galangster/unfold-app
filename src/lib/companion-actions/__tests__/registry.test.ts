@@ -56,6 +56,7 @@ const SCREENS: Record<string, string | null> = {
   unfolded: 'story.open',
   // Reached only from what they are about: a verse to share, a series just written.
   'share-card': null,
+  'pass-light': null,
   // The publishers' notices, one step inside Settings.
   '(tabs)/(you)/bible-translations': null,
   // Writes to every reader, from the owner's phone alone.
