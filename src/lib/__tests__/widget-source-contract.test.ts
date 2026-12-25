@@ -25,10 +25,6 @@ describe('widget source contracts (RT-WIDGETS-3, RT-WIDGETS-4)', () => {
     expect(src.split('widgetURL(deepLink)').length - 1).toBe(2);
   });
 
-  it('UnfoldDashboard carries exactly one widgetURL', () => {
-    expect(read('UnfoldDashboard.tsx').split('widgetURL(deepLink)').length - 1).toBe(1);
-  });
-
   it.each(WIDGET_FILES)('%s has no hardcoded dark background', (file) => {
     expect(read(file)).not.toContain("background('#0A0A0A')");
   });
@@ -50,7 +46,7 @@ describe('widget source contracts (RT-WIDGETS-3, RT-WIDGETS-4)', () => {
   });
 
   // Lock Screen widgets render in the system's vibrant mode: hierarchical styles only.
-  it.each(['UnfoldVerse.tsx', 'UnfoldToday.tsx'])('%s has no fixed color before its Home Screen part', (file) => {
+  it.each(['UnfoldVerse.tsx', 'UnfoldToday.tsx', 'UnfoldDashboard.tsx'])('%s has no fixed color before its Home Screen part', (file) => {
     const src = read(file);
     const lock = src.slice(src.indexOf("'widget';"), src.indexOf('const isPainted'));
     expect(lock).toContain("family === 'accessoryCircular'");
@@ -68,7 +64,7 @@ describe('widget-bridge timeline contract (RT-WIDGETS-5)', () => {
 
   it('pushes multi-entry timelines, never single snapshots', () => {
     expect(bridge).toContain('buildWidgetTimelineEntries');
-    expect(bridge.split('.updateTimeline(entries').length - 1).toBe(4);
+    expect(bridge.split('.updateTimeline(entries').length - 1).toBe(3);
     expect(bridge).not.toContain('updateSnapshot(');
   });
 
@@ -105,6 +101,7 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
   it.each([
     ['UnfoldVerse', 'The hours', 'The light of your day, with a verse for each part of it.'],
     ['UnfoldToday', 'Your sky', 'Every day you read adds a star to a picture from scripture.'],
+    ['UnfoldDashboard', 'By heart', 'A verse that hides a few more words as you learn it.'],
   ])('declares %s for the Home Screen and the Lock Screen, on iOS only', (name, displayName, description) => {
     expect(widgets.find((w) => w.name === name)).toEqual({
       name,
@@ -123,6 +120,7 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
   it.each([
     ['UnfoldVerse', 'HoursProvider', 'Hours'],
     ['UnfoldToday', 'SkyProvider', 'Sky'],
+    ['UnfoldDashboard', 'HeartProvider', 'Heart'],
   ])('%s keeps its own timeline, its full page and its drawings', (name, provider, folder) => {
     const swift = fs.readFileSync(path.join(targetDir, `${name}.swift`), 'utf-8');
     expect(swift).toContain(`provider: ${provider}(name: name)`);
@@ -133,7 +131,13 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
     expect(count(pbxproj, `/* ${folder} */`)).toBe(3);
   });
 
-  it('has the view that both of those draw with', () => {
+  it('hides the words of By heart again at midnight, however late iOS reloads it', () => {
+    const swift = fs.readFileSync(path.join(targetDir, 'UnfoldDashboard.swift'), 'utf-8');
+    expect(swift).toContain('PictureEntry(date: midnight, size: entry.size, stored: entry.stored)');
+    expect(swift).toContain('Timeline(entries: [entry, tomorrow], policy: .atEnd)');
+  });
+
+  it('has the view that all of those draw with', () => {
     expect(count(pbxproj, '/* PictureWidget.swift in Sources */')).toBe(2);
     expect(count(pbxproj, '/* PictureWidget.swift */')).toBe(3);
   });
@@ -162,7 +166,7 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
     it('has a JS layout that the bridge registers and feeds', () => {
       expect(read(`${name}.tsx`)).toContain(`createWidget('${name}',`);
       expect(bridge).toContain(`from '@/widgets/ios/${name}';`);
-      expect(bridge).toContain(`${name}Widget.updateTimeline(entries`);
+      expect(bridge).toContain(`${name}Widget.updateTimeline(`);
     });
   });
 });

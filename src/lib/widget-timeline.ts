@@ -80,8 +80,8 @@ function timelineEntries(now: Date): { date: Date; entry: WidgetTimelineEntry }[
  * promises that the day is ready or comes when the app opens, because for
  * some readers it does not (a lapsed subscription, a paused series). Each
  * line also reads cleanly inside the widget labels: UnfoldVerse reads
- * "Today's reading: <line>.", UnfoldToday starts with it, and UnfoldDashboard
- * reads "Unfold dashboard. <line>. Day N of M." Each midnight draws one line from a seeded bag.
+ * "Today's reading: <line>.", and UnfoldToday starts with it. Each midnight
+ * draws one line from a seeded bag.
  */
 export const WIDGET_DAY_READY_LINES: readonly ((dayNumber: number) => string)[] = [
   (day) => `Time for Day ${day}`,

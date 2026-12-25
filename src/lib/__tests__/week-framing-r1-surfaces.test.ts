@@ -42,7 +42,7 @@ const R1_COMPONENT_SURFACES: [row: string, file: string][] = [
   ['29 day menu', 'app/(tabs)/(today)/day-menu.tsx'],
   ['30 library paused label', 'app/(tabs)/(you)/past-devotionals.tsx'],
   ['32 journal header', 'app/(tabs)/(journal)/index.tsx'],
-  ['33 dashboard widget', 'widgets/ios/UnfoldDashboard.tsx'],
+  ['33 by heart widget', 'widgets/ios/UnfoldDashboard.tsx'],
   ['33 streak widget', 'widgets/ios/UnfoldStreak.tsx'],
   ['33 verse widget', 'widgets/ios/UnfoldVerse.tsx'],
   ['33 widget timeline', 'lib/widget-timeline.ts'],

@@ -13,6 +13,7 @@ import UnfoldVerseWidget from '@/widgets/ios/UnfoldVerse';
 import { useUnfoldStore } from '@/lib/store';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { loadDayWords } from '@/lib/load-day-words';
+import { heartProps } from '@/lib/widget-heart';
 import { hourVerses } from '@/lib/widget-hours';
 import { widgetSky, type WidgetSky } from '@/lib/widget-sky';
 import { buildWidgetTimelineEntries, getWidgetSeriesFields, widgetPassages } from '@/lib/widget-timeline';
@@ -47,18 +48,34 @@ let lastWidgetSyncFingerprint: string | null = null;
 
 /**
  * The single native push shared by syncWidgets() and clearWidgets()
- * (RT-WIDGETS-5: every widget receives the same multi-entry timeline; vault
+ * (RT-WIDGETS-5: these widgets receive the same multi-entry timeline; vault
  * rule deterministic-twin-paths-must-share-one-helper). UnfoldVerse, "The
  * hours", also gets its week of verses in the translation the reader reads, and
- * UnfoldToday, "Your sky", the picture the series draws.
+ * UnfoldToday, "Your sky", the picture the series draws. UnfoldDashboard, "By
+ * heart", shows none of this and has a push of its own.
  */
-function pushTimelineToAllWidgets(entries: ReturnType<typeof buildWidgetTimelineEntries>, sky: WidgetSky | null): void {
+function pushTimelineToWidgets(entries: ReturnType<typeof buildWidgetTimelineEntries>, sky: WidgetSky | null): void {
   UnfoldStreakWidget.updateTimeline(entries);
   // iOS stores the props as a property list, which has no null, so without a sky there is no key.
   UnfoldTodayWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: sky ? { ...props, sky } : props })));
-  UnfoldDashboardWidget.updateTimeline(entries);
   const hours = hourVerses(readerTranslation());
   UnfoldVerseWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: { ...props, hours } })));
+}
+
+/**
+ * "By heart" keeps the reader's place itself, so it is only sent the verses
+ * when they differ from the ones it has, together with the place it had.
+ */
+async function pushHeart(): Promise<void> {
+  try {
+    const [stored] = await UnfoldDashboardWidget.getTimeline();
+    const before = stored?.props;
+    const props = heartProps(readerTranslation(), before);
+    if (JSON.stringify(before?.verses) === JSON.stringify(props.verses)) return;
+    UnfoldDashboardWidget.updateTimeline([{ date: new Date(), props }]);
+  } catch (error) {
+    logger.log('[Widgets] by heart error (non-fatal):', error);
+  }
 }
 
 /** What the reader's days have drawn. */
@@ -111,6 +128,7 @@ export function resetWidgetSyncFingerprintForTesting(): void {
 export function syncWidgets(): void {
   pushIfChanged();
   void pushBibleWords();
+  void pushHeart();
 }
 
 /** The Bible's own words take a lookup, so they follow in a push of their own. */
@@ -145,7 +163,7 @@ function pushIfChanged(): void {
       now
     );
 
-    pushTimelineToAllWidgets(entries, sky);
+    pushTimelineToWidgets(entries, sky);
 
     lastWidgetSyncFingerprint = fingerprint;
   } catch (error) {
@@ -174,7 +192,8 @@ export function clearWidgets(): void {
       new Date(),
     );
 
-    pushTimelineToAllWidgets(entries, null);
+    pushTimelineToWidgets(entries, null);
+    UnfoldDashboardWidget.updateTimeline([{ date: new Date(), props: heartProps(readerTranslation(), undefined) }]);
 
     lastWidgetSyncFingerprint = null;
     logger.log('[Widgets] Cleared widget timelines');

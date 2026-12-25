@@ -14,9 +14,9 @@ export type Node = {
   props: { children?: unknown; value?: number; uiImage?: string; systemName?: string; modifiers?: Modifier[] };
 };
 
-export function runLayout(source: unknown, views: string[], modifiers: string[]) {
+export function runLayout(source: unknown, views: string[], modifiers: string[], others: Record<string, unknown> = {}) {
   const element = (type: string, props: Node['props']): Node => ({ type, props });
-  const runtime: Record<string, unknown> = { _jsx: element, _jsxs: element };
+  const runtime: Record<string, unknown> = { _jsx: element, _jsxs: element, ...others };
   for (const view of views) runtime[view] = view;
   for (const name of modifiers) runtime[name] = (...args: unknown[]) => ({ modifier: name, args });
   return vm.runInNewContext(`(${String(source)})`, runtime) as (props: object, environment: object) => Node;

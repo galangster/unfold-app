@@ -232,7 +232,7 @@ describe('buildWidgetTimelineEntries', () => {
   });
 });
 
-describe('the Today and Dashboard widgets name the day Today shows', () => {
+describe('the widgets name the day Today shows', () => {
   // Day 5 was read this morning, so advanceDay moved currentDay to Day 6,
   // which Today keeps locked until tomorrow.
   const readThisMorning = new Date(2026, 9, 7, 8, 0).toISOString();
@@ -395,12 +395,11 @@ describe('the midnight ready lines', () => {
     expect(line).not.toMatch(/\b(?:ready|available|open|opens|start|starts|wait|waits|waiting|arrive|arrives|unlock|unlocks|here)\b/i);
   });
 
-  it.each(lines)('repeat nothing the Today and Dashboard labels around them say: %s', (line) => {
-    // UnfoldToday reads "Today's reading: <line>." UnfoldDashboard reads
-    // "Unfold dashboard. <line>. Day 6 of 7. 3 day streak, ...".
+  it.each(lines)('repeat nothing the labels around them say: %s', (line) => {
+    // UnfoldVerse reads "Today's reading: <line>. Day 6 of 7. 6 min."
     // Every line names the day once, so the only Day N allowed is that one,
-    // never the Dashboard's "Day N of M" readout.
-    expect(line).not.toMatch(/\btoday|\breading\b|dashboard|\bday\s+\d+\s+of\b|\bof\s+\d|streak|minute/i);
+    // never the "Day N of M" beside it.
+    expect(line).not.toMatch(/\btoday|\breading\b|\bday\s+\d+\s+of\b|\bof\s+\d|streak|minute/i);
     expect(line.match(/\bDay \d+/g)).toHaveLength(1);
   });
 });

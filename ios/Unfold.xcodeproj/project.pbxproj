@@ -17,6 +17,7 @@
 		3F449D7905EC4FD5B3A03E30 /* UnfoldToday.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC363CA855E545F280046C7D /* UnfoldToday.swift */; };
 		5D0A17E3C2F84B6691A0E7D4 /* Hours in Resources */ = {isa = PBXBuildFile; fileRef = A7C4E91B60D24F3FB85E2C16 /* Hours */; };
 		6E1B28F4D3095C77A2B1F8E5 /* Sky in Resources */ = {isa = PBXBuildFile; fileRef = B8D5FA2C71E3504FC96F3D27 /* Sky */; };
+		A93C5E17F2D0486B8E71C4DA /* Heart in Resources */ = {isa = PBXBuildFile; fileRef = 5D70B8E3146F4C29AF1E63B2 /* Heart */; };
 		F4AA6B04106CE3B1D8CF4DB1 /* UnfoldVerse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C61D49366EB3439DEBEA1EB /* UnfoldVerse.swift */; };
 		A5BB7C15217DF4C2E9D05EC2 /* PictureWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D72E5A477FC454AEFCFB2FC /* PictureWidget.swift */; };
 		5E7BEF7D3E717C6C778B8375 /* libPods-Unfold.a in Frameworks */ = {isa = PBXBuildFile; fileRef = B5BC424BC5876B37717D4691 /* libPods-Unfold.a */; };
@@ -94,6 +95,7 @@
 		CC363CA855E545F280046C7D /* UnfoldToday.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = UnfoldToday.swift; path = UnfoldToday.swift; sourceTree = "<group>"; };
 		A7C4E91B60D24F3FB85E2C16 /* Hours */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Hours; sourceTree = "<group>"; };
 		B8D5FA2C71E3504FC96F3D27 /* Sky */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sky; sourceTree = "<group>"; };
+		5D70B8E3146F4C29AF1E63B2 /* Heart */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Heart; sourceTree = "<group>"; };
 		7C61D49366EB3439DEBEA1EB /* UnfoldVerse.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = UnfoldVerse.swift; path = UnfoldVerse.swift; sourceTree = "<group>"; };
 		8D72E5A477FC454AEFCFB2FC /* PictureWidget.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = PictureWidget.swift; path = PictureWidget.swift; sourceTree = "<group>"; };
 		D00F79485C1748B3C2114791 /* Pods-ExpoWidgetsTarget.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ExpoWidgetsTarget.release.xcconfig"; path = "Target Support Files/Pods-ExpoWidgetsTarget/Pods-ExpoWidgetsTarget.release.xcconfig"; sourceTree = "<group>"; };
@@ -239,6 +241,7 @@
 				8D72E5A477FC454AEFCFB2FC /* PictureWidget.swift */,
 				A7C4E91B60D24F3FB85E2C16 /* Hours */,
 				B8D5FA2C71E3504FC96F3D27 /* Sky */,
+				5D70B8E3146F4C29AF1E63B2 /* Heart */,
 				662FE990F35846ECA088BEE1 /* ExpoWidgetsTarget.entitlements */,
 			);
 			name = ExpoWidgetsTarget;
@@ -411,6 +414,7 @@
 				BEF646E999620B5573F97E8D /* SourceSerifPro_400Regular.ttf in Resources */,
 				5D0A17E3C2F84B6691A0E7D4 /* Hours in Resources */,
 				6E1B28F4D3095C77A2B1F8E5 /* Sky in Resources */,
+				A93C5E17F2D0486B8E71C4DA /* Heart in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

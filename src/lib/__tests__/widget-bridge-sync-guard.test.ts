@@ -19,10 +19,15 @@ jest.mock('@/widgets/ios/UnfoldToday', () => ({
   __esModule: true,
   default: { updateTimeline: jest.fn() },
 }));
+// "By heart" is sent only its verses, and only when it has others. As here, it mostly has them.
 jest.mock('@/widgets/ios/UnfoldDashboard', () => ({
   __esModule: true,
-  default: { updateTimeline: jest.fn() },
+  default: {
+    updateTimeline: jest.fn(),
+    getTimeline: jest.fn(async () => [{ date: new Date(), props: mockHeart() }]),
+  },
 }));
+const mockHeart = jest.fn((): object => jest.requireActual('@/lib/widget-heart').heartProps('BSB', undefined));
 jest.mock('@/widgets/ios/UnfoldVerse', () => ({
   __esModule: true,
   default: { updateTimeline: jest.fn() },
@@ -71,6 +76,7 @@ jest.mock('@/lib/store', () => ({
 // ── Imports AFTER all mocks ───────────────────────────────────────────────────
 import { syncWidgets, clearWidgets, resetWidgetSyncFingerprintForTesting } from '@/lib/widget-bridge';
 import { setDayWords } from '@/lib/day-words';
+import { heartProps } from '@/lib/widget-heart';
 import { loadDayWords } from '@/lib/load-day-words';
 import { WIDGET_DAY_READY_LINES } from '@/lib/widget-timeline';
 import UnfoldStreakDefault from '@/widgets/ios/UnfoldStreak';
@@ -83,7 +89,6 @@ function updateTimelineMocks(): jest.Mock[] {
   return [
     (UnfoldStreakDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline,
     (UnfoldTodayDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline,
-    (UnfoldDashboardDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline,
     (UnfoldVerseDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline,
   ];
 }
@@ -109,10 +114,10 @@ describe('clearWidgets (P3-4 full reset)', () => {
     mockStoreState.streakCurrent = 5;
     mockStoreState.getCurrentDevotional = () => ({ id: 'd1', currentDay: 2, days: [{ dayNumber: 2, title: 'Day 2' }] });
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    expect(totalUpdateTimelineCalls()).toBe(3);
 
     clearWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(6);
 
     const { buildWidgetTimelineEntries } = jest.requireMock('@/lib/widget-timeline') as {
       buildWidgetTimelineEntries: jest.Mock;
@@ -129,7 +134,7 @@ describe('clearWidgets (P3-4 full reset)', () => {
 
     // Fingerprint was reset: an unchanged store still re-syncs afterwards.
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(12);
+    expect(totalUpdateTimelineCalls()).toBe(9);
   });
 
   it('is non-fatal when a widget module throws', () => {
@@ -150,11 +155,11 @@ describe('the Bible’s own words', () => {
       return true;
     });
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    expect(totalUpdateTimelineCalls()).toBe(3);
     await Promise.resolve();
     await Promise.resolve();
     expect(jest.mocked(loadDayWords)).toHaveBeenLastCalledWith(['Psalm 23:1', 'Psalm 23:1'], 'BSB');
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(6);
     setDayWords({ translation: 'BSB', words: new Map() });
   });
 });
@@ -164,8 +169,8 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     syncWidgets();
     syncWidgets();
 
-    // 4 widgets × 1 call each = 4 total (not 8)
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    // 3 widgets × 1 call each = 3 total (not 6)
+    expect(totalUpdateTimelineCalls()).toBe(3);
   });
 
   it('state change (streakCurrent) → second sync fires updateTimeline again', () => {
@@ -173,8 +178,8 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     mockStoreState.streakCurrent = 4;
     syncWidgets();
 
-    // 4 widgets × 2 calls each = 8
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    // 3 widgets × 2 calls each = 6
+    expect(totalUpdateTimelineCalls()).toBe(6);
   });
 
   it('state change (streakLastReadDate) → second sync fires updateTimeline again', () => {
@@ -182,7 +187,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     mockStoreState.streakLastReadDate = '2026-06-10';
     syncWidgets();
 
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(6);
   });
 
   it('state change (current day title) → second sync fires updateTimeline again', () => {
@@ -196,7 +201,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     });
     syncWidgets();
 
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(6);
   });
 
   it('another translation → fires again, and only The hours gets its verses', () => {
@@ -250,7 +255,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     syncWidgets();
     mockStoreState.devotionals = [now];
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(6);
   });
 
   it('state change (current day scripture) → second sync fires updateTimeline again (UnfoldVerse)', () => {
@@ -269,7 +274,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
       days: [{ ...day, scriptureText: 'The LORD is the everlasting God.' }],
     });
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(6);
 
     mockStoreState.getCurrentDevotional = () => ({
       id: 'd1',
@@ -283,7 +288,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
       ],
     });
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(12);
+    expect(totalUpdateTimelineCalls()).toBe(9);
   });
 
   it('finishing the last day after reading another series that day → fires again (days read in this series)', () => {
@@ -309,14 +314,14 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
       mockStoreState.devotionals = [other, series(false)];
       mockStoreState.getCurrentDevotional = () => series(false);
       syncWidgets();
-      expect(totalUpdateTimelineCalls()).toBe(4);
+      expect(totalUpdateTimelineCalls()).toBe(3);
 
       // Day 7 read: currentDay cannot advance past the last day, and the
       // streak (already read today) and the week do not change.
       mockStoreState.devotionals = [other, series(true)];
       mockStoreState.getCurrentDevotional = () => series(true);
       syncWidgets();
-      expect(totalUpdateTimelineCalls()).toBe(8);
+      expect(totalUpdateTimelineCalls()).toBe(6);
     } finally {
       jest.useRealTimers();
     }
@@ -329,7 +334,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     ];
     syncWidgets();
 
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(6);
   });
 
   it('state change (readingDuration / readingMinutes) → second sync fires updateTimeline again (FAP-LIB-4)', () => {
@@ -342,8 +347,8 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     mockStoreState.user = { readingDuration: 15 };
     syncWidgets();
 
-    // 4 widgets × 2 calls = 8
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    // 3 widgets × 2 calls = 6
+    expect(totalUpdateTimelineCalls()).toBe(6);
   });
 
   it('same readingDuration repeated → second sync does not fire updateTimeline again', () => {
@@ -351,7 +356,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     syncWidgets();
     syncWidgets(); // identical state
 
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    expect(totalUpdateTimelineCalls()).toBe(3);
   });
 
   it('three syncs: first fires, second and third (same state) skip', () => {
@@ -359,8 +364,8 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     syncWidgets();
     syncWidgets();
 
-    // Only the first fires: 4 widgets × 1 call = 4
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    // Only the first fires: 3 widgets × 1 call = 3
+    expect(totalUpdateTimelineCalls()).toBe(3);
   });
 });
 
@@ -459,6 +464,49 @@ describe('syncWidgets follows the day Today shows', () => {
 
     showSeries(series({ day5Title: 'Title 5, as the server wrote it' }));
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(6);
+  });
+});
+
+describe('By heart', () => {
+  const heart = UnfoldDashboardDefault as unknown as { updateTimeline: jest.Mock; getTimeline: jest.Mock };
+  const sent = async () => {
+    syncWidgets();
+    await new Promise(setImmediate);
+    return heart.updateTimeline.mock.calls.map(([entries]) => entries);
+  };
+  beforeEach(() => heart.updateTimeline.mockClear());
+  afterEach(() => { mockStoreState.bibleReaderSettings.translation = 'BSB'; });
+
+  it('is left alone while it has the right verses, since a push would only cost', async () => {
+    mockHeart.mockReturnValueOnce({ ...heartProps('BSB', undefined), place: 3, step: 5 });
+    expect(await sent()).toEqual([]);
+  });
+
+  it('keeps the place its reader tapped to when the translation changes', async () => {
+    mockHeart.mockReturnValueOnce({ ...heartProps('BSB', undefined), place: 3, step: 5, shownOn: '2026-12-25' });
+    mockStoreState.bibleReaderSettings.translation = 'KJV';
+    const [[entry], ...more] = await sent();
+    expect(more).toEqual([]);
+    expect(entry.props).toEqual({ ...heartProps('KJV', undefined), place: 3, step: 5, shownOn: '2026-12-25' });
+  });
+
+  it('gets its verses at the first sync, also over what the widget before it had stored', async () => {
+    mockHeart.mockReturnValueOnce({ dayTitle: 'Mercy', weeklyProgress: '1,0' });
+    const [[entry]] = await sent();
+    expect(entry.props).toEqual(heartProps('BSB', undefined));
+    heart.updateTimeline.mockClear();
+    heart.getTimeline.mockResolvedValueOnce([]);
+    expect((await sent())[0][0].props).toEqual(heartProps('BSB', undefined));
+  });
+
+  it('starts over at a full reset', () => {
+    clearWidgets();
+    expect(heart.updateTimeline.mock.calls[0][0][0].props).toEqual(heartProps('BSB', undefined));
+  });
+
+  it('is non-fatal when the widget cannot be read', async () => {
+    heart.getTimeline.mockRejectedValueOnce(new Error('no app group'));
+    expect(await sent()).toEqual([]);
   });
 });

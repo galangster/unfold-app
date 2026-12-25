@@ -80,10 +80,10 @@ describe('Home Screen widgets', () => {
     const source = fs.readFileSync(path.join(__dirname, `../../widgets/ios/${name}.tsx`), 'utf-8');
     const palettes = [...source.matchAll(/\{\s*bg: '(#\w{6})',([\s\S]*?)\n {6}\}/g)];
     expect(palettes).toHaveLength(2);
-    // glyphIdle draws the empty day circles, accentFill is a background and the rest light a star.
+    // glyphIdle draws the empty day circles, accentFill and accentSoft are backgrounds and the rest light a star.
     const faint = palettes.flatMap(([, page, inks]) =>
       [...inks.matchAll(/(\w+): '(#\w{6}|rgba\([^)]+\))'/g)]
-        .filter(([, token, ink]) => !/^(glyphIdle|accent(Fill|Line|Glow|Halo|Gone))$/.test(token) && contrastRatio(over(ink, page), page) < AA)
+        .filter(([, token, ink]) => !/^(glyphIdle|accent(Fill|Soft|Line|Glow|Halo|Gone))$/.test(token) && contrastRatio(over(ink, page), page) < AA)
         .map(([, token]) => `${token} on ${page}`));
     expect(faint).toEqual([]);
   });

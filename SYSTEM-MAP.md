@@ -66,7 +66,7 @@ Checkbox = covered by a completed walkthrough pass (all unchecked at synthesis t
 | 52 | `/(tabs)/(you)/component-catalog` | you-tab | **Orphan route**, NOT QA-gated itself; design-system gallery | [ ] |
 | 53 | UnfoldStreak widget (systemSmall + accessoryCircular) | widgets | Normal/not-read-today/no-devotional defaults/nil-props placeholder/**RedBox "No layout found"** (App Group missing)/stale post-midnight; lock-screen tint | [ ] |
 | 54 | UnfoldToday widget (systemMedium) | widgets | Normal; empty-field hiding; nil-props/RedBox; stale | [ ] |
-| 55 | UnfoldDashboard widget (systemLarge) | widgets | Verse→quote→nothing fallback ladder; weekly M-Su row (current devotional only); footer Next:; nil-props/RedBox | [ ] |
+| 55 | UnfoldDashboard widget, "By heart" (every Home Screen size + Lock Screen) | widgets | Seven steps; words looked at, hidden again after midnight; next verse; translation changed; before iOS 17 (no buttons); nothing stored | [ ] |
 | 56 | UnfoldReadingSession Live Activity (lock screen + Dynamic Island) | widgets | Removed December 25, 2026, with the read-aloud player no reader could reach | n/a |
 | 57 | Daily reminder notification (`unfold-daily-reminder`, DAILY) | notifications | Content branches (no-devotional×2/overdue/quotable/scripture/fallback/preparing); payload staleness; tap → `/reveal` path | [ ] |
 | 58 | Midday check-in notifications (`unfold-midday-checkin[-mon..sun]`) | notifications | Uniform DAILY vs per-day WEEKLY; skip days; same-message-every-fire; tap → Today | [ ] |

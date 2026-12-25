@@ -133,11 +133,20 @@
             },
             {
               "name": "UnfoldDashboard",
-              "displayName": "Devotional",
-              "description": "Your devotional journey at a glance",
-              "supportedFamilies": [
-                "systemLarge"
-              ]
+              "displayName": "By heart",
+              "description": "A verse that hides a few more words as you learn it.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryInline",
+                  "accessoryRectangular",
+                  "accessoryCircular"
+                ],
+                "contentMarginsDisabled": true
+              },
+              "android": null
             },
             {
               "name": "UnfoldVerse",
