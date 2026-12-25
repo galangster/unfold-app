@@ -1,3 +1,4 @@
+import { DEVICE_WORD } from '@/lib/device-word';
 import { Arrive } from '@/lib/arrive';
 import { showDialog } from '@/lib/dialog';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
@@ -2516,7 +2517,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 marginBottom: Spacing[6],
               }}
             >
-              {missingDevotionalPullFailed ? 'This series didn’t load' : 'This series isn’t on this phone'}
+              {missingDevotionalPullFailed ? 'This series didn’t load' : `This series isn’t on this ${DEVICE_WORD}`}
             </Text>
             {missingDevotionalPullFailed && effectiveDevotionalId ? (
               <>

@@ -35,9 +35,9 @@ import { Type } from '@/constants/typography';
 function PastSeriesLink({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   return <PressFade testID="book-past-series" onPress={onPress}
-    accessibilityRole="button" accessibilityLabel="Past series"
-    accessibilityHint="Opens your library of past and in-progress series" style={[styles.pastSeriesLink, style]}>
-    <Text style={[styles.pastSeriesLabel, { color: colors.textMuted }]}>Past series</Text>
+    accessibilityRole="button" accessibilityLabel="Your library"
+    accessibilityHint="Opens every series you have started" style={[styles.pastSeriesLink, style]}>
+    <Text style={[styles.pastSeriesLabel, { color: colors.textMuted }]}>Your library</Text>
     <CaretRightIcon size={IconSize.sm} color={colors.textMuted} />
   </PressFade>;
 }
@@ -98,8 +98,8 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
           : <ScreenHeader onBack={handleBack} />}
         {chrome !== 'tabRoot' ? <MissingContent
           title="This series isn’t here"
-          message="It was deleted, or is on another phone."
-          actionLabel="Your devotionals"
+          message="It was deleted, or is on another device."
+          actionLabel="Your library"
           onAction={() => router.replace({ pathname: resolveStackRoute(hostTab, 'past-devotionals') })}
         /> : <View style={styles.emptyState}>
           <EmptyState icon={BookOpenIcon} title="No series yet">

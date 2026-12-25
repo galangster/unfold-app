@@ -41,7 +41,7 @@ export default function BibleTranslationsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} testID="bible-translations-screen">
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-        <ScreenHeader title="Bible translations" onBack={goBack} />
+        <ScreenHeader title="Bible copyright" onBack={goBack} />
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={[PAGE_FRAME, styles.page]}>
             <Text style={[styles.intro, { color: colors.textMuted }]}>

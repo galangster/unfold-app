@@ -61,14 +61,14 @@ describe('SettingsDoors', () => {
   });
 
   it.each([
-    ['Your readings', {}],
+    ['Your readings', { section: 'readings' }],
     ['Companion', { section: 'companion' }],
     ['Reminders', { section: 'reminders' }],
     ['Look and sound', { section: 'appearance' }],
     ['Premium', { section: 'premium' }],
     ['Support', { section: 'support' }],
     ['Your data', { section: 'data' }],
-  ])('opens Settings at %s', async (label, params) => {
+  ])('opens the page for %s', async (label, params) => {
     await show();
     fireEvent.press(screen.getByLabelText(label));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/(you)/settings', params });
@@ -93,14 +93,14 @@ describe('SettingsDoors', () => {
     mockPolicy = 'unknown';
     await show();
     expect(screen.getByLabelText('Premium')).toBeTruthy();
-    expect(screen.queryByLabelText('Gifts')).toBeNull();
+    expect(screen.queryByLabelText('Gifts and purchases')).toBeNull();
   });
 
-  it('calls the Premium door Gifts for a reader without Premium', async () => {
+  it('says what else is there for a reader without Premium', async () => {
     mockPolicy = 'denied';
     await show();
     expect(screen.queryByLabelText('Premium')).toBeNull();
-    fireEvent.press(screen.getByLabelText('Gifts'));
+    fireEvent.press(screen.getByLabelText('Gifts and purchases'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/(you)/settings', params: { section: 'premium' } });
   });
 

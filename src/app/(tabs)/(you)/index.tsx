@@ -1,4 +1,5 @@
 import { Arrive } from '@/lib/arrive';
+import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { useState, useCallback } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -93,6 +94,7 @@ export default function YouScreen() {
   );
   const user = useUnfoldStore((s) => s.user);
   const updateUser = useUnfoldStore((s) => s.updateUser);
+  const paddingBottom = useAmbientPlayerScrollPadding(100);
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const commitNameEdit = useCallback(() => {
@@ -111,7 +113,7 @@ export default function YouScreen() {
   const menuItems: MenuItem[] = [
     {
       icon: BookOpenIcon,
-      label: 'Your devotionals',
+      label: 'Your library',
       subtitle: devotionals.length === 0
         ? 'Every series you start stays here'
         : `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
@@ -153,7 +155,7 @@ export default function YouScreen() {
           onLayout={handleScrollLayout}
           onScroll={handleProfileScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={{ paddingBottom: Spacing[24] }}
+          contentContainerStyle={{ paddingBottom }}
           showsVerticalScrollIndicator={false}
         >
           <View style={youFrameStyle}>

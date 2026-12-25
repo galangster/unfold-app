@@ -7,7 +7,6 @@ import {
   GENERATING_WRITING_CONTINUES_COPY,
   PERSONAL_CONTEXT_FUTURE_DAYS_COPY,
   PERSONAL_CONTEXT_PENDING_SYNC_COPY,
-  applyPersonalContextDraft,
   createPersonalContextDraft,
   personalContextDraftHasChanges,
   isReadableCurrentSeries,
@@ -47,7 +46,6 @@ describe('companion naming', () => {
     expect(resolveCompanionNameToPersist('  Selah ')).toBe('Selah');
     expect(resolveCompanionNameToPersist('  ')).toBe('');
     expect(resolveCompanionNameToPersist('')).toBe('');
-    expect(applyPersonalContextDraft({ companionName: ' ', aboutMe: 'Hi' }).companionName).toBe('');
   });
 
   it('calls the Companion by its saved name, or Companion when none is saved', () => {
@@ -61,13 +59,11 @@ describe('companion naming', () => {
 
 describe('personal context draft', () => {
   it('commits locally on Save, then reports pending-sync when the network fails', async () => {
-    const original = createPersonalContextDraft(user, 'Grace');
-    const draft = { companionName: 'Grace', aboutMe: `${user.aboutMe} Also parenting.` };
+    const original = createPersonalContextDraft(user);
+    const draft = { aboutMe: `${user.aboutMe} Also parenting.` };
     expect(personalContextDraftHasChanges(draft, original)).toBe(true);
-    expect(applyPersonalContextDraft(draft).aboutMe).toContain('Also parenting.');
 
     const updateUser = jest.fn();
-    const setCompanionName = jest.fn();
     const pending = await savePersonalContextDraft({
       draft,
       currentUser: user,
@@ -75,24 +71,19 @@ describe('personal context draft', () => {
         throw new Error('offline');
       },
       updateUser,
-      setCompanionName,
     });
     expect(pending).toEqual({
       status: 'pending-sync',
       message: PERSONAL_CONTEXT_PENDING_SYNC_COPY,
     });
-    expect(updateUser).toHaveBeenCalledWith({
-      companionName: 'Grace',
-      aboutMe: draft.aboutMe,
-    });
-    expect(setCompanionName).toHaveBeenCalledWith('Grace');
+    // Only what was edited is written, so a name changed meanwhile stays.
+    expect(updateUser).toHaveBeenCalledWith({ aboutMe: draft.aboutMe });
 
     const saved = await savePersonalContextDraft({
       draft,
       currentUser: user,
       sync: async () => undefined,
       updateUser,
-      setCompanionName,
     });
     expect(saved).toEqual({ status: 'saved' });
   });

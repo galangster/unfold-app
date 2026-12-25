@@ -1486,10 +1486,10 @@ export default function JournalHubScreen() {
                     <PressFade
                       onPress={() => router.push({ pathname: '/(tabs)/(you)/past-devotionals', params: { from: 'journal' } })}
                       accessibilityRole="link"
-                      accessibilityLabel="Past series"
+                      accessibilityLabel="Your library"
                       style={archiveStyles.viewAllAction}
                     >
-                      <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>Past series</Text>
+                      <Text style={[archiveStyles.viewAllText, { color: colors.textMuted }]}>Your library</Text>
                       <CaretRightIcon size={IconSize.xs} color={colors.textMuted} weight={IconWeight.small} />
                     </PressFade>
                   </View>

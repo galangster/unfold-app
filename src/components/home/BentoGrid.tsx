@@ -28,7 +28,7 @@ export function BentoGrid({ onNewSeries, music }: {
 
   const items = [
     {
-      label: 'Past devotionals',
+      label: 'Your library',
       wide: true,
       pathname: '/(tabs)/(today)/past-devotionals',
       params: { from: 'home' },

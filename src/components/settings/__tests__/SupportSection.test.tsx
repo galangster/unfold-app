@@ -18,6 +18,8 @@ const mockSupport = {
   copy: jest.fn(async (_value: string) => true),
 };
 
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 // The sheet's own motion has its own tests: here it is open or closed.
 jest.mock('@/components/ui/Sheet', () => ({
   Sheet: ({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: (dismiss: () => void) => React.ReactNode }) => (visible ? children(onClose) : null),
@@ -263,6 +265,13 @@ describe('SupportSection bug report request', () => {
     await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
     jest.useRealTimers();
   }
+
+  it('leads to how Unfold works', () => {
+    let tree!: ReturnType<typeof renderer.create>;
+    act(() => { tree = renderer.create(<SupportSection />); });
+    act(() => { pressableAncestor(tree.root.findByProps({ children: 'How Unfold works' })).props.onPress(); });
+    expect(mockPush).toHaveBeenCalledWith('/how-it-works');
+  });
 
   it('does not create or send diagnostics when the reader backs out', async () => {
     const tree = createSection();
