@@ -171,6 +171,7 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
   '/entry': JOURNAL_ROUTE,
   '/note-detail': { params: { noteId: id(), startEditing: oneOf(['true', 'false']), folderId: id() } },
   '/recently-deleted': { params: {} },
+  '/calendar': { params: {} },
   // You tab
   '/settings': { params: { from: oneOf(CROSS_TAB_FROM), section: oneOf(['companion', 'reminders', 'appearance', 'premium', 'support', 'data']) } },
   '/checkin-schedule': { params: { type: oneOf(['daily', 'midday', 'evening']) }, required: ['type'] },

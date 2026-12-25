@@ -22,9 +22,9 @@ function monthIdentity(iso: string): { key: string; label: string } {
   };
 }
 
-type JournalItemKind = 'entry' | 'note';
+type JournalItemKind = 'entry' | 'note' | 'page';
 
-const KIND_PLURAL: Record<JournalItemKind, string> = { entry: 'entries', note: 'notes' };
+const KIND_PLURAL: Record<JournalItemKind, string> = { entry: 'entries', note: 'notes', page: 'pages' };
 
 export function formatJournalCount(count: number, kind: JournalItemKind = 'entry'): string {
   return `${count} ${count === 1 ? kind : KIND_PLURAL[kind]}`;
