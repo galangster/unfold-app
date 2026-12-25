@@ -1,3 +1,4 @@
+import { Dimensions } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import StudyYourSkyScreen from '@/app/(tabs)/(study)/your-sky';
 import TodayYourSkyScreen from '@/app/(tabs)/(today)/your-sky';
@@ -15,7 +16,8 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: 
 jest.mock('@/hooks/useCrossTabBack', () => ({ useCrossTabBack: () => ({ handleBack: jest.fn() }) }));
 jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn() } }));
 jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react-native').FlatList }));
-jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
+const mockInsets = { top: 0, right: 0, bottom: 34, left: 0 };
+jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View, useSafeAreaInsets: () => ({ ...mockInsets }) }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual('@/constants/colors').DarkColors, isDark: true }) }));
 jest.mock('@/components/light/DaySky', () => ({ DaySky: (props: object) => { mockSky(props); return null; } }));
 jest.mock('@/components/light/StarTouch', () => ({ StarTouch: (props: object) => { mockStars(props); return null; } }));
@@ -90,6 +92,18 @@ describe('Your sky', () => {
     const { name } = skyFigureFor('late', late.createdAt);
     fireEvent.press(view.getByLabelText(`${name[0].toUpperCase()}${name.slice(1)}, drawn by Series late`));
     expect(mockPush).toHaveBeenCalledWith({ pathname: `/(tabs)/${tab}/series-detail`, params: { id: 'late', inSky: '1' } });
+  });
+
+  it('draws the sky no wider than the page beside the side rail', () => {
+    const { window, screen } = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+    Dimensions.set({ window: { ...window, width: 466, height: 678 }, screen });
+    mockInsets.right = 84;
+    mockState = { devotionals: [skipped], currentDevotionalId: 'skipped' };
+    render(<YourSkyScreen />);
+    mockInsets.right = 0;
+    Dimensions.set({ window, screen });
+    expect(mockSky.mock.calls.at(-1)![0].width).toBe(382);
+    expect(mockStars.mock.calls.at(-1)![0].width).toBe(382);
   });
 
   it('leads a reader with no series to Today', () => {
