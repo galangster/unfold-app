@@ -88,7 +88,7 @@ export function useCrossTabBack() {
       router.navigate(returnRoute as any);
       return;
     }
-    // Same-tab exit. series-detail, my-content, past-devotionals and settings
+    // Same-tab exit. series-detail, past-devotionals and settings
     // are all deep-linkable, and such an arrival carries no `from` param and
     // no history, so an unguarded back() would do nothing.
     guardedBack();

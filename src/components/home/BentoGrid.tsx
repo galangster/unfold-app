@@ -4,11 +4,12 @@ import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import Animated from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { CaretRightIcon, PlusIcon } from '@/components/icons';
 import { Spacing, IconSize, IconWeight, Page, Size } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
+import { savedHref } from '@/lib/saved-link';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { GlassSurface } from '@/components/ui/GlassSurface';
@@ -30,14 +31,12 @@ export function BentoGrid({ onNewSeries, music }: {
     {
       label: 'Your library',
       wide: true,
-      pathname: '/(tabs)/(today)/past-devotionals',
-      params: { from: 'home' },
+      href: (): Href => ({ pathname: '/(tabs)/(today)/past-devotionals', params: { from: 'home', at: String(Date.now()) } }),
     },
     {
       label: 'Saved',
       wide: false,
-      pathname: '/(tabs)/(journal)',
-      params: { segment: 'saved' },
+      href: (): Href => savedHref(),
     },
   ];
 
@@ -52,7 +51,7 @@ export function BentoGrid({ onNewSeries, music }: {
             key={item.label}
             onPress={() => {
               Touch.tap();
-              router.push({ pathname: item.pathname as any, params: { ...item.params, at: String(Date.now()) } });
+              router.push(item.href());
             }}
             accessibilityRole="button"
             accessibilityLabel={`Open ${item.label}`}

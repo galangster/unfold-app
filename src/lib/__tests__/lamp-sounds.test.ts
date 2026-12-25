@@ -92,6 +92,63 @@ it('looks after the tour’s sounds beside the side rail, where there is no lamp
   unload = loadLampSounds();
 });
 
+it('goes on with the tour when folding takes the lamp away, and brings the lamp back with its sounds', async () => {
+  jest.useFakeTimers();
+  const over = loadTourSounds();
+  await settle();
+  LampSound.tour('reading');
+  await settle();
+  unload();
+  expect(made.slice(0, 12).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
+  expect(made.slice(12).some((player) => player.remove.mock.calls.length > 0)).toBe(false);
+  LampSound.tour('sky');
+  await settle();
+  // Only the tour's own sounds are held where there is no lamp.
+  expect(made).toHaveLength(17);
+  expect(played()).toEqual([12, 13]);
+  over();
+  jest.runOnlyPendingTimers();
+  expect(made.slice(12).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
+  jest.useRealTimers();
+  unload = loadLampSounds();
+});
+
+it('loads the lamp’s own sounds after a tour that came before any of them', async () => {
+  unload();
+  made.length = 0;
+  jest.mocked(getSoundEffectsEnabled).mockReturnValue(false);
+  unload = loadLampSounds();
+  await settle();
+  jest.mocked(getSoundEffectsEnabled).mockReturnValue(true);
+  jest.useFakeTimers();
+  const over = loadTourSounds();
+  await settle();
+  LampSound.tour('reading');
+  await settle();
+  expect(made).toHaveLength(5);
+  LampSound.open();
+  LampSound.near(2);
+  await settle();
+  expect(played()).toEqual([0, 5, 9]);
+  over();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
+
+it('stops listening for a tour that another has followed before it faded', async () => {
+  jest.useFakeTimers();
+  const listen = jest.mocked(AppState.addEventListener);
+  const before = listen.mock.results.length;
+  const left = () => listen.mock.results.slice(before).filter(({ value }) => value.remove.mock.calls.length > 0).length;
+  loadTourSounds()();
+  const over = loadTourSounds();
+  expect(left()).toBe(1);
+  over();
+  jest.runOnlyPendingTimers();
+  expect(left()).toBe(2);
+  jest.useRealTimers();
+});
+
 it('leaves other apps playing, keeps to the silent switch and gives way to anything that plays', async () => {
   LampSound.open();
   await settle();
@@ -118,7 +175,7 @@ it('is silent with sound effects off', async () => {
   expect(setAudioModeAsync).not.toHaveBeenCalled();
 });
 
-it.each(['ambient', 'narration', 'voice-recording'] as const)('never sounds over %s', async (owner) => {
+it.each(['ambient', 'voice-review', 'voice-recording'] as const)('never sounds over %s', async (owner) => {
   const lease = acquireAudioSession({ owner });
   LampSound.open();
   LampSound.near(1);
@@ -132,7 +189,7 @@ it.each(['ambient', 'narration', 'voice-recording'] as const)('never sounds over
 it('is silent once something else starts to play', async () => {
   LampSound.open();
   await settle();
-  const lease = acquireAudioSession({ owner: 'narration' });
+  const lease = acquireAudioSession({ owner: 'voice-review' });
   LampSound.arrive(0);
   await settle();
   expect(played()).toEqual([0]);

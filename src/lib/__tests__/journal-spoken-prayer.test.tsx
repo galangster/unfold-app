@@ -120,7 +120,6 @@ jest.mock('expo-speech-recognition', () => ({
 jest.mock('@/lib/voice-audio-session', () => ({
   acquireSpeechRecognitionSession: () => ({ configure: async () => true, isActive: () => true, release: jest.fn() }),
 }));
-jest.mock('@/hooks/useGlobalAudioPlayer', () => ({ pauseForVoiceInput: () => false, resumeAfterVoiceInput: async () => undefined }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
 jest.mock('@/hooks/useCreationGate', () => ({
   useCreationGate: () => ({ gate: () => true, showExclusiveOffer: false, dismissOffer: jest.fn() }),

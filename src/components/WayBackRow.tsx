@@ -1,5 +1,5 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { CaretRightIcon } from '@/components/icons';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -9,18 +9,29 @@ import { Radius } from '@/constants/radius';
 import { IconSize, IconWeight, Size, Spacing } from '@/constants/spacing';
 import { Tint } from '@/constants/tint';
 import { useWayBack } from '@/hooks/useWayBack';
+import type { WayBack } from '@/lib/way-back';
 import { Touch } from '@/lib/haptics';
 import { useTheme } from '@/lib/theme';
 import { Type } from '@/constants/typography';
 
 /**
+ * An open reading applies a route's day once, and a swipe to another day does
+ * not change the route. A new request makes it open the day the row names.
+ */
+function withDayRequest(href: WayBack['href']): Href {
+  return typeof href === 'string' ? href : { ...href, params: { ...href.params, dayRequest: Date.now().toString(36) } } as Href;
+}
+
+/**
  * One quiet row that leads back to the day's reading from another tab. It
  * shows only while a reading waits, and leaves once the reader has read today.
+ * `to` leads back to a reading the reader has just left instead, and `onUsed` tells that it did.
  */
-export function WayBackRow({ style }: { style?: StyleProp<ViewStyle> }) {
+export function WayBackRow({ style, to, onUsed }: { style?: StyleProp<ViewStyle>; to?: WayBack; onUsed?: () => void }) {
   const router = useRouter();
   const { colors } = useTheme();
-  const wayBack = useWayBack();
+  const waiting = useWayBack();
+  const wayBack = to ?? waiting;
   if (!wayBack) return null;
 
   return (
@@ -29,7 +40,8 @@ export function WayBackRow({ style }: { style?: StyleProp<ViewStyle> }) {
       onPress={() => {
         Touch.tap();
         // `navigate` returns to a reading that is already open instead of stacking another.
-        router.navigate(wayBack.href);
+        router.navigate(wayBack.kind === 'left' ? withDayRequest(wayBack.href) : wayBack.href);
+        onUsed?.();
       }}
       accessibilityRole="button"
       accessibilityLabel={`${wayBack.note}. ${wayBack.title}`}

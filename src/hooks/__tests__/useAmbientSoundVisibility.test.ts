@@ -5,7 +5,6 @@ import { useAmbientSoundVisibility } from '../useAmbientSoundVisibility';
 let mockSegments = ['(tabs)', '(today)'];
 let mockPathname = '/';
 let mockEnabled = true;
-let mockNarrationTier = 'hidden';
 let mockStatus = 'off';
 const mockKeyboardListeners: Record<string, () => void> = {};
 const addKeyboardListener = Keyboard.addListener.bind(Keyboard);
@@ -16,10 +15,6 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/lib/ambient-audio-feature', () => ({
   isAmbientAudioEnabled: () => mockEnabled,
-}));
-jest.mock('@/lib/audio-player-state', () => ({
-  useAudioPlayerState: (select: (state: { playerTier: string }) => unknown) =>
-    select({ playerTier: mockNarrationTier }),
 }));
 jest.mock('@/lib/ambient-audio-state', () => ({
   isAmbientPlayerPresent: (status: string) =>
@@ -32,7 +27,6 @@ beforeEach(() => {
   mockSegments = ['(tabs)', '(today)'];
   mockPathname = '/';
   mockEnabled = true;
-  mockNarrationTier = 'hidden';
   mockStatus = 'off';
   jest.spyOn(Keyboard, 'isVisible').mockImplementation(function (this: typeof Keyboard) {
     expect(this).toBe(Keyboard);
@@ -69,14 +63,10 @@ it('hides the overlay header on reading and keeps the player after pause', () =>
   expect(result.current.todayHome).toBe(false);
 });
 
-it('hides the player during narration and the ask tab header', () => {
+it('hides the overlay header on the ask tab', () => {
   mockStatus = 'playing';
-  mockNarrationTier = 'pill';
-  const { result, rerender } = renderHook(useAmbientSoundVisibility);
-  expect(result.current.playerVisible).toBe(false);
-  mockNarrationTier = 'hidden';
   mockSegments = ['(tabs)', '(ask)'];
-  rerender({});
+  const { result } = renderHook(useAmbientSoundVisibility);
   expect(result.current.headerVisible).toBe(false);
 });
 

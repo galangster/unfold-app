@@ -25,6 +25,7 @@ import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { Spacing, IconSize, IconWeight, Size, Reach } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
+import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -775,10 +776,7 @@ export default function BibleReaderScreen() {
         onLockedFontPress={() => setShowHighlightPremiumSheet(true)}
         onOpenSavedVerses={() => {
           setShowSettings(false);
-          router.push({
-            pathname: '/(tabs)/(you)/my-content',
-            params: { tab: 'highlights', source: 'bible', from: 'bible' },
-          });
+          router.push(savedHref({ source: 'bible' }));
         }}
       />
 

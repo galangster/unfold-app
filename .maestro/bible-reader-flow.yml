@@ -75,5 +75,5 @@ appId: com.unfoldapp.ios
 - tapOn:
     id: "reader-saved-verses-row"
 # The card exposes one flattened a11y label; it now includes the verse
-# reference (my-content.tsx), so assert the reference itself.
+# reference (SavedRows.tsx), so assert the reference itself.
 - assertVisible: "Bible highlight, Genesis 1:1 \\(BSB\\).*"

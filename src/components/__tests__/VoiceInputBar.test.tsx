@@ -45,11 +45,11 @@ jest.mock('expo-speech-recognition', () => ({
   },
 }));
 
-const mockPauseForVoiceInput = jest.fn(() => false);
-const mockResumeAfterVoiceInput = jest.fn((_shouldResume: boolean) => Promise.resolve());
-jest.mock('@/hooks/useGlobalAudioPlayer', () => ({
-  pauseForVoiceInput: () => mockPauseForVoiceInput(),
-  resumeAfterVoiceInput: (shouldResume: boolean) => mockResumeAfterVoiceInput(shouldResume),
+const mockHoldMusic = jest.fn();
+const mockLetMusicBack = jest.fn();
+jest.mock('@/lib/ambient-audio-coordination', () => ({
+  beginAmbientVoiceInterruption: () => mockHoldMusic(),
+  endAmbientVoiceInterruption: () => mockLetMusicBack(),
 }));
 
 jest.mock('@/hooks/useAccessibility', () => ({
@@ -571,10 +571,9 @@ describe('VoiceInputBar', () => {
     }
   });
 
-  it('pauses narration for dictation and resumes it when the session ends', async () => {
-    mockPauseForVoiceInput.mockClear();
-    mockResumeAfterVoiceInput.mockClear();
-    mockPauseForVoiceInput.mockReturnValueOnce(true);
+  it('holds music back while it listens and lets it play again after', async () => {
+    mockHoldMusic.mockClear();
+    mockLetMusicBack.mockClear();
     const onChangeText = jest.fn();
     let tree: any;
 
@@ -587,13 +586,13 @@ describe('VoiceInputBar', () => {
         await findPressablesByLabel(tree.root, 'Tap to speak')[0].props.onPress();
       });
 
-      expect(mockPauseForVoiceInput).toHaveBeenCalled();
-      expect(mockResumeAfterVoiceInput).not.toHaveBeenCalled();
+      expect(mockHoldMusic).toHaveBeenCalled();
+      expect(mockLetMusicBack).not.toHaveBeenCalled();
 
       act(() => {
         dispatchSpeechEvent('result', {
           isFinal: true,
-          results: [{ transcript: 'Narration test.' }],
+          results: [{ transcript: 'Music test.' }],
         });
       });
 
@@ -602,8 +601,8 @@ describe('VoiceInputBar', () => {
         jest.advanceTimersByTime(250);
       });
 
-      expect(onChangeText).toHaveBeenCalledWith('Narration test.');
-      expect(mockResumeAfterVoiceInput).toHaveBeenCalledWith(true);
+      expect(onChangeText).toHaveBeenCalledWith('Music test.');
+      expect(mockLetMusicBack).toHaveBeenCalled();
     } finally {
       if (tree) {
         act(() => {

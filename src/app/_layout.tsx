@@ -38,13 +38,11 @@ import { loadReadingFont } from '@/lib/reading-fonts-loader';
 import { registerPushToken, setNotificationNavigationReady, setupNotificationListeners, syncNotificationPreferences } from '@/lib/push-notifications';
 import { shouldMarkNotificationNavigationReady } from '@/lib/push-notification-helpers';
 import { migrateGenerationDataToServer } from '@/lib/generation-migration';
-import { endOrphanedReadingSessions } from '@/lib/widget-bridge';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { flushLastFatalBreadcrumb, installGlobalErrorHandler } from '@/lib/global-error-handler';
 import { initSentry, registerNavigationContainer, wrapRootComponent } from '@/lib/sentry';
 import { armHealthyBootTimer } from '@/lib/crash-marker';
 import { createSplashGate } from '@/lib/splash-gate';
-import { AudioPlayerOverlay } from '@/components/AudioPlayerOverlay';
 import { AmbientSoundOverlay } from '@/components/ambient/AmbientSoundOverlay';
 import { PrivacyShield } from '@/components/PrivacyShield';
 import { onIPad } from '@/lib/adaptive-layout';
@@ -217,13 +215,6 @@ function RootLayoutNav() {
     migrateGenerationDataToServer().catch(() => {});
   }, []);
 
-  // NAT-5: sweep reading-session Live Activities orphaned by a previous app
-  // run (app killed mid-session loses the JS ref, so the lock-screen activity
-  // otherwise lingers indefinitely).
-  useEffect(() => {
-    if (Platform.OS === 'ios') endOrphanedReadingSessions();
-  }, []);
-
   return (
     <NavigationThemeProvider value={navigationTheme}>
       <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -323,7 +314,6 @@ function RootLayoutNav() {
           }}
         />
         </Stack>
-        <AudioPlayerOverlay />
         <AmbientSoundOverlay />
         <LaterEntryNotifySheet />
         <RevealHandoffOverlay />

@@ -3,6 +3,7 @@ import { appendJournalContent } from '@/lib/companion-journal';
 import { getTodayReaderDayNumber } from '@/lib/devotional-day-access';
 import { hasPages } from '@/lib/exported-pages';
 import { DAYS_KEPT } from '@/lib/note-merge';
+import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
 import { currentSeries } from './readings';
 import type { ActionHref, ActionOutcome, CompanionActionDefinition } from './types';
@@ -332,7 +333,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
     example: 'Show my highlights',
     run: () => ({
       state: 'opened', go: true, text: 'The lines you kept.', title: 'Saved',
-      open: { label: 'Open', href: { pathname: '/(tabs)/(you)/my-content' } }, form: 'heart',
+      open: { label: 'Open', href: savedHref() }, form: 'heart',
     }),
   },
 ];

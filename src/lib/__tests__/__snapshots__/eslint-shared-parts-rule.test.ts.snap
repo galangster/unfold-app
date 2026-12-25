@@ -9,7 +9,6 @@ exports[`unfold/shared-parts pins the files with a part of their own 1`] = `
   "src/components/CompletionCelebration.tsx": "Modal",
   "src/components/EveningCelebration.tsx": "Modal",
   "src/components/ExclusiveOfferSheet.tsx": "Modal",
-  "src/components/PremiumNudgeCard.tsx": "BlurView",
   "src/components/RecoveryButton.tsx": "Pressable",
   "src/components/ScatterTitle.tsx": "Animated.Text",
   "src/components/SkyFinish.tsx": "Modal",
@@ -17,7 +16,6 @@ exports[`unfold/shared-parts pins the files with a part of their own 1`] = `
   "src/components/ambient/AmbientQuietEnding.tsx": "Modal",
   "src/components/ambient/AmbientSoundControls.tsx": "Modal",
   "src/components/companion/CompanionInput.tsx": "TextInput",
-  "src/components/home/ContextSlot.tsx": "BlurView",
   "src/components/home/DevotionalCard.tsx": "Animated.Text, BlurView",
   "src/components/home/TodayCardStack.tsx": "BlurView",
   "src/components/library/SeriesShareSheet.tsx": "Modal",
@@ -26,7 +24,6 @@ exports[`unfold/shared-parts pins the files with a part of their own 1`] = `
   "src/components/onboarding/ShockStat.tsx": "Animated.Text",
   "src/components/reading/StudyMethodSheet.tsx": "Modal",
   "src/components/ui/**": "Text, Animated.Text, TextInput, TouchableOpacity, Pressable, Switch, Modal, BlurView",
-  "src/components/voice-check-in/VoiceCheckInSheet.tsx": "Modal",
   "src/lib/dialog.ts": "Alert",
 }
 `;

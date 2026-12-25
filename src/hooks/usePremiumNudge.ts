@@ -16,10 +16,6 @@ import {
 } from '@/lib/nudges';
 import { decideStreakContinuation } from '@/lib/streak-helpers';
 
-interface UsePremiumNudgeParams {
-  screen: 'home' | 'reading';
-}
-
 interface UsePremiumNudgeResult {
   nudge: EligibleNudge | null;
   onAction: () => void;
@@ -27,7 +23,7 @@ interface UsePremiumNudgeResult {
 }
 
 
-export function usePremiumNudge({ screen }: UsePremiumNudgeParams): UsePremiumNudgeResult {
+export function usePremiumNudge(): UsePremiumNudgeResult {
   // Store selectors — all primitives or stable references
   const premiumPolicy = usePremiumAccessPolicy();
   // Premium nudges are upsells. Suppress them not only for granted access,
@@ -43,21 +39,8 @@ export function usePremiumNudge({ screen }: UsePremiumNudgeParams): UsePremiumNu
   // Same premium source as the streak engine; 'unknown' counts as not premium.
   const isPremiumUser = premiumPolicy === 'granted';
   const streakJustResetFlag = useUnfoldStore((s) => s.streakJustReset);
-  const hasUsedAudio = useUnfoldStore((s) => s.hasUsedAudio);
   const justCompletedSeriesTitle = useUnfoldStore((s) => s.justCompletedSeriesTitle);
   const nudgeShownThisSession = useUnfoldStore((s) => s.nudgeShownThisSession);
-
-  // Compute total readings completed across all devotionals
-  const devotionals = useUnfoldStore((s) => s.devotionals);
-  const totalReadingsCompleted = useMemo(() => {
-    let count = 0;
-    for (const d of devotionals ?? []) {
-      for (const day of d.days ?? []) {
-        if (day.isRead) count++;
-      }
-    }
-    return count;
-  }, [devotionals]);
 
   // Nudge state — select as a computed object (acceptable because it's used in a memo)
   const nudgeImpressions = useUnfoldStore((s) => s.nudgeImpressions);
@@ -83,12 +66,9 @@ export function usePremiumNudge({ screen }: UsePremiumNudgeParams): UsePremiumNu
   // Build context and evaluate
   const nudge = useMemo(() => {
     const ctx: NudgeContext = {
-      screen,
       isPremium: shouldSuppressPremiumNudges,
       streakCurrent,
       streakJustReset,
-      totalReadingsCompleted,
-      hasUsedAudio,
       seriesJustCompleted: justCompletedSeriesTitle,
     };
 
@@ -100,12 +80,9 @@ export function usePremiumNudge({ screen }: UsePremiumNudgeParams): UsePremiumNu
 
     return evaluateNudges(ctx, state);
   }, [
-    screen,
     shouldSuppressPremiumNudges,
     streakCurrent,
     streakJustReset,
-    totalReadingsCompleted,
-    hasUsedAudio,
     justCompletedSeriesTitle,
     nudgeImpressions,
     nudgeShownThisSession,

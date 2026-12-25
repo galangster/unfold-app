@@ -18,7 +18,6 @@ import { AmbientQuietEnding } from '@/components/ambient/AmbientQuietEnding';
 import {
   beginAmbientVoiceInterruption,
   endAmbientVoiceInterruption,
-  notifyNarrationPlayback,
 } from '@/lib/ambient-audio-coordination';
 
 function AmbientSoundQaScreen() {
@@ -116,13 +115,6 @@ function AmbientSoundQaScreen() {
             <Text style={[styles.label, { color: colors.textMuted }]}>
               {recording ? 'End' : 'Simulate'} voice input
             </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.button}
-            onPress={notifyNarrationPlayback}
-          >
-            <Text style={[styles.label, { color: colors.textMuted }]}>Simulate narration</Text>
           </Pressable>
         </View>
       </ScrollView>

@@ -80,7 +80,7 @@ const SCRIPT_PREFIX = /^\s*(?:javascript|data|vbscript):/i;
 
 /** Mirror of the FROM_TO_ROUTE keys in src/hooks/useCrossTabBack.ts. */
 const CROSS_TAB_FROM = ['home', 'journal', 'bible', 'you', 'study'] as const;
-/** Mirrors VALID_TABS / VALID_TYPES / VALID_SOURCES in src/app/(tabs)/(you)/my-content.tsx. */
+/** Links of older versions to the Saved page; +native-intent.tsx sends them to the Journal's Saved tab. */
 const MY_CONTENT_TABS = ['highlights', 'bookmarks'] as const;
 const MY_CONTENT_TYPES = ['all', 'notes', 'highlights'] as const;
 const MY_CONTENT_SOURCES = ['all', 'devotional', 'bible'] as const;
@@ -110,7 +110,7 @@ const MY_CONTENT_ROUTE: RouteSchema = {
  * canonical paths with route groups removed (`/(tabs)/(today)/reading` and
  * `/reading` both resolve to `/reading`). Duplicate file routes that
  * re-export one screen ((today)/(you)/(study) past-devotionals and
- * series-detail, (today)/(you)/(study) my-content; (journal)/entry → journal)
+ * series-detail; (journal)/entry → journal)
  * share a single entry. The reader's in-app-only `from` param (like
  * `readOnly`) is deliberately absent from /reading below.
  */
@@ -179,7 +179,7 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
 
 /** File routes that exist but must never be opened from outside the app. */
 export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
-  '/unfolded', // the recap; opened from You once there are days to look back on
+  '/unfolded', // the recap; opened from a finished series' page once there are days to look back on
   '/generating', // transitional screen, meaningful only mid-flow
   '/day-menu', // in-reader sheet that needs reader context
   '/qa-method-readings', // QA sample library; in-app only behind the practice gate

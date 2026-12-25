@@ -138,10 +138,8 @@ jest.mock('@/lib/store', () => ({
   useUnfoldStore: (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
 }));
 
-import { ContextSlot } from '../ContextSlot';
 import { GLASS } from '@/constants/today-surfaces';
 import { TodayCardStack, type TodayCardStackCard } from '../TodayCardStack';
-import { PremiumNudgeCard } from '../../PremiumNudgeCard';
 import type { ColorTheme } from '@/constants/colors';
 
 const testColors = {
@@ -196,150 +194,6 @@ describe('dismissible Today/Home surfaces', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockStoreState.dismissedRememberThisCardDate = null;
-  });
-
-  it.each([
-    {
-      name: 'resume prompt',
-      label: 'Dismiss resume card',
-      props: {
-        slotType: 'resume' as const,
-        resumeProps: {
-          onPress: jest.fn(),
-          label: 'Resume where you left off',
-          title: 'Quiet Path Series · Day 2: Strength for the Middle',
-          timeAgo: 'Saved 1h ago',
-        },
-      },
-    },
-    {
-      name: 'companion check-in',
-      label: 'Dismiss companion check-in card',
-      props: {
-        slotType: 'midday' as const,
-        onMiddayPress: jest.fn(),
-        middayMessage: 'How is today landing for you?',
-      },
-    },
-    {
-      name: 'evening wind-down',
-      label: 'Dismiss evening check-in card',
-      props: {
-        slotType: 'evening' as const,
-        onEveningPress: jest.fn(),
-        eveningMessage: 'Before rest — one thought from today.',
-      },
-    },
-    {
-      name: 'bridge text',
-      label: 'Dismiss bridge card',
-      props: {
-        slotType: 'bridge' as const,
-        bridgeText: 'Nick, today’s reading picks up the thread of waiting with God.',
-      },
-    },
-  ])('calls the dismiss callback for $name when its circled X is tapped', ({ label, props }) => {
-    const onDismissResume = jest.fn();
-    const onDismissMidday = jest.fn();
-    const onDismissEvening = jest.fn();
-    const onDismissBridge = jest.fn();
-
-    const tree = renderInAct(
-      <ContextSlot
-        colors={testColors}
-        onDismissResume={onDismissResume}
-        onDismissMidday={onDismissMidday}
-        onDismissEvening={onDismissEvening}
-        onDismissBridge={onDismissBridge}
-        {...props}
-      />,
-    );
-
-    pressByLabel(tree, label);
-
-    const expected = {
-      'Dismiss resume card': onDismissResume,
-      'Dismiss companion check-in card': onDismissMidday,
-      'Dismiss evening check-in card': onDismissEvening,
-      'Dismiss bridge card': onDismissBridge,
-    }[label];
-    expect(expected).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders the companion check-in with the shared frosted glass blur layer on iOS', () => {
-    const { Platform } = require('react-native');
-    const tree = renderInAct(
-      <ContextSlot
-        colors={testColors}
-        slotType="midday"
-        onMiddayPress={jest.fn()}
-        middayMessage="Where are you being called to remain faithful today?"
-      />,
-    );
-
-    const blurLayers = tree.root.findAll((node: any) => node.props.testID === 'today-companion-glass-blur');
-    if (Platform.OS === 'ios') {
-      expect(blurLayers.length).toBeGreaterThan(0);
-      expect(blurLayers[0].props.intensity).toBe(GLASS.blurIntensity.dark);
-    } else {
-      expect(blurLayers).toHaveLength(0);
-    }
-  });
-
-  it('runs the premium nudge dismiss flow when its circled X is tapped', () => {
-    const onDismiss = jest.fn();
-    const tree = renderInAct(
-      <PremiumNudgeCard
-        type="audio_teaser"
-        message="Let today be read aloud."
-        cta="Try audio"
-        premiumFeature="audio"
-        onAction={jest.fn()}
-        onDismiss={onDismiss}
-      />,
-    );
-
-    pressByLabel(tree, 'Dismiss premium invitation');
-
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders the Today premium nudge card with shared frosted glass on iOS', () => {
-    const { Platform } = require('react-native');
-    const tree = renderInAct(
-      <PremiumNudgeCard
-        type="audio_teaser"
-        message="Let today be read aloud."
-        cta="Try audio"
-        premiumFeature="audio"
-        onAction={jest.fn()}
-        onDismiss={jest.fn()}
-      />,
-    );
-
-    const blurLayers = tree.root.findAll((node: any) => node.props.testID === 'premium-nudge-glass-blur');
-    if (Platform.OS === 'ios') {
-      expect(blurLayers.length).toBeGreaterThan(0);
-    } else {
-      expect(blurLayers).toHaveLength(0);
-    }
-  });
-
-  it('keeps the premium nudge banner variant out of the floating Today glass treatment', () => {
-    const tree = renderInAct(
-      <PremiumNudgeCard
-        type="audio_teaser"
-        message="Let today be read aloud."
-        cta="Try audio"
-        premiumFeature="audio"
-        onAction={jest.fn()}
-        onDismiss={jest.fn()}
-        variant="banner"
-      />,
-    );
-
-    const blurLayers = tree.root.findAll((node: any) => node.props.testID === 'premium-nudge-glass-blur');
-    expect(blurLayers).toHaveLength(0);
   });
 
   it.each([
@@ -440,10 +294,8 @@ describe('dismissible Today/Home surfaces', () => {
     expect(heroIndex).toBeGreaterThan(-1);
     expect(stackIndex).toBeGreaterThan(heroIndex);
     expect(streakIndex).toBeGreaterThan(stackIndex);
-    expect(renderSource).not.toContain('<ContextSlot');
     expect(renderSource).not.toContain('slotType={');
     expect(renderSource).not.toContain('<RememberThisCard');
-    expect(renderSource).not.toContain('<PremiumNudgeCard');
     expect(renderSource).not.toContain('day1ReviewWrapper');
   });
 

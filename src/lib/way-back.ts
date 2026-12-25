@@ -5,23 +5,24 @@ import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
 import { getCurrentDevotional, hasReadAnyDayToday } from './home-devotional-state';
 import { policyForSeriesDays, type PremiumAccessPolicy } from './premium-access-policy';
 import type { ReadingRoute, RevealNotificationRoute } from './push-notification-helpers';
+import type { SavedFrom } from './saved-link';
 import type { Devotional } from './store';
 
 /**
  * The way back from the Bible, the Journal or the companion to the day's
  * reading. `ready`: the reading is on the phone and open. `ahead`: the next
  * day is not here yet, and Today brings it. `next-series`: the last series is
- * finished, and Today offers the next one.
+ * finished, and Today offers the next one. `left`: the reading the reader was in.
  */
 export type WayBack = {
-  kind: 'ready' | 'ahead' | 'next-series';
+  kind: 'ready' | 'ahead' | 'next-series' | 'left';
   /** The quiet line above the title. */
   note: string;
   /** What waits there: the reading, the series or the next one, by name. */
   title: string;
   /** What a tap does, for a screen reader. */
   action: string;
-  href: '/(tabs)/(today)' | RevealNotificationRoute | ReadingRoute;
+  href: '/(tabs)/(today)' | RevealNotificationRoute | ReadingRoute | { pathname: '/(tabs)/(study)/reading'; params: ReadingRoute['params'] };
 };
 
 /**
@@ -82,5 +83,19 @@ export function resolveWayBack({
     href: !day.isRevealed && dayNumber > 1
       ? { pathname: '/reveal', params: { ...params, dayTitle: day.title, seriesTitle: devotional.title, totalDays: String(devotional.totalDays) } }
       : { pathname: '/(tabs)/(today)/reading', params },
+  };
+}
+
+/** The way back to a reading the reader left for Saved, or null if it is not on this phone any more. */
+export function wayBackTo(from: SavedFrom, devotionals: readonly Devotional[]): WayBack | null {
+  const day = devotionals.find((series) => series.id === from.devotionalId)?.days.find((candidate) => candidate.dayNumber === from.dayNumber);
+  if (!day) return null;
+  const params = { devotionalId: from.devotionalId, dayNumber: String(from.dayNumber) };
+  return {
+    kind: 'left',
+    note: 'Back to your reading',
+    title: day.title,
+    action: `Opens day ${from.dayNumber}`,
+    href: from.tab === '(study)' ? { pathname: '/(tabs)/(study)/reading', params } : { pathname: '/(tabs)/(today)/reading', params },
   };
 }

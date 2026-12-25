@@ -31,7 +31,7 @@ let sounding: (() => void) | null = null;
 /**
  * The sound of one scene: two loops under it and notes over them. It keeps to
  * the reader's "Sound effects" setting and the phone's silent switch, stays out
- * while a screen reader talks, gives way to narration and the app's own music,
+ * while a screen reader talks, gives way to the app's own music,
  * and plays along with whatever another app has on. It never throws: a scene
  * goes on without it too.
  */

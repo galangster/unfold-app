@@ -158,7 +158,6 @@ jest.mock('@/lib/store', () => ({
 }));
 
 import { DevotionalCard } from '../DevotionalCard';
-import { PageMark } from '@/components/motion/PageMark';
 import { DaySky } from '@/components/light/DaySky';
 import { landAfter, landFor } from '@/lib/day-lands';
 import { skyFigureFor } from '@/lib/sky-figures';
@@ -1199,7 +1198,6 @@ describe('DevotionalCard preparing activity', () => {
 
   it('shows activity without a paper icon or an almost-ready promise', () => {
     const tree = renderInAct(<DevotionalCard state={state} />);
-    expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
     expect(tree.root.findByType(DaySky).props.dawn).toBe('waits');
     expect(textContent(tree.root)).toContain('Writing Day 1.');
     expect(textContent(tree.root)).not.toContain('almost ready');
@@ -1445,7 +1443,6 @@ describe('DevotionalCard meaningful motion', () => {
       max: 100,
       now: 43,
     });
-    expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
   });
 
   it('keeps the one filled button, and no other way on, while the reading is still to do', () => {
@@ -1472,13 +1469,11 @@ describe('DevotionalCard meaningful motion', () => {
         />,
       );
     });
-    expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
 
     act(() => {
       tree.update(<DevotionalCard state={makeUnreadState({ progress: 42.9, dayData: makeDayData({ dayNumber: 4, isRead: false }) })} />);
     });
 
-    expect(tree.root.findAllByType(PageMark)).toHaveLength(0);
     expect(tree.root.findByProps({ testID: 'today-sky' }).props.accessibilityValue.now).toBe(43);
   });
 });

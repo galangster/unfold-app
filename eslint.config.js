@@ -115,7 +115,6 @@ const OWN_PARTS = [
       "src/components/ambient/AmbientSoundControls.tsx",
       "src/components/onboarding/OnboardingVoiceAnswerSheet.tsx",
       "src/components/reading/StudyMethodSheet.tsx",
-      "src/components/voice-check-in/VoiceCheckInSheet.tsx",
     ],
     allow: ["Modal"],
   },
@@ -144,7 +143,7 @@ const OWN_PARTS = [
   },
   // Frosted panels that cannot be a GlassSurface: a gesture or an arrival moves the outer view.
   {
-    files: ["src/components/PremiumNudgeCard.tsx", "src/components/home/ContextSlot.tsx", "src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
+    files: ["src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
     allow: ["BlurView"],
   },
 ];

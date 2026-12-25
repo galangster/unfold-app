@@ -1,11 +1,9 @@
 import {
   beginAmbientVoiceInterruption,
-  canAnnounceMusic,
   canStartAmbientPlayback,
   endAmbientVoiceInterruption,
   endAmbientReflection,
   isTodayHomeRoute,
-  notifyNarrationPlayback,
   registerAmbientLifecycle,
   subscribeAmbientVoiceActivity,
 } from '../ambient-audio-coordination';
@@ -47,13 +45,10 @@ describe('ambient audio ownership', () => {
     cleanup();
   });
 
-  it('hands audio ownership to narration and ends ambience with the reflection', () => {
-    const interrupt = jest.fn();
+  it('ends ambience with the reflection', () => {
     const stop = jest.fn();
-    const cleanup = registerAmbientLifecycle({ interrupt, stop });
-    notifyNarrationPlayback();
+    const cleanup = registerAmbientLifecycle({ interrupt: jest.fn(), stop });
     endAmbientReflection();
-    expect(interrupt).toHaveBeenCalledWith('Paused for narration');
     expect(stop).toHaveBeenCalledTimes(1);
     cleanup();
     endAmbientReflection();
@@ -73,27 +68,6 @@ describe('ambient audio ownership', () => {
     next();
   });
 
-  it('announces only from an eligible Today visit', () => {
-    const eligible = {
-      isTodayHome: true,
-      hasUsed: false,
-      soundOff: true,
-      timerIdle: true,
-      alreadySeen: false,
-      narrationActive: false,
-      voiceActive: false,
-      keyboardVisible: false,
-      appActive: true,
-    };
-    expect(canAnnounceMusic(eligible)).toBe(true);
-    expect(canAnnounceMusic({ ...eligible, narrationActive: true })).toBe(false);
-    expect(canAnnounceMusic({ ...eligible, voiceActive: true })).toBe(false);
-    expect(canAnnounceMusic({ ...eligible, keyboardVisible: true })).toBe(false);
-    expect(canAnnounceMusic({ ...eligible, hasUsed: true })).toBe(false);
-    expect(canAnnounceMusic({ ...eligible, alreadySeen: true })).toBe(false);
-    expect(canAnnounceMusic({ ...eligible, isTodayHome: false })).toBe(false);
-  });
-
   it('treats Today home separately from reading and writing routes', () => {
     expect(isTodayHomeRoute('/', ['(tabs)', '(today)'])).toBe(true);
     expect(isTodayHomeRoute('/', [])).toBe(false);
@@ -102,6 +76,5 @@ describe('ambient audio ownership', () => {
     expect(isTodayHomeRoute('/journal', ['(tabs)', '(today)'])).toBe(false);
     expect(isTodayHomeRoute('/past-devotionals', ['(tabs)', '(today)'])).toBe(false);
     expect(isTodayHomeRoute('/series-detail', ['(tabs)', '(today)'])).toBe(false);
-    expect(isTodayHomeRoute('/my-content', ['(tabs)', '(today)'])).toBe(false);
   });
 });

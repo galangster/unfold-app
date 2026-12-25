@@ -171,7 +171,7 @@ it.each([
 it.each([
   ['the setting is off', () => { mockOn = false; }],
   ['a screen reader is on', () => { reader = true; }],
-  ['narration or music is on', () => { mockAcquire.mockReturnValueOnce(null); }],
+  ['music is on', () => { mockAcquire.mockReturnValueOnce(null); }],
   ['the phone gives no sound', () => { mockLease.configure.mockResolvedValueOnce(false); }],
 ])('stays silent when %s', async (_, set) => {
   set();

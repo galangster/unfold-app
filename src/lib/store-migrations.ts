@@ -424,7 +424,7 @@ if (version < 25) {
       } else if (!oldVoice || !['arman', 'jasmine'].includes(oldVoice)) {
         state.user.preferredVoice = 'arman';
       }
-      // Flag for cache cleanup — picked up by tts-service on first use
+      // Read by nothing any more
       (state as any)._needsTtsCacheCleanup = true;
     }
   } catch (err) {

@@ -1,5 +1,5 @@
 import type { Devotional, DevotionalDay } from '../store';
-import { resolveWayBack } from '../way-back';
+import { resolveWayBack, wayBackTo } from '../way-back';
 
 const now = new Date(2026, 4, 14, 9);
 
@@ -109,4 +109,21 @@ it('never pauses the three free days, but goes quiet once they are over without 
   expect(wayBack(waiting, now, 'denied')).toMatchObject({ kind: 'ahead', note: 'Day 2 is next' });
   const finished = series({ totalDays: 3, currentDay: 3, days: [read(1, yesterday), read(2, yesterday), read(3, yesterday)], seriesArc });
   expect(wayBack(finished, now, 'denied')).toBeNull();
+});
+
+describe('the way back to the reading a reader left for Saved', () => {
+  const from = { tab: '(today)' as const, devotionalId: 'dev-1', dayNumber: 2 };
+
+  it('names the day that was open, though it is read, in the tab it is open in', () => {
+    expect(wayBackTo(from, [series()])).toMatchObject({
+      note: 'Back to your reading', title: 'Title 2', action: 'Opens day 2',
+      href: { pathname: '/(tabs)/(today)/reading', params: { devotionalId: 'dev-1', dayNumber: '2' } },
+    });
+    expect(wayBackTo({ ...from, tab: '(study)' }, [series()])?.href).toMatchObject({ pathname: '/(tabs)/(study)/reading' });
+  });
+
+  it('leads nowhere once the day is gone', () => {
+    expect(wayBackTo({ ...from, dayNumber: 9 }, [series()])).toBeNull();
+    expect(wayBackTo(from, [])).toBeNull();
+  });
 });

@@ -94,11 +94,6 @@ const FEATURES: Record<string, FeatureConfig> = {
     headline: 'More questions',
     cta: 'See plans',
   },
-  audio: {
-    icon: CrownIcon,
-    headline: 'Unfold Premium',
-    cta: 'See plans',
-  },
   translation: {
     icon: BookOpenTextIcon,
     headline: 'More translations',

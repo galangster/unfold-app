@@ -89,6 +89,7 @@ import { isFromToday, lastSevenDays, partOfDay, pickLookBack, type WrittenDay } 
 import { pageHref, pageTitle } from '@/lib/journal-pages';
 import { searchJournal, writtenLatestFirst, type JournalMatch } from '@/lib/journal-search';
 import { keepNoteOrder, NOTE_ORDERS, noteDate, orderNotes, readNoteOrder } from '@/lib/note-order';
+import { EVERYTHING_SAVED, savedLinkFrom } from '@/lib/saved-link';
 import { buildSavedEntries, savedEntryKey, type SavedEntry } from '@/lib/saved-items';
 import { entryWords } from '@/lib/journal-words';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
@@ -448,18 +449,29 @@ export default function JournalHubScreen() {
   const reorderFolders = useUnfoldStore((s) => s.reorderFolders);
 
   const getDescendantFolderIds = useUnfoldStore((s) => s.getDescendantFolderIds);
-  // `at` is a nonce from the Today › Saved tile so a repeat tap re-selects
+  // `at` is a nonce from `savedHref` so a repeat tap re-selects
   // the segment even though the tab root stays mounted with the same params.
-  const params = useLocalSearchParams<{ segment?: string; at?: string }>();
+  const params = useLocalSearchParams<{ segment?: string; at?: string; source?: string; type?: string; fromTab?: string; fromSeries?: string; fromDay?: string }>();
   const [activeSegment, setActiveSegment] = useState<Segment>(() =>
     isSegment(params.segment) ? params.segment : 'reflections',
   );
+  // What the link to Saved asked for. It ends once the reader leaves that tab.
+  const [savedLink, setSavedLink] = useState(() => savedLinkFrom(params));
+  useEffect(() => {
+    if (activeSegment !== 'saved') setSavedLink(EVERYTHING_SAVED);
+  }, [activeSegment]);
   useEffect(() => {
     if (!isSegment(params.segment)) return;
     setActiveSegment(params.segment);
+    setSavedLink(savedLinkFrom({
+      source: params.source, type: params.type,
+      fromTab: params.fromTab, fromSeries: params.fromSeries, fromDay: params.fromDay,
+    }));
     setShowSearch(false);
     setSearchQuery('');
-  }, [params.segment, params.at]);
+  }, [params.segment, params.at, params.source, params.type, params.fromTab, params.fromSeries, params.fromDay]);
+  // The way back to the reading has been taken, so it is not offered again tomorrow.
+  const forgetReading = useCallback(() => setSavedLink(({ source, type }) => ({ source, type })), []);
   const savedUndo = useSavedUndo();
   const { remove } = savedUndo;
   // Undo shows at the foot of the page, where the keyboard of a search would cover it.
@@ -1455,7 +1467,7 @@ export default function JournalHubScreen() {
           entering={reducedMotion ? undefined : Arrive.soft()}
           style={[savedSwipeStyle, showSearch && mainStyles.away]}
         >
-          <SavedSegment onRemove={removeSaved} />
+          <SavedSegment link={savedLink} onWentBack={forgetReading} onRemove={removeSaved} />
         </Animated.View>
       )}
         </View>

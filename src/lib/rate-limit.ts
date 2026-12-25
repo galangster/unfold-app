@@ -47,9 +47,6 @@ const RATE_LIMITS: Record<string, RateLimitConfig> = {
 
   // Go Deeper journal prompts: 15 per hour
   'go-deeper': { maxRequests: 15, windowMs: 60 * 60 * 1000 },
-
-  // Text-to-speech: 10 per hour
-  'tts': { maxRequests: 10, windowMs: 60 * 60 * 1000 },
 };
 
 /** Per-endpoint keys are `${RATE_LIMIT_STORAGE_KEY}_${endpoint}`; full-reset sweeps them by this prefix. */

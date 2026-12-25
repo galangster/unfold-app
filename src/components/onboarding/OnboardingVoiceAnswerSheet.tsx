@@ -36,7 +36,7 @@ import { Spacing, IconWeight } from '@/constants/spacing';
 import { useFieldAboveKeyboard } from '@/hooks/useFieldAboveKeyboard';
 import { useTheme } from '@/lib/theme';
 import { ADAPTIVE_SHEET_MEASURE, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
-import { pauseForVoiceInput, resumeAfterVoiceInput } from '@/hooks/useGlobalAudioPlayer';
+import { beginAmbientVoiceInterruption, endAmbientVoiceInterruption } from '@/lib/ambient-audio-coordination';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import {
   acquireVoiceRecordingSession,
@@ -157,7 +157,7 @@ export function OnboardingVoiceAnswerSheet({
   const generationRef = useRef(0);
   const transcribeControllerRef = useRef<AbortController | null>(null);
   const audioUriRef = useRef<string | null>(null);
-  const narrationWasPlayingRef = useRef(false);
+  const heldMusicRef = useRef(false);
   const recordingLeaseRef = useRef<AudioSessionLease | null>(null);
   const recordingCaptureRef = useRef<{ stopping: boolean } | null>(null);
   const reviewLeaseRef = useRef<AudioSessionLease | null>(null);
@@ -256,10 +256,10 @@ export function OnboardingVoiceAnswerSheet({
     }
   }, [player, recorder, releaseCapturedRecordingLease]);
 
-  const restoreNarration = useCallback(() => {
-    const shouldResume = narrationWasPlayingRef.current;
-    narrationWasPlayingRef.current = false;
-    void resumeAfterVoiceInput(shouldResume);
+  const letMusicBack = useCallback(() => {
+    if (!heldMusicRef.current) return;
+    heldMusicRef.current = false;
+    endAmbientVoiceInterruption();
   }, []);
 
   const resetSession = useCallback((nextPhase: OnboardingVoiceAnswerPhase = 'idle') => {
@@ -282,7 +282,8 @@ export function OnboardingVoiceAnswerSheet({
     wasVisibleRef.current = visible;
     if (!justOpened) return;
     acceptedRef.current = false;
-    narrationWasPlayingRef.current = pauseForVoiceInput();
+    heldMusicRef.current = true;
+    beginAmbientVoiceInterruption();
     if (demoMode) {
       setPhase(initialDemoPhase);
       setDemoElapsedMs(initialDemoPhase === 'recording' ? 11_000 : 0);
@@ -308,16 +309,16 @@ export function OnboardingVoiceAnswerSheet({
   useEffect(() => {
     if (visible) return;
     autoStartedRef.current = false;
-    restoreNarration();
-  }, [restoreNarration, visible]);
+    letMusicBack();
+  }, [letMusicBack, visible]);
 
   useEffect(() => () => {
     invalidateAsync();
     releaseRecordingLease();
     releaseReviewLease();
-    if (narrationWasPlayingRef.current) restoreNarration();
+    letMusicBack();
     if (!acceptedRef.current) deleteLocalVoiceAudio(audioUriRef.current);
-  }, [invalidateAsync, releaseRecordingLease, releaseReviewLease, restoreNarration]);
+  }, [invalidateAsync, releaseRecordingLease, releaseReviewLease, letMusicBack]);
 
   useEffect(() => {
     mountedRef.current = true;

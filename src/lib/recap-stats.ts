@@ -526,10 +526,10 @@ export function recapPages(data: RecapData): number[] {
   return pages;
 }
 
-/** Days read before You offers the recap: with fewer there is little to look back on. */
+/** Days read before a finished series offers the recap: with fewer there is little to look back on. */
 const RECAP_OFFER_DAYS = 7;
 
-/** The recap row's second line on You, or null while it is too early to offer it. */
+/** What there is to look back on, or null while it is too early to offer it. */
 export function recapOffer(devotionals: Pick<Devotional, 'days'>[]): string | null {
   const read = devotionals.reduce((sum, d) => sum + (d.days ?? []).filter((day) => day.isRead).length, 0);
   return read >= RECAP_OFFER_DAYS ? `${read} days so far` : null;

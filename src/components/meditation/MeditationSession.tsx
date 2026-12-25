@@ -19,7 +19,6 @@ import { TextCap, Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import { useIdleKeepAwake } from '@/hooks/useIdleKeepAwake';
-import { useQuietNarration } from '@/hooks/useQuietNarration';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { Arrive, Leave } from '@/lib/arrive';
 import { Touch } from '@/lib/haptics';
@@ -135,7 +134,6 @@ export function MeditationSession({ calm, seconds, breath, lane, insetTop, inset
   const { reducedMotion } = useAccessibleAnimation();
   const listens = useScreenReaderEnabled();
   const foregrounded = useAppForegrounded();
-  const quietNarration = useQuietNarration();
   const { status, session, meditation, mix } = useMeditationPlayer();
   const { words, set } = useMeditationChoices();
   const saying = useAt(sayingAt, -1);
@@ -246,7 +244,7 @@ export function MeditationSession({ calm, seconds, breath, lane, insetTop, inset
             <PressScale accessibilityRole="button" accessibilityLabel={`Back ${SKIP_SECONDS} seconds`} onPress={() => { wake(); skipMeditation(-SKIP_SECONDS); }} style={styles.icon}>
               <SkipBackIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
             </PressScale>
-            <PressScale accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={() => { void Touch.tap(); wake(); if (!playing) quietNarration(); toggleMeditation(); }} style={styles.main} testID="meditation-toggle">
+            <PressScale accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} onPress={() => { void Touch.tap(); wake(); toggleMeditation(); }} style={styles.main} testID="meditation-toggle">
               {playing
                 ? <PauseIcon size={IconSize['3xl']} color={colors.text} weight={IconWeight.on} />
                 : <PlayIcon size={IconSize['3xl']} color={colors.text} weight={IconWeight.on} />}

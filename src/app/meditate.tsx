@@ -24,7 +24,6 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
-import { useQuietNarration } from '@/hooks/useQuietNarration';
 import { ADAPTIVE_CLUSTER_MEASURE, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Touch } from '@/lib/haptics';
@@ -149,15 +148,13 @@ function MeditateScreen() {
   const homeStyle = useAnimatedStyle(() => ({ opacity: home.value }));
   const stageStyle = useAnimatedStyle(() => ({ opacity: 1 - home.value }));
 
-  const quietNarration = useQuietNarration();
   const begin = useCallback(async (meditation: Meditation, visit?: Visit) => {
     const step = ++steps.current;
     const passage = await passageOf(meditation.reference);
     if (step !== steps.current) return;
-    quietNarration();
     beginMeditation({ meditation, passage, visit });
     if (!visit && place?.kind === 'door') push({ kind: 'sky', scene: place.beyond, from: doorway });
-  }, [doorway, place, push, quietNarration]);
+  }, [doorway, place, push]);
   const leaveSession = useCallback((heard: boolean) => {
     steps.current++;
     calm.value = withTiming(0, Passage.arrive);

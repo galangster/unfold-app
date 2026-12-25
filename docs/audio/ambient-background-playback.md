@@ -25,7 +25,7 @@ The native queue updates Now Playing metadata and handles play, pause, seek,
 previous, and next. JavaScript is not required at a song boundary. User pauses
 retain the ambient session lease. A higher-priority owner invalidates it and
 removes remote controls. This prevents an old music control from starting audio
-during recording or narration.
+during recording.
 
 This change requires a new native build. Do not send it as an OTA-only update.
 
@@ -37,7 +37,7 @@ Check an iOS native build, including physical-device lock-screen acceptance:
 - Enable shuffle and confirm multiple consecutive tracks play.
 - Check title, elapsed time, scrubbing, pause/resume, and previous/next in Now Playing.
 - Change shuffle during a song. Position must stay stable.
-- Interrupt with narration, recording, another app, and headphone removal.
+- Interrupt with recording, another app, and headphone removal.
   Music must not resume without an explicit user action.
 - Start a timer and leave the screen locked until it expires.
 - Stop music. Now Playing controls must disappear.
