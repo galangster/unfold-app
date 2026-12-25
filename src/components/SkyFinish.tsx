@@ -15,6 +15,7 @@ import { completionCopy, completionVariation } from '@/constants/daily-copy';
 import { Daybreak } from '@/constants/light';
 import { Measure, Page, PressOpacity, Spacing } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useFinishSound } from '@/hooks/useFinishSound';
 import { copySeed } from '@/lib/copy-variation';
 import { formatSeriesCompletionSummary } from '@/lib/series-completion-summary';
 import { answersTouch, landFor } from '@/lib/day-lands';
@@ -82,6 +83,7 @@ export function SkyFinish({
     setSettled(true);
   }
   const land = landFor(sky.seriesId, sky.day);
+  useFinishSound(land, skipped);
   const { touches, listen } = useRipples();
   const leaving = useRef(false);
   const run = (action: () => void) => {

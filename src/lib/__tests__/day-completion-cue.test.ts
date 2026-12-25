@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { emitDayCompletionCueAfterSave } from '../day-completion-cue';
 import { flushUnfoldStorePersistAsync } from '../store';
 import { emitSuccessCue } from '../success-cues';
@@ -65,4 +67,10 @@ it('waits for the outgoing music fade without delaying the save', async () => {
   finishFade();
   await work;
   expect(emitSuccessCue).toHaveBeenCalledTimes(1);
+});
+
+it('is heard only where the finish scene is still: a moving one brings the sound of its land', () => {
+  const reading = readFileSync(join(__dirname, '../../app/(tabs)/(today)/reading.tsx'), 'utf8');
+  expect(reading).toContain('const { reducedMotion: stillFinish } = useAccessibleAnimation();');
+  expect(reading).toContain('emitDayCompletionCueAfterSave(effectiveDevotionalId, viewingDay, () => completionCueVisible.current && stillFinish, soundEnding)');
 });
