@@ -97,11 +97,42 @@ AppState.addEventListener('change', (status) => {
   if (Platform.OS !== 'web') focusManager.setFocused(status === 'active');
 });
 
-function RootLayoutNav() {
-  useEffect(initializeAudioInterruptionHandling, []);
-  const { colors, navigationTheme, isDark } = useTheme();
+/**
+ * What has to know the route on every change of screen. It stays out of
+ * RootLayoutNav, which would otherwise draw the whole stack again each time.
+ */
+function FollowRoute() {
+  const { isDark } = useTheme();
   const pathname = usePathname();
   const rootNavigationState = useRootNavigationState();
+
+  useEffect(() => {
+    // Cold-start notification routing needs both a concrete pathname AND a
+    // mounted root navigation state. Pathname alone can become truthy before
+    // the native stack is ready to honor a replace(), causing the queued route
+    // to be lost and the app to settle on Home.
+    const ready = shouldMarkNotificationNavigationReady({
+      pathname,
+      rootNavigationKey: rootNavigationState?.key,
+    });
+    logger.log('[push] notification navigation readiness', {
+      pathname,
+      rootNavigationKey: rootNavigationState?.key,
+      ready,
+    });
+    setNotificationNavigationReady(ready);
+  }, [pathname, rootNavigationState?.key]);
+
+  return <StatusBar style={isDark || isAlwaysDarkPath(pathname) ? 'light' : 'dark'} />;
+}
+
+function RouteDialogHost() {
+  return <DialogHost dark={isAlwaysDarkPath(usePathname())} />;
+}
+
+function RootLayoutNav() {
+  useEffect(initializeAudioInterruptionHandling, []);
+  const { colors, navigationTheme } = useTheme();
   const reminderTime = useUnfoldStore((s) => s.user?.reminderTime ?? '');
   const readingFontId = useUnfoldStore((s) => s.user?.readingFont);
 
@@ -182,23 +213,6 @@ function RootLayoutNav() {
     const cleanup = setupNotificationListeners();
     return cleanup;
   }, []);
-
-  useEffect(() => {
-    // Cold-start notification routing needs both a concrete pathname AND a
-    // mounted root navigation state. Pathname alone can become truthy before
-    // the native stack is ready to honor a replace(), causing the queued route
-    // to be lost and the app to settle on Home.
-    const ready = shouldMarkNotificationNavigationReady({
-      pathname,
-      rootNavigationKey: rootNavigationState?.key,
-    });
-    logger.log('[push] notification navigation readiness', {
-      pathname,
-      rootNavigationKey: rootNavigationState?.key,
-      ready,
-    });
-    setNotificationNavigationReady(ready);
-  }, [pathname, rootNavigationState?.key]);
 
   // One-time migration of local generation data to server
   useEffect(() => {
@@ -315,10 +329,10 @@ function RootLayoutNav() {
         <BookOpeningOverlay />
         <RevealHandoffOverlay />
         <ShelfOpeningOverlay />
-        <DialogHost dark={isAlwaysDarkPath(pathname)} />
+        <RouteDialogHost />
         <PrivacyShield />
       </View>
-      <StatusBar style={isDark || isAlwaysDarkPath(pathname) ? 'light' : 'dark'} />
+      <FollowRoute />
     </NavigationThemeProvider>
   );
 }

@@ -726,6 +726,8 @@ export default function CompanionScreen() {
       // ask again sits under the reader's own message.
       if (item.role === 'user' && isLastMessage && !isStreaming && !companionActions.isAnswering) onRetry = handleSendAgain;
 
+      // Only what was just said moves, or what the reader can press. Other messages come up still.
+      const moves = index < 2 || isThisStreaming || item.id === actionsMessageId || Boolean(item.action);
       return (
         <MessageItem
           item={item}
@@ -737,7 +739,7 @@ export default function CompanionScreen() {
           actionsOpen={screenReaderOn || item.id === actionsMessageId}
           onToggleActions={handleToggleActions}
           fontScale={fontScale}
-          motionActive={isFocused && !drawerOpen}
+          motionActive={moves && isFocused && !drawerOpen}
           reducedMotion={reducedMotion}
           onVersePress={handleVersePress}
           onRetry={onRetry}
