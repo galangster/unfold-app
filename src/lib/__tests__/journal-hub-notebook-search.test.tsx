@@ -116,6 +116,8 @@ jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/saved/SavedSegment', () => ({
   SavedEntryRow: () => null,
   SavedSegment: (props: Record<string, unknown>) => { mockShown.SavedSegment = props; return null; },
+  SavedMoreHint: () => null,
+  useSavedList: jest.requireActual('@/components/saved/SavedSegment').useSavedList,
   useSavedUndo: () => ({ visible: false, message: '', duration: 3000, remove: jest.fn(), undo: jest.fn(), dismiss: jest.fn() }),
 }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
@@ -154,6 +156,7 @@ jest.mock('@/hooks/useCalendarNow', () => {
 });
 
 import JournalHubScreen from '../../app/(tabs)/(journal)/index';
+import type { SavedList } from '@/components/saved/SavedSegment';
 import type { JournalMatch } from '@/lib/journal-search';
 import { useUnfoldStore, type Note } from '@/lib/store';
 
@@ -265,6 +268,8 @@ describe('notebook search', () => {
 
 describe('one search', () => {
   let tree: any;
+  const savedList = () => mockShown.SavedSegment.list as SavedList;
+  const savedFilter = () => ({ source: savedList().source, type: savedList().type });
   const list = () => tree.root.findAllByType(FlatList)[0].props;
   const kinds = () => list().data.map((row: JournalMatch) => row.kind);
   const shows = (label: string) => tree.root.findAll((node: any) => node.props.accessibilityLabel === label).length > 0;
@@ -331,7 +336,19 @@ describe('one search', () => {
     mockParams = { segment: 'saved', at: '2' };
     act(() => tree.update(<JournalHubScreen />));
     expect(shows('Search entries, notes and saved things')).toBe(false);
+    expect(kinds()).toEqual(['saved']);
+    mockParams = {};
+  });
+
+  it('gives back the filter of Saved when a search over it closes', () => {
+    mockParams = { segment: 'saved', at: '2b' };
+    act(() => tree.update(<JournalHubScreen />));
+    act(() => savedList().setFilter('all', 'bookmarks'));
     expect(kinds()).toEqual([]);
+    searchNotebook(tree, 'grace');
+    expect(kinds()).toEqual(['entry', 'note', 'saved']);
+    act(() => tree.root.findAll((node: any) => node.props.accessibilityLabel === 'Close journal search')[0].props.onPress());
+    expect(savedFilter()).toEqual({ source: 'all', type: 'bookmarks' });
     mockParams = {};
   });
 
@@ -341,20 +358,23 @@ describe('one search', () => {
     });
     mockParams = { segment: 'saved', source: 'bible', type: 'all', at: '3' };
     act(() => tree.update(<JournalHubScreen />));
-    expect(mockShown.SavedSegment.link).toEqual({ source: 'bible', type: 'all' });
+    expect(savedFilter()).toEqual({ source: 'bible', type: 'all' });
+    expect(kinds()).toEqual(['saved']);
     goTo('notebook');
     goTo('saved');
-    expect(mockShown.SavedSegment.link).toEqual({ source: 'all', type: 'all' });
+    expect(savedFilter()).toEqual({ source: 'all', type: 'all' });
     // From a reading it brings the way back, until that is taken.
     mockParams = { segment: 'saved', source: 'devotional', type: 'all', fromTab: '(study)', fromSeries: 'd1', fromDay: '5', at: '4' };
     act(() => tree.update(<JournalHubScreen />));
-    const { link } = mockShown.SavedSegment;
-    expect(link).toMatchObject({ source: 'devotional', type: 'all' });
+    expect(savedFilter()).toEqual({ source: 'devotional', type: 'all' });
+    expect(kinds()).toEqual([]);
+    act(() => savedList().setFilter('bible', 'notes'));
+    expect(kinds()).toEqual(['saved']);
     expect(mockShown.SavedSegment.from).toEqual({ tab: '(study)', devotionalId: 'd1', dayNumber: 5 });
     act(() => (mockShown.SavedSegment.onWentBack as () => void)());
     expect(mockShown.SavedSegment.from).toBeUndefined();
-    // A new link object would put back the link's filter over the reader's own.
-    expect(mockShown.SavedSegment.link).toBe(link);
+    // The reader's own filter stays, over the one the link asked for.
+    expect(savedFilter()).toEqual({ source: 'bible', type: 'notes' });
     // Nor is it offered after another tab, or by a link from elsewhere.
     mockParams = { ...mockParams, at: '4b' };
     act(() => tree.update(<JournalHubScreen />));
@@ -384,12 +404,12 @@ describe('one search', () => {
   it('offers the way back to a reading only on the day it was left', () => {
     mockParams = { segment: 'saved', source: 'bible', type: 'all', fromTab: '(today)', fromSeries: 'd1', fromDay: '5', at: '7' };
     act(() => tree.update(<JournalHubScreen />));
-    const { link } = mockShown.SavedSegment;
+    act(() => savedList().setFilter('all', 'notes'));
     expect(mockShown.SavedSegment.from).toEqual({ tab: '(today)', devotionalId: 'd1', dayNumber: 5 });
     mockNow = new Date('2099-01-02T08:00:00');
     act(() => tree.update(<JournalHubScreen />));
     expect(mockShown.SavedSegment.from).toBeUndefined();
-    expect(mockShown.SavedSegment.link).toBe(link);
+    expect(savedFilter()).toEqual({ source: 'all', type: 'notes' });
     mockNow = undefined;
     mockParams = {};
   });
@@ -398,7 +418,7 @@ describe('one search', () => {
     act(() => tree.unmount());
     mockParams = { segment: 'saved', source: 'bible', type: 'all', fromTab: '(today)', fromSeries: 'd1', fromDay: '5', at: '8' };
     act(() => { tree = renderer.create(<JournalHubScreen />); });
-    expect(mockShown.SavedSegment.link).toMatchObject({ source: 'bible', type: 'all' });
+    expect(savedFilter()).toEqual({ source: 'bible', type: 'all' });
     expect(mockShown.SavedSegment.from).toEqual({ tab: '(today)', devotionalId: 'd1', dayNumber: 5 });
     mockParams = {};
   });

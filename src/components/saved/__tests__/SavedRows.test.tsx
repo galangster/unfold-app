@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { BookmarkRow, SavedRow } from '../SavedRows';
-import { SavedSegment } from '../SavedSegment';
+import { SavedTab } from './SavedTab';
 import type { SavedItem } from '@/lib/saved-highlights';
 import { toBookmarkSavedItem } from '@/lib/saved-items';
 import type { Bookmark } from '@/lib/store';
@@ -130,7 +130,7 @@ it.each([
     savedAt: '2026-09-28T00:00:00.000Z',
   }];
 
-  const view = render(<SavedSegment onRemove={jest.fn()} />);
+  const view = render(<SavedTab />);
   fireEvent.press(view.getByLabelText(`Bookmark, Held in Grace, ${reference} ${translation}: ${scriptureText}`));
 
   expect(mockRouterPush).toHaveBeenCalledWith({
