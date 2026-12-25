@@ -69,7 +69,7 @@ describe('the look at their highlights and notes', () => {
     rememberNotes(['You sing.'], 1);
     const outcome = run('memory.notes', { on: false });
     expect(companionMemory()).toMatchObject({ on: true, readsNotes: false });
-    expect(outcome.text).toContain('I still see your journal');
+    expect(outcome.text).toContain('your journal unless it’s locked');
     expect(texts()).toEqual(['You sing.']);
     setRemembering(false);
     expect(companionMemory()).toMatchObject({ on: false, readsNotes: false });

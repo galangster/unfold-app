@@ -19,7 +19,7 @@ export function JournalLockRow() {
       label="Lock the journal"
       detail={cannotLock
         ? `Set a ${PASSCODE} on this ${DEVICE_WORD} first`
-        : `Asks for ${kind && kind !== 'nothing' ? kind : `your ${PASSCODE}`} when you open it. What you wrote can still show in other parts of the app, such as readings and their books, the Bible and the companion.`}
+        : `Asks for ${kind && kind !== 'nothing' ? kind : `your ${PASSCODE}`} when you open it. While it’s locked, the companion can’t read it or your notebook. What you wrote can still show in other parts of the app, such as readings and their books.`}
       hint="Asks who you are before the journal opens"
       disabled={cannotLock || asking}
       value={enabled}

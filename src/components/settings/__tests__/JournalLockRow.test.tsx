@@ -21,6 +21,7 @@ describe('JournalLockRow', () => {
     mockKind = 'Face ID';
     act(() => { tree = renderer.create(<JournalLockRow />); });
     expect(words()).toContain('Asks for Face ID when you open it.');
+    expect(words()).toContain('the companion can’t read it or your notebook');
     await act(async () => { toggle().onValueChange(true); });
     expect(setJournalLock).toHaveBeenCalledWith(true);
     expect(toggle().value).toBe(false);

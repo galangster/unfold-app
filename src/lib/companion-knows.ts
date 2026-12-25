@@ -4,7 +4,7 @@
  * here. Short lines, so it can say "your reminder is at 7" and know who Ellie is.
  */
 import { getTodayReaderDayNumber } from '@/lib/devotional-day-access';
-import type { ActionState } from '@/lib/companion-actions/types';
+import type { ActionState, CompanionActionRecord } from '@/lib/companion-actions/types';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
 import { resolveCompanionMemory } from '@/lib/companion-notes';
 import type { useUnfoldStore, UserProfile } from '@/lib/store';
@@ -63,8 +63,14 @@ function appNow(state: AppState, user: UserProfile, isPremium: boolean | undefin
   ];
 }
 
+/** What a card says while the journal is locked: that it wrote there, and never the words. */
+function withoutTheirWords({ id, title }: CompanionActionRecord): string | undefined {
+  if (id === 'journal.add' || id.startsWith('prayer.')) return title;
+  return id.startsWith('folder.') ? 'A folder in their notebook' : undefined;
+}
+
 /** The cards of this chat, so "did you do it?" and "put it back" have an answer. */
-function recentActions(messages: readonly CompanionMessage[]): string[] {
+function recentActions(messages: readonly CompanionMessage[], journalLocked: boolean): string[] {
   return messages
     .flatMap(({ action }) => {
       const state = action && STATE_WORDS[action.state];
@@ -75,20 +81,20 @@ function recentActions(messages: readonly CompanionMessage[]): string[] {
         : action.id === 'memory.keep' ? 'Remembering things about them'
           : action.id === 'memory.notes' ? 'Looking at their Bible highlights, Bible notes and notebook'
           : action.id.startsWith('memory.') ? 'Something you remembered'
-            : [action.title, action.detail].filter(Boolean).join(', ').replace(/\s+/g, ' ').slice(0, MAX_ABOUT);
+            : (journalLocked && withoutTheirWords(action)) || [action.title, action.detail].filter(Boolean).join(', ').replace(/\s+/g, ' ').slice(0, MAX_ABOUT);
       return [`${state}: ${about}`];
     })
     .slice(-RECENT_ACTIONS);
 }
 
 /** `without` holds the notes of a reply that is being written anew, so it can keep them again. */
-export function companionKnows(state: AppState, messages: readonly CompanionMessage[], isPremium: boolean | undefined, now = new Date(), without: readonly string[] = []) {
+export function companionKnows(state: AppState, messages: readonly CompanionMessage[], isPremium: boolean | undefined, now = new Date(), without: readonly string[] = [], journalLocked = false) {
   const { user } = state;
   const memory = resolveCompanionMemory(user?.companionMemory);
   return {
     aboutReader: user ? aboutReader(user) : [],
     remembered: memory.on ? memory.notes.filter(({ id }) => !without.includes(id)).map(({ text }) => text) : [],
     appState: user ? appNow(state, user, isPremium, now) : [],
-    recentActions: recentActions(messages),
+    recentActions: recentActions(messages, journalLocked),
   };
 }
