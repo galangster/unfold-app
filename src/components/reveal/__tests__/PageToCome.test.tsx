@@ -1,7 +1,12 @@
 import renderer, { act } from 'react-test-renderer';
 import type { DevotionalDay } from '@/lib/store';
+import { FacingPanes } from '@/components/ui/FacingPanes';
 import { PageToCome } from '../PageToCome';
 
+const mockWindow = { width: 390, height: 844, insetTop: 59, insetBottom: 34 };
+jest.mock('@/hooks/useAdaptiveLayout', () => ({
+  useAdaptiveLayout: () => jest.requireActual('@/lib/adaptive-layout').resolveAdaptiveLayout(mockWindow),
+}));
 const mockInject = jest.fn();
 jest.mock('react-native-webview', () => {
   const ReactActual = require('react');
@@ -26,7 +31,7 @@ jest.mock('@/lib/devotional-web-fonts', () => ({ useDevotionalWebFont: () => ({ 
 jest.mock('@/hooks/useSideRail', () => ({ useSideRail: () => null }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: (_, name) => (name === '__esModule' ? true : () => null) }));
 jest.mock('@/components/reading/InlineReflectionJournal', () => ({ InlineReflectionJournal: () => null }));
-const mockStore = { devotionals: [], bookmarks: [], bibleReaderSettings: { translation: 'BSB' }, user: {} };
+const mockStore = { devotionals: [], bookmarks: [], bibleReaderSettings: { translation: 'BSB' }, readingPages: { upright: 'one', sideways: 'reading-first' }, user: {} };
 jest.mock('@/lib/store', () => ({
   ...jest.requireActual('@/lib/reading-size'),
   HIGHLIGHT_COLOR_LABELS: {},
@@ -42,6 +47,24 @@ const day = {
   id: 'day-1', dayNumber: 1, title: 'A Quiet Path', scriptureReference: 'Psalm 23:1', scriptureText: 'The Lord is my shepherd.',
   bodyText: 'The next faithful step is enough for today.', quotableLine: '', reflectionQuestions: [], isRead: false,
 } as unknown as DevotionalDay;
+
+it('stands where the reader keeps the reading', async () => {
+  const at = async (sideways: string) => {
+    Object.assign(mockWindow, { width: 1210, height: 834 });
+    mockStore.readingPages.sideways = sideways;
+    let tree!: renderer.ReactTestRenderer;
+    await act(async () => { tree = renderer.create(<PageToCome ref={null} day={day} devotionalId="a" fontSize="medium" onTitle={jest.fn()} onReady={jest.fn()} />); });
+    const { panes } = tree.root.findByType(FacingPanes).props;
+    act(() => tree.unmount());
+    return panes;
+  };
+  const left = await at('reading-first');
+  expect(left).toMatchObject({ axis: 'row' });
+  expect(await at('reading-second')).toMatchObject({ axis: 'row', swapped: true, first: left.second });
+  expect(await at('one')).toBeNull();
+  Object.assign(mockWindow, { width: 390, height: 844 });
+  mockStore.readingPages.sideways = 'reading-first';
+});
 
 it('says that the page stands once the words in it are laid out, and again when they change', async () => {
   jest.useFakeTimers();

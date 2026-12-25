@@ -121,6 +121,8 @@ export function resolveVisibleReaderAnchor(params: {
     params.headerOffset,
   );
   if (section === null) return null;
+  // Above the first section the title is in view, and the page keeps its place by itself.
+  if ((params.sectionOffsets[section] ?? 0) > Math.max(0, params.contentOffsetY + params.headerOffset)) return null;
   if (section === 'devotional' && params.paragraphYs.length > 0) {
     const index = findVisibleParagraphIndex(
       params.paragraphYs,
