@@ -2,6 +2,7 @@ import { setAudioModeAsync } from "expo-audio";
 import { logger } from "./logger";
 
 export type AudioSessionOwner =
+  | "lamp"
   | "success-cue"
   | "ambient"
   | "narration"
@@ -30,6 +31,8 @@ export interface AudioSessionRegistry<Mode = AudioSessionMode> {
 }
 
 const PRIORITY: Record<AudioSessionOwner, number> = {
+  // The lamp's own sounds give way to every other.
+  lamp: 5,
   "success-cue": 10,
   ambient: 20,
   narration: 50,

@@ -45,6 +45,7 @@ import { useTheme } from '@/lib/theme';
 import { flushUnfoldStorePersist, useUnfoldStore, type BibleHighlight, type Note, type NoteFolder } from '@/lib/store';
 import { formatScriptureReference } from '@/lib/bible-constants';
 import { useUIState } from '@/lib/ui-state';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { SwipeableNoteCard } from '@/components/notebook/SwipeableNoteCard';
 import { FolderChips, type FolderChipAction } from '@/components/notebook/FolderChips';
 import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
@@ -571,7 +572,7 @@ export default function JournalHubScreen() {
   const [folderForActions, setFolderForActions] = useState<NoteFolder | null>(null);
   const [folderActionsStartRenaming, setFolderActionsStartRenaming] = useState(false);
 
-  // Hide tab bar when any sheet is open so it doesn't show through the Modal
+  // Take the lamp away when any sheet is open so it doesn't show through the Modal
   const setTabBarHidden = useUIState((s) => s.setTabBarHidden);
   const anySheetOpen = showCreateFolderSheet || showMoveFolderSheet || folderForActions !== null;
   useEffect(() => {
@@ -581,7 +582,7 @@ export default function JournalHubScreen() {
   }, [anySheetOpen, setTabBarHidden]);
 
   const lastScrollY = useRef(0);
-  const tabBarHeight = 56 + insets.bottom;
+  const tabBarHeight = useTabBarContentHeight() + insets.bottom;
 
   const currentDevotional = devotionals.find((d) => d.id === currentDevotionalId);
 

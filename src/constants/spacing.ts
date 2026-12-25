@@ -28,7 +28,7 @@ export const Spacing = {
   '11': 44,
   '14': 56,
   '16': 64,
-  // Page-level clearances (docks, tab bar, hero space)
+  // Page-level clearances (docks, the lamp, hero space)
   '20': 80,
   '24': 96,
   '32': 128,

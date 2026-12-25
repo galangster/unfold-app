@@ -1,0 +1,145 @@
+import { createAudioPlayer } from 'expo-audio';
+import type { AudioPlayer } from 'expo-audio/build/AudioModule.types';
+import { AccessibilityInfo, AppState } from 'react-native';
+import { acquireAudioSession, type AudioSessionLease } from './audio-session-registry';
+import { logger } from './logger';
+import { getSoundEffectsEnabled } from './success-cues';
+
+/**
+ * The lamp's own soft sounds: opening it, letting it go, and a note for each
+ * place as the light comes near it and as it opens.
+ *
+ * They follow a finger, so every one is loaded before it is needed. They stay
+ * out of the way: off with "Sound effects", on a silent phone, under a screen
+ * reader, and while narration, music or a recording has the audio session.
+ * Music from another app plays on under them.
+ */
+const SOURCES = {
+  open: require('../../assets/audio/lamp/open.m4a'),
+  close: require('../../assets/audio/lamp/close.m4a'),
+  near0: require('../../assets/audio/lamp/near-today.m4a'),
+  near1: require('../../assets/audio/lamp/near-devotional.m4a'),
+  near2: require('../../assets/audio/lamp/near-bible.m4a'),
+  near3: require('../../assets/audio/lamp/near-companion.m4a'),
+  near4: require('../../assets/audio/lamp/near-journal.m4a'),
+  arrive0: require('../../assets/audio/lamp/arrive-today.m4a'),
+  arrive1: require('../../assets/audio/lamp/arrive-devotional.m4a'),
+  arrive2: require('../../assets/audio/lamp/arrive-bible.m4a'),
+  arrive3: require('../../assets/audio/lamp/arrive-companion.m4a'),
+  arrive4: require('../../assets/audio/lamp/arrive-journal.m4a'),
+} as const;
+type Sound = keyof typeof SOURCES;
+
+const players = new Map<Sound, AudioPlayer>();
+/** How many lamps are on screen. A second set of tabs can lie over the first, and both use these players. */
+let lamps = 0;
+let screenReader = false;
+/** The lamp's hold on the audio session, and whether that session is set. Anything else that plays or records takes it. */
+let hold: AudioSessionLease | null = null;
+let ready = false;
+
+const heard = () => ready && hold !== null && hold.isActive() && AppState.currentState === 'active';
+
+function load() {
+  if (players.size > 0) return;
+  try {
+    for (const sound of Object.keys(SOURCES) as Sound[]) {
+      players.set(sound, createAudioPlayer(SOURCES[sound], {
+        autoResumeOnInterruption: false,
+        // Or the end of a note would close the session under a recording that has begun since.
+        keepAudioSessionActive: true,
+      }));
+    }
+  } catch (error) {
+    logger.warn('[LampSounds] not loaded', error);
+  }
+}
+
+function hush() {
+  ready = false;
+  players.forEach((player) => {
+    try {
+      player.pause();
+    } catch (error) {
+      logger.warn('[LampSounds] not paused', error);
+    }
+  });
+}
+
+function letGo() {
+  const held = hold;
+  hold = null;
+  ready = false;
+  held?.release();
+}
+
+function play(sound: Sound) {
+  const player = players.get(sound);
+  if (!player || !heard()) return;
+  // A sound that has played stands at its end, so it goes back to its start first.
+  void Promise.resolve(player.seekTo(0))
+    .then(() => { if (heard()) player.play(); })
+    .catch((error: unknown) => logger.warn('[LampSounds] skipped', error));
+}
+
+/** Loads the sounds, and lets them go again with the last lamp. Call it once the lamp is on screen. */
+export function loadLampSounds(): () => void {
+  lamps += 1;
+  AccessibilityInfo.isScreenReaderEnabled()
+    .then((on) => {
+      screenReader = on;
+      if (!on && lamps > 0 && getSoundEffectsEnabled()) load();
+    })
+    .catch(() => undefined);
+  const reader = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => {
+    screenReader = on;
+    if (on) hush();
+  });
+  // Nothing is held while the app is away, where a call may come.
+  const away = AppState.addEventListener('change', (state) => { if (state === 'background') letGo(); });
+  return () => {
+    reader.remove();
+    away.remove();
+    lamps -= 1;
+    if (lamps > 0) return;
+    letGo();
+    players.forEach((player) => player.remove());
+    players.clear();
+  };
+}
+
+export const LampSound = {
+  /** The lamp opens. This is where it is decided whether it may be heard at all. */
+  open() {
+    letGo();
+    if (screenReader || !getSoundEffectsEnabled()) return;
+    // Every other owner comes before the lamp, so this is null while one of them has the session.
+    const lease = acquireAudioSession({
+      owner: 'lamp',
+      mode: {
+        playsInSilentMode: false,
+        shouldPlayInBackground: false,
+        allowsRecording: false,
+        shouldRouteThroughEarpiece: false,
+        interruptionMode: 'mixWithOthers',
+      },
+      onInvalidated: hush,
+    });
+    if (!lease) return;
+    hold = lease;
+    load();
+    lease.configure()
+      .then((set) => {
+        if (hold !== lease) return;
+        ready = set;
+        play('open');
+      })
+      .catch((error: unknown) => {
+        if (hold === lease) letGo();
+        logger.warn('[LampSounds] skipped', error);
+      });
+  },
+  close: () => play('close'),
+  near: (index: number) => play(`near${index}` as Sound),
+  arrive: (index: number) => play(`arrive${index}` as Sound),
+};

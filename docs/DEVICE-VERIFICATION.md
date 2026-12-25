@@ -147,6 +147,7 @@ identifier**, so `--by-id` targets the same selectors our Maestro flows use.
 
 ```bash
 flowdeck ui simulator screen --json          # screenshot + accessibility tree
+flowdeck ui simulator tap --by-id "lamp-light"
 flowdeck ui simulator find --by-id "bottom-tab-bible"
 flowdeck ui simulator tap --by-id "bottom-tab-bible"
 flowdeck ui simulator type "some text"
@@ -365,6 +366,7 @@ Grant premium first or the note surfaces stay locked.
    commands:
 
    ```bash
+   flowdeck ui simulator tap --by-id "lamp-light"
    flowdeck ui simulator tap --by-id "bottom-tab-bible"
    flowdeck ui simulator assert visible --by-id "bible-reader-screen"
    flowdeck ui simulator tap --by-id "reader-open-navigator"

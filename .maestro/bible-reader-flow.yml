@@ -18,6 +18,8 @@ appId: com.unfoldapp.ios
 - launchApp
 
 - tapOn:
+    id: "lamp-light"
+- tapOn:
     id: "bottom-tab-bible"
 
 - extendedWaitUntil:

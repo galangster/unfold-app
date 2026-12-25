@@ -1,15 +1,16 @@
 /**
  * AudioPlayerPill — Tier 1 minimal floating indicator.
  *
- * Small pill that hovers above the tab bar on all screens.
+ * Small pill that hovers above the lamp on all screens.
  * Two touch zones:
  *   Body (dot + title) → tap to expand to sheet
  *   Play/pause icon    → tap to toggle playback
  * Swipe left/right to dismiss and stop audio.
  *
  * Position adapts:
- *   Tab bar visible   → pill sits above tab bar
- *   Tab bar hidden    → pill drops to safe area (animated)
+ *   Lamp up     → pill sits above it
+ *   Lamp sunk   → pill comes down with it, and stays clear of it
+ *   Lamp gone   → pill drops to the safe area
  *
  * Visibility controlled by AudioPlayerOverlay (hides on companion, keyboard).
  */
@@ -35,7 +36,6 @@ import { adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 
 import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
-import { useUIState } from '@/lib/ui-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconWeight, Stroke, Layer, Measure, Reach, IconSize } from '@/constants/spacing';
@@ -43,7 +43,7 @@ import { Duration, Ease, Loop, Move } from '@/constants/animations';
 import { elevated } from '@/constants/shadows';
 import { alpha } from '@/components/ui';
 import { PressFade } from '@/components/ui/PressFade';
-import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { useLampRoom } from '@/hooks/useLampStand';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
@@ -144,18 +144,12 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
     };
   });
 
-  // -- Bottom offset — tracks tab bar visibility --
-  const tabBarHidden = useUIState((s) => s.tabBarHidden);
-  const bottomWithTabBar = useTabBarContentHeight() + insets.bottom + Spacing['2'];
-  const bottomWithoutTabBar = insets.bottom + Spacing['2'];
-
-  const animatedBottom = useSharedValue(bottomWithTabBar);
+  // -- Bottom offset: above the lamp, wherever it stands --
+  const bottom = useLampRoom() + insets.bottom + Spacing['2'];
+  const animatedBottom = useSharedValue(bottom);
   React.useEffect(() => {
-    animatedBottom.value = withTiming(
-      tabBarHidden ? bottomWithoutTabBar : bottomWithTabBar,
-      { duration: Duration.normal, easing: Ease.out },
-    );
-  }, [tabBarHidden, bottomWithTabBar, bottomWithoutTabBar, animatedBottom]);
+    animatedBottom.value = withTiming(bottom, { duration: Duration.normal, easing: Ease.out });
+  }, [animatedBottom, bottom]);
 
   const bottomStyle = useAnimatedStyle(() => ({
     bottom: animatedBottom.value,

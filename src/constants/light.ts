@@ -160,6 +160,27 @@ export const Dawning = {
   comes: 4200,
 } as const;
 
+/** The lamp (`components/navigation/Lamp`). Springs that take up a finger's speed and never swing past. */
+export const LampMove = {
+  /** The roads opening, and going once a place is chosen or let be. */
+  open: { stiffness: 225, damping: 30, mass: 1 },
+  close: { stiffness: 169, damping: 26, mass: 1 },
+  /** The light following the finger. */
+  follow: { stiffness: 676, damping: 52, mass: 1 },
+  /** A road and its name being lit. */
+  near: { stiffness: 400, damping: 40, mass: 1 },
+  /** Both of them once the light has gone on to another. */
+  leave: { stiffness: 81, damping: 18, mass: 1 },
+  /** The lamp under a finger. */
+  press: { stiffness: 1156, damping: 68, mass: 1 },
+  /** Down to the foot of the page while someone reads, and back. */
+  sink: { stiffness: 49, damping: 14, mass: 1 },
+  /** The light a place opens in. */
+  bloom: { duration: 900, easing: Ease.steady },
+  /** At rest its slow breath is redrawn this often (ms). It moves too little for more to be seen. */
+  rest: 1000 / 12,
+} as const;
+
 /** What a finger sends through moving lines: `useRipples`. */
 export const Ripple = {
   /** From the touch until the lines are as they were (ms). */

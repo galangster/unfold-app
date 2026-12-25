@@ -89,7 +89,7 @@ export function BookChapterNavigator({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, fontScale } = useWindowDimensions();
-  // The tab bar lies over this layer, so the last row has to scroll clear of it.
+  // The lamp lies over this layer, so the last row has to scroll clear of it.
   const scrollContentStyle = { paddingBottom: useTabBarContentHeight() + Spacing['4'] };
 
   const { entering, exiting } = useAccessibleAnimation();

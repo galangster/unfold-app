@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useIdleKeepAwake } from '@/hooks/useIdleKeepAwake';
+import { useLampRead } from '@/lib/lamp-read';
 import { useReaderBars } from '@/hooks/useReaderBars';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -139,13 +140,14 @@ export default function BibleReaderScreen() {
   const pagerRef = useRef<ChapterPagerHandle>(null);
 
   const showActions = selectedVerses.size > 0;
+  const isFocused = useIsFocused();
   const screenReader = useScreenReaderEnabled();
   const { chrome, away, isAway, bringBack } = useReaderBars({
-    choosing: showActions, hasSideRail: Boolean(sideRail), fixed: screenReader,
+    choosing: showActions, hasSideRail: Boolean(sideRail), fixed: screenReader, inFront: isFocused,
   });
   const clearSelection = useCallback(() => { setSelectedVerses(NO_VERSES); }, []);
 
-  const isFocused = useIsFocused();
+  useLampRead(chrome.progress, isFocused);
   const stayAwake = useIdleKeepAwake({ tag: 'unfold-bible', forMs: READING_AWAKE_MS, active: isFocused });
 
   // ─── Where the page opens ─────────────────────────────────────────────────

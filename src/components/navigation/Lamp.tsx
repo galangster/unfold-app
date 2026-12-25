@@ -1,0 +1,462 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
+import Animated, {
+  interpolateColor,
+  runOnJS,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LightField } from '@/components/light/LightField';
+import { lampEffect } from '@/components/light/lamp-shader';
+import { inSteps } from '@/components/light/useFlow';
+import { AppText as Text } from '@/components/ui/AppText';
+import { PressScale } from '@/components/ui/PressScale';
+import { TapAway } from '@/components/ui/TapAway';
+import { Hold, Move } from '@/constants/animations';
+import { Flow, LampMove, LightMove } from '@/constants/light';
+import { Tracking } from '@/constants/fonts';
+import { Veil } from '@/constants/tint';
+import { PressOpacity, Size, Spacing } from '@/constants/spacing';
+import { TextCap, Type } from '@/constants/typography';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Touch } from '@/lib/haptics';
+import { fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SINK, LAMP_SLIDE, lampPlaces, lightOn, placeUnder } from '@/lib/lamp';
+import { lampRead } from '@/lib/lamp-read';
+import { LampSound, loadLampSounds } from '@/lib/lamp-sounds';
+import { useTheme } from '@/lib/theme';
+import { useLampClock } from './useLampClock';
+
+export type LampItem = {
+  key: string;
+  label: string;
+  accessibilityLabel: string;
+  testID: string;
+  /** The place the reader is in. */
+  lit: boolean;
+  onPress: () => void;
+};
+
+/** The lamp answers a finger this far around it. */
+const LAMP_WIDTH = 112;
+const NAME_WIDTH = 124;
+/** A name and, under it, the sign drawn at the end of its road. */
+const NAME_HEIGHT = 88;
+const SIGN_HEIGHT = Spacing['10'];
+/** What a move of the lamp is, to the hand and to the ear. */
+const felt = {
+  open: () => { Touch.soft(); LampSound.open(); },
+  close: () => LampSound.close(),
+  near: (index: number) => { Touch.select(); LampSound.near(index); },
+  choose: (index: number) => { Touch.tap(); LampSound.arrive(index); },
+};
+const AnimatedText = Animated.createAnimatedComponent(Text);
+const PLACES = [0, 1, 2, 3, 4] as const;
+/** The signs hold still. One list, so that nothing is drawn again for it. */
+const STILL = PLACES.map(() => -1);
+
+const nearest = (near: readonly SharedValue<number>[]) => {
+  'worklet';
+  return Math.max(near[0].value, near[1].value, near[2].value, near[3].value, near[4].value);
+};
+
+const Name = memo(function Name({ item, index, left, top, open, near, sent, reachable, onChoose, onPoint }: {
+  item: LampItem;
+  index: number;
+  left: number;
+  top: number;
+  open: SharedValue<number>;
+  near: readonly SharedValue<number>[];
+  sent: SharedValue<number>;
+  reachable: boolean;
+  onChoose: (index: number) => void;
+  onPoint: (index: number) => void;
+}) {
+  const { colors } = useTheme();
+  const own = near[index];
+  // The nearest names come first. Once a place is chosen its own name stays last.
+  const look = useAnimatedStyle(() => {
+    const told = Math.min(1, Math.max(0, open.value * 1.7 - 0.35 - Math.abs(index - 2) * 0.06));
+    const come = sent.value === index ? Math.min(1, open.value * 1.6) : told * (sent.value >= 0 ? open.value : 1);
+    return {
+      opacity: come * (1 - Math.max(0, nearest(near) - own.value) * 0.42),
+      transform: [{ scale: 1 + Math.max(0, own.value) * 0.12 }],
+    };
+  });
+  // At rest a name is the same gold as the roads. As the light comes to it, it is lit.
+  const gold = colors.accent;
+  const bright = colors.text;
+  const ink = useAnimatedStyle(() => ({ color: interpolateColor(own.value, [0, 1], [gold, bright]) }));
+  return (
+    <Animated.View style={[styles.name, { left: left - NAME_WIDTH / 2, top: top + SIGN_HEIGHT - Spacing['2'] - NAME_HEIGHT }, look]}>
+      <PressScale
+        activeOpacity={PressOpacity.none}
+        accessible={reachable}
+        importantForAccessibility={reachable ? 'yes' : 'no'}
+        accessibilityRole="button"
+        accessibilityState={{ selected: item.lit }}
+        accessibilityLabel={item.accessibilityLabel}
+        accessibilityShowsLargeContentViewer
+        accessibilityLargeContentTitle={item.label}
+        testID={item.testID}
+        onPressIn={() => onPoint(index)}
+        onPress={() => onChoose(index)}
+        style={styles.nameInside}
+      >
+        <AnimatedText numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.control} style={[styles.nameText, ink]}>
+          {item.label}
+        </AnimatedText>
+      </PressScale>
+    </Animated.View>
+  );
+});
+
+/**
+ * The one light at the foot of the page that leads to every place in the app.
+ * Hold it and slide: a road lights up under the finger, and letting go goes
+ * there. A quick flick is enough, and so is a tap on it and then on a name.
+ * It is drawn in one pass, and the finger is followed without leaving the UI
+ * thread.
+ */
+export function Lamp({ items, lane, quiet, gone, onRect }: {
+  items: readonly LampItem[];
+  /** The part of the window it stands in the middle of: one page of an open folding phone. */
+  lane: { left: number; width: number };
+  /** Someone is reading: it sinks to the foot of the page and dims. */
+  quiet: boolean;
+  /** Something else stands where it does. It leaves and comes back at once. */
+  gone: boolean;
+  /** Where the lamp and its label are on screen, for the first-run tour. */
+  onRect: (rect: { x: number; y: number; width: number; height: number }) => void;
+}) {
+  const { colors } = useTheme();
+  const { reducedMotion } = useAccessibleAnimation();
+  const insets = useSafeAreaInsets();
+  const { width, height, fontScale } = useWindowDimensions();
+  const atX = lane.left + lane.width / 2;
+  const atY = height - Math.max(insets.bottom, Spacing['2']) - LAMP_RISE;
+  // Where nothing lies under the app, it sinks less and stays whole.
+  const sink = Math.min(LAMP_SINK, height - atY - Size.touch / 2);
+  const fieldTop = Math.max(0, atY - LAMP_REACH);
+  const places = useMemo(
+    () => lampPlaces(lane.width, atY - insets.top, Math.min(fontScale, TextCap.control)),
+    [atY, fontScale, insets.top, lane.width],
+  );
+
+  const [isOpen, setIsOpen] = useState(false);
+  const lit = items.findIndex((item) => item.lit);
+  const label = items[lit]?.label ?? '';
+
+  // How far each part has come.
+  const open = useSharedValue(0);
+  const press = useSharedValue(0);
+  const sunk = useSharedValue(quiet ? 1 : 0);
+  const x = useSharedValue(0);
+  const up = useSharedValue(0);
+  const near0 = useSharedValue(0);
+  const near1 = useSharedValue(0);
+  const near2 = useSharedValue(0);
+  const near3 = useSharedValue(0);
+  const near4 = useSharedValue(0);
+  const near = useMemo(() => [near0, near1, near2, near3, near4], [near0, near1, near2, near3, near4]);
+  // When the light came to each place, on the clock of the moving lines.
+  const came = useSharedValue([0, 0, 0, 0, 0]);
+  const { clock, wake, rest } = useLampClock(reducedMotion);
+  const cover = useSharedValue(0);
+  const bloom = useSharedValue(1);
+  const bloomX = useSharedValue(0);
+  const bloomY = useSharedValue(0);
+  // What the finger is doing.
+  const opened = useSharedValue(false);
+  const wasOpen = useSharedValue(false);
+  const slid = useSharedValue(false);
+  const pick = useSharedValue(-1);
+  const sent = useSharedValue(-1);
+  const landedX = useSharedValue(0);
+  const landedUp = useSharedValue(0);
+
+  useEffect(() => loadLampSounds(), []);
+  useEffect(() => { sunk.value = withSpring(quiet ? 1 : 0, LampMove.sink); }, [quiet, sunk]);
+  useEffect(() => { onRect({ x: atX - LAMP_WIDTH / 2, y: atY - Size.touch / 2, width: LAMP_WIDTH, height: Size.touch + Spacing['5'] }); }, [atX, atY, onRect]);
+
+  // The veil a chosen place opens from lifts once that place is there, or if it never comes.
+  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const uncover = useCallback(() => {
+    if (waiting.current) clearTimeout(waiting.current);
+    waiting.current = null;
+    cover.value = withTiming(0, LightMove.gather);
+  }, [cover]);
+  useEffect(() => () => { if (waiting.current) clearTimeout(waiting.current); }, []);
+  useEffect(() => {
+    if (!waiting.current) return;
+    const frame = requestAnimationFrame(uncover);
+    return () => cancelAnimationFrame(frame);
+  }, [lit, uncover]);
+
+  // The places as they are now, so that a new list of them makes no new gestures.
+  const latest = useRef(items);
+  useEffect(() => { latest.current = items; }, [items]);
+  const arrive = useCallback((index: number) => {
+    const item = latest.current[index];
+    if (!item) return uncover();
+    if (waiting.current) clearTimeout(waiting.current);
+    waiting.current = setTimeout(uncover, item.lit ? 0 : Hold.pause);
+    item.onPress();
+  }, [uncover]);
+
+  const moves = useMemo(() => {
+    const aim = (index: number) => {
+      'worklet';
+      if (index === pick.value) return;
+      pick.value = index;
+      // A sign still settling goes on from where it is.
+      if (index >= 0 && near[index].value < 0.01) came.value = came.value.map((at, i) => (i === index ? clock.value : at));
+      for (let i = 0; i < near.length; i += 1) near[i].value = withSpring(i === index ? 1 : 0, i === index ? LampMove.near : LampMove.leave);
+      if (index >= 0) runOnJS(felt.near)(index);
+    };
+    const lead = (toX: number, toUp: number) => {
+      'worklet';
+      x.value = withSpring(toX, LampMove.follow);
+      up.value = withSpring(toUp, LampMove.follow);
+    };
+    const light = () => {
+      'worklet';
+      if (opened.value) return;
+      opened.value = true;
+      sent.value = -1;
+      pick.value = -1;
+      wake();
+      open.value = withSpring(1, LampMove.open);
+      runOnJS(setIsOpen)(true);
+      runOnJS(felt.open)();
+    };
+    const letBe = () => {
+      'worklet';
+      if (!opened.value) return;
+      aim(-1);
+      lead(0, 0);
+      opened.value = false;
+      open.value = withSpring(0, LampMove.close);
+      runOnJS(setIsOpen)(false);
+      runOnJS(felt.close)();
+      rest();
+    };
+    const choose = (index: number) => {
+      'worklet';
+      if (!opened.value || sent.value >= 0) return;
+      aim(index);
+      sent.value = index;
+      opened.value = false;
+      const end = lightOn(places[index], 1000);
+      lead(end.x, end.up);
+      open.value = withSpring(0, LampMove.close);
+      runOnJS(setIsOpen)(false);
+      runOnJS(felt.choose)(index);
+      // The page is covered first, so one place never cuts to the next in plain sight.
+      cover.value = withTiming(1, Move.answer, () => {
+        'worklet';
+        bloomX.value = atX + x.value;
+        bloomY.value = atY - fieldTop - up.value;
+        bloom.value = 0;
+        bloom.value = withTiming(1, LampMove.bloom);
+        // The light has gone out over the page. The lamp has its own again.
+        x.value = 0;
+        up.value = 0;
+        pick.value = -1;
+        for (let i = 0; i < near.length; i += 1) near[i].value = withSpring(0, LampMove.near);
+        rest();
+        runOnJS(arrive)(index);
+      });
+    };
+    /** The finger, from the lamp: right, up. */
+    const slide = (toX: number, toUp: number) => {
+      'worklet';
+      // Something has closed it under the finger.
+      if (!opened.value) return;
+      const index = placeUnder(toX, toUp, places, pick.value);
+      aim(index);
+      if (index < 0) return lead(toX * 0.7, Math.max(0, toUp) * 0.7);
+      const spot = lightOn(places[index], Math.max(0, Math.sqrt(toX * toX + toUp * toUp) - 6));
+      lead(spot.x, spot.up);
+    };
+    const settle = () => {
+      'worklet';
+      if (pick.value >= 0) choose(pick.value);
+      else letBe();
+    };
+    return { aim, light, letBe, choose, slide, settle };
+  }, [arrive, atX, atY, bloom, bloomX, bloomY, came, clock, cover, fieldTop, near, open, opened, pick, places, rest, sent, up, wake, x]);
+
+  // Held: it answers as the finger lands, before anyone knows if this is a tap or a slide.
+  const held = useMemo(() => {
+    const follow = (atXNow: number, atYNow: number) => {
+      'worklet';
+      const goneX = atXNow - landedX.value;
+      const goneY = atYNow - landedUp.value;
+      if (!slid.value && goneX * goneX + goneY * goneY < LAMP_SLIDE * LAMP_SLIDE) return;
+      slid.value = true;
+      const finger = fingerFrom(atXNow - atX, atY - atYNow, landedX.value - atX, atY - landedUp.value);
+      moves.slide(finger.x, finger.up);
+    };
+    return Gesture.Pan()
+      .minDistance(0)
+      .maxPointers(1)
+      .shouldCancelWhenOutside(false)
+      .onBegin((event) => {
+        wasOpen.value = opened.value;
+        slid.value = false;
+        landedX.value = event.absoluteX;
+        landedUp.value = event.absoluteY;
+        press.value = withSpring(1, LampMove.press);
+        moves.light();
+      })
+      .onUpdate((event) => follow(event.absoluteX, event.absoluteY))
+      .onFinalize((event, done) => {
+        press.value = withSpring(0, LampMove.press);
+        // The quickest flick is over before any of it was told, so its end counts too.
+        if (done) follow(event.absoluteX, event.absoluteY);
+        // The phone took the touch for something of its own, or a second finger came.
+        if (event.state === State.CANCELLED || (slid.value && !done)) moves.letBe();
+        else if (slid.value) moves.settle();
+        else if (wasOpen.value) moves.letBe();
+      });
+  }, [atX, atY, landedUp, landedX, moves, opened, press, slid, wasOpen]);
+
+  // Opened with a tap, a finger may also slide anywhere on the page.
+  const across = useMemo(() => Gesture.Pan()
+    .enabled(isOpen)
+    .minDistance(LAMP_SLIDE)
+    .maxPointers(1)
+    .onUpdate((event) => moves.slide(event.absoluteX - atX, atY - event.absoluteY))
+    .onEnd((_event, done) => { if (done) moves.settle(); else moves.letBe(); }), [atX, atY, isOpen, moves]);
+
+  const close = moves.letBe;
+  const toggle = () => { if (isOpen) close(); else moves.light(); };
+  useEffect(() => { if (gone && isOpen) close(); }, [close, gone, isOpen]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
+    return () => back.remove();
+  }, [close, isOpen]);
+
+  const seconds = useDerivedValue(() => {
+    if (gone) return 0;
+    const resting = open.value < 0.002 && press.value < 0.002 && bloom.value >= 1;
+    return (inSteps(clock.value, resting ? LampMove.rest : Flow.frame) / 1000) * Flow.pace;
+  });
+  // For how long the light has been at each place. At rest this never changes, so the lamp is only drawn for its breath.
+  const since = useDerivedValue(() => (reducedMotion || open.value < 0.002 ? STILL
+    : came.value.map((at) => Math.max(0, clock.value - at) / 1000)));
+  const ends = useMemo(() => places.flatMap((place) => [place.x, place.up]), [places]);
+  const uniforms = useDerivedValue(() => {
+    const opening = Math.min(1, Math.max(0, open.value));
+    const low = Math.max(0, sunk.value) * (1 - opening);
+    return {
+      u_at: [atX, atY - fieldTop + sink * low],
+      u_open: opening,
+      u_press: Math.max(0, press.value),
+      u_quiet: low,
+      u_read: lampRead.value,
+      u_light_at: [x.value, up.value],
+      u_to: ends,
+      u_near: near.map((one) => Math.max(0, one.value)),
+      u_since: since.value,
+      u_here: lit,
+      u_bloom: [bloomX.value, bloomY.value, bloom.value],
+    };
+  });
+
+  // Laid on the whole page; the light's own field adds the rest around the roads.
+  const veil = useAnimatedStyle(() => ({ opacity: Math.max(Math.min(1, Math.max(0, open.value) * 1.35) * Veil.glass, cover.value) }));
+  const labelLook = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, Math.max(0, open.value) * 2.2)) * (1 - Math.min(1, Math.max(0, sunk.value))) }));
+
+  return (
+    <View
+      testID="lamp"
+      pointerEvents={gone ? 'none' : 'box-none'}
+      accessibilityElementsHidden={gone}
+      importantForAccessibility={gone ? 'no-hide-descendants' : 'auto'}
+      accessibilityViewIsModal={isOpen}
+      onAccessibilityEscape={close}
+      style={[StyleSheet.absoluteFill, gone && styles.gone]}
+    >
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, veil]} />
+      <View pointerEvents="none" style={[styles.field, { top: fieldTop }]}>
+        <LightField effect={lampEffect()} width={width} height={height - fieldTop} seconds={seconds} uniforms={uniforms} />
+      </View>
+
+      <GestureDetector gesture={across}>
+        <View
+          pointerEvents={isOpen ? 'auto' : 'none'}
+          accessibilityElementsHidden={!isOpen}
+          importantForAccessibility={isOpen ? 'auto' : 'no-hide-descendants'}
+          style={StyleSheet.absoluteFill}
+        >
+          <TapAway testID="lamp-away" onPress={close} />
+          {PLACES.map((index) => (items[index] ? (
+            <Name
+              key={items[index].key}
+              item={items[index]}
+              index={index}
+              left={atX + places[index].x}
+              top={atY - places[index].up}
+              open={open}
+              near={near}
+              sent={sent}
+              reachable={isOpen}
+              onChoose={moves.choose}
+              onPoint={moves.aim}
+            />
+          ) : null))}
+        </View>
+      </GestureDetector>
+
+      <Animated.View pointerEvents="none" style={[styles.label, { left: atX - LAMP_WIDTH, top: atY + Spacing['5'] }, labelLook]}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.label} style={[styles.labelText, { color: colors.accent }]}>{label}</Text>
+      </Animated.View>
+
+      <GestureDetector gesture={held}>
+        <View
+          testID="lamp-light"
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={isOpen ? 'Close places' : 'Places'}
+          accessibilityValue={{ text: label }}
+          accessibilityHint={isOpen ? undefined : 'Shows every place in Unfold'}
+          accessibilityState={{ expanded: isOpen }}
+          // Each place is also one action away, without opening the lamp.
+          accessibilityActions={[...(Platform.OS === 'android' ? [{ name: 'activate' }] : []), ...items.map((item) => ({ name: item.key, label: item.label }))]}
+          onAccessibilityTap={toggle}
+          accessibilityShowsLargeContentViewer
+          accessibilityLargeContentTitle={label}
+          onAccessibilityAction={(event) => {
+            const name = event.nativeEvent.actionName;
+            if (name === 'activate') return toggle();
+            if (isOpen) close();
+            items.find((item) => item.key === name)?.onPress();
+          }}
+          style={[styles.lamp, quiet && !isOpen
+            ? { left: atX - Size.touch, top: atY + sink - Size.touch / 2, width: Size.touch * 2, height: Size.touch }
+            : { left: atX - LAMP_WIDTH / 2, top: atY - LAMP_RISE, width: LAMP_WIDTH, height: height - atY + LAMP_RISE - Spacing['2'] }]}
+        />
+      </GestureDetector>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  gone: { opacity: 0 },
+  field: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  lamp: { position: 'absolute' },
+  label: { position: 'absolute', width: LAMP_WIDTH * 2, alignItems: 'center' },
+  labelText: { ...Type.block.title.subhead, letterSpacing: Tracking.wide },
+  name: { position: 'absolute', width: NAME_WIDTH, height: NAME_HEIGHT },
+  // The sign under it is drawn with the roads.
+  nameInside: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: SIGN_HEIGHT },
+  nameText: { ...Type.block.title.lg, letterSpacing: Tracking.wide, textAlign: 'center' },
+});

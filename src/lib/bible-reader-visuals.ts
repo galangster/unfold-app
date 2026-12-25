@@ -67,7 +67,8 @@ export function getBibleHighlightStrokeStyle(
 
 export type BibleTabBarTransition = {
   hidden: boolean;
-  mode: 'instant';
+  /** 'instant' takes the lamp away, 'slide' only sinks it. */
+  mode: 'slide' | 'instant';
 };
 
 export function nextBibleTabBarStateAfterActions({
@@ -77,9 +78,8 @@ export function nextBibleTabBarStateAfterActions({
   showActions: boolean;
   wasScrollHiddenBeforeActions: boolean;
 }): BibleTabBarTransition {
-  if (showActions || wasScrollHiddenBeforeActions) {
-    return { hidden: true, mode: 'instant' };
-  }
+  if (showActions) return { hidden: true, mode: 'instant' };
+  if (wasScrollHiddenBeforeActions) return { hidden: true, mode: 'slide' };
 
   return { hidden: false, mode: 'instant' };
 }

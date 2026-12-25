@@ -15,7 +15,6 @@ import { Delay, Move } from '@/constants/animations';
 import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { settleAnnouncementsForNewReader } from '@/lib/feature-announcements';
@@ -26,13 +25,7 @@ import { buildBubblePath } from '@/lib/bubble-path';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Spacing, Layer, Reach } from '@/constants/spacing';
-import {
-  foldedTabRow,
-  TAB_BAR_HORIZONTAL_PADDING,
-  TAB_BAR_ROW_PADDING_TOP,
-  tabBarRowPaddingBottom,
-  VISIBLE_TAB_GROUPS,
-} from '@/lib/visible-tabs';
+import { VISIBLE_TAB_GROUPS } from '@/lib/visible-tabs';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { alpha } from '@/components/ui/utils/alpha';
@@ -71,7 +64,7 @@ export interface OnboardingLayoutRects {
 // ---------------------------------------------------------------------------
 
 /** The tour names the Companion the way the tab does: its saved name, or "Companion". */
-function buildTooltipSteps(companion: string): TooltipStep[] {
+function buildTooltipSteps(companion: string, hasLamp: boolean): TooltipStep[] {
   return [
     {
       title: 'Through the day',
@@ -91,7 +84,12 @@ function buildTooltipSteps(companion: string): TooltipStep[] {
       targetKey: 'rhythm',
       placement: 'above',
     },
-    {
+    hasLamp ? {
+      title: 'This light takes you anywhere',
+      message: `Hold it and slide to Devotional, Bible, ${companion} or Journal, then let go. You can also tap it, then tap a name.`,
+      targetKey: 'tabs',
+      placement: 'above',
+    } : {
       title: 'Read, ask & write',
       message: `Devotional, Bible, ${companion}, and Journal are always one tap away whenever you want to continue a series, read, ask, or write.`,
       targetKey: 'tabs',
@@ -155,8 +153,8 @@ const TOOLTIP_ESTIMATED_HEIGHT = 130;
 /** Tabs stacked in the side rail are measured taller than wide. */
 const isSideRailRow = (row: TabBarRowRect) => row.height > row.width;
 
-/** Spotlight the non-Today tabs inside the tab bar row. */
-function spotlitTabsRect(row: TabBarRowRect, bottomInset: number, folded: ReturnType<typeof foldedTabRow>): TargetRect {
+/** Spotlight the lamp, or the places past Today in the side rail. */
+function spotlitTabsRect(row: TabBarRowRect): TargetRect {
   const visibleTabCount = VISIBLE_TAB_GROUPS.length;
   const todayIndex = Math.max(VISIBLE_TAB_GROUPS.indexOf('(today)'), 0);
   if (isSideRailRow(row)) {
@@ -168,23 +166,7 @@ function spotlitTabsRect(row: TabBarRowRect, bottomInset: number, folded: Return
       height: tabHeight * (visibleTabCount - 1),
     };
   }
-  if (folded) {
-    const left = folded.starts[todayIndex + 1];
-    return {
-      x: row.x + left,
-      y: row.y + TAB_BAR_ROW_PADDING_TOP,
-      width: folded.starts[visibleTabCount - 1] + folded.tabWidth - left,
-      height: Math.max(row.height - TAB_BAR_ROW_PADDING_TOP - tabBarRowPaddingBottom(bottomInset), 0),
-    };
-  }
-  const tabWidth = (row.width - TAB_BAR_HORIZONTAL_PADDING * 2) / visibleTabCount;
-
-  return {
-    x: row.x + TAB_BAR_HORIZONTAL_PADDING + tabWidth * (todayIndex + 1),
-    y: row.y + TAB_BAR_ROW_PADDING_TOP,
-    width: tabWidth * (visibleTabCount - 1),
-    height: Math.max(row.height - TAB_BAR_ROW_PADDING_TOP - tabBarRowPaddingBottom(bottomInset), 0),
-  };
+  return row;
 }
 
 
@@ -226,11 +208,9 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const { colors, isDark } = useTheme();
   const { width: screenW, height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const adaptiveLayout = useAdaptiveLayout();
   const hasSeenHomeTooltips = useUnfoldStore((s) => s.hasSeenHomeTooltips);
   const setHasSeenHomeTooltips = useUnfoldStore((s) => s.setHasSeenHomeTooltips);
   const companion = useUnfoldStore((s) => resolveCompanionLabel(s.user?.companionName, s.companionName));
-  const tooltipSteps = useMemo(() => buildTooltipSteps(companion), [companion]);
 
   const reducedMotion = useReducedMotion();
   const [currentStep, setCurrentStep] = useState(0);
@@ -238,10 +218,12 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const [tooltipHeight, setTooltipHeight] = useState(TOOLTIP_ESTIMATED_HEIGHT);
   const tabBarHidden = useUIState((s) => s.tabBarHidden);
   const tabBarRowRect = useUIState((s) => s.tabBarRowRect);
-  // The tabs step and the visible area come from the measured tab bar row, so
-  // the tour waits for it unless the tab bar is hidden.
+  // The tabs step and the visible area come from the measured lamp, or the rail's row, so
+  // the tour waits for it unless it is hidden.
   const tabBarRow = tabBarHidden ? null : tabBarRowRect;
   const waitingForTabBar = !tabBarHidden && !tabBarRowRect;
+  const hasLamp = !(tabBarRowRect && isSideRailRow(tabBarRowRect));
+  const tooltipSteps = useMemo(() => buildTooltipSteps(companion, hasLamp), [companion, hasLamp]);
   // A target is visible only between these lines.
   const visibleTop = insets.top + 12;
   const visibleBottom = (tabBarRow && !isSideRailRow(tabBarRow) ? tabBarRow.y : screenH - insets.bottom) - 16;
@@ -249,12 +231,12 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const measuredRects = useMemo<Record<string, TargetRect>>(() => {
     if (hasSeenHomeTooltips) return {};
     const rects: Record<string, TargetRect> = {};
-    if (tabBarRow) rects.tabs = spotlitTabsRect(tabBarRow, insets.bottom, foldedTabRow(adaptiveLayout));
+    if (tabBarRow) rects.tabs = spotlitTabsRect(tabBarRow);
     if (layoutRects?.reading) rects.reading = layoutRects.reading;
     if (layoutRects?.context) rects.context = layoutRects.context;
     if (layoutRects?.rhythm) rects.rhythm = layoutRects.rhythm;
     return rects;
-  }, [hasSeenHomeTooltips, layoutRects, tabBarRow, insets.bottom, adaptiveLayout]);
+  }, [hasSeenHomeTooltips, layoutRects, tabBarRow]);
 
   const availableSteps = useMemo(
     () => tooltipSteps.filter((tooltipStep) => measuredRects[tooltipStep.targetKey]),
@@ -321,7 +303,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   }, [needsReveal, stepIndex]);
   const waitingForReveal = needsReveal && revealTimedOutStep !== stepIndex;
 
-  // Don't render if already seen or dismissed, or before the tab bar reports its row
+  // Don't render if already seen or dismissed, or before the lamp says where it stands
   if (hasSeenHomeTooltips || !isVisible || !step || waitingForTabBar) return null;
 
   // Don't render until we have the current step's target measured
@@ -598,7 +580,7 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
     </Animated.View>
   );
 
-  // A Modal draws above the tab bar, so the dim and the spotlight reach the tabs.
+  // A Modal draws above the lamp, so the dim and the spotlight reach it.
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={dismiss}>
       {/* The fade-out sits on this wrapper and the fade-in on the overlay. On one

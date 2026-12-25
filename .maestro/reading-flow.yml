@@ -19,6 +19,8 @@ appId: com.unfoldapp.ios
 - launchApp
 
 - tapOn:
+    id: "lamp-light"
+- tapOn:
     id: "bottom-tab-today"
 - assertVisible:
     id: "home-avatar-button"
@@ -55,6 +57,8 @@ appId: com.unfoldapp.ios
 - assertNotVisible:
     id: "devotional-reader-preferences-sheet"
 
+- tapOn:
+    id: "lamp-light"
 - tapOn:
     id: "bottom-tab-today"
 - assertVisible:

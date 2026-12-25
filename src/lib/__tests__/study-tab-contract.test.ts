@@ -7,7 +7,7 @@ import { resolveStackRoute, type SharedScreen } from '../tab-stack-routes';
  * Source-string contract for the Study tab.
  *
  * These assert on source text (matching tab-chrome-and-library-deslop-pr4 and
- * today-motion-regression) because the tab bar pulls in BlurView / Reanimated
+ * today-motion-regression) because the tabs layout pulls in Reanimated and Skia
  * and is not cheaply renderable under jest. Each case pins one trap that a
  * prior plan fell into.
  */
@@ -103,7 +103,6 @@ describe('Study tab bar registration', () => {
     expect(registry).toContain("'(today)'");
     expect(registry).toContain("'(study)'");
     expect(tooltips).toContain('VISIBLE_TAB_GROUPS.length');
-    expect(tooltips).toContain('TAB_BAR_HORIZONTAL_PADDING');
     expect(tooltips).not.toContain('usableWidth / 4');
     expect(tooltips).not.toContain('const VISIBLE_TAB_COUNT =');
     const groups = registry.match(/export const VISIBLE_TAB_GROUPS = \[([\s\S]*?)\] as const/)?.[1] ?? '';

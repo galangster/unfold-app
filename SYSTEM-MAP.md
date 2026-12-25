@@ -94,7 +94,7 @@ Checkbox = covered by a completed walkthrough pass (all unchecked at synthesis t
 | 80 | HomeOnboardingTooltips | today-tab | 3 measured rects; replay via QA flag flip + remount | [ ] |
 | 81 | VoiceInputBar (onboarding text steps + companion input) | companion | STT waveform/autoStart; result fills input (not auto-sent) | [ ] |
 | 82 | ThreeStepPaywall (embedded onboarding step) | paywall | Page0 video (1700ms latch, poster, reduced-motion instant); page1 trial timeline (only if latched hasFreeTrial); pricing page; purchase error inline; cancel → offer sheet; no-package silent no-op; QA-only skip; restore/links | [ ] |
-| 83 | Custom tab bar ((tabs)/_layout) | routes | Blur; hide/slide vs instant modes; tab re-press pop-to-root; (you) skipped; NoteDraftDock host; audio sheet→pill auto-collapse; only 4 testIDs `bottom-tab-*` | [ ] |
+| 83 | The lamp (navigation/Lamp in (tabs)/_layout) | routes | Hold and slide, flick, tap then name, tap away, Android back; sinks while reading, gone at once under a sheet; side rail instead on a closed iPhone Duo; re-choosing a place pops to root; (you) skipped; NoteDraftDock host; audio sheet→pill auto-collapse; testIDs `lamp-light`, `lamp-away`, `bottom-tab-*` (open the lamp first) | [ ] |
 | 84 | StudyMethodSheet (reading) | reading-screen | Centered card Modal from study-method row; guide parsed from `promptModifier` (BIBLE_STUDY_METHODS); horizontal pan dismiss \|x\|>80px / 150ms | [ ] |
 | 85 | DevotionalReaderPreferencesSheet ("Aa" in reading) | reading-screen/theming | testID `devotional-reader-preferences-sheet` (maxHeightRatio 0.68); ReaderAppearanceControls: theme segments / brightness (expo-brightness, restore-on-unmount) / fontSize S-M-L / reading font w/ premium locks → PremiumFeatureSheet 'general'; "Saved highlights & notes" row → my-content; **theme writes are GLOBAL app theme** (theming#9) | [ ] |
 | 86 | InlineReflectionJournal (in-reader) | reading-screen/guided-reflection | Per-question inline journaling inside DevotionalContent; `onOpenFullJournal(focusQuestion)` → journal route; blurred mid-typing by day-swipe onStart keyboard dismiss (reading-screen#14) | [ ] |
@@ -139,7 +139,7 @@ Checkbox = covered by a completed walkthrough pass (all unchecked at synthesis t
 - NoteDraftDock (any tab) → `note-detail?noteId&startEditing=true`
 
 ### Companion tab
-- Inbound: tab bar only (no pushes/notifications/deep links into `(ask)`)
+- Inbound: the lamp only (no pushes/notifications/deep links into `(ask)`)
 - `DevotionalCard` chip → `(today)/reading` | `(today)/journal`; ScriptureTapSheet → `(bible)/reader`; creation gate → `/paywall`
 
 ### You tab
@@ -260,7 +260,7 @@ Reset to Beginning · Seed Real Devotional + Reveal · Seed Devotional + Notific
 - Session overrides in `useUIState` (not persisted): `qaPremiumOverride`, `debugForceTrialExpired`.
 
 ### Test surface inventory
-- testIDs: tab bar `bottom-tab-{today,bible,ask,journal}`; Today stack `today-stack-card-*`, `today-card-stack*`; bible `bible-reader-preferences-sheet`; notebook `note-more-*`, `create-folder-name-input`, `note-detail-save-indicator-*`. Only 4 testIDs in `src/app` routes — UI automation must use a11y labels/text.
+- testIDs: `lamp-light`, then `bottom-tab-{today,devotional,bible,companion,journal}`; Today stack `today-stack-card-*`, `today-card-stack*`; bible `bible-reader-preferences-sheet`; notebook `note-more-*`, `create-folder-name-input`, `note-detail-save-indicator-*`. Only 4 testIDs in `src/app` routes — UI automation must use a11y labels/text.
 - Maestro: `.maestro/onboarding.yml` and `.maestro/bible-reader-flow.yml` both **stale** (assert removed copy/ids); gap-fill found two more: `.maestro/reading-flow.yml` (references nonexistent `id: "back-button"`, masked by `optional:true` — reading-screen#16) and `.maestro/highlights-persist.yml` (create highlight → relaunch → assert). E2E remains effectively dead.
 - Jest seams: pure-function suites for compute-devotional-state, streak-helpers, devotional-day-access, sync metadata/pull/push, notifications scheduling/routing, paywall guardrails, premium policy, RC entitlement refresh, companion fallback/SSE; plus brittle **source-string** contract tests (dismissible-surfaces, ambient-art-canvas, debug-seed-route, notebook a11y contract).
 - Bug-report bundle (`exportBugReportBundleToFile`) = state-snapshot inspection without device logs.

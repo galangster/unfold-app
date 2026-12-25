@@ -116,6 +116,8 @@ for (const [piece, isOn, testID] of [
     [piece]: (props) => (isOn(props) ? require('react').createElement(require('react-native').View, { testID }) : null),
   }));
 }
+// How far a page has been read, for the ring of the lamp.
+jest.doMock('@/lib/lamp-read', () => ({ lampRead: { value: 0 }, useLampRead: () => {} }));
 // There is no graphics chip here to make a land for.
 jest.doMock('@/components/light/land-shaders', () => ({ landEffect: jest.fn(() => ({})) }));
 // Words that arrive or climb are plain words.

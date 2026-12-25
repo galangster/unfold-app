@@ -178,6 +178,7 @@ import { Button } from '@/components/ui/Button';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSideRail } from '@/hooks/useSideRail';
 import { nextTabBarHidden } from '@/lib/tab-bar-scroll';
+import { useLampRead } from '@/lib/lamp-read';
 import { Touch } from '@/lib/haptics';
 
 /** How long Undo stays on screen after a highlight. */
@@ -510,6 +511,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const translateX = useSharedValue(0);
   const contentOpacity = useSharedValue(1);
   const scrollProgress = useSharedValue(0);
+  useLampRead(scrollProgress, isReadingFocused);
   const latestReaderScrollY = useSharedValue(0);
   const readerScrollYRef = useRef(0);
   const userScrollActiveRef = useRef(false);
@@ -1548,7 +1550,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     });
   }, [currentDayData, currentDevotional, viewingDay, router]);
 
-  // Reading on hides the tab bar and scrolling back shows it, as in the Bible.
+  // Reading on sinks the lamp and scrolling back raises it, as in the Bible.
   // The side rail covers no text, so it stays.
   const tabBarScrollY = useSharedValue(0);
   const tabBarScrollHidden = useSharedValue(false);
@@ -2773,7 +2775,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             )}
           </View>
 
-          {/* Bottom buttons - reserve space above the absolute tab bar */}
+          {/* Bottom buttons - reserve space above the lamp */}
           {!isRetrying && (
             <View style={{ paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
               {continuationDay !== null && (

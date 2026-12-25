@@ -152,11 +152,6 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/app/(tabs)/_layout.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/components/PremiumNudgeCard.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["BlurView"]}]}",
       "skips": "list 1",

@@ -1,3 +1,4 @@
+import { TAB_BAR_CONTENT_HEIGHT } from '@/lib/side-rail';
 import renderer, { act } from 'react-test-renderer';
 import { StyleSheet } from 'react-native';
 import { Spacing } from '@/constants/spacing';
@@ -59,7 +60,7 @@ describe('mounted QA return bar reactivity', () => {
     expect(tree!.root.findAll((node) => typeof node.type === 'string' && node.props.testID === 'qa-method-reading-return-bar')).toHaveLength(1);
     const overlay = tree!.root.findByProps({ testID: 'qa-method-reading-return-bar' }).parent;
     const overlayStyle = StyleSheet.flatten(overlay?.props.style);
-    expect(overlayStyle.bottom).toBe(Math.max(12, 8) + 56 + Spacing['2']);
+    expect(overlayStyle.bottom).toBe(Math.max(12, 8) + TAB_BAR_CONTENT_HEIGHT + Spacing['2']);
 
     await act(async () => {
       tree!.root.findByProps({ testID: 'qa-method-reading-return-close' }).props.onPress();

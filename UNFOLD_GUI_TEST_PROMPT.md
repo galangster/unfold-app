@@ -110,27 +110,21 @@ BUG #[N]:
 
 ---
 
-## PHASE 3: TAB BAR NAVIGATION
+## PHASE 3: THE LAMP
 
-The app has 4 visible tabs + 1 hidden: **Today**, **Bible**, **Companion**, **Journal** (+ hidden **You** tab accessed via profile avatar)
+One light at the foot of the page leads to 5 places: **Today**, **Devotional**, **Bible**, **Companion**, **Journal**. **You** opens from the profile avatar.
 
-### Tab Switching
-- [ ] Tap each visible tab — verify the correct view loads:
-  - Today (HouseIcon)
-  - Bible (BookBookmarkIcon)
-  - Companion (CircleNotchIcon)
-  - Journal (BookOpenIcon)
-- [ ] Verify the "You" tab is hidden (href: null) and not visible in tab bar
-- [ ] Tap the already-selected tab — verify it pops to root (e.g., reading → today index)
-- [ ] Rapidly switch between all tabs (20+ times) — verify no crashes
-- [ ] Verify tab bar styling:
-  - Frosted glass blur background (iOS)
-  - Animated dot indicator under selected tab
-  - Spring scale animation on selection
-  - Correct icon weights (fill when selected, light when not)
-- [ ] Verify tab bar auto-hides during certain interactions (scroll-based hiding)
-- [ ] Verify tab bar reappears when scrolling up or navigating back
-- [ ] Verify tab bar instant-hide mode (verse selection context)
+### Getting around
+- [ ] Hold the light, slide toward each place and let go: verify the correct page opens
+- [ ] Flick from the light toward each place: verify the correct page opens
+- [ ] Tap the light, then tap a name. Tap the light, then tap elsewhere: verify it closes and nothing changes
+- [ ] Slide out and back to the light, then let go: verify nothing changes
+- [ ] Rest on each place: verify its sign moves (sunrise, road to a star, turning page, a look, writing)
+- [ ] Choose the place you are in: verify it pops to root (e.g., reading → today index)
+- [ ] Go between places quickly (20+ times): verify no crashes
+- [ ] Scroll a reading: verify the lamp sinks and its ring fills; scroll back: verify it rises
+- [ ] Choose a verse in the Bible: verify the lamp is gone at once, and back after
+- [ ] Turn off "Sound effects", then the silent switch: verify the lamp is silent for both
 
 ### Audio Player Interaction
 - [ ] If audio player is showing as sheet, switch tabs — verify it collapses to pill

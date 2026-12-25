@@ -96,7 +96,7 @@ export function heroBookSize(
   const height = Number.isFinite(windowHeight) && windowHeight > 0 ? windowHeight : 640;
   const scale = Math.min(Math.max(fontScale, 1), 1.75);
   const maxWidth = Math.min(width * 0.64, 256);
-  // A window that is wide and short, such as an open Duo, has the tab bar right
+  // A window that is wide and short, such as an open Duo, has the lamp right
   // under the words, so the book gives up some height to keep the button clear.
   const share = width > height && height < 700 ? 0.34 : 0.43;
   const maxHeight = Math.min(height * (share / scale), 360);
