@@ -111,6 +111,7 @@ export function useBibleChapter(
       return verses;
     },
     enabled: isReady && bookId >= 1 && bookId <= 66 && chapter >= 1,
+    networkMode: 'always', // The Bible is on the phone, so a chapter opens without a connection
     staleTime: Infinity, // Bible text never changes
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
     retry: 2, // Retry on cold-start failures
@@ -128,6 +129,7 @@ export function useBibleChapter(
         queryClient.prefetchQuery({
           queryKey: key,
           queryFn: () => fetchChapter(bId, ch, translation),
+          networkMode: 'always',
           staleTime: Infinity,
         });
       }
