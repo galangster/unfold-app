@@ -242,6 +242,7 @@ const MessageItem = React.memo(function MessageItem({
   prev.item.interrupted === next.item.interrupted &&
   prev.item.errorCopy === next.item.errorCopy &&
   prev.item.earlierChats === next.item.earlierChats &&
+  prev.item.remembered === next.item.remembered &&
   prev.item.action === next.item.action &&
   prev.actionHandlers === next.actionHandlers &&
   prev.actionWorking === next.actionWorking &&

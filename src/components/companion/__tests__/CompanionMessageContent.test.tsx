@@ -42,6 +42,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 jest.mock('../CompanionActionCard', () => ({ CompanionActionCard: 'ActionCard' }));
+jest.mock('../RememberedLine', () => ({ RememberedLine: 'RememberedLine' }));
 jest.mock('../ThinkingDots', () => ({ ThinkingDots: 'ThinkingDots' }));
 
 jest.mock('../DevotionalCard', () => ({
@@ -142,6 +143,16 @@ jest.mock('@/components/ui/Button', () => ({
   },
 }));
 jest.mock('@/components/icons', () => ({ ArrowClockwiseIcon: () => null }));
+
+it('says what a reply remembered once it is finished', () => {
+  const message = { id: 'c1', role: 'companion', content: 'Ellie.', timestamp: 1, status: 'complete', remembered: ['n1'] } as CompanionMessage;
+  let tree: any;
+  act(() => { tree = renderer.create(liveMessageElement({ ...message, status: 'streaming' }, { isStreaming: true })); });
+  expect(tree.root.findAllByType('RememberedLine')).toHaveLength(0);
+  act(() => { tree.update(liveMessageElement(message)); });
+  expect(tree.root.findByType('RememberedLine').props.notes).toEqual(['n1']);
+  act(() => { tree.unmount(); });
+});
 
 describe('CompanionMessageContent error rows', () => {
   it('renders an interrupted partial reply as reply text with a separate error line', () => {

@@ -96,5 +96,7 @@ export interface CompanionActionDefinition {
   internal?: boolean;
   /** Only members can do it, so a reply never offers it to anyone else unasked. */
   member?: boolean;
+  /** False for words that only look like this request. They get a reply instead. */
+  hears?: (args: ActionArgs) => boolean;
   run: (args: ActionArgs, context: ActionContext) => ActionOutcome | Promise<ActionOutcome>;
 }
