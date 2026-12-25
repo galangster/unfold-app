@@ -29,14 +29,13 @@ const show = (lit = true) => {
 
 beforeEach(() => { mockThreads.length = 0; renderRow.mockClear(); });
 
-it('draws the thread where the page is, and works out no row again on the way', () => {
+it('draws the thread where the page is, and draws no row again on the way', () => {
   const view = show();
-  const list = view.UNSAFE_getByType(FlatList);
   expect(mockThreads[mockThreads.length - 1].near[0]).toBe(0);
-  const { renderItem } = list.props;
-  fireEvent.scroll(view.getByTestId('chat-thread'), { nativeEvent: { contentOffset: { x: 0, y: 1500 }, contentSize: { width: 393, height: 4200 }, layoutMeasurement: { width: 393, height: 600 } } });
-  expect(mockThreads[mockThreads.length - 1].near[0]).toBe(2);
-  expect(view.UNSAFE_getByType(FlatList).props.renderItem).toBe(renderItem);
+  renderRow.mockClear();
+  fireEvent.scroll(view.getByTestId('chat-thread'), { nativeEvent: { contentOffset: { x: 0, y: 700 }, contentSize: { width: 393, height: 4200 }, layoutMeasurement: { width: 393, height: 600 } } });
+  expect(mockThreads[mockThreads.length - 1].near).toEqual([0, 3]);
+  expect(renderRow).not.toHaveBeenCalled();
 });
 
 it('gives the list the places of the plan, before a row is drawn', () => {

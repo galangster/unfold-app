@@ -308,7 +308,7 @@ How they move:
 
 Where they fit: an ending, a wait, a way to study, a page with one thing on it. Where stillness is better: Scripture and a reading being read, a page someone is writing on, a list, settings, prices, and anything over a picture that already moves. One field to a screen.
 
-The thread through the chats (`ChatThread`) keeps that rule: light comes down it once as the page opens, and then it holds still. Each chat is a light on it, the open one has a ring, and a new chat is the small sun they all hang from. It lies in the scrolled page in pieces, so here one field is two or three small canvases, drawn again only while the light comes in or a finger presses. `lib/chat-thread.ts` places the lights and the rows.
+The thread through the chats (`ChatThread`) keeps that rule: light comes down it once as the page opens, and then it holds still. Each chat is a light on it, the open one has a ring, and a new chat is the small sun they all hang from. It lies in the scrolled page in pieces, so here one field is the few small canvases near the page. They are drawn again only while the light comes in, a finger presses, or rows glide to new places. `lib/chat-thread.ts` places the lights and the rows.
 
 What they cost: a field is one pass over its area, at most sixty times a second. Leave the pixels a shape has nothing for at once, keep loops under sixteen, and never build a path anew for each frame. A field stops when its screen is not in front, in Low Power Mode, and after `Flow.lasts`.
 

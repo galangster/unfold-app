@@ -5,11 +5,12 @@ import { Duration, Move } from '@/constants/animations';
 import { LightMove } from '@/constants/light';
 import type { Conversation } from '@/lib/companion-chat-store';
 
-const mockValues: [unknown, { value: unknown }][] = [];
+/** Every value each shared value has been given, the first one included. */
+const mockSets: unknown[][] = [];
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   Easing: { bezier: jest.fn(), linear: jest.fn(), inOut: jest.fn(), out: jest.fn(), in: jest.fn(), cubic: jest.fn(), sin: jest.fn(), ease: jest.fn(), quad: jest.fn() },
-  useSharedValue: (value: number) => require('react').useState(() => { const made = { value }; mockValues.push([value, made]); return made; })[0],
+  useSharedValue: (value: number) => require('react').useState(() => { const set: unknown[] = [value]; const made = { get value() { return set[set.length - 1]; }, set value(to: unknown) { set.push(to); } }; mockSets.push(set); return made; })[0],
   useDerivedValue: (work: () => unknown) => ({ get value() { return work(); } }),
   withTiming: (to: number, how: object) => ({ to, how }),
   withDelay: (wait: number, then: object) => ({ wait, then }),
@@ -31,7 +32,7 @@ const items: ThreadItem[] = [{ type: 'new' }, ...Array.from({ length: 30 }, (_, 
 const plan = planChatThread(items, 393, 1);
 const seen = () => mockFields.map((field) => (field.uniforms as { value: Record<string, number | number[]> }).value);
 
-beforeEach(() => { mockFields.length = 0; mockValues.length = 0; mockStill.reducedMotion = true; });
+beforeEach(() => { mockFields.length = 0; mockSets.length = 0; mockStill.reducedMotion = true; });
 
 it('draws only the pieces near the page', () => {
   render(<ChatThread plan={plan} currentId="3" near={[1, 2]} glides={0} touch={touch} />);
@@ -61,12 +62,14 @@ it('starts dark otherwise, and the light comes down it', () => {
   render(<ChatThread plan={plan} currentId={null} near={[0, 0]} glides={0} touch={touch} />);
   const light = { to: 1, how: LightMove.pass };
   expect(seen()[0].u_told).toEqual(light);
-  expect(mockValues.find(([, made]) => made.value && (made.value as { to?: number }).to === 1)?.[0]).toBe(0);
+  expect(mockSets).toContainEqual([0, light]);
 });
 
 it('goes out while rows glide to new places, and comes back when they rest', () => {
   const view = render(<ChatThread plan={plan} currentId={null} near={[0, 0]} glides={0} touch={touch} />);
   expect(seen()[0].u_there).toBe(1);
   view.rerender(<ChatThread plan={plan} currentId={null} near={[0, 0]} glides={1} touch={touch} />);
-  expect(seen()[0].u_there).toEqual({ wait: Duration.normal, then: { to: 1, how: Move.settle } });
+  const back = { wait: Duration.normal, then: { to: 1, how: Move.settle } };
+  expect(seen()[0].u_there).toEqual(back);
+  expect(mockSets).toContainEqual([1, 0, back]);
 });

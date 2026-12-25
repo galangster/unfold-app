@@ -9,6 +9,9 @@ import { planChatThread, threadPiecesNear, type ThreadItem, type ThreadRow } fro
 import { useTheme } from '@/lib/theme';
 import { MessageListTopFade } from './MessageListTopFade';
 
+/** Without it a FlatList wraps renderItem anew on every render and draws all rows again. React Native's types leave it out. */
+const KEEP_ROWS = { strictMode: true };
+
 /** The chats on their thread of light. What scrolling changes is kept here, so the rows are not worked out again on the way. */
 export function ChatThreadList({ items, currentId, lit, glides, touch, renderRow, empty, footer }: {
   items: readonly ThreadItem[];
@@ -53,6 +56,7 @@ export function ChatThreadList({ items, currentId, lit, glides, touch, renderRow
     >
       <FlatList
         testID="chat-thread"
+        {...KEEP_ROWS}
         data={items}
         extraData={plan}
         renderItem={renderItem}
