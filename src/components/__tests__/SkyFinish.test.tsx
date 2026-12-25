@@ -10,6 +10,8 @@ import { skyFigureFor } from '@/lib/sky-figures';
 
 const mockScene = jest.fn();
 jest.mock('@/components/light/DayFinish', () => ({ DayFinish: (props: object) => { mockScene(props); return null; } }));
+const mockSound = jest.fn();
+jest.mock('@/hooks/useFinishSound', () => ({ useFinishSound: (...args: unknown[]) => mockSound(...args) }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { background: '#0a0a0a', text: '#fff', textMuted: '#999', accent: '#c8a55c' } }) }));
 let mockReduced = false;
 let mockScreenReader = false;
@@ -217,4 +219,11 @@ describe('a finger on the land', () => {
     arrive();
     expect(screen.queryByTestId('finish-touch')).toBeNull();
   });
+});
+
+it('plays the sound of its own land, and tells it when the reader taps to the end', () => {
+  const screen = day();
+  expect(mockSound).toHaveBeenLastCalledWith(landFor('synthetic', 2), false);
+  fireEvent.press(screen.getByTestId('finish-page'));
+  expect(mockSound).toHaveBeenLastCalledWith(landFor('synthetic', 2), true);
 });
