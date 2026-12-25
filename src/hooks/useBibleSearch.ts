@@ -31,6 +31,8 @@ interface UseBibleSearchOptions {
 }
 
 export interface BibleSearch {
+  /** The Bible is on the phone. Without it nothing is looked for. */
+  isReady: boolean;
   /** What is in the field. */
   query: string;
   setQuery: (query: string) => void;
@@ -82,7 +84,8 @@ export function useBibleSearch({ translation, opensWith = '', databaseReady, deb
   const [query, setQuery] = useState(opensWith);
   const searched = useRested(query.trim(), debounceMs);
   const isSettled = query.trim() === searched;
-  const enabled = (databaseReady ?? localReady) && searched.length >= SHORTEST;
+  const isReady = databaseReady ?? localReady;
+  const enabled = isReady && searched.length >= SHORTEST;
 
   // A place belongs to the words and translation it was chosen for. Others start with the whole Bible.
   const looksFor = `${translation} ${searched}`;
@@ -126,6 +129,7 @@ export function useBibleSearch({ translation, opensWith = '', databaseReady, deb
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = found;
 
   return {
+    isReady,
     query,
     setQuery,
     searched,

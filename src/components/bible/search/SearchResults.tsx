@@ -77,7 +77,7 @@ export function SearchResults({ search, onOpen, onOpenBook, bottom }: SearchResu
     if (isSearching) return <Spinner accessible accessibilityLabel="Searching" style={styles.status} />;
     if (isError) return <EmptyState icon={WarningCircleIcon} title="Search didn’t work" actionLabel="Try again" onAction={search.retry} style={styles.status} />;
     // One letter is not looked for yet, and a book by itself is an answer.
-    if (words.length < 2 || ways) return null;
+    if (!search.isReady || words.length < 2 || ways) return null;
     return (
       <EmptyState icon={MagnifyingGlassIcon} title="No verses found" message={`Nothing for “${words}”. Try another word, or one of these.`} style={styles.status}>
         <SuggestedSearches onPick={search.setQuery} />

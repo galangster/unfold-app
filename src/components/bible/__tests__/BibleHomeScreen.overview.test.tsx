@@ -19,6 +19,8 @@ const mockBibleDbState = { isReady: true };
 const mockStoreState = {
   chaptersRead: [] as number[],
   lastPosition: null as { bookId: number; chapter: number; bookName: string; verse?: number } | null,
+  /** Read before the last position. */
+  earlier: [] as { bookId: number; chapter: number; bookName: string; verse?: number }[],
 };
 const mockBibleSearchState = {
   query: '',
@@ -110,7 +112,7 @@ jest.mock('@/lib/store', () => ({
     bibleReaderSettings: { translation: 'BSB' };
     bibleChaptersRead: number[];
   }) => unknown) => selector({
-    bibleReadingHistory: mockStoreState.lastPosition ? [mockStoreState.lastPosition] : [],
+    bibleReadingHistory: mockStoreState.lastPosition ? [mockStoreState.lastPosition, ...mockStoreState.earlier] : [],
     bibleReaderSettings: { translation: 'BSB' },
     bibleChaptersRead: mockStoreState.chaptersRead,
   }),
@@ -331,6 +333,17 @@ describe('Bible hub overview restoration', () => {
     const card = tree.root.findByProps({ testID: 'bible-continue', accessibilityRole: 'button' });
     expect(card.findAllByType(Text).map((node: { props: { children?: unknown } }) => node.props.children)).toContain('For God so loved the world.');
     act(() => tree.unmount());
+  });
+
+  it('goes back to another book at the verse where it was left', () => {
+    mockStoreState.lastPosition = { bookId: 43, chapter: 3, bookName: 'John', verse: 16 };
+    mockStoreState.earlier = [{ bookId: 43, chapter: 1, bookName: 'John', verse: 1 }, { bookId: 19, chapter: 23, bookName: 'Psalms', verse: 4 }];
+    const tree = createHome();
+    act(() => tree.root.findAll((node: { props: { accessibilityLabel?: string; onPress?: unknown } }) =>
+      node.props.accessibilityLabel === 'Continue reading Psalm 23' && typeof node.props.onPress === 'function')[0].props.onPress());
+    expect(mockRouter.push).toHaveBeenLastCalledWith('/(tabs)/(bible)/reader?bookId=19&chapter=23&verse=4');
+    act(() => tree.unmount());
+    mockStoreState.earlier = [];
   });
 
   it('keeps search inline and routes a result to its exact verse', () => {

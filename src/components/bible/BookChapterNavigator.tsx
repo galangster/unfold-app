@@ -30,6 +30,7 @@ import {
 import { alpha } from '@/components/ui';
 import { Corner } from '@/constants/radius';
 import { Spacing, Page, Size, Stroke, Layer } from '@/constants/spacing';
+import { AlsoReading } from '@/components/bible/AlsoReading';
 import { SearchResults, submitSearch } from '@/components/bible/search/SearchResults';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
@@ -266,8 +267,10 @@ export function BookChapterNavigator({
     <ScrollView
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={scrollContentStyle}
+      style={styles.toEdges}
+      contentContainerStyle={[scrollContentStyle, styles.inPage]}
     >
+      <AlsoReading openBookId={currentBookId} onOpen={onSelect} />
       {renderBookChips(OT_BOOKS, 'Old Testament')}
       {renderBookChips(NT_BOOKS, 'New Testament')}
     </ScrollView>
@@ -368,6 +371,9 @@ const styles = StyleSheet.create({
 
   // Content area
   contentArea: { flex: 1 },
+  // The row of other books scrolls past the page margin.
+  toEdges: { marginHorizontal: -Page.gutter },
+  inPage: { paddingHorizontal: Page.gutter },
   // The results bring the page margin with them.
   results: { marginHorizontal: -Page.gutter },
   gridTitle: { ...Type.line.title['2xl'], marginTop: Spacing['2'], marginBottom: Spacing['4'] },
