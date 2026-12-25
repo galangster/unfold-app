@@ -1,17 +1,23 @@
-import CHAPTERS from '@/constants/chapter-verses.json';
+import { BIBLE_VERSE_LAYOUT } from '@/constants/bible-verse-layout';
 import { referenceToRoute } from '@/lib/bible-constants';
+import { expectedVerseNumbers } from '@/lib/bible-verse-integrity';
 
-/** Places in the count that the Berean Standard Bible leaves empty, as most translations of today do. */
-const LEFT_OUT = [15693, 20333, 23721, 23738, 23932, 24479, 24582, 24584, 24666, 24854, 25687, 25952, 26214, 27213, 27476, 27776, 27928, 28360];
+const { lastVerses, omissions } = BIBLE_VERSE_LAYOUT.BSB;
+
+let before = 0;
+/** How many verses the Berean Standard Bible has before each chapter, by book. */
+const VERSES_BEFORE = lastVerses.map((chapters, book) => chapters.map((last, chapter) => {
+  const start = before;
+  before += last - (omissions[`${book + 1}:${chapter + 1}`]?.length ?? 0);
+  return start;
+}));
 
 /** Which verse of the whole Bible a reference begins with, counted from 0, as the lights are. */
 export function verseNumber(reference: string | null | undefined): number | null {
-  const place = reference ? referenceToRoute(reference) : null;
-  const book = place ? CHAPTERS[place.bookId - 1] : undefined;
-  if (!place || !book || place.chapter > book.length) return null;
-  const verse = place.verse ?? 1;
-  if (verse > book[place.chapter - 1]) return null;
-  const sum = (counts: readonly number[]) => counts.reduce((all, count) => all + count, 0);
-  const all = CHAPTERS.slice(0, place.bookId - 1).reduce((so, chapters) => so + sum(chapters), 0) + sum(book.slice(0, place.chapter - 1)) + verse - 1;
-  return LEFT_OUT.includes(all) ? null : all - LEFT_OUT.filter((gap) => gap < all).length;
+  // Only where it begins counts, so a passage may run into the next chapter or name more verses.
+  const place = reference ? referenceToRoute(reference.split(/[-–—,;]/)[0]) : null;
+  if (!place) return null;
+  const { bookId, chapter, verse = 1 } = place;
+  const upTo = expectedVerseNumbers({ translation: 'BSB', bookId, chapter, verseStart: 1, verseEnd: verse });
+  return upTo?.at(-1) === verse ? VERSES_BEFORE[bookId - 1][chapter - 1] + upTo.length - 1 : null;
 }

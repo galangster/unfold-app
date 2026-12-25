@@ -25,7 +25,7 @@ describe('the verses that answer', () => {
       obstacles: ['busy', 'distracted', 'alone', 'doubt', 'guilt'],
     });
     expect(all).toHaveLength(OWN_LIGHTS);
-    expect(all.filter(({ step }) => step === 'obstacles').map(({ verse }) => verse.n)).toEqual([24210, 24556, 28100]);
+    expect(all.filter(({ step }) => step === 'obstacles').map(({ verse }) => verse.n)).toEqual([24212, 24558, 28102]);
     expect(new Set(all.map(({ verse }) => verse.n)).size).toBe(OWN_LIGHTS);
   });
 
