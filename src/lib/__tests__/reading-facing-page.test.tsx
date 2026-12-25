@@ -168,7 +168,7 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
-jest.mock('@/components/UndoToast', () => ({ UndoToast: () => null }));
+jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 // The overlay's last props, so a test can read the completion it was given.
 type MockCelebrationProps = { visible?: boolean; type?: 'day' | 'series'; ordinal?: number; nextStep?: { detail: string } };
 let mockCelebrationProps: MockCelebrationProps | null = null;

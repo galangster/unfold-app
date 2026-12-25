@@ -1,4 +1,5 @@
 import React from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayoutEventData, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
@@ -16,15 +17,14 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { ArrowRightIcon, XIcon } from '@/components/icons';
+import { ArrowRightIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
 import { FontFamily, FontSize } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
-import { PressScale } from '@/components/ui/PressScale';
 import { GLASS } from '@/constants/today-surfaces';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTheme } from '@/lib/theme';
@@ -94,17 +94,13 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
   if (!card.onDismiss) return null;
 
   return (
-    <PressScale
-      activeOpacity={PressOpacity.default}
+    <CloseButton
+      on="card"
       onPress={card.onDismiss}
-      accessibilityRole="button"
       accessibilityLabel={card.dismissAccessibilityLabel ?? `Dismiss ${card.title}`}
       accessibilityHint={card.dismissAccessibilityHint ?? 'Hides this optional Today card without deleting its content'}
-      hitSlop={Reach.base}
       style={styles.dismissButton}
-    >
-      <XIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.firm} />
-    </PressScale>
+    />
   );
 }
 
@@ -577,16 +573,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     minWidth: '45%',
   },
-  dismissButton: {
-    alignItems: 'center',
-    height: Size.small,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: Spacing['2'],
-    top: Spacing['2'],
-    width: Size.small,
-    zIndex: Layer.lifted,
-  },
+  dismissButton: { position: 'absolute', top: Spacing['2'], right: Spacing['2'], zIndex: Layer.lifted },
   moreCountLabel: {
     ...Typography.caption,
     position: 'absolute',

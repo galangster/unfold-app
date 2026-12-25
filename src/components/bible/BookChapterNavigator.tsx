@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import {
   View,
   ScrollView,
@@ -17,7 +18,6 @@ import {
   MagnifyingGlassIcon,
   BookBookmarkIcon,
   ArrowBendUpRightIcon,
-  XIcon,
 } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
@@ -50,7 +50,6 @@ import {
 } from './book-picker-layout';
 import { Input } from '@/components/ui/Input';
 import { selectedAccentSurface } from '@/constants/contrast';
-import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { Touch } from '@/lib/haptics';
 import { Tint, Veil } from '@/constants/tint';
@@ -424,9 +423,7 @@ export function BookChapterNavigator({
     >
       <View style={styles.headerRow}>
         {renderSearchBar()}
-        <PressScale accessibilityRole="button" onPress={onClose} accessibilityLabel="Close navigator" style={styles.closeButton}>
-          <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
-        </PressScale>
+        <CloseButton onPress={onClose} accessibilityLabel="Close navigator" style={styles.closeButton} />
       </View>
 
       {/* The matches come from the whole Bible, so there is no step to be on. */}
@@ -463,7 +460,7 @@ const styles = StyleSheet.create({
     gap: Spacing['1'],
     marginBottom: Spacing['3'],
   },
-  closeButton: { width: Size.touch, height: Size.touch, marginRight: -Spacing['2'], alignItems: 'center', justifyContent: 'center' },
+  closeButton: { marginRight: -Spacing['2'] },
 
   // Step tabs
   tabs: { marginBottom: Spacing['3'] },

@@ -111,8 +111,6 @@ const OWN_PARTS = [
     ],
     allow: ["Modal"],
   },
-  // A dialog in the middle of the page.
-  { files: ["src/app/(tabs)/(bible)/index.tsx"], allow: ["Modal"] },
   // Sheets with a height or a way of closing that SheetFrame does not have. DESIGN.md says what each one is.
   {
     files: [
@@ -128,6 +126,8 @@ const OWN_PARTS = [
   { files: ["src/app/(tabs)/(ask)/index.tsx"], allow: ["Pressable"] },
   // The message field: a pill that grows with what is written and shares its row with the buttons.
   { files: ["src/components/companion/CompanionInput.tsx"], allow: ["TextInput"] },
+  // The one place that asks a question. The phone's own alert stands in until the app has drawn itself.
+  { files: ["src/lib/dialog.ts"], allow: ["Alert"] },
   // Works when the theme can't load, so it cannot use a part that reads the theme.
   { files: ["src/components/RecoveryButton.tsx"], allow: ["Pressable"] },
   // The word itself lights up while the finger is on it.

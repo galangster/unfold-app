@@ -10,10 +10,10 @@
  */
 
 import { useEffect, useState, useCallback } from 'react';
+import { showDialog } from '@/lib/dialog';
 import {
   View,
   StyleSheet,
-  Alert,
   Keyboard,
   ScrollView,
 } from 'react-native';
@@ -115,7 +115,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
 
   const handleDelete = () => {
     if (!active) return;
-    Alert.alert(
+    showDialog(
       'Delete note?',
       'This will remove the note from this verse.',
       [

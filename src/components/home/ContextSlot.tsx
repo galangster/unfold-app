@@ -18,7 +18,7 @@ import { useTheme } from '@/lib/theme';
 import { NotificationCard } from '@/components/home/NotificationCard';
 import { BridgeShimmer } from '@/components/home/BridgeShimmer';
 import { DailyBridgeCard } from '@/components/home/DailyBridgeCard';
-import { DismissCircleButton } from '@/components/home/DismissCircleButton';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import type { ContextSlotType } from '@/lib/context-slot-priority';
 import type { ColorTheme } from '@/constants/colors';
@@ -140,8 +140,8 @@ function ResumeCard({
           </View>
         </PressFade>
         {onDismiss ? (
-          <DismissCircleButton
-            colors={colors}
+          <CloseButton
+            on="card"
             onPress={handleDismiss}
             accessibilityLabel="Dismiss resume card"
             accessibilityHint="Clears this saved resume prompt"

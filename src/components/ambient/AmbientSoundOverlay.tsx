@@ -3,14 +3,13 @@ import {
   AccessibilityInfo,
   findNodeHandle,
   Platform,
+  StyleSheet,
   View,
 } from 'react-native';
+import { FloatingBar } from '@/components/ui/FloatingBar';
 import { PressFade } from '@/components/ui/PressFade';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
-import { adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
-import { XIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { useAmbientSoundVisibility } from '@/hooks/useAmbientSoundVisibility';
 import {
@@ -43,9 +42,10 @@ import { AmbientMusicEntry, AmbientSoundSheet } from './AmbientSoundControls';
 import { AmbientSoundPlayer } from './AmbientSoundPlayer';
 import { AmbientText } from './AmbientText';
 import { FeatureAnnouncement } from './FeatureAnnouncement';
-import { Spacing, IconSize, Size, Measure } from '@/constants/spacing';
+import { Spacing } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
-import { useTabBarContentHeight } from '@/hooks/useSideRail';
+import { Type } from '@/constants/typography';
+import { useFloatingPlace } from '@/hooks/useFloatingPlace';
 
 function EndedTimerNotice({
   onDismiss,
@@ -56,42 +56,23 @@ function EndedTimerNotice({
 }) {
   const { colors } = useTheme();
   return (
-    <View
+    <FloatingBar
+      placed
       testID="ambient-ended-timer-notice"
       accessibilityLiveRegion="polite"
       onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: Spacing['3.5'],
-        paddingVertical: Spacing['2.5'],
-        borderRadius: Corner.card,
-        backgroundColor: colors.backgroundElevated,
-      }}
+      onClose={onDismiss}
+      closeLabel="Dismiss timer notice"
+      style={styles.notice}
     >
-      <AmbientText style={{ fontFamily: FontFamily.body, color: colors.text, flex: 1 }}>
-        Your time is up.
-      </AmbientText>
-      <PressFade
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss timer notice"
-        onPress={onDismiss}
-        style={{ minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <XIcon size={IconSize.lg} color={colors.textMuted} />
-      </PressFade>
-    </View>
+      <AmbientText style={[styles.noticeText, { color: colors.text }]}>Your time is up.</AmbientText>
+    </FloatingBar>
   );
 }
 
 function EnabledAmbientSoundOverlay() {
   const insets = useSafeAreaInsets();
-  const tabBarContentHeight = useTabBarContentHeight();
-  const adaptiveLayout = useAdaptiveLayout();
-  // The dock centers in the safe area. A paired window centers it in the
-  // trailing pane instead, so its controls never sit on the fold.
-  const dock = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { margin: Spacing[4], maxWidth: Measure.dock });
+  const dock = useFloatingPlace({ over: 'page' });
   const pathname = usePathname();
   const router = useRouter();
   const { colors } = useTheme();
@@ -128,7 +109,7 @@ function EnabledAmbientSoundOverlay() {
   const commitDockHeight = useCallback(() => {
     const notice = noticeHeightRef.current;
     const player = playerHeightRef.current;
-    const gap = notice > 0 && player > 0 ? 8 : 0;
+    const gap = notice > 0 && player > 0 ? Spacing[2] : 0;
     setPlayerDockHeight(notice + player + gap);
   }, [setPlayerDockHeight]);
 
@@ -268,7 +249,7 @@ function EnabledAmbientSoundOverlay() {
           style={{
             position: 'absolute',
             left: dock.left,
-            bottom: insets.bottom + 8 + tabBarContentHeight,
+            bottom: dock.bottom,
             width: dock.width,
             gap: Spacing[2],
           }}
@@ -335,3 +316,8 @@ function EnabledAmbientSoundOverlay() {
 export function AmbientSoundOverlay() {
   return <EnabledAmbientSoundOverlay />;
 }
+
+const styles = StyleSheet.create({
+  notice: { paddingLeft: Spacing[5], paddingVertical: Spacing[1] },
+  noticeText: { ...Type.block.text.sm },
+});

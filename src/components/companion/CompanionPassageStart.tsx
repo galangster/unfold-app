@@ -3,13 +3,14 @@
  * words in the reading font, and questions to ask about them.
  */
 import { Arrive } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from 'expo-router';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { alpha } from '@/components/ui';
-import { CaretLeftIcon, XIcon } from '@/components/icons';
+import { CaretLeftIcon } from '@/components/icons';
 import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
@@ -78,20 +79,17 @@ export function CompanionPassageStart({ passage, onSend }: Props) {
             <Text accessibilityRole="header" style={[styles.reference, { color: colors.accent }]}>
               {translation ? `${reference} · ${translation}` : reference}
             </Text>
-            <PressScale
+            <CloseButton
+              on="card"
               testID="companion-passage-remove"
-              activeOpacity={PressOpacity.default}
               onPress={() => {
                 Touch.select();
                 forgetPassageAskedAbout();
               }}
-              accessibilityRole="button"
               accessibilityLabel={`Remove ${reference}`}
               accessibilityHint="Keeps this chat open for any question"
               style={styles.remove}
-            >
-              <XIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-            </PressScale>
+            />
           </View>
         </View>
 
@@ -142,7 +140,7 @@ const styles = StyleSheet.create({
   words: { ...Type.read.text.lg },
   referenceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   reference: { flexShrink: 1, ...Type.block.medium.sm },
-  remove: { width: Size.touch, height: Size.touch, alignItems: 'flex-end', justifyContent: 'center' },
+  remove: { marginRight: -Spacing['2'] },
   questions: { marginTop: Spacing['6'], gap: Spacing['2.5'] },
   question: {
     justifyContent: 'center',

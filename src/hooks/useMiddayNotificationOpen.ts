@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { showDialog } from '@/lib/dialog';
 import { triggerUserDataPull } from '@/lib/full-sync-pull';
 import type { PremiumAccessPolicy } from '@/lib/premium-access-policy';
 
@@ -80,12 +80,12 @@ export function useMiddayNotificationOpen({
     if (!gate()) return;
 
     if (!currentDevotionalId) {
-      Alert.alert('No series yet', 'Start a series to check in.');
+      showDialog('No series yet', 'Start a series to check in.');
       return;
     }
 
     if (hasCompletedMiddayCheckIn) {
-      Alert.alert('Checked in', 'Already saved today');
+      showDialog('Checked in', 'Already saved today');
       return;
     }
 

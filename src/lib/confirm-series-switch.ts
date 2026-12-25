@@ -1,11 +1,11 @@
-import { Alert } from 'react-native';
 import { holdToday } from '@/lib/follow-newest-series';
+import { showDialog } from '@/lib/dialog';
 import { useUnfoldStore } from '@/lib/store';
 
 /** Only the arrival of the replacement pauses this series. Cancelling keeps the reader's place. */
 export function confirmSeriesSwitch(currentId: string, beginSetup: () => void) {
   const release = holdToday();
-  Alert.alert(
+  showDialog(
     'Start a new series?',
     'This one pauses. You can come back to it.',
     [

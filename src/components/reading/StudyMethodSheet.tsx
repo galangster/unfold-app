@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { View, StyleSheet, ScrollView, Modal } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
@@ -26,12 +27,11 @@ import Animated, {
   useReducedMotion,
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import { XIcon } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tracking } from '@/constants/fonts';
 import { Duration, Ease } from '@/constants/animations';
 import { Type, Typography } from '@/constants/typography';
-import { Spacing, PressOpacity, IconSize, IconWeight, Page, Stroke, Layer, Reach } from '@/constants/spacing';
+import { Spacing, PressOpacity, Page, Stroke, Layer } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { Corner, Radius } from '@/constants/radius';
 import { BIBLE_STUDY_METHODS, type BibleStudyMethodCard } from '@/constants/bible-study-methods';
@@ -40,7 +40,6 @@ import { isScripturePracticeEnabled } from '@/lib/scripture-practice-feature';
 import { Fixed } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
-import { PressScale } from '@/components/ui/PressScale';
 import { elevated } from '@/constants/shadows';
 import { Tint } from '@/constants/tint';
 
@@ -408,23 +407,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
               onAccessibilityEscape={handleClose}
             >
               {/* Close button */}
-              <PressScale
-                style={[
-                  smStyles.closeButton,
-                  { backgroundColor: colors.buttonBackground },
-                ]}
-                onPress={handleClose}
-                activeOpacity={PressOpacity.default}
-                hitSlop={Reach.far}
-                accessibilityRole="button"
-                accessibilityLabel="Close study method"
-              >
-                <XIcon
-                  size={IconSize.sm}
-                  color={colors.textMuted}
-                  weight={IconWeight.small}
-                />
-              </PressScale>
+              <CloseButton onPress={handleClose} accessibilityLabel="Close study method" style={smStyles.closeButton} />
 
               <ScrollView
                 showsVerticalScrollIndicator={false}
@@ -530,17 +513,7 @@ const smStyles = StyleSheet.create({
     borderRadius: Corner.cardLead,
     overflow: 'hidden',
   },
-  closeButton: {
-    position: 'absolute',
-    top: 16,
-    right: 16,
-    width: 28,
-    height: 28,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: Layer.bar,
-  },
+  closeButton: { position: 'absolute', top: Spacing['2'], right: Spacing['2'], zIndex: Layer.bar },
   scrollContent: {
     paddingHorizontal: Spacing['7'],
     paddingTop: Spacing['7'],

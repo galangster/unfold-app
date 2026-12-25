@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { MagnifyingGlassIcon, XIcon } from '@/components/icons';
 import { SavedEmpty, SavedEntryRow, SavedFilters, SavedMoreHint, useSavedList, useSavedUndo } from '@/components/saved/SavedSegment';
-import { UndoToast } from '@/components/UndoToast';
+import { Toast } from '@/components/ui/Toast';
 import { Input } from '@/components/ui/Input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { PressScale } from '@/components/ui/PressScale';
@@ -129,11 +129,10 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
           showsVerticalScrollIndicator={false}
         />
       </View>
-      <UndoToast
-        visible={undo.visible}
-        message={undo.message}
-        onUndo={undo.undo}
-        onDismiss={undo.dismiss}
+      <Toast
+        message={undo.visible ? undo.message : null}
+        action={{ label: 'Undo', onPress: undo.undo }}
+        onHide={undo.dismiss}
         duration={undo.duration}
       />
     </SafeAreaView>

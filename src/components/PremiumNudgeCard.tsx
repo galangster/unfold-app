@@ -27,7 +27,7 @@ import { Spacing, IconSize, IconWeight, Stroke, Layer } from '@/constants/spacin
 import { useTheme } from '@/lib/theme';
 import { Type, Typography, TextCap } from '@/constants/typography';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
-import { DismissCircleButton } from '@/components/home/DismissCircleButton';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { alpha } from '@/components/ui/utils/alpha';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import type { NudgeType } from '@/lib/nudges';
@@ -176,8 +176,8 @@ export function PremiumNudgeCard({
           </View>
         </View>
 
-        <DismissCircleButton
-          colors={colors}
+        <CloseButton
+          on="card"
           onPress={handleDismiss}
           accessibilityLabel="Dismiss premium invitation"
           accessibilityHint="Hides this premium suggestion"

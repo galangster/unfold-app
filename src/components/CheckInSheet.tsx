@@ -1,4 +1,6 @@
 import { Arrive } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
+import { showDialog } from '@/lib/dialog';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   View,
@@ -10,7 +12,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   AccessibilityInfo,
-  Alert,
   Keyboard,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -35,7 +36,6 @@ import {
   SmileyWinkIcon,
   HeartIcon,
   SunIcon,
-  XIcon,
   PencilSimpleIcon,
   CaretLeftIcon,
 } from '@/components/icons';
@@ -867,7 +867,7 @@ export function CheckInSheet({
   const handleClose = useCallback(() => {
     Touch.tap();
     if (notSaved?.words && !notSaved.copied) {
-      Alert.alert(CHECKIN_CLOSE_WITHOUT_WORDS.title, CHECKIN_CLOSE_WITHOUT_WORDS.message, [
+      showDialog(CHECKIN_CLOSE_WITHOUT_WORDS.title, CHECKIN_CLOSE_WITHOUT_WORDS.message, [
         { text: CHECKIN_CLOSE_WITHOUT_WORDS.stay, style: 'cancel' },
         { text: CHECKIN_CLOSE_WITHOUT_WORDS.close, style: 'destructive', onPress: () => slideOut(onClose) },
       ]);
@@ -875,7 +875,7 @@ export function CheckInSheet({
     }
     if (hasDraft) {
       clearAdvanceTimer();
-      Alert.alert(CHECKIN_CLOSE_WITH_DRAFT.title, CHECKIN_CLOSE_WITH_DRAFT.message, [
+      showDialog(CHECKIN_CLOSE_WITH_DRAFT.title, CHECKIN_CLOSE_WITH_DRAFT.message, [
         { text: CHECKIN_CLOSE_WITH_DRAFT.stay, style: 'cancel' },
         { text: CHECKIN_CLOSE_WITH_DRAFT.close, style: 'destructive', onPress: () => slideOut(onClose) },
       ]);
@@ -963,15 +963,11 @@ export function CheckInSheet({
                   />
                 )}
               </View>
-              <PressScale activeOpacity={PressOpacity.default}
+              <CloseButton
                 onPress={handleClose}
                 style={styles.closeButton}
-                hitSlop={Reach.close}
-                accessibilityRole="button"
                 accessibilityLabel="Close check-in"
-              >
-                <XIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.base} />
-              </PressScale>
+              />
             </View>
 
             {/* Step content */}
@@ -1059,13 +1055,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing['2'],
     paddingBottom: Spacing[1],
   },
-  closeButton: {
-    width: Size.compact,
-    height: Size.compact,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: Radius.full,
-  },
+  closeButton: { marginVertical: -Spacing['1'], marginRight: -Spacing['1'] },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',

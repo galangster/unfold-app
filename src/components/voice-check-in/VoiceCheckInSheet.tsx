@@ -1,7 +1,7 @@
 import { Arrive } from '@/lib/arrive';
+import { showDialog } from '@/lib/dialog';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   AppState,
   Linking,
   Keyboard,
@@ -19,7 +19,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { TapAway } from '@/components/ui/TapAway';
 import { PressFade } from '@/components/ui/PressFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown, withSpring } from 'react-native-reanimated';
+import Animated, { withSpring } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   requestRecordingPermissionsAsync,
@@ -620,7 +620,7 @@ export function VoiceCheckInSheet({
   }, [selectedCheckIn]);
 
   const confirmRemoveSavedCheckIn = useCallback(() => {
-    Alert.alert('Delete this check-in?', `Your readings and ${companion} stop using it. This can’t be undone.`, [
+    showDialog('Delete this check-in?', `Your readings and ${companion} stop using it. This can’t be undone.`, [
       { text: 'Keep', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => void removeSavedCheckIn() },
     ]);

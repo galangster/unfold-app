@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import React, { useState } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { StyleSheet, View, type LayoutChangeEvent, type TextInput } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { BookOpenIcon, ColumnsIcon, CopyIcon, LockSimpleIcon, NotePencilIcon, UploadSimpleIcon, XIcon } from '@/components/icons';
@@ -118,9 +119,7 @@ export function VerseActions({
           <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={TextCap.control} style={[styles.reference, { color: colors.text }]}>
             {reference}
           </Text>
-          <PressScale onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Clear selection" testID="bible-verse-clear">
-            <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
-          </PressScale>
+          <CloseButton onPress={onClose} style={styles.close} accessibilityLabel="Clear selection" testID="bible-verse-clear" />
         </View>
 
         {writing ? (
@@ -194,7 +193,7 @@ const styles = StyleSheet.create({
   inner: { width: '100%', maxWidth: Measure.page, alignSelf: 'center', paddingHorizontal: Page.gutter, paddingTop: Spacing['2'] },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing['3'] },
   reference: { ...Type.line.title.xl, flexShrink: 1 },
-  close: { width: Size.touch, height: Size.touch, marginRight: -Spacing['3'], alignItems: 'center', justifyContent: 'center' },
+  close: { marginRight: -Spacing['3'] },
   colors: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: Spacing['2'] },
   color: { minWidth: Size.touch, minHeight: Size.large, alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: Stroke.ring, borderRadius: Radius.full, padding: Spacing['1'] },

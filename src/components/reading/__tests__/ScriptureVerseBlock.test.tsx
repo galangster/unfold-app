@@ -18,6 +18,7 @@ let mockPolicy: 'granted' | 'denied' = 'granted';
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
   usePremiumAccessPolicy: () => mockPolicy,
 }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { textMuted: '#999', textHint: '#777' }, isDark: true }) }));
 jest.mock('@/components/PremiumFeatureSheet', () => {
   const ReactActual = jest.requireActual('react');
   return {

@@ -1,12 +1,13 @@
-import { Arrive, Leave } from '@/lib/arrive';
+import { BugReportSheet } from './BugReportSheet';
+import { showDialog } from '@/lib/dialog';
 import { useState, useSyncExternalStore } from 'react';
-import { View, Alert, Linking, Platform, Share } from 'react-native';
+import { View, Linking, Platform, Share } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
 import {
   ChatDotsIcon,
   StarIcon,
   WarningCircleIcon,
+  CheckIcon,
   CopyIcon,
   FingerprintIcon,
   ShareNetworkIcon,
@@ -14,10 +15,7 @@ import {
 import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
-import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { Radius } from '@/constants/radius';
-import { elevated } from '@/constants/shadows';
 import { Spacing, IconWeight, Stroke, Reach } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
@@ -30,7 +28,6 @@ import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHe
 import { SettingsIcon, SettingsRow } from './SettingsRow';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { Button } from '@/components/ui/Button';
-import { Fixed } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
 
 /** Enough of a long Support ID to recognize it. The clipboard always gets the full ID. */
@@ -39,14 +36,14 @@ function shortenSupportId(id: string): string {
 }
 
 export function SupportSection() {
-  const { colors, isDark } = useTheme();
-  const reducedMotion = useReducedMotion();
+  const { colors } = useTheme();
   const { copied: supportIdCopied, copy: copySupportId } = useCopyConfirmation();
   // The ID can verify, fail, or reset while Settings is open. The row reads it again each time.
   const supportId = useSyncExternalStore(subscribeRevenueCatIdentityState, getRevenueCatSupportId);
 
   const [isExportingData, setIsExportingData] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [showBugReport, setShowBugReport] = useState(false);
 
   const handleShareApp = async () => {
     try {
@@ -55,7 +52,7 @@ export function SupportSection() {
         message: 'A daily reading, written for you: https://unfoldapp.co',
       });
     } catch {
-      Alert.alert('That didn’t open', 'Try again.');
+      showDialog('That didn’t open', 'Try again.');
     }
   };
 
@@ -65,14 +62,14 @@ export function SupportSection() {
       try {
         await Linking.openURL('https://apps.apple.com/app/id6760814444?action=write-review');
       } catch {
-        Alert.alert('That didn’t open', 'Try again.');
+        showDialog('That didn’t open', 'Try again.');
       }
     } else if (Platform.OS === 'android') {
       const bundleId = Constants.expoConfig?.android?.package ?? 'com.unfold.app';
       try {
         await Linking.openURL(`https://play.google.com/store/apps/details?id=${bundleId}`);
       } catch {
-        Alert.alert('That didn’t open', 'Try again.');
+        showDialog('That didn’t open', 'Try again.');
       }
     }
   };
@@ -82,38 +79,18 @@ export function SupportSection() {
 
     if (!supportId) {
       Touch.error();
-      Alert.alert('No Support ID yet', 'Restart Unfold and try again.');
+      showDialog('No Support ID yet', 'Restart Unfold and try again.');
       return;
     }
 
-    // The full ID goes to the clipboard. A small "Copied" toast confirms it.
+    // The full ID goes to the clipboard. The button says "Copied".
     if (await copySupportId(supportId)) {
       Touch.success();
       return;
     }
     Touch.error();
-    Alert.alert('That didn’t copy', 'Try again.');
+    showDialog('That didn’t copy', 'Try again.');
   };
-
-  const promptForBugReportNote = (): Promise<string | undefined | null> =>
-    new Promise((resolve) => {
-      if (Platform.OS !== 'ios') {
-        Alert.alert('Send a report?', 'It includes details about this phone and the app.', [
-          { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
-          { text: 'Send', onPress: () => resolve(undefined) },
-        ], { cancelable: true, onDismiss: () => resolve(null) });
-        return;
-      }
-      Alert.prompt(
-        'Report a bug',
-        'It includes details about this phone and the app. Add a note if you like.',
-        [
-          { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
-          { text: 'Send', onPress: (value?: string) => resolve(value?.trim() || undefined) },
-        ],
-        'plain-text',
-      );
-    });
 
   const sendBugReportEmail = async (payload: {
     source: string;
@@ -147,12 +124,10 @@ export function SupportSection() {
     }
   };
 
-  const sendBugReport = async () => {
+  const sendBugReport = async (note: string | undefined) => {
     if (isExportingData) return;
     setIsExportingData(true);
     try {
-      const note = await promptForBugReportNote();
-      if (note === null) return;
       void logBugEvent('profile', 'bug-report-export-requested', { hasNote: !!note });
       const { path, bundle, triageSummary } = await exportBugReportBundleToFile({ source: 'profile', note, label: note });
       const reportPayload = { triageSummary, ...bundle } as Record<string, unknown>;
@@ -163,7 +138,7 @@ export function SupportSection() {
           triageHeadline: triageSummary.headline,
           hasNote: !!note,
         });
-        Alert.alert('Sent', 'Thanks — your report was sent automatically.');
+        showDialog('Sent', 'Thanks — your report was sent automatically.');
         return;
       } catch (emailError) {
         void logBugEvent('profile', 'bug-report-email-failed', {
@@ -171,24 +146,24 @@ export function SupportSection() {
         }, 'error');
         const analyzed = analyzeNetworkError(emailError);
         if (analyzed.type !== 'unknown') {
-          Alert.alert('Not sent', analyzed.userFriendlyMessage);
+          showDialog('Not sent', analyzed.userFriendlyMessage);
         }
       }
       const sharingAvailable = await Sharing.isAvailableAsync();
       if (sharingAvailable) {
         await Sharing.shareAsync(path, { mimeType: 'application/json', dialogTitle: 'Share Unfold bug report' });
-        Alert.alert("Not sent yet", 'Send it from the share sheet.');
+        showDialog("Not sent yet", 'Send it from the share sheet.');
       } else {
         const text = JSON.stringify(reportPayload, null, 2);
         await Clipboard.setStringAsync(text);
-        Alert.alert('Bug report copied', 'It’s on your clipboard. Paste it in an email to us.');
+        showDialog('Bug report copied', 'It’s on your clipboard. Paste it in an email to us.');
       }
       void logBugEvent('profile', 'bug-report-fallback-used', { hasNote: !!note }, 'warn');
     } catch (error) {
       void logBugEvent('profile', 'bug-report-export-failed', {
         error: error instanceof Error ? error.message : String(error),
       }, 'error');
-      Alert.alert("No report made", 'Restart Unfold and try again.');
+      showDialog("No report made", 'Restart Unfold and try again.');
     } finally {
       setIsExportingData(false);
     }
@@ -197,7 +172,7 @@ export function SupportSection() {
   const handleReportBug = () => {
     if (isExportingData) return;
     Touch.press();
-    return sendBugReport();
+    setShowBugReport(true);
   };
 
   return (
@@ -234,8 +209,9 @@ export function SupportSection() {
             size="sm"
             shape="pill"
             haptic={false}
-            label="Copy"
-            icon={<CopyIcon weight={IconWeight.base} />}
+            // The copy hook already says "Copied" to a screen reader.
+            label={supportIdCopied ? COPIED_MESSAGE : 'Copy'}
+            icon={supportIdCopied ? <CheckIcon weight={IconWeight.small} /> : <CopyIcon weight={IconWeight.base} />}
             onPress={handleCopySupportId}
             testID="copy-support-id"
             accessibilityLabel="Copy Support ID"
@@ -243,34 +219,6 @@ export function SupportSection() {
             hitSlop={Reach.tight}
             style={{ marginLeft: Spacing['3'] }}
           />
-          {supportIdCopied && (
-            // The copy hook already says "Copied" to a screen reader.
-            <Animated.View
-              testID="support-id-copied-toast"
-              pointerEvents="none"
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              entering={reducedMotion ? undefined : Arrive.quick()}
-              exiting={reducedMotion ? undefined : Leave.quick()}
-              style={[
-                {
-                  position: 'absolute',
-                  top: -Spacing['3'],
-                  right: Spacing['4'],
-                  paddingHorizontal: Spacing['3'],
-                  paddingVertical: Spacing['1.5'],
-                  borderRadius: Radius.full,
-                  // The same neutral pill as the Bible reader's copy toast.
-                  backgroundColor: Fixed.toolbarDark,
-                },
-                elevated('md', isDark),
-              ]}
-            >
-              <Text style={{ ...Type.block.medium.footnote, letterSpacing: Tracking.wide, color: Fixed.white }}>
-                {COPIED_MESSAGE}
-              </Text>
-            </Animated.View>
-          )}
         </View>
 
         <SettingsRow
@@ -279,11 +227,12 @@ export function SupportSection() {
           detail={isExportingData ? 'Sending your report' : 'Tell us what went wrong'}
           busy={isExportingData}
           testID="report-a-bug"
-          onPress={() => { void handleReportBug(); }}
+          onPress={() => { handleReportBug(); }}
         />
         <SettingsRow icon={StarIcon} label="Rate Unfold" opensLink last onPress={handleRateApp} />
       </View>
       <AppFeedbackSheet visible={showFeedback} onClose={() => setShowFeedback(false)} source="profile" />
+      <BugReportSheet visible={showBugReport} onClose={() => setShowBugReport(false)} onSend={(note) => { void sendBugReport(note); }} />
     </>
   );
 }

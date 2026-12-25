@@ -9,8 +9,9 @@
  */
 
 import { Arrive, Leave } from '@/lib/arrive';
+import { showDialog } from '@/lib/dialog';
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
-import { Alert, Linking, ScrollView, View, StyleSheet } from 'react-native';
+import { Linking, ScrollView, View, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, type SharedValue } from 'react-native-reanimated';
 import {
@@ -174,7 +175,7 @@ interface VoiceInputBarProps {
 // ── Component ────────────────────────────────────────────
 /** iOS asks for the microphone once. After a no, only Settings can turn it on. */
 function sayMicrophoneIsOff() {
-  Alert.alert('Microphone access is off', 'Turn it on in Settings, or type.', [
+  showDialog('Microphone access is off', 'Turn it on in Settings, or type.', [
     { text: 'Not now', style: 'cancel' },
     { text: 'Open Settings', onPress: () => void Linking.openSettings() },
   ]);

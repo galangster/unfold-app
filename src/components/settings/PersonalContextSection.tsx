@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Alert, View } from 'react-native';
+import { showDialog } from '@/lib/dialog';
+import { View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import { CaretDownIcon, PencilSimpleIcon } from '@/components/icons';
@@ -86,7 +87,7 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
       close();
       return;
     }
-    Alert.alert('Save your changes?', undefined, [
+    showDialog('Save your changes?', undefined, [
       { text: 'Save', onPress: () => { void handleSave(); } },
       { text: 'Discard', style: 'destructive', onPress: close },
       { text: 'Keep editing', style: 'cancel' },

@@ -298,7 +298,7 @@ jest.mock('@/lib/theme', () => ({
 }));
 
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
-jest.mock('@/components/UndoToast', () => ({ UndoToast: () => null }));
+jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/CompletionCelebration', () => ({ CompletionCelebration: () => null }));
 jest.mock('@/components/reading/StudyMethodSheet', () => ({ StudyMethodSheet: () => null }));
 jest.mock('@/components/reading/MoreFromThisDaySheet', () => ({ MoreFromThisDaySheet: () => null }));

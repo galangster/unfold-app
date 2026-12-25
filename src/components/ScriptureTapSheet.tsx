@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Spinner } from '@/components/ui/Spinner';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
-import { XIcon, BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
+import { BookmarkSimpleIcon, CopyIcon, CheckIcon, BookOpenIcon, ArrowRightIcon } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
@@ -307,16 +308,11 @@ export function ScriptureTapSheet({
               )}
 
               {/* Close */}
-              <PressScale
-                activeOpacity={PressOpacity.default}
+              <CloseButton
                 onPress={dismiss}
-                hitSlop={Reach.base}
                 style={s.iconBtn}
                 accessibilityLabel="Close scripture view"
-                accessibilityRole="button"
-              >
-                <XIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} />
-              </PressScale>
+              />
             </View>
           </View>
         </View>

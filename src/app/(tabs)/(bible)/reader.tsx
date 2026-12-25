@@ -1,5 +1,7 @@
 /** @jsxImportSource react */
+import { useDevotionalReturnShown } from '@/components/bible/DevotionalReturnBar';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { Toast } from '@/components/ui/Toast';
 import { View, StyleSheet, TextInput, Platform, Keyboard, type ViewStyle } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
@@ -13,17 +15,15 @@ import { useIdleKeepAwake } from '@/hooks/useIdleKeepAwake';
 import { useLampRead } from '@/lib/lamp-read';
 import { useReaderBars } from '@/hooks/useReaderBars';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
 import { MMKV } from 'react-native-mmkv';
 import { CaretRightIcon, CaretLeftIcon, GearSixIcon, ListBulletsIcon, NotePencilIcon, NotepadIcon } from '@/components/icons';
-import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { Corner, Radius } from '@/constants/radius';
+import { Radius } from '@/constants/radius';
 import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
-import { Spacing, IconSize, IconWeight, Size, Layer, Reach } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Reach } from '@/constants/spacing';
 import { Duration, Ease } from '@/constants/animations';
-import { elevated } from '@/constants/shadows';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -73,11 +73,6 @@ type NotedVerses = Pick<BibleHighlight, 'bookId' | 'bookName' | 'chapter' | 'ver
   highlightId: string | null;
 };
 
-const ANIM = {
-  toastEnter:    Duration.normal,   // toast fade in
-  toastExit:     Duration.fast,   // toast fade out
-};
-
 // ─── One-time chapter-swipe discoverability hint ──────────────────────────
 // Nothing on the page says that chapters turn, so the next one looks in on its
 // own the first time a chapter opens. Persisted so it shows once.
@@ -118,7 +113,8 @@ export default function BibleReaderScreen() {
   const [trayHeight, setTrayHeight] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [showNavigator, setShowNavigator] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const returnShown = useDevotionalReturnShown();
+  const [toast, setToast] = useState<{ message: string; made: number } | null>(null);
   /** The verses a note is being written to. They stay these, whatever is tapped or opened meanwhile. */
   const [noteOn, setNoteOn] = useState<NotedVerses | null>(null);
   const noteTextRef = useRef('');
@@ -136,7 +132,6 @@ export default function BibleReaderScreen() {
   const [selectedExplanationInput, setSelectedExplanationInput] = useState<ScriptureExplainRequest | null>(null);
   const [compared, setCompared] = useState<ComparedPassage | null>(null);
   const [showCompare, setShowCompare] = useState(false);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pagerRef = useRef<ChapterPagerHandle>(null);
 
   const showActions = selectedVerses.size > 0;
@@ -266,11 +261,8 @@ export default function BibleReaderScreen() {
     });
   }, []);
 
-  const showToast = useCallback((message: string) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast(message);
-    toastTimerRef.current = setTimeout(() => setToast(null), 1800);
-  }, []);
+  const showToast = useCallback((message: string) => setToast((last) => ({ message, made: (last?.made ?? 0) + 1 })), []);
+  const hideToast = useCallback(() => setToast(null), []);
 
   const handleHighlight = useCallback((color: BibleHighlightColor) => {
     if (!verses || selectedVerses.size === 0 || !book) return;
@@ -729,21 +721,7 @@ export default function BibleReaderScreen() {
         onClose={() => setShowNavigator(false)}
       />
 
-      {/* Copy toast */}
-      {toast !== null && (
-        <View style={styles.toast} pointerEvents="none">
-          <Animated.View
-            entering={reducedMotion ? undefined : FadeIn.duration(ANIM.toastEnter).easing(Ease.out)}
-            exiting={reducedMotion ? undefined : FadeOut.duration(ANIM.toastExit).easing(Ease.out)}
-            // Neutral near-black gray for contrast in both themes, not a tint
-            // of the warm text/border palette — alpha(colors.text, …) reads
-            // visibly warmer here, so this stays a raw token.
-            style={[styles.toastPill, elevated('lg', isDark), { backgroundColor: Fixed.toolbarDark }]}
-          >
-            <Text style={styles.toastText}>{toast}</Text>
-          </Animated.View>
-        </View>
-      )}
+      <Toast message={toast?.message ?? null} offer={toast?.made} raised={returnShown} onHide={hideToast} />
       {/* Premium upsell sheet for highlight colors */}
       <PremiumFeatureSheet
         visible={showHighlightPremiumSheet}
@@ -883,17 +861,5 @@ const styles = StyleSheet.create({
   chapterNotesRowPreview: {
     ...Type.read.text.xs,
     marginTop: Spacing['0.5'],
-  },
-
-  // Toast
-  toast: {
-    position: 'absolute', bottom: 100, left: 0, right: 0,
-    alignItems: 'center', zIndex: Layer.toast,
-  },
-  toastPill: {
-    paddingHorizontal: Spacing['5'], paddingVertical: Spacing['2.5'], borderRadius: Corner.toast,
-  },
-  toastText: {
-    color: Fixed.white, ...Type.line.medium.footnote, letterSpacing: Tracking.wide,
   },
 });

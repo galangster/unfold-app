@@ -44,7 +44,7 @@ jest.mock('@react-native-community/netinfo', () => ({
 }));
 
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
-jest.mock('@/components/UndoToast', () => ({ UndoToast: () => null }));
+jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/CompletionCelebration', () => ({ CompletionCelebration: () => null }));
 jest.mock('@/components/reading/DevotionalContent', () => ({ DevotionalContent: () => null }));
 jest.mock('@/components/reading/ReflectionFacingPage', () => ({ ReflectionFacingPage: () => null }));

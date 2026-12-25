@@ -8,6 +8,7 @@
  * item 9 of the Phase B handoff for the pending decision).
  */
 import { useCallback, useMemo, useState } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { View, StyleSheet } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
 import { LockSimpleIcon, XIcon } from '@/components/icons';
@@ -164,15 +165,11 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
           >
             Tap a verse to highlight it
           </Text>
-          <PressScale
+          <CloseButton
+            on="card"
             onPress={dismissHighlightHint}
-            style={styles.hintDismiss}
-            hitSlop={Reach.close}
-            accessibilityRole="button"
             accessibilityLabel="Dismiss verse highlight hint"
-          >
-            <XIcon size={IconSize.xs} color={mutedColor} weight={IconWeight.small} />
-          </PressScale>
+          />
         </View>
       )}
 
@@ -211,16 +208,13 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
               </PressScale>
             );
           })}
-          <PressScale
+          <CloseButton
+            on="card"
             onPress={clearSelection}
             style={styles.dismissButton}
-            hitSlop={Reach.close}
             testID="scripture-selection-clear"
             accessibilityLabel="Clear verse selection"
-            accessibilityRole="button"
-          >
-            <XIcon size={IconSize.sm} color={mutedColor} weight={IconWeight.small} />
-          </PressScale>
+          />
         </View>
       )}
 
@@ -242,12 +236,6 @@ const styles = StyleSheet.create({
   hintText: {
     flex: 1,
   },
-  hintDismiss: {
-    width: Size.small,
-    height: Size.small,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -267,11 +255,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dismissButton: {
-    marginLeft: 'auto',
-    width: Size.compact,
-    height: Size.compact,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  dismissButton: { marginLeft: 'auto' },
 });

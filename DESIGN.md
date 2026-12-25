@@ -329,7 +329,7 @@ Source: `src/constants/animations.ts`.
 | --- | --- | --- |
 | `Duration` | instant 100, fast 150, normal 250, slow 340 | Product UI |
 | `Narrative` | settle 420, reveal 600, linger 800, sweep 1200, hold 1800, epilogue 2500, trace 6000 | Onboarding, reveals, celebrations |
-| `Hold` | milestone 2200, pause 2600, undo 5000 | How long something stays before it leaves by itself |
+| `Hold` | milestone 2200, pause 2600, notice 2500, undo 5000 | How long something stays before it leaves by itself |
 | `Loop` | pulse 600, breath 1200, drift 1800, float 2800, tide 4000, orbit 3000 | One half-cycle of a repeating loop |
 | `beat(n)` | n x 200 | Entrance choreography |
 | `Delay` | xs 40, sm 80, md 120 | Short cascades, and the gap between list items |
@@ -387,6 +387,14 @@ Source: `src/components/ui`.
 | `PressFade` | A touchable that only fades, for full-width rows, `SegmentTabs` and the number grids: a wide row that shrinks pulls away from its edges |
 | `GesturePressFade` | `PressFade` on You, in Settings and on the Premium pages, where the gesture library has to own the press or it is lost |
 | `OptionRow` | One choice in a list inside a card or sheet, such as a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
+| `FloatingSurface` | The one surface for everything that floats over a page: raised background, thin border, soft shadow and a line of light along its top edge. `shape` is `bar`, `menu` or `dialog`. `Toast`, `FloatingBar`, `Menu` and the dialog use it, and so do the music player and the lamp's menu on iPad |
+| `Toast` | A short word on what just happened. With an `action`, such as Undo, a line shows the time left; a screen reader hears it. `raised` puts it above another one that is still up |
+| `FloatingBar` | Something that stays until it is closed, such as the way back to a reading. The music player keeps its own insides on the same surface |
+| `Tip` | A pointer at one thing on the page, for the first tour. Card and pointer are one drawn outline, so it takes the surface's colors and shadow and not the part itself |
+| `Menu` | A short list of `items` beside the button that opened it |
+| `showDialog` | Asks or tells in the middle of the page. It takes the arguments of React Native's `Alert.alert`, and `DialogHost` draws it: the way forward first, the way out last. From `src/lib/dialog.ts` |
+| `CloseButton` | Every X that closes something. `on` is `page`, `sheet` or `card`. The X in a voice recording bar throws a recording away, so it stays with the record controls |
+| `useFloatingPlace` | Where a floating part sits: above the lamp, a note set aside and the players, clear of the edges (`src/hooks`). Something new that stays at the foot of the page says so with `useStandsAtFoot`. All of them together: `/dev/floating-kit` |
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.
@@ -397,7 +405,7 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 - `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, row heights, limits on text size, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
-- `unfold/shared-parts` rejects React Native's own text, fields, touchables, switch, modal and blur outside `components/ui`, and its spinner everywhere. `eslint.config.js` lists the files that need one, with a reason for each. It also keeps the icon libraries to `components/icons.ts` and the slider library to `Slider`.
+- `unfold/shared-parts` rejects React Native's own text, fields, touchables, switch, modal and blur outside `components/ui`, and its spinner everywhere. `eslint.config.js` lists the files that need one, with a reason for each. It also keeps the icon libraries to `components/icons.ts` and the slider library to `Slider`, and it rejects the phone's own alert, a lone X to press, and a toast's layer or corner outside `components/ui`.
 - `design-exceptions.test.ts` holds every comment that turns one of these rules off and every setting of them, and every skipped file, in `eslint.config.js`. A new one fails until the list changes in the same pull request, where a reviewer sees it.
 - `bun run check:design` runs all of this. It runs before a push (`.githooks/pre-push`), without one slow import rule that the types already cover. GitHub's `verify` check, which main requires, runs the same rules first and the tests later. `.githooks/pre-commit` lints what each commit holds under `src`. `bun install` turns the hooks on and leaves a computer's own hooks alone.
 - `accent-contrast.test.ts` holds every accent and text color to 4.5 to 1, in the app and in the widgets, and rejects words that are faded below it.

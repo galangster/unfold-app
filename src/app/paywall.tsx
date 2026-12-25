@@ -1,4 +1,5 @@
 import { Arrive } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View, Linking, ScrollView, Platform } from 'react-native';
 import { ADAPTIVE_READABLE_MEASURE } from '@/lib/adaptive-layout';
@@ -11,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
-import { XIcon, InfinityIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, CreditCardIcon, SunHorizonIcon, BookOpenTextIcon } from '@/components/icons';
+import { InfinityIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, CreditCardIcon, SunHorizonIcon, BookOpenTextIcon } from '@/components/icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/lib/theme';
@@ -76,7 +77,6 @@ import { getPaywallRenewalDisclosure } from '@/lib/paywall-disclosure';
 import { Fixed } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { selectedAccentSurface } from '@/constants/contrast';
-import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
@@ -809,27 +809,13 @@ export default function PaywallScreen() {
           scroll + fade mask so it never scrolls, fades, or sits below the
           status-bar inset. Previously it lived inside the scroll header padded
           by insets.top, which floated it ~80pt below the sheet's top edge. */}
-      <PressScale
+      <CloseButton
+        on="page"
         onPress={handleClose}
         disabled={exitDisabled}
         accessibilityLabel="Close"
-        accessibilityRole="button"
-        accessibilityState={{ disabled: exitDisabled }}
-        hitSlop={Reach.close}
-        style={{
-          position: 'absolute',
-          top: Spacing['3'],
-          right: Spacing['5'] + insets.right,
-          zIndex: Layer.onBar,
-          width: Size.touch,
-          height: Size.touch,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: isPurchasing ? DISABLED_OPACITY : 1,
-        }}
-      >
-        <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-      </PressScale>
+        style={{ position: 'absolute', top: Spacing['3'], right: Spacing['5'] + insets.right, zIndex: Layer.onBar }}
+      />
 
       {/* ─── Scrollable content ─── */}
       {/* Fade mask at the scroll boundaries: rows soften into the background at

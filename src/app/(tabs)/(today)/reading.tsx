@@ -1,4 +1,5 @@
-import { Arrive, Leave } from '@/lib/arrive';
+import { Arrive } from '@/lib/arrive';
+import { showDialog } from '@/lib/dialog';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 /** @jsxImportSource react */
 import { emitDayCompletionCueAfterSave } from '@/lib/day-completion-cue';
@@ -8,8 +9,7 @@ import { isRevealHandoff, markRevealReaderReady } from '@/lib/reveal-handoff';
 import { acknowledgeDailyGenerationResume, acknowledgeVerifiedDailyGenerationResume, hasDailyGenerationReadOnlyVerdict } from '@/lib/daily-generation-recovery';
 import { getDailyGenerationNotice, getPausedSeriesDayNotice } from '@/lib/daily-generation-messages';
 import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { useAutoHide } from '@/hooks/useAutoHide';
-import { View, AccessibilityInfo, Alert, StyleSheet, Keyboard, ScrollView, UIManager, Modal, type LayoutChangeEvent } from 'react-native';
+import { View, AccessibilityInfo, StyleSheet, Keyboard, ScrollView, UIManager, Modal, type LayoutChangeEvent } from 'react-native';
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
@@ -35,20 +35,21 @@ import NetInfo from '@react-native-community/netinfo';
 import { BookmarkSimpleIcon, ArrowsClockwiseIcon, CaretDownIcon, BookOpenIcon, CaretLeftIcon, HouseIcon, TextAaIcon } from '@/components/icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FontFamily, Tracking } from '@/constants/fonts';
+import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { useUIState } from '@/lib/ui-state';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Page, Layer } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Page } from '@/constants/spacing';
 import { Type, Typography, TextCap } from '@/constants/typography';
-import { elevated } from '@/constants/shadows';
 import { LinesToCome, type LineToCome } from '@/components/light/LinesToCome';
-import { Hold, Delay, Duration, Move } from '@/constants/animations';
+import { Delay, Duration, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { holdToday } from '@/lib/follow-newest-series';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { LightPool } from '@/components/light/LightPool';
 import { useLight } from '@/components/light/useLight';
 import { Glowing } from '@/constants/light';
-import { UndoToast } from '@/components/UndoToast';
+import type { ReactNode } from 'react';
+import { Toast, type ToastAction } from '@/components/ui/Toast';
 import type { Highlight, Bookmark, DevotionalDay, JournalEntry } from '@/lib/store';
 import { areNotificationsEnabled, refreshDailyReminder } from '@/lib/notifications';
 import { continueGeneratingDays, isFullGenerationActive } from '@/lib/devotional-service';
@@ -174,7 +175,6 @@ import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { policyForSeriesDays } from '@/lib/premium-access-policy';
 import { alpha } from '@/components/ui';
-import { Fixed } from '@/constants/colors';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
 import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
@@ -184,8 +184,17 @@ import { nextTabBarHidden } from '@/lib/tab-bar-scroll';
 import { useLampRead } from '@/lib/lamp-read';
 import { Touch } from '@/lib/haptics';
 
-/** How long Undo stays on screen after a highlight. */
-const UNDO_TOAST_MS = Hold.undo;
+/** What the page says at its foot, and what can be done about it. */
+interface Notice {
+  /** Counts up, so the same words said again are a new notice. */
+  made: number;
+  message: string;
+  icon?: ReactNode;
+  action?: ToastAction;
+  /** An Undo was still open when it was said, so it stands above that. */
+  raised?: boolean;
+}
+
 /** How often an open page checks when the act would come back. */
 const ACT_LINE_REFRESH_MS = 30_000;
 
@@ -291,7 +300,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const isReadingFocused = useIsFocused();
   const params = useLocalSearchParams<{ bookOpening?: string; dayNumber?: string; dayRequest?: string; devotionalId?: string; highlightId?: string; bookmarkId?: string; readOnly?: string; focus?: string; from?: string; practice?: string; practiceMethod?: string }>();
   const { handleBack: navigateReaderBack } = useCrossTabBack();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   // The finish scene follows the live setting, so what is heard with it does too.
@@ -385,7 +394,20 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   });
   const lastResolvedRouteKeyRef = useRef<string | null>(null);
   // shareModalOpen removed — share now navigates to /share-card route
-  const [audioToast, setAudioToast] = useState<{ visible: boolean; message: string } | null>(null);
+  // An Undo keeps its place and its time while something else is said above it.
+  const [{ notice, undo }, setNotices] = useState<{ notice: Notice | null; undo: Notice | null }>({ notice: null, undo: null });
+  const madeRef = useRef(0);
+  const hideNotice = useCallback(() => setNotices((last) => ({ ...last, notice: null })), []);
+  const hideUndo = useCallback(() => setNotices((last) => ({ ...last, undo: null })), []);
+  /** The same words said twice are two notices, each with its own time. */
+  const say = useCallback((next: Omit<Notice, 'made' | 'raised'>) => {
+    const made = ++madeRef.current;
+    setNotices(({ undo: open }) => ({ undo: open, notice: { ...next, made, raised: open !== null } }));
+  }, []);
+  const offerUndo = useCallback((message: string, onPress: () => void) => {
+    const made = ++madeRef.current;
+    setNotices(({ notice: said }) => ({ notice: said && { ...said, raised: true }, undo: { message, made, action: { label: 'Undo', onPress } } }));
+  }, []);
   const [showReadingSettings, setShowReadingSettings] = useState(false);
   const [showPremiumSheet, setShowPremiumSheet] = useState(false);
   const [showOutlineSheet, setShowOutlineSheet] = useState(false);
@@ -430,23 +452,19 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const [autoRetrySecondsLeft, setAutoRetrySecondsLeft] = useState<number | null>(null);
   const [isOnline, setIsOnline] = useState(true);
   const [isWaitingForConnection, setIsWaitingForConnection] = useState(false);
-  const [bookmarkToast, setBookmarkToast] = useState(false);
   // Highlight feedback with a one-tap Undo. The document is the source of
   // truth: Undo replays the inverse change into the WebView and the store
   // follows through the silent HIGHLIGHTS_CHANGED that comes back.
-  const [highlightToast, setHighlightToast] = useState<{ made: number; message: string; undo: () => void } | null>(null);
-  const dismissHighlightToast = useCallback(() => setHighlightToast(null), []);
   const highlightCommandRef = useRef<DevotionalWebViewCommands | null>(null);
   // Undo replays a change into the open page by character position, so it
-  // belongs to the page it came from. Leaving that page ends its toast, and an
+  // belongs to the page it came from. Leaving that page ends its notice, and an
   // Undo that still arrives for it is dropped.
   const highlightPage = `${effectiveDevotionalId ?? ''}:${viewingDay}`;
   const highlightPageRef = useRef(highlightPage);
   useLayoutEffect(() => {
     highlightPageRef.current = highlightPage;
-    setHighlightToast(null);
+    setNotices({ notice: null, undo: null });
   }, [highlightPage]);
-  const [lockedDayToast, setLockedDayToast] = useState<string | null>(null);
   const [selectedStudyMethod, setSelectedStudyMethod] = useState<string | undefined>(undefined);
   const [targetScrollRequest, setTargetScrollRequest] = useState<{ id: number; y: number; key: string } | null>(null);
   const [layoutGeneration, setLayoutGeneration] = useState(1);
@@ -528,12 +546,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const targetScrollRequestRef = useRef<{ id: number; y: number; key: string } | null>(null);
   const consumedExplicitKeyRef = useRef<string | null>(null);
   const explicitTargetKeyRef = useRef<string | null>(null);
-
-  // Bookmark toast auto-dismiss after 2.5s
-  useAutoHide(bookmarkToast, 2500, useCallback(() => setBookmarkToast(false), []));
-
-  // Locked-day toast (blocked forward swipe) auto-dismiss after 2.5s
-  useAutoHide(lockedDayToast != null, 2500, useCallback(() => setLockedDayToast(null), []));
 
   useEffect(() => {
     readingMountedRef.current = true;
@@ -1328,6 +1340,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     }
   }, [viewingDay, availableDays, goToDay]);
 
+  const openSavedPassages = useCallback(() => {
+    hideNotice();
+    router.push({
+      pathname: resolveStackRoute(hostTab, 'my-content'),
+      params: { tab: 'bookmarks', from: tabGroupToFrom(hostTab) ?? 'home' },
+    });
+  }, [hideNotice, hostTab, router]);
+
   const handleToggleBookmark = useCallback((scripture: DisplayedScripture) => {
     if (!effectiveDevotionalId || !currentDevotional || !currentDayData) return;
 
@@ -1353,11 +1373,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         scriptureText: scripture.text,
         translation: scripture.translation,
       });
-      // Show bookmark toast on save only
-      setBookmarkToast(true);
+      say({
+        message: 'Saved',
+        icon: <BookmarkSimpleIcon />,
+        action: { label: 'View', onPress: openSavedPassages, accessibilityLabel: 'View in your library' },
+      });
     }
     // Haptic removed — DevotionalContent handles it (Medium weight)
-  }, [effectiveDevotionalId, currentDevotional, viewingDay, currentDayData, bookmarks, addBookmark, removeBookmark]);
+  }, [effectiveDevotionalId, currentDevotional, viewingDay, currentDayData, bookmarks, addBookmark, removeBookmark, openSavedPassages, say]);
 
   const handlePlayAudio = useCallback(async () => {
     if (!isPremium) {
@@ -1403,12 +1426,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       const msg = e instanceof Error ? e.message : String(e);
       if (msg === 'TTS_AUTH_REQUIRED' || msg.includes('401')) {
         logger.warn('[Reading] Audio auth error (token may have expired)');
-        setAudioToast({ visible: true, message: 'Sound isn’t available' });
-        setTimeout(() => setAudioToast(null), 3000);
+        say({ message: 'Sound isn’t available' });
       } else {
         logger.error('[Reading] Failed to load audio:', e);
-        setAudioToast({ visible: true, message: 'Sound isn’t available' });
-        setTimeout(() => setAudioToast(null), 3000);
+        say({ message: 'Sound isn’t available' });
       }
       // Dismiss the loading sheet on error
       useAudioPlayerState.getState().stopAudio();
@@ -1416,7 +1437,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     } finally {
       setIsPreparingAudio(false);
     }
-  }, [isPremium, currentDayData, currentDevotional, effectiveDevotionalId, user?.preferredVoice, viewingDay, totalDays, user?.readingDuration, startAudio, isPreparingAudio]);
+  }, [isPremium, currentDayData, currentDevotional, effectiveDevotionalId, user?.preferredVoice, viewingDay, totalDays, user?.readingDuration, startAudio, isPreparingAudio, say]);
 
   const handleStudyMethodPress = useCallback((methodId: string) => {
     // Audio continues playing behind the study method sheet (spec requirement)
@@ -1452,17 +1473,13 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     Touch.success();
     const message = { create: 'Highlighted', remove: 'Highlight removed', recolor: 'Color changed', undo: '', heal: '', replay: '' }[event.reason];
     const page = highlightPageRef.current;
-    setHighlightToast({
-      made: Date.now(),
-      message,
-      undo: () => {
-        if (highlightPageRef.current === page) {
-          highlightCommandRef.current?.applyInverse({ added: event.added, removed: event.removed, docId: event.docId });
-        }
-        setHighlightToast(null);
-      },
+    offerUndo(message, () => {
+      if (highlightPageRef.current === page) {
+        highlightCommandRef.current?.applyInverse({ added: event.added, removed: event.removed, docId: event.docId });
+      }
+      hideUndo();
     });
-  }, [effectiveDevotionalId, currentDevotional, viewingDay, currentDayData, reconcileDayHighlights]);
+  }, [effectiveDevotionalId, currentDevotional, viewingDay, currentDayData, reconcileDayHighlights, offerUndo, hideUndo]);
 
   const handleHighlightsLost = useCallback((serials: string[]) => {
     if (!effectiveDevotionalId) return;
@@ -1473,9 +1490,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const handleHighlightFailed = useCallback(() => {
     logEvent(AnalyticsEvents.HIGHLIGHT_FAILED);
     Touch.warning();
-    setAudioToast({ visible: true, message: 'That didn’t highlight. Try again.' });
-    setTimeout(() => setAudioToast(null), 3000);
-  }, []);
+    say({ message: 'That didn’t highlight. Try again.' });
+  }, [say]);
 
   const contentStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
@@ -1491,9 +1507,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   // The reason is fixed when the swipe is blocked, so moving to another day
   // while the toast shows does not rewrite it.
-  const showBlockedForwardToast = useCallback(() => {
-    setLockedDayToast(blockedForwardMessage(currentDevotional, viewingDay, totalDays, !isViewingActiveSeries));
-  }, [currentDevotional, viewingDay, totalDays, isViewingActiveSeries]);
+  const sayDayIsNotOpen = useCallback(() => {
+    say({ message: blockedForwardMessage(currentDevotional, viewingDay, totalDays, !isViewingActiveSeries) });
+  }, [currentDevotional, viewingDay, totalDays, isViewingActiveSeries, say]);
 
   const panGesture = useMemo(() =>
     Gesture.Pan()
@@ -1524,7 +1540,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           // locked-day case — surface why nothing happened instead of just
           // the haptic.
           if (event.translationX < -80 && viewingDay >= availableDays) {
-            runOnJS(showBlockedForwardToast)();
+            runOnJS(sayDayIsNotOpen)();
           }
         }
         translateX.value = withTiming(0, Move.arrive);
@@ -1534,7 +1550,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           translateX.value = withTiming(0, Move.arrive);
         }
       }),
-    [viewingDay, availableDays, reflectionToolbar, handlePrevious, handleNext, dismissKeyboardForSwipe, showBlockedForwardToast]
+    [viewingDay, availableDays, reflectionToolbar, handlePrevious, handleNext, dismissKeyboardForSwipe, sayDayIsNotOpen]
   );
 
   const handleShare = useCallback(() => {
@@ -2311,7 +2327,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       if (readingMountedRef.current) setContinuationPhase(null);
     };
 
-    Alert.alert(
+    showDialog(
       'Go back to this series?',
       activeTitle
         ? `“${currentDevotional.title}” will become your active series and “${activeTitle}” will be paused. Your progress in both series will be kept.`
@@ -2433,7 +2449,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     }
   }, [isReadingFocused, retryMissingDevotionalPull]);
 
-  const fallbackBottomPadding = Math.max(insets.bottom + Spacing['24'], Spacing['24'] + Spacing['4']);
+  const fallbackBottomPadding = useAmbientPlayerScrollPadding(Math.max(insets.bottom + Spacing['24'], Spacing['24'] + Spacing['4']));
 
   useEffect(() => {
     if (!params.bookOpening || !isReadingFocused) return;
@@ -3383,36 +3399,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
       {/* Audio player now rendered by AudioPlayerOverlay in root layout */}
 
-      {/* Premium Toast Notification */}
-      {audioToast?.visible && (
-        <Animated.View
-          entering={reducedMotion ? undefined : Arrive.soft()}
-          exiting={reducedMotion ? undefined : Leave.quick()}
-          style={[
-            styles.toastContainer, elevated('md', isDark),
-            { backgroundColor: Fixed.toolbarDarkRaised }
-          ]}
-        >
-          <Text style={styles.toastText}>{audioToast.message}</Text>
-        </Animated.View>
-      )}
-
-      {/* Blocked forward swipe (locked day) toast */}
-      {lockedDayToast && (
-        <Animated.View
-          entering={reducedMotion ? undefined : Arrive.soft()}
-          exiting={reducedMotion ? undefined : Leave.quick()}
-          style={[
-            styles.toastContainer, elevated('md', isDark),
-            { backgroundColor: Fixed.toolbarDarkRaised }
-          ]}
-        >
-          <Text style={styles.toastText}>
-            {lockedDayToast}
-          </Text>
-        </Animated.View>
-      )}
-
       {/* Scripture Tap Sheet */}
       <ScriptureTapSheet
         visible={!!scriptureSheetRef}
@@ -3451,45 +3437,15 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         }}
       />
 
-      {/* Highlight feedback toast with Undo */}
-      <UndoToast
-        // A new mark is a new offer, with its own time.
-        key={highlightToast?.made}
-        visible={!!highlightToast}
-        message={highlightToast?.message ?? ''}
-        onUndo={highlightToast?.undo ?? (() => {})}
-        onDismiss={dismissHighlightToast}
-        duration={UNDO_TOAST_MS}
+      <Toast offer={undo?.made} message={undo?.message ?? null} action={undo?.action} onHide={hideUndo} />
+      <Toast
+        offer={notice?.made}
+        message={notice?.message ?? null}
+        icon={notice?.icon}
+        action={notice?.action}
+        raised={notice?.raised}
+        onHide={hideNotice}
       />
-
-      {/* Bookmark saved toast — entire toast is tappable */}
-      {bookmarkToast && (
-        <PressScale
-          activeOpacity={PressOpacity.soft}
-          onPress={() => {
-            setBookmarkToast(false);
-            router.push({
-              pathname: resolveStackRoute(hostTab, 'my-content'),
-              params: { tab: 'bookmarks', from: tabGroupToFrom(hostTab) ?? 'home' },
-            });
-          }}
-          accessibilityRole="link"
-          accessibilityLabel="Bookmark saved. Tap to view in your library."
-        >
-          <Animated.View
-            entering={reducedMotion ? undefined : Arrive.notice()}
-            exiting={reducedMotion ? undefined : Leave.notice()}
-            style={[
-              styles.bookmarkToastContainer, elevated('lg', isDark),
-              { backgroundColor: Fixed.toolbarDark },
-            ]}
-          >
-            <BookmarkSimpleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} />
-            <Text style={styles.bookmarkToastText}>Saved</Text>
-            <Text style={[styles.bookmarkToastLink, { color: colors.accent }]}>View</Text>
-          </Animated.View>
-        </PressScale>
-      )}
 
       {/* Study Method Info Sheet */}
       <ReaderOutlineSheet
@@ -3549,42 +3505,4 @@ const styles = StyleSheet.create({
   amen: { minWidth: 220 },
   progressLine: { overflow: 'hidden', borderRadius: Corner.track },
   carryLine: { ...Typography.displayMd, textAlign: 'center', marginBottom: Spacing['3'] },
-  toastContainer: {
-    position: 'absolute',
-    bottom: 120,
-    left: '10%',
-    right: '10%',
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing['4'],
-    borderRadius: Corner.toast,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-  },
-  toastText: {
-    color: Fixed.white,
-    ...Type.block.medium.footnote,
-    textAlign: 'center',
-  },
-  bookmarkToastContainer: {
-    position: 'absolute',
-    bottom: 100,
-    left: 24,
-    right: 24,
-    borderRadius: Corner.toastSmall,
-    paddingVertical: Spacing['3.5'],
-    paddingHorizontal: Spacing[5],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['2.5'],
-    zIndex: Layer.toast,
-  },
-  bookmarkToastText: {
-    ...Type.line.text.sm,
-    color: Fixed.white,
-    flex: 1,
-  },
-  bookmarkToastLink: {
-    ...Type.line.medium.sm,
-  },
 });

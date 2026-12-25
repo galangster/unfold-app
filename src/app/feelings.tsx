@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -6,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, FadeOut, ReduceMotion } from 'react-native-reanimated';
 
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
-import { ArrowClockwiseIcon, BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
+import { ArrowClockwiseIcon, BookOpenIcon, CaretLeftIcon } from '@/components/icons';
 import { PageLight } from '@/components/light/PageLight';
 import { TouchLight, useTouchLight } from '@/components/light/TouchLight';
 import { ReaderText } from '@/components/reading/ReaderText';
@@ -128,7 +129,7 @@ function FeelingsCheckIn({ initialFeeling }: { initialFeeling: Feeling | undefin
             />
           </Animated.View>
         )}
-        <Button variant="icon" icon={<XIcon weight={IconWeight.base} />} accessibilityLabel="Close" onPress={close} style={styles.close} />
+        <CloseButton on="page" onPress={close} style={styles.close} />
       </View>
       {/* cssInterop off: through NativeWind's interop the ref never attaches,
           and show() needs it to open each view at the top. */}

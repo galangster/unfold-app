@@ -5,10 +5,10 @@ const sourceRoot = path.join(__dirname, '../..');
 const src = fs.readFileSync(path.join(sourceRoot, 'app/paywall.tsx'), 'utf-8');
 
 describe('paywall close button (RT-PAYWALL-1)', () => {
-  it('renders the close affordance with PressScale (gesture-library touchables strand absolute styles off-screen)', () => {
+  it('renders the close affordance with CloseButton, a PressScale (gesture-library touchables strand absolute styles off-screen)', () => {
     const at = src.indexOf('accessibilityLabel="Close"');
     expect(at).toBeGreaterThan(-1);
-    expect(src.slice(src.lastIndexOf('\n      <', at), at)).toMatch(/^\n {6}<PressScale\n/);
+    expect(src.slice(src.lastIndexOf('\n      <', at), at)).toMatch(/^\n {6}<CloseButton\n/);
   });
 
   it('removed the never-rendered absolute RNGH close button', () => {
@@ -18,7 +18,7 @@ describe('paywall close button (RT-PAYWALL-1)', () => {
 
   it('close button routes through handleClose (completion-nav matrix) and blocks mid-purchase', () => {
     const at = src.indexOf('accessibilityLabel="Close"');
-    const pressableBlock = src.slice(src.lastIndexOf('<PressScale', at), src.indexOf('</PressScale>', at));
+    const pressableBlock = src.slice(src.lastIndexOf('<CloseButton', at), src.indexOf('/>', at));
     expect(pressableBlock).toContain('onPress={handleClose}');
     // §3.2/K13: the close control is also blocked while a purchase waits for
     // its entitlement grant, so the guard now reads isPurchasing || pending.

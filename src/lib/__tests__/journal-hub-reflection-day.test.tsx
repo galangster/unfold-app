@@ -112,7 +112,7 @@ jest.mock('@/components/notebook/SwipeableNoteCard', () => ({ SwipeableNoteCard:
 jest.mock('@/components/notebook/FolderChips', () => ({ FolderChips: () => null }));
 jest.mock('@/components/notebook/CreateFolderSheet', () => ({ CreateFolderSheet: () => null }));
 jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: () => null }));
-jest.mock('@/components/UndoToast', () => ({ UndoToast: () => null }));
+jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/saved/SavedSegment', () => ({
   SavedSegment: () => null,
   useSavedUndo: () => ({ visible: false, message: '', duration: 3000, remove: jest.fn(), undo: jest.fn(), dismiss: jest.fn() }),

@@ -99,9 +99,9 @@ describe('#21 — note deletion shows an undo toast (not silent)', () => {
     );
   });
 
-  it('renders the branded UndoToast with an Undo action and a finalize timer', () => {
-    expect(screenSrc).toContain('<UndoToast');
-    expect(screenSrc).toContain('onUndo={handleUndoAction}');
+  it('renders the shared Toast with an Undo action and a finalize timer', () => {
+    expect(screenSrc).toContain('<Toast');
+    expect(screenSrc).toContain("action={{ label: 'Undo', onPress: handleUndoAction }}");
     // The auto-dismiss timer is what finalizes the delete if not undone.
     expect(screenSrc).toMatch(/handleNoteDelete[\s\S]*?setTimeout\([\s\S]*?setUndoActions\(\[\]\)/);
   });

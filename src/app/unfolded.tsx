@@ -1,9 +1,10 @@
 import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
+import { showDialog } from '@/lib/dialog';
 import {
   View,
   ScrollView,
   StyleSheet,
-  Alert,
   useWindowDimensions,
   type StyleProp,
   type ViewStyle,
@@ -26,7 +27,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
-  XIcon,
   BookOpenIcon,
   HeartIcon,
   PencilLineIcon,
@@ -41,7 +41,7 @@ import { format } from 'date-fns';
 import { Tracking } from '@/constants/fonts';
 import { Type, Typography, TextCap } from '@/constants/typography';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Stroke, Page, Layer, Measure, Reach } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Page, Layer, Measure } from '@/constants/spacing';
 import { Loop, Narrative, Ease, Delay, beat, Move } from '@/constants/animations';
 import { StoryProgressBar } from '@/components/unfolded/StoryProgressBar';
 import { useUnfoldStore } from '@/lib/store';
@@ -58,12 +58,10 @@ import { StreakSky } from '@/components/light/StreakSky';
 import { useLightSeen } from '@/components/light/useLightSeen';
 import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
-import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { Glowing, LightMove } from '@/constants/light';
 import { Tint } from '@/constants/tint';
 
-const CLOSE_HIT_SLOP = Reach.far;
 /** The drawing at the top of a page: smaller on a short phone, so the page still turns by itself. */
 const PICTURE = { most: 240, share: 0.29 };
 function usePictureSize() {
@@ -786,7 +784,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
       logger.error('[UNFOLDED] share error:', err);
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('cancel') && !msg.includes('dismiss')) {
-        Alert.alert('Error', 'That didn’t share. Try again.');
+        showDialog('Error', 'That didn’t share. Try again.');
       }
     } finally {
       setIsSharing(false);
@@ -1087,16 +1085,10 @@ function Recap() {
               duration={cardDuration}
               onSegmentComplete={handleSegmentComplete}
             />
-            <PressScale
+            <CloseButton
               onPress={handleClose}
-              hitSlop={CLOSE_HIT_SLOP}
-              style={s.closeButton}
-              activeOpacity={PressOpacity.default}
               accessibilityLabel="Close stories"
-              accessibilityRole="button"
-            >
-              <XIcon size={IconSize.lg} color={DarkColors.textMuted} weight={IconWeight.small} />
-            </PressScale>
+            />
           </View>
         </View>
 
@@ -1158,14 +1150,6 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['2.5'],
-  },
-  closeButton: {
-    width: 30,
-    height: 30,
-    borderRadius: Radius.full,
-    backgroundColor: DarkColors.buttonBackground,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 
   pageButtons: {

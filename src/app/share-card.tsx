@@ -1,10 +1,11 @@
 import { Arrive } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
+import { showDialog } from '@/lib/dialog';
 import { memo, useState, useCallback, useMemo, useRef, type ReactElement } from 'react';
 import {
   View,
   FlatList,
   Linking,
-  Alert,
   StyleSheet,
   type ListRenderItem,
 } from 'react-native';
@@ -23,7 +24,7 @@ import {
   drawAsImage,
   ImageFormat,
 } from '@shopify/react-native-skia';
-import { CheckIcon, XIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
+import { CheckIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from '@/components/icons';
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
 import { Glow } from '@/constants/shadows';
@@ -240,13 +241,13 @@ export default function ShareCardScreen() {
     try {
       const uri = await generateImage();
       if (!uri) {
-        Alert.alert('That didn’t work', 'Try again.');
+        showDialog('That didn’t work', 'Try again.');
         setIsSharing(false);
         return;
       }
       const isAvailable = await Sharing.isAvailableAsync();
       if (!isAvailable) {
-        Alert.alert('Sharing is unavailable', 'This device cannot open the share sheet.');
+        showDialog('Sharing is unavailable', 'This device cannot open the share sheet.');
         setIsSharing(false);
         return;
       }
@@ -258,7 +259,7 @@ export default function ShareCardScreen() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (!msg.includes('cancel') && !msg.includes('dismiss')) {
-        Alert.alert('That didn’t share', 'Try again.');
+        showDialog('That didn’t share', 'Try again.');
       }
     } finally {
       setIsSharing(false);
@@ -275,7 +276,7 @@ export default function ShareCardScreen() {
     try {
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Photos access is off', 'Turn it on in Settings to save.', [
+        showDialog('Photos access is off', 'Turn it on in Settings to save.', [
           { text: 'Not now', style: 'cancel' },
           { text: 'Open Settings', onPress: () => void Linking.openSettings() },
         ]);
@@ -284,7 +285,7 @@ export default function ShareCardScreen() {
       }
       const uri = await generateImage();
       if (!uri) {
-        Alert.alert('That didn’t work', 'Try again.');
+        showDialog('That didn’t work', 'Try again.');
         setIsSaving(false);
         return;
       }
@@ -294,7 +295,7 @@ export default function ShareCardScreen() {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
     } catch {
-      Alert.alert('That didn’t save', 'Try again.');
+      showDialog('That didn’t save', 'Try again.');
       Touch.error();
     } finally {
       setIsSaving(false);
@@ -350,15 +351,11 @@ export default function ShareCardScreen() {
         <Text accessibilityRole="header" maxFontSizeMultiplier={TextCap.control} numberOfLines={1} style={s.title}>
           {params.type === 'verse' ? 'Share this verse' : 'Share these words'}
         </Text>
-        <PressScale
-          activeOpacity={PressOpacity.default}
+        <CloseButton
+          on="page"
           onPress={() => dismissOr(router, '/(tabs)/(today)')}
-          style={s.closeButton}
           accessibilityLabel="Close share card"
-          accessibilityRole="button"
-        >
-          <XIcon size={IconSize['2xl']} color={alpha(Fixed.white, Veil.glass)} weight={IconWeight.base} />
-        </PressScale>
+        />
       </View>
 
       {/* The card, lying in its own light */}
@@ -456,12 +453,6 @@ const s = StyleSheet.create({
     flexShrink: 1,
     ...Type.line.title['2xl'],
     color: Fixed.white,
-  },
-  closeButton: {
-    width: Size.touch,
-    height: Size.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   cardWrapper: {
     flex: 1,

@@ -1,4 +1,5 @@
 import { Arrive, Leave } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { PressFade } from '@/components/ui/PressFade';
 import { Spinner } from '@/components/ui/Spinner';
@@ -34,7 +35,7 @@ import Animated, {
   FadeOut,
   useReducedMotion,
 } from 'react-native-reanimated';
-import { CaretLeftIcon, XIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon, CaretRightIcon } from '@/components/icons';
+import { CaretLeftIcon, HandIcon, FingerprintIcon, MoonIcon, CompassIcon, HeartIcon, EyeIcon, FireIcon, SparkleIcon, CloudRainIcon, ScalesIcon, CrosshairIcon, BookOpenIcon, UsersIcon, MusicNotesIcon, CrownIcon, LeafIcon, ChatCircleIcon, CalendarIcon, MagicWandIcon, SmileyIcon, GiftIcon, BinocularsIcon, GavelIcon, CaretRightIcon } from '@/components/icons';
 import { logger } from '@/lib/logger';
 import { formatReminderTime } from '@/lib/format-reminder-time';
 import { Chip } from '@/components/ui/Chip';
@@ -3135,14 +3136,11 @@ function OnboardingFlow() {
                       }}>
                         {label}
                       </Text>
-                      <PressScale activeOpacity={PressOpacity.none}
+                      <CloseButton
+                        on="card"
                         onPress={() => removePerson(person.id)}
-                        accessibilityRole="button"
                         accessibilityLabel={`Remove ${label}`}
-                        hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Spacing['4'], right: Spacing['4'] }}
-                      >
-                        <XIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-                      </PressScale>
+                      />
                     </View>
                     <Input
                       value={person.name}
@@ -4035,15 +4033,11 @@ function OnboardingFlow() {
                 <CaretLeftIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
               </PressScale>
             ) : existingUser?.hasCompletedOnboarding ? (
-              <PressScale activeOpacity={PressOpacity.none}
+              <CloseButton
+                on="page"
                 onPress={guardedBack}
-                hitSlop={Reach.base}
-                style={{ width: Size.medium, height: Size.medium, justifyContent: 'center', alignItems: 'center' }}
                 accessibilityLabel="Close"
-                accessibilityRole="button"
-              >
-                <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-              </PressScale>
+              />
             ) : (
               <View style={{ width: Size.medium, height: Size.medium }} />
             )}

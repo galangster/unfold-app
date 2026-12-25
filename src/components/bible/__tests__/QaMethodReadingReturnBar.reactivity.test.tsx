@@ -58,9 +58,9 @@ describe('mounted QA return bar reactivity', () => {
       expect(setQaMethodReadingReturn('lectio_divina')).toBe(true);
     });
     expect(tree!.root.findAll((node) => typeof node.type === 'string' && node.props.testID === 'qa-method-reading-return-bar')).toHaveLength(1);
-    const overlay = tree!.root.findByProps({ testID: 'qa-method-reading-return-bar' }).parent;
-    const overlayStyle = StyleSheet.flatten(overlay?.props.style);
-    expect(overlayStyle.bottom).toBe(Math.max(12, 8) + TAB_BAR_CONTENT_HEIGHT + Spacing['2']);
+    const places = tree!.root.findAll((node) => typeof node.type === 'string' && StyleSheet.flatten(node.props.style)?.bottom !== undefined && node.props.pointerEvents === 'box-none');
+    expect(places).toHaveLength(1);
+    expect(StyleSheet.flatten(places[0].props.style).bottom).toBe(Math.max(12, 8) + TAB_BAR_CONTENT_HEIGHT + Spacing['2']);
 
     await act(async () => {
       tree!.root.findByProps({ testID: 'qa-method-reading-return-close' }).props.onPress();
