@@ -25,6 +25,19 @@ describe('redirectSystemPath', () => {
     expect(open('unfold://reader?bookId=19&chapter=34&passed=18&passedBy=Sam')).toBe('/');
   });
 
+  it.each([
+    'https://unfoldapp.co/settings?section=data',
+    'https://unfoldapp.co/share-card?text=SECRET&reference=John%203%3A16',
+    'https://unfoldapp.co/reader?bookId=19&chapter=34',
+    'https://unfoldapp.co/my-content',
+    'https://unfoldapp.co/v',
+    'http://unfoldapp.co/settings?section=data',
+  ])('opens no page of the app for the web link %s', (path) => {
+    expect(redirectSystemPath({ path, initial: true })).toBe('/');
+    expect(redirectSystemPath({ path, initial: false })).toBe('/');
+    expect(JSON.stringify(jest.mocked(logger.warn).mock.calls)).not.toContain('SECRET');
+  });
+
   it("sends links to the old Saved page to the Journal's Saved tab, with their filter", () => {
     const opened = (path: string) => new URL(redirectSystemPath({ path, initial: false }), 'https://app');
     const bible = opened('unfold://(tabs)/(you)/my-content?tab=highlights&source=bible&from=bible');
