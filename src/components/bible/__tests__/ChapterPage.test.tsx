@@ -1,7 +1,7 @@
 import React from 'react';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { ScrollView } from 'react-native';
-import { ChapterPage } from '@/components/bible/ChapterPage';
+import { ChapterPage, type ChapterPageHandle } from '@/components/bible/ChapterPage';
 import { useUnfoldStore } from '@/lib/store';
 
 const PSALM_117 = 478 + 117;
@@ -25,6 +25,9 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View: native.View, ScrollView: native.ScrollView },
     runOnJS: (fn: unknown) => fn,
+    scrollTo: () => {},
+    useAnimatedReaction: () => {},
+    useAnimatedRef: () => () => {},
     useAnimatedScrollHandler: () => () => {},
     useAnimatedStyle: (style: () => object) => style(),
     useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
@@ -120,6 +123,24 @@ describe('ChapterPage', () => {
     expect(onReadTo).not.toHaveBeenCalled();
     draw({ active: true, target: { key: 'a', verse: 9, found: true } });
     expect(onReadTo).toHaveBeenLastCalledWith(PSALM_117, 2);
+  });
+
+  it('goes along with a finger on the line of verses, and stays where it lets go', () => {
+    const ref = React.createRef<ChapterPageHandle>();
+    draw({ ref });
+    measure(3_000);
+    act(() => {
+      mockBlock.onPlace!(mockBlock.contentKey!, 'phone', [
+        { verse: 1, opens: true, top: 0, bottom: 400 },
+        { verse: 2, opens: true, top: 400, bottom: 460 },
+      ]);
+      jest.advanceTimersByTime(1_000);
+    });
+    onReadTo.mockClear();
+    act(() => ref.current!.follow(2, false));
+    expect(onReadTo).not.toHaveBeenCalled();
+    act(() => ref.current!.follow(9, true));
+    expect(onReadTo).toHaveBeenCalledWith(PSALM_117, 2);
   });
 
   describe('with a verse chosen, when the window changes', () => {

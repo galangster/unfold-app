@@ -70,7 +70,7 @@ describe('Companion suggestion-chip edge fade (#13)', () => {
 });
 
 describe('Book navigator — single accent, no rainbow (#25)', () => {
-  const navSource = readSource('src/components/bible/BookChapterNavigator.tsx');
+  const navSource = readSource('src/components/bible/PickerGrid.tsx');
   const constantsSource = readSource('src/lib/bible-constants.ts');
 
   it('removes the per-book rainbow color coding from the navigator', () => {
@@ -79,11 +79,10 @@ describe('Book navigator — single accent, no rainbow (#25)', () => {
     expect(navSource).not.toContain('CATEGORY_COLORS');
   });
 
-  it('codes book chips neutral with a single accent selected-state', () => {
-    expect(navSource).toContain('color: isCurrentBook ? colors.accent : colors.text');
-    expect(navSource).toContain('borderColor: colors.accent');
+  it('writes every name in the ink of the page, save for the one accent', () => {
+    expect(navSource).toContain('color: isCurrent || isRead ? colors.accent : colors.text');
     expect(navSource).toContain('selectedAccentSurface(colors.accent)');
-    expect(navSource).toContain('accessibilityState={{ selected: isCurrentBook }}');
+    expect(navSource).toContain('accessibilityState={{ selected: isCurrent }}');
   });
 
   it('deletes the now-unused getBookColor + CATEGORY_COLORS from bible-constants', () => {

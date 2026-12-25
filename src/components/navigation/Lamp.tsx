@@ -33,6 +33,7 @@ import { useTheme } from '@/lib/theme';
 import { useTodayTour } from '@/lib/today-tour';
 import { VISIBLE_TAB_GROUPS } from '@/lib/visible-tabs';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { PartBesideLamp } from './BesideLamp';
 import { useLampClock } from './useLampClock';
 
 export type LampItem = {
@@ -443,6 +444,8 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
 
   // Laid on the whole page; the light's own field adds the rest around the roads.
   const veil = useAnimatedStyle(() => ({ opacity: Math.max(Math.min(1, Math.max(0, open.value) * 1.35) * Veil.glass, cover.value) }));
+  // What stands beside the lamp gives way to the places.
+  const besideLook = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.max(0, open.value) * 2.2) }));
   const labelLook = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, Math.max(0, open.value) * 2.2)) * (1 - Math.min(1, Math.max(0, sunk.value))) }));
 
   return (
@@ -459,6 +462,10 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       <View pointerEvents="none" style={[styles.field, { top: fieldTop }]}>
         <LightField effect={lampEffect()} width={width} height={height - fieldTop} seconds={seconds} uniforms={uniforms} />
       </View>
+
+      <Animated.View pointerEvents={isOpen || gone ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, besideLook]}>
+        <PartBesideLamp />
+      </Animated.View>
 
       <GestureDetector gesture={overPlaces}>
         <View

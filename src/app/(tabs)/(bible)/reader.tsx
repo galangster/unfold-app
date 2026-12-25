@@ -40,7 +40,7 @@ import { followRoute, goToVerse, NOWHERE } from '@/lib/bible-place';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { passageReference, verseId, type VersePlace } from '@/lib/bible-study';
 import { endUnlessAt, followPassage, goBack, lastLeft, NO_TRAIL, turnPage } from '@/lib/bible-trail';
-import { ChapterPage } from '@/components/bible/ChapterPage';
+import { ChapterPage, type ChapterPageHandle } from '@/components/bible/ChapterPage';
 import { ChapterPager, type ChapterPagerHandle } from '@/components/bible/ChapterPager';
 import { Study, type StudiedPassage } from '@/components/bible/study/StudySheet';
 import { WayBack } from '@/components/bible/WayBack';
@@ -48,7 +48,7 @@ import { ReaderHeader } from '@/components/bible/ReaderHeader';
 import type { ReaderInks } from '@/components/bible/ReaderBlock';
 import { VerseActions } from '@/components/bible/VerseActions';
 import { ReadingSettingsSheet } from '@/components/bible/ReadingSettingsSheet';
-import { BookChapterNavigator } from '@/components/bible/BookChapterNavigator';
+import { PlacePicker } from '@/components/bible/PlacePicker';
 import { DownloadBibleSheet } from '@/components/bible/DownloadBibleSheet';
 import { BibleNoteSheet } from '@/components/bible/BibleNoteSheet';
 import type { BibleHighlight, BibleHighlightColor } from '@/lib/store';
@@ -84,6 +84,7 @@ type NotedVerses = Pick<BibleHighlight, 'bookId' | 'bookName' | 'chapter' | 'ver
 // own the first time a chapter opens. Persisted so it shows once.
 const bibleReaderHints = new MMKV({ id: 'unfold-bible-reader-hints' });
 const HAS_SEEN_SWIPE_HINT_KEY = 'hasSeenChapterSwipeHint';
+const HAS_USED_PLACE_KEY = 'hasUsedPlaceButton';
 
 export default function BibleReaderScreen() {
   const { colors, isDark } = useTheme();
@@ -152,7 +153,7 @@ export default function BibleReaderScreen() {
   const isFocused = useIsFocused();
   const screenReader = useScreenReaderEnabled();
   const { chrome, away, isAway, bringBack } = useReaderBars({
-    choosing: showActions, hasSideRail: Boolean(sideRail), fixed: screenReader, inFront: isFocused,
+    choosing: showActions || showNavigator, hasSideRail: Boolean(sideRail), fixed: screenReader, inFront: isFocused,
   });
   const clearSelection = useCallback(() => setChosen((before) => ({ ...before, verses: NO_VERSES })), []);
 
@@ -486,7 +487,19 @@ export default function BibleReaderScreen() {
   }, [bringBack, clearSelection, keepUnsavedNote]);
   useEffect(() => { leaveVerses.current(); }, [number]);
 
-  const openNavigator = useCallback(() => setShowNavigator(true), []);
+  // The place button says what it does until it has been used.
+  const [teaches, setTeaches] = useState(() => !(bibleReaderHints.getBoolean(HAS_USED_PLACE_KEY) ?? false));
+  const openNavigator = useCallback(() => {
+    setShowNavigator(true);
+    setTeaches(false);
+    bibleReaderHints.set(HAS_USED_PLACE_KEY, true);
+  }, []);
+  const pageRef = useRef<ChapterPageHandle>(null);
+  const scrubTo = useCallback((verse: number, rests: boolean) => {
+    stayAwake();
+    pageRef.current?.follow(verse, rests);
+  }, [stayAwake]);
+  const closeNavigator = useCallback(() => setShowNavigator(false), []);
   const goToNextChapter = useCallback(() => pagerRef.current?.turn(1), []);
 
   const jumpTo = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
@@ -595,6 +608,7 @@ export default function BibleReaderScreen() {
               onPeeked={handlePeeked}
               renderPage={({ number: page, active, settled, scrollGesture }) => (
                 <ChapterPage
+                  ref={active ? pageRef : undefined}
                   number={page}
                   active={active}
                   settled={settled}
@@ -655,24 +669,11 @@ export default function BibleReaderScreen() {
             covered={showNavigator}
             onOpenNavigator={openNavigator}
             onHeight={setHeaderHeight}
-            leading={(
-              <>
-                {params.fromSearch === 'true' ? (
-                  <PressScale onPress={guardedBack} style={styles.headerButton} accessibilityRole="button" accessibilityLabel="Back to search">
-                    <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-                  </PressScale>
-                ) : null}
-                <PressScale
-                  onPress={openNavigator}
-                  style={styles.headerButton}
-                  testID="reader-open-navigator"
-                  accessibilityRole="button"
-                  accessibilityLabel="Books and chapters"
-                >
-                  <ListBulletsIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-                </PressScale>
-              </>
-            )}
+            leading={params.fromSearch === 'true' ? (
+              <PressScale onPress={guardedBack} style={styles.headerButton} accessibilityRole="button" accessibilityLabel="Back to search">
+                <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
+              </PressScale>
+            ) : null}
             trailing={(
               <>
                 {chapterNotebookNotes.length > 0 && (
@@ -790,13 +791,21 @@ export default function BibleReaderScreen() {
       />
 
       {/* Book & Chapter Navigator */}
-      <BookChapterNavigator
-        visible={showNavigator}
-        currentBookId={bookId}
-        currentChapter={chapter}
-        translation={bibleReaderSettings.translation}
-        onSelect={handleNavigatorSelect}
-        onClose={() => setShowNavigator(false)}
+      <PlacePicker
+        bookId={bookId}
+        chapter={chapter}
+        translation={translation}
+        open={showNavigator}
+        onOpen={openNavigator}
+        onClose={closeNavigator}
+        onGo={handleNavigatorSelect}
+        onScrub={scrubTo}
+        teaches={teaches}
+        away={away}
+        isAway={isAway}
+        inFront={isFocused}
+        hidden={showActions || !isDbReady}
+        beside={studyWidth}
       />
 
       <Toast message={toast?.message ?? null} offer={toast?.made} raised={showsWayBack} onHide={hideToast} />

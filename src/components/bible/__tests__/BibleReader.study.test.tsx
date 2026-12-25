@@ -69,7 +69,7 @@ jest.mock('@/components/SideRail', () => ({ SideRailButton: () => null, SideRail
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/ScriptureExplainSheet', () => ({ ScriptureExplainSheet: () => null }));
 jest.mock('@/components/bible/BibleNoteSheet', () => ({ BibleNoteSheet: () => null }));
-jest.mock('@/components/bible/BookChapterNavigator', () => ({ BookChapterNavigator: () => null }));
+jest.mock('@/components/bible/PlacePicker', () => ({ PlacePicker: () => null }));
 jest.mock('@/components/bible/ChapterPage', () => ({ ChapterPage: () => null }));
 jest.mock('@/components/bible/ChapterPager', () => ({
   ChapterPager: ({ number, renderPage }: ComponentProps<typeof ChapterPager>) =>

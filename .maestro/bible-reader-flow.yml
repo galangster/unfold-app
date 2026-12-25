@@ -2,8 +2,8 @@
 #
 # VERIFIES:
 #   1. The Bible tab lands on the reader (the Bible index auto-forwards).
-#   2. The books-and-chapters header button opens the book/chapter navigator and the
-#      navigator's reference search jumps to an exact chapter.
+#   2. The place button at the foot of the page opens the books, chapters and verses, and the
+#      search there jumps to an exact chapter.
 #   3. Tapping a verse opens the verse context bar.
 #   4. Applying the free (yellow) highlight closes the context bar and writes a
 #      real record — confirmed by finding "Genesis 1:1 (BSB)" in the saved
@@ -32,6 +32,8 @@ appId: com.unfoldapp.ios
     id: "reader-open-navigator"
 - assertVisible:
     id: "bible-navigator"
+- tapOn:
+    id: "bible-navigator-find"
 - tapOn:
     id: "bible-navigator-search"
 - inputText: "Genesis 1"

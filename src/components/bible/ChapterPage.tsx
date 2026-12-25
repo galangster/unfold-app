@@ -1,10 +1,10 @@
 /** @jsxImportSource react */
 import { DEVICE_WORD } from '@/lib/device-word';
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { StyleSheet, UIManager, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type ViewStyle } from 'react-native';
 import { GestureDetector, type NativeGesture } from 'react-native-gesture-handler';
 import Animated, {
-  runOnJS, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
+  runOnJS, scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
 } from 'react-native-reanimated';
 import { ChapterEnd } from '@/components/bible/ChapterEnd';
 import { ChapterOpening } from '@/components/bible/ChapterOpening';
@@ -68,7 +68,13 @@ export interface ReaderChrome {
   onHidden: (hidden: boolean) => void;
 }
 
+export interface ChapterPageHandle {
+  /** Goes along with a finger on the line of verses. `rests` once it has let go there. */
+  follow: (verse: number, rests: boolean) => void;
+}
+
 interface ChapterPageProps extends ReaderPageType {
+  ref?: Ref<ChapterPageHandle>;
   number: number;
   active: boolean;
   /** Its page turn is over. */
@@ -111,6 +117,7 @@ function ChapterToCome() {
 
 /** One chapter, with its own scroll. The pager keeps the ones beside it ready. */
 export const ChapterPage = React.memo(function ChapterPage({
+  ref,
   number, active, settled, translation, pageLayout, showNumbers, redLetters, inks, layoutKey, width, side, frameStyle, contentStyle,
   chosen, coveredBelow, target, chrome, scrollGesture, onPressVerse, onHoldVerse, onReadTo, onNext, onOpenNavigator,
   fontSize, lineHeight, fontFamily, fontScale,
@@ -228,10 +235,12 @@ export const ChapterPage = React.memo(function ChapterPage({
     setKeysRef.current = { contentKey, layoutKey };
   }
 
+  const guided = useAnimatedRef<Animated.ScrollView>();
   const setScrollViewRef = useCallback((node: ScrollView | null) => {
     scrollRef.current = node;
+    if (node) guided(node as unknown as Animated.ScrollView);
     if (node === null) scrollNativeTargetRef.current = null;
-  }, []);
+  }, [guided]);
   const scrollPageTo = useCallback((y: number, animated: boolean) => {
     draggingRef.current = false;
     restedAtRef.current = y;
@@ -268,6 +277,40 @@ export const ChapterPage = React.memo(function ChapterPage({
       }
     }, PLACES_SETTLE_MS);
   }, [reducedMotion, scrollPageTo, verses]);
+  // Along the line of verses the page is drawn after the finger on the UI thread.
+  const guide = useSharedValue(-1);
+  useAnimatedReaction(() => guide.value, (y, before) => {
+    if (y >= 0 && before !== null && y !== before) scrollTo(guided, 0, y, false);
+  }, [guided]);
+  useImperativeHandle(ref, () => ({
+    follow: (wanted, rests) => {
+      const verse = nearestVerse(verses, wanted);
+      const top = topsRef.current[verse];
+      if (top === undefined) {
+        // Not built this far yet.
+        wantRef.current = { verse, found: rests, glides: false };
+        setShown(layout.length);
+      } else {
+        const range = Math.max(0, contentHeightRef.current - viewHeightRef.current);
+        const y = verse === 1 ? 0 : Math.min(range, Math.max(0, top - ROOM_ABOVE_FOUND));
+        wantRef.current = null;
+        draggingRef.current = false;
+        restedAtRef.current = y;
+        anchorRef.current = verse;
+        bySelf.value = true;
+        if (timersRef.current.rest) clearTimeout(timersRef.current.rest);
+        timersRef.current.rest = setTimeout(() => { bySelf.value = false; }, OWN_GLIDE_MS);
+        guide.value = offset.value;
+        guide.value = reducedMotion ? y : withTiming(y, Move.arrive);
+      }
+      if (!rests) return;
+      onReadTo(number, verse);
+      if (top === undefined) return;
+      setFoundVerse(verse);
+      if (timersRef.current.found) clearTimeout(timersRef.current.found);
+      timersRef.current.found = setTimeout(() => setFoundVerse(null), FOUND_LIGHT_MS);
+    },
+  }), [bySelf, guide, layout.length, number, offset, onReadTo, reducedMotion, verses]);
   const handleScrollViewLayout = useCallback((event: LayoutChangeEvent) => {
     const { height } = event.nativeEvent.layout;
     // A window that turns can keep the width of its words and still lose height.
