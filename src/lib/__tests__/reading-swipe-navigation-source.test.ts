@@ -54,7 +54,7 @@ describe('reading swipe navigation source contract', () => {
       /Gesture\.Pan\(\)[\s\S]{0,1500}?\[viewingDay, availableDays, reflectionToolbar/,
     )?.[0] ?? '';
 
-    expect(panGestureBlock).toContain('.enabled(reflectionToolbar === null)');
+    expect(panGestureBlock).toContain('.enabled(reflectionToolbar === null && unfolded === null)');
     expect(panGestureBlock).toContain('.onEnd((event, success) => {');
     expect(panGestureBlock).toContain('if (!success) return;');
     expect(panGestureBlock).toContain('.onFinalize((_event, success) => {');

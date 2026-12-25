@@ -6,6 +6,7 @@ import { COMPANION_HALOS, COMPANION_TONE_NAMES, useCompanionLook, type Companion
 import { COMPANION_FORMS, type CompanionForm } from '@/lib/companion-forms';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality, type CompanionPersonality } from '@/lib/companion-personality';
 import { commitDailyReminderSetting, requestNotificationPermissions } from '@/lib/notifications';
+import { chooseYear, useYearChoice, YEAR_KEEP_WORDS, YEAR_KEEPS, type YearEaster, type YearKeep } from '@/lib/church-year-choice';
 import { FONT_SIZE_VALUES } from '@/lib/reading-size';
 import { PASSCODE, setJournalLock, unlocksWith, useJournalLock } from '@/lib/journal-lock';
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
@@ -236,6 +237,16 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
       return { state: 'done', title: 'Vibration', detail: on ? 'On' : 'Off', text: on ? 'Vibration is on.' : 'Vibration is off.', undo: { id: 'look.touch', args: { on: before } } };
     },
   },
+  setting<YearKeep>({
+    id: 'year.keep', group: 'look', icon: 'sun', title: 'How you keep the church year', example: 'Change how I keep the church year',
+    ask: 'How do you keep the year?', choices: YEAR_KEEPS.map((value) => ({ value, label: YEAR_KEEP_WORDS[value].label })), read: () => useYearChoice.getState().keep,
+    write: (keep) => chooseYear({ keep }), text: (_label, value) => (value === 'none' ? 'I’ve taken the year off Today.' : 'The year will show it that way.'),
+  }),
+  setting<YearEaster>({
+    id: 'year.easter', group: 'look', icon: 'sun', title: 'Which Easter you keep', example: 'Follow the Orthodox Easter',
+    ask: 'Which Easter do you keep?', choices: [{ label: 'Western', value: 'western' }, { label: 'Orthodox', value: 'eastern' }], read: () => useYearChoice.getState().easter,
+    write: (easter) => chooseYear({ easter }), text: (label) => `The year follows the ${label} dates now.${useYearChoice.getState().keep === 'none' ? ' It’s still off, so ask me to turn on the church year to see it.' : ''}`,
+  }),
   setting<'5' | '15' | '30'>({
     id: 'reading.length', group: 'readings', icon: 'clock', title: 'How long my readings are', example: 'Make my readings shorter',
     ask: 'How long would you like to sit with it?', choices: DURATIONS, read: () => String(user()?.readingDuration ?? 15) as '5' | '15' | '30',

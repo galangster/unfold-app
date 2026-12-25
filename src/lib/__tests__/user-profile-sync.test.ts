@@ -86,7 +86,7 @@ describe('user profile sync payloads', () => {
     expect(data).not.toHaveProperty('companionPersonality');
   });
   it('carries what the companion remembers, so it comes back on a new phone', () => {
-    const companionMemory = { on: true, notes: [{ id: 'a', text: 'You work nights.', at: 1 }] };
+    const companionMemory = { on: true, readsNotes: false, notes: [{ id: 'a', text: 'You work nights.', at: 1 }] };
     expect(buildUserProfileSyncData({ ...baseUser, companionMemory }).settings).toMatchObject({ companionMemory });
     expect(buildUserProfileSyncData(baseUser).settings).not.toHaveProperty('companionMemory');
   });

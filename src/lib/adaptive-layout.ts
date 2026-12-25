@@ -256,17 +256,25 @@ export function adaptivePaneLane(
 }
 
 /**
+ * The two pages of a window that may have a fold between them, or null. An iPad
+ * never folds, at any window size. Elsewhere a paired window under
+ * FOLD_MAX_WIDTH may be an open folding phone.
+ */
+export function adaptiveFoldPanes(layout: AdaptiveLayout): AdaptivePanes | null {
+  const panes = !onIPad() && layout.width < FOLD_MAX_WIDTH ? resolveAdaptivePanes(layout) : null;
+  return panes?.axis === 'row' ? panes : null;
+}
+
+/**
  * The lane for a control that floats over any page, such as the lamp: the
- * middle of the window, and never the fold. An iPad never folds, at any window
- * size. Elsewhere a paired window under FOLD_MAX_WIDTH may be an open folding
- * phone, so there the control stands in the second page.
+ * middle of the window, and never the fold. On an open folding phone it stands
+ * in the second page.
  */
 export function adaptiveFloatLane(
   layout: AdaptiveLayout,
   options: { margin?: number; maxWidth?: number } = {},
 ): { left: number; width: number } {
-  const mayFold = !onIPad() && layout.width < FOLD_MAX_WIDTH;
-  return adaptivePaneLane(layout, mayFold ? resolveAdaptivePanes(layout) : null, options);
+  return adaptivePaneLane(layout, adaptiveFoldPanes(layout), options);
 }
 
 export function adaptiveFrameStyle(maxWidth: number): AdaptiveFrameStyle {

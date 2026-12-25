@@ -57,6 +57,7 @@ function appNow(state: AppState, user: UserProfile, isPremium: boolean | undefin
     ...line('Bible translation', user.bibleTranslation),
     ...line('Reading length', user.readingDuration ? `${user.readingDuration} minutes` : undefined),
     `Remembering things about them: ${resolveCompanionMemory(user.companionMemory).on ? 'on' : 'off'}`,
+    `Looking at their Bible highlights, Bible notes and notebook: ${resolveCompanionMemory(user.companionMemory).readsNotes ? 'on' : 'off'}`,
     // Unknown for a moment after a cold start. Then nothing is said, rather than "no" to a member.
     ...line('Premium', isPremium === undefined ? undefined : isPremium ? 'yes' : 'no'),
   ];
@@ -72,6 +73,7 @@ function recentActions(messages: readonly CompanionMessage[]): string[] {
       // A note's card is named after its first words, and a deleted one is not told about again. Nor is what they had forgotten.
       const about = action.id.startsWith('note.') ? 'A note'
         : action.id === 'memory.keep' ? 'Remembering things about them'
+          : action.id === 'memory.notes' ? 'Looking at their Bible highlights, Bible notes and notebook'
           : action.id.startsWith('memory.') ? 'Something you remembered'
             : [action.title, action.detail].filter(Boolean).join(', ').replace(/\s+/g, ' ').slice(0, MAX_ABOUT);
       return [`${state}: ${about}`];

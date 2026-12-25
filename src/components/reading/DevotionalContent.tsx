@@ -24,6 +24,7 @@ import { fetchVerseLocal, fetchVerse, type VerseResult } from '@/lib/bible-api';
 import { useCrossReferenceWords } from '@/hooks/useCrossReferenceWords';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { dayTitleStyle } from './day-title';
+import type { UnfoldFrom } from './PassageUnfolds';
 import { ScriptureVerseBlock } from './ScriptureVerseBlock';
 import { DevotionalWebView } from './DevotionalWebView';
 import type { DevotionalWebViewCommands, HighlightsChangedEvent } from './DevotionalWebView';
@@ -63,6 +64,8 @@ export interface DisplayedScripture {
 }
 
 interface DevotionalContentProps {
+  /** The passage opens into its chapter from where it stands. Without it, or without the Bible on the phone, `onScriptureTap` answers. */
+  onUnfold?: (from: UnfoldFrom) => void;
   day: DevotionalDay;
   fontSize: FontSize;
   isBookmarked?: boolean;
@@ -212,6 +215,7 @@ export function DevotionalContent({
   onGoToPrayer,
   readingProgress,
   settled = false,
+  onUnfold,
 }: DevotionalContentProps) {
   const { colors, isDark } = useTheme();
   const method = day.studyMethod ? BIBLE_STUDY_METHODS[day.studyMethod] : undefined;
@@ -274,6 +278,7 @@ export function DevotionalContent({
   const scriptureBlockTopRef = useRef<number | null>(null);
   const devotionalWebViewTopRef = useRef(0);
   const contentRootRef = useRef<View>(null);
+  const wordsRef = useRef<View>(null);
   const scriptureSectionRef = useRef<View>(null);
   const devotionalSectionRef = useRef<View>(null);
   const reflectionSectionRef = useRef<View>(null);
@@ -493,7 +498,8 @@ export function DevotionalContent({
           <PressFade
             onPress={() => {
               Touch.tap();
-              onScriptureTap?.(day.scriptureReference);
+              if (!passage || !onUnfold || !wordsRef.current) return onScriptureTap?.(day.scriptureReference);
+              wordsRef.current.measureInWindow((left, top, width, height) => onUnfold({ left, top, width, height, passage, textStyle: scriptureTextStyle }));
             }}
             hitSlop={{ left: Reach.close, right: Reach.close }}
             style={dcStyles.scriptureRefLink}
@@ -528,7 +534,7 @@ export function DevotionalContent({
 
         {/* Scripture text — fontSize is dynamic. Verse-by-verse when the
             local Bible DB supplied the passage, so each verse is highlightable. */}
-        <View>
+        <View ref={wordsRef} collapsable={false}>
           <LightOver playKey={displayScripture && !settled ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
           {passage ? (
             <ScriptureVerseBlock passage={passage} textStyle={scriptureTextStyle} mutedColor={colors.textMuted} isDark={isDark} />

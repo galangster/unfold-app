@@ -285,6 +285,15 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
+          name="year"
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'fade',
+            // A sideways drag turns the ring.
+            gestureEnabled: false,
+          }}
+        />
+        <Stack.Screen
           name="method"
           options={{
             presentation: 'fullScreenModal',

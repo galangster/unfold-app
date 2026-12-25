@@ -39,6 +39,8 @@ import { useLampClock } from './useLampClock';
 export type LampItem = {
   key: string;
   label: string;
+  /** Where it leads from the words on the page now, when it doesn't lead where it always does. */
+  line?: string;
   accessibilityLabel: string;
   testID: string;
   /** The place the reader is in. */
@@ -101,6 +103,7 @@ const Name = memo(function Name({ item, index, left, top, width, height, open, n
   // At rest a name is the same gold as the roads. As the light comes to it, it is lit.
   const gold = colors.accent;
   const bright = colors.text;
+  const lineLook = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, own.value)) }));
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(own.value, [0, 1], [gold, bright]) }));
   return (
     <>
@@ -117,6 +120,7 @@ const Name = memo(function Name({ item, index, left, top, width, height, open, n
         accessibilityRole="button"
         accessibilityState={{ selected: item.lit }}
         accessibilityLabel={item.accessibilityLabel}
+        accessibilityHint={item.line}
         accessibilityShowsLargeContentViewer
         accessibilityLargeContentTitle={item.label}
         testID={item.testID}
@@ -125,6 +129,12 @@ const Name = memo(function Name({ item, index, left, top, width, height, open, n
         style={styles.touch}
       >
         <View pointerEvents="none" style={styles.nameInside}>
+          {/* Told only as the light comes to it, so the open lamp stays quiet. */}
+          {item.line ? (
+            <Animated.View style={[styles.nameLine, lineLook]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.label} style={[styles.nameLineText, { color: colors.textMuted }]}>{item.line}</Text>
+            </Animated.View>
+          ) : null}
           <AnimatedText numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.control} style={[styles.nameText, ink]}>
             {item.label}
           </AnimatedText>
@@ -507,7 +517,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
           accessibilityHint={isOpen ? undefined : 'Shows every place in Unfold'}
           accessibilityState={{ expanded: isOpen }}
           // Each place is also one action away, without opening the lamp.
-          accessibilityActions={[...(Platform.OS === 'android' ? [{ name: 'activate' }] : []), ...items.map((item) => ({ name: item.key, label: item.label }))]}
+          accessibilityActions={[...(Platform.OS === 'android' ? [{ name: 'activate' }] : []), ...items.map((item) => ({ name: item.key, label: item.line ? `${item.label}, ${item.line}` : item.label }))]}
           onAccessibilityTap={toggle}
           accessibilityShowsLargeContentViewer
           accessibilityLargeContentTitle={label}
@@ -539,5 +549,8 @@ const styles = StyleSheet.create({
   // The sign under it is drawn with the roads. In a short window a name may rise past its
   // touch, which ends where the next place begins, rather than shrink to fit inside it.
   nameInside: { position: 'absolute', left: 0, right: 0, bottom: SIGN_HEIGHT, alignItems: 'center' },
+  // Only one is lit at a time, so it may reach past its name's room.
+  nameLine: { alignSelf: 'stretch', marginHorizontal: -Spacing['6'], alignItems: 'center' },
+  nameLineText: { ...Type.line.text.xs, textAlign: 'center' },
   nameText: { ...Type.block.title.lg, letterSpacing: Tracking.wide, textAlign: 'center' },
 });
