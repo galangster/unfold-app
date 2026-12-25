@@ -218,12 +218,16 @@ export function InlineReflectionJournal({
     failedResponsesRef.current.clear();
     hasPendingSaveRef.current = false;
     setCheckSignals(new Map());
+    // A shorter list opens its first question when the open one is gone.
+    setExpandedIndex((open) => (open !== null && open >= questions.length ? 0 : open));
 
     const initial = new Map<number, string>();
     const persisted = new Map<number, boolean>();
     const initialStatuses = new Map<number, ReflectionSaveState>();
-    if (existingEntry?.questionResponses) {
-      for (const qr of existingEntry.questionResponses) {
+    // Read now, since the saves just above may have changed it after this render.
+    const stored = getJournalEntry(devotionalId, dayNumber);
+    if (stored?.questionResponses) {
+      for (const qr of stored.questionResponses) {
         const idx = questions.findIndex((q) => q === qr.question);
         if (idx >= 0) {
           initial.set(idx, qr.response);

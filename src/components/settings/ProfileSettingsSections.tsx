@@ -8,9 +8,10 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { SETTINGS_SECTIONS, SETTINGS_TITLES, type SettingsSection } from '@/components/settings/settings-sections';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
-import { BookOpenTextIcon, FireIcon, NoteIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
+import { BookOpenTextIcon, CircleIcon, FireIcon, NoteIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
 import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { YEAR_KEEP_WORDS, useYearChoice } from '@/lib/church-year-choice';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
 import { performFullLocalReset } from '@/lib/full-reset';
 import { logger } from '@/lib/logger';
@@ -48,6 +49,7 @@ interface ProfileSettingsSectionsProps {
 export function ProfileSettingsSections({ only }: ProfileSettingsSectionsProps) {
   const router = useRouter();
   const { colors } = useTheme();
+  const yearKeep = useYearChoice((s) => s.keep);
   const [premiumFeature, setPremiumFeature] = useState<'voice' | 'theme' | 'font' | 'general' | null>(null);
   const [isErasing, setIsErasing] = useState(false);
   const [askingToErase, setAskingToErase] = useState(false);
@@ -83,9 +85,14 @@ export function ProfileSettingsSections({ only }: ProfileSettingsSectionsProps) 
 
   const groups: Record<SettingsSection, ReactNode> = {
     readings: (
-      <PersonalContextSection>
-        <WritingStyleRows />
-      </PersonalContextSection>
+      <>
+        <PersonalContextSection>
+          <WritingStyleRows />
+        </PersonalContextSection>
+        <View style={getSettingsCardStyle(colors)}>
+          <SettingsRow icon={CircleIcon} label="The church year" detail={YEAR_KEEP_WORDS[yearKeep].label} last onPress={() => router.push({ pathname: '/year', params: { ask: '1' } })} />
+        </View>
+      </>
     ),
     companion: <CompanionPersonalitySection />,
     reminders: (

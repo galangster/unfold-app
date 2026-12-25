@@ -3,6 +3,10 @@ import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { LightMove, LightStep } from '@/constants/light';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { MARKER_LEAN } from '@/lib/marker-stroke';
+
+/** The tip of a marker is cut at a slant. */
+const TIP = `${(Math.atan(MARKER_LEAN) * 180) / Math.PI}deg`;
 
 /** A long passage is inked as fast as this many lines. */
 const MOST_LINES = 5;
@@ -14,12 +18,14 @@ export const INK_DRIES = MOST_LINES * LightStep.ink + LightMove.ink.duration + 1
  * One line of highlighter, drawn from its start to its end when the reader makes
  * the mark. A mark that was already there is simply there.
  */
-export function InkStroke({ line, width, drawn, style, children }: {
+export function InkStroke({ line, width, drawn, leans = false, style, children }: {
   /** Which line of the passage this is. */
   line: number;
   width: number;
   /** Draw it now. */
   drawn: boolean;
+  /** Drawn by a slanted tip. */
+  leans?: boolean;
   style: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
@@ -38,8 +44,12 @@ export function InkStroke({ line, width, drawn, style, children }: {
   }, [at, draws, line]);
 
   // The window slides open while the ink inside it stays where it is.
-  const open = useAnimatedStyle(() => ({ transform: [{ translateX: (at.value - 1) * width }] }));
-  const still = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - at.value) * width }] }));
+  const open = useAnimatedStyle(() => ({ transform: leans
+    ? [{ translateX: (at.value - 1) * width }, { skewX: `-${TIP}` }]
+    : [{ translateX: (at.value - 1) * width }] }));
+  const still = useAnimatedStyle(() => ({ transform: leans
+    ? [{ skewX: TIP }, { translateX: (1 - at.value) * width }]
+    : [{ translateX: (1 - at.value) * width }] }));
   return (
     <Animated.View pointerEvents="none" style={[style, styles.window, open]}>
       <Animated.View style={[StyleSheet.absoluteFill, still]}>{children}</Animated.View>

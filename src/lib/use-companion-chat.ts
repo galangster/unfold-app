@@ -755,6 +755,7 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
               // This app names the earlier chats a reply looked at, so the
               // server may look. It must not for an app that cannot say so.
               showsEarlierChats: true,
+              readsNotes: companionMemory().readsNotes,
               appActions,
             }),
             abortController.signal,

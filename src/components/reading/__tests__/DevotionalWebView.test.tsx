@@ -85,7 +85,7 @@ jest.mock('@/lib/store', () => ({
     medium: { body: 18 },
     large: { body: 20 },
   },
-  useUnfoldStore: { getState: jest.fn(() => ({ devotionals: [], bibleReaderSettings: { translation: 'BSB' }, addBookmark: mockAddBookmark, bookmarks: mockBookmarks, removeBookmark: mockRemoveBookmark })) },
+  useUnfoldStore: { getState: jest.fn(() => ({ devotionals: [{ id: 'dev-1', title: 'Quiet Path Series' }], bibleReaderSettings: { translation: 'BSB' }, addBookmark: mockAddBookmark, bookmarks: mockBookmarks, removeBookmark: mockRemoveBookmark })) },
 }));
 
 jest.mock('@/lib/logger', () => ({
@@ -505,8 +505,8 @@ describe('DevotionalWebView highlight interactions', () => {
     const html = getWebViewProps(tree).source.html as string;
     const script = getWebViewProps(tree).injectedJavaScript as string;
 
-    expect(html).toContain('--hl-yellow-bg: linear-gradient(100deg, rgba(255, 236, 80, 0.34), rgba(255, 236, 80, 0.72) 12%, rgba(255, 236, 80, 0.63) 88%, rgba(255, 236, 80, 0.30));');
-    expect(html).toContain('--hl-yellow-color: currentColor;');
+    expect(html).toContain('--hl-yellow-bg: linear-gradient(99.4deg, transparent 0.17em, rgba(246, 205, 74, 0.66) 0.2em');
+    expect(html).toContain('--hl-yellow-color: #1C1710;');
     expect(html).toContain('mark.highlight-yellow { background-image: var(--hl-yellow-bg); color: var(--hl-yellow-color); }');
     // Colour comes from the stylesheet rule alone; no inline style to fight it.
     expect(script).not.toContain("style: 'background: var(--hl-'");
@@ -526,12 +526,11 @@ describe('DevotionalWebView highlight interactions', () => {
     const html = getWebViewProps(tree).source.html as string;
     const script = getWebViewProps(tree).injectedJavaScript as string;
 
-    expect(html).toContain('--hl-yellow-bg: linear-gradient(100deg, rgba(255, 232, 106, 0.16), rgba(255, 232, 106, 0.34) 12%, rgba(255, 232, 106, 0.30) 88%, rgba(255, 232, 106, 0.14));');
-    expect(html).toContain('--hl-yellow-color: currentColor;');
+    expect(html).toContain('--hl-yellow-bg: linear-gradient(99.4deg, transparent 0.17em, rgba(246, 205, 74, 0.24) 0.2em');
+    expect(html).toContain('--hl-yellow-color: #FFFCF7;');
     expect(html).toContain('mark.highlight-yellow { background-image: var(--hl-yellow-bg); color: var(--hl-yellow-color); }');
     // The stroke is sized to the glyphs, not the inline box, and keeps its
     // felt-tip corners on every wrapped line.
-    expect(html).toContain('border-radius: 0.55em 0.3em 0.5em 0.35em;');
     expect(html).toContain('box-decoration-break: clone;');
     expect(script).not.toContain('padding: 0; border-radius: 2px;');
   });
@@ -1297,8 +1296,8 @@ describe('DevotionalWebView Aa / theme updates without remounting', () => {
     expect(script).toContain(`"--text":"${LightColors.text}"`);
     expect(script).toContain(`"--muted":"${LightColors.textMuted}"`);
     expect(script).toContain(`"--toolbar-bg":"${LightColors.backgroundElevated}"`);
-    expect(script).toContain('"--hl-yellow-bg":"linear-gradient(100deg, rgba(255, 236, 80, 0.34), rgba(255, 236, 80, 0.72) 12%, rgba(255, 236, 80, 0.63) 88%, rgba(255, 236, 80, 0.30))"');
-    expect(script).toContain('"--hl-yellow-color":"currentColor"');
+    expect(script).toContain('"--hl-yellow-bg":"linear-gradient(99.4deg, transparent 0.17em, rgba(246, 205, 74, 0.66) 0.2em');
+    expect(script).toContain('"--hl-yellow-color":"#1C1710"');
     expect(script).toContain('"--body-font-size":"18px"');
 
     // The mock theme hands out a fresh `colors` object every render; an
@@ -1556,6 +1555,12 @@ describe('DevotionalWebView selection actions (RN side)', () => {
     expect(announceSpy).toHaveBeenCalledWith('Already in Saved');
   });
 
+  it('saves the series title from the store when the page passes none', () => {
+    const tree = renderReader({ devotionalTitle: undefined });
+    send(tree, { type: 'SELECTION_ACTION', action: 'bookmark', requestId: 6, text: 'Rest', reference: '' });
+    expect(mockAddBookmark).toHaveBeenCalledWith(expect.objectContaining({ devotionalTitle: 'Quiet Path Series' }));
+  });
+
   it('closes the bar without saving when the reader has no devotional', () => {
     const tree = renderReader({ devotionalId: undefined });
     send(tree, { type: 'SELECTION_ACTION', action: 'bookmark', requestId: 5, text: 'Rest', reference: '' });
@@ -1566,14 +1571,15 @@ describe('DevotionalWebView selection actions (RN side)', () => {
   });
 
   it('shares prose and Scripture through the share sheet with the link only in the message', async () => {
-    const tree = renderReader();
+    // The reading page passes no title, so the store is where one could come from.
+    const tree = renderReader({ devotionalTitle: undefined });
     send(tree, { type: 'SELECTION_ACTION', action: 'share', requestId: 1, text: 'Rest is a gift.', reference: '' });
     send(tree, { type: 'SELECTION_ACTION', action: 'share', requestId: 2, text: 'Come to me', reference: 'Matthew 11:28' });
     await act(async () => {});
 
     expect(shareSpy).toHaveBeenCalledTimes(2);
     expect(shareSpy.mock.calls[0]).toEqual([{
-      message: '“Rest is a gift.”\n\nExcerpt from Quiet Path Series, Day 1: A Quiet Path\nShared from Unfold · https://unfoldapp.co',
+      message: '“Rest is a gift.”\n\nExcerpt from Day 1: A Quiet Path\nShared from Unfold · https://unfoldapp.co',
     }]);
     expect(shareSpy.mock.calls[1]).toEqual([{
       message: '“Come to me”\nMatthew 11:28 BSB\n\nShared from Unfold · https://unfoldapp.co',

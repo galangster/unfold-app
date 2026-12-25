@@ -296,6 +296,18 @@ describe('Lamp', () => {
     expect(screen.queryByLabelText('Bible tab')).toBeNull();
   });
 
+  it('says where a place leads from the page now, over its name and to VoiceOver', () => {
+    const led = items().map((item) => (item.label === 'Bible' ? { ...item, line: 'Psalm 23:1' } : item));
+    render(lamp({ items: led }));
+    down(); lift();
+    expect(screen.getAllByText('Psalm 23:1')).toHaveLength(1);
+    expect(screen.getByTestId('bottom-tab-bible').props.accessibilityHint).toBe('Psalm 23:1');
+    expect(screen.getByTestId('bottom-tab-journal').props.accessibilityHint).toBeUndefined();
+    const labels = screen.getByTestId('lamp-light').props.accessibilityActions.map(({ label }: { label: string }) => label);
+    expect(labels).toContain('Bible, Psalm 23:1');
+    expect(labels).toContain('Journal');
+  });
+
   it('is out of reach while something stands in its place, and closes for it', () => {
     const view = render(lamp());
     down(); lift(0, 0, State.FAILED);

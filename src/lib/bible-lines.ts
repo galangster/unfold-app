@@ -116,7 +116,7 @@ function cut(runs: readonly BibleRun[], from: number, to: number): BibleRun[] {
   return out;
 }
 
-/** The lines that a run of verses covers. */
+/** The lines that a run of verses covers. A mark begins at the words, not at the number before them. */
 export function markLines(
   runs: readonly BibleRun[],
   lines: readonly BibleSetLine[],
@@ -125,7 +125,8 @@ export function markLines(
 ): BibleMark[] {
   const covered = verseSpans(runs).filter((span) => span.verse >= firstVerse && span.verse <= lastVerse);
   if (covered.length === 0) return [];
-  const from = covered[0].from;
+  let from = covered[0].from;
+  for (const run of runs) if (run.verse === covered[0].verse && run.kind !== 'words') from += run.text.length;
   // The space after the last word is not part of the mark.
   const whole = runs.map((run) => run.text).join('');
   let to = covered[covered.length - 1].to;

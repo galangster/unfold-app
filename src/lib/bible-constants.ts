@@ -143,7 +143,7 @@ export const CATEGORY_LABELS: Record<BibleCategory, string> = {
 };
 
 // Category grouping and labels stay here. The hub palette lives in
-// bible-hub-category-palette.ts. BookChapterNavigator stays single-accent.
+// bible-hub-category-palette.ts. PlacePicker stays single-accent.
 
 // ─── Derived collections ─────────────────────────────────────────────────────
 
@@ -410,7 +410,7 @@ export function parseCitationSpans(reference: string): CitationSpan[] | null {
   if (single) return [single];
 
   const trimmed = reference.trim();
-  const range = trimmed.match(/^(.+?\s)(\d{1,3})(?::(\d{1,3}))?\s*[-–—]\s*(\d{1,3})(?::(\d{1,3}))?$/);
+  const range = trimmed.match(/^([^:]+?\s)(\d{1,3})(?::(\d{1,3}))?\s*[-–—]\s*(\d{1,3})(?::(\d{1,3}))?$/);
   // "5:3-7" is one chapter, and "5-7:3" is not a citation.
   if (range && Boolean(range[3]) === Boolean(range[5])) {
     const [, book, firstChapter, firstVerse, lastChapter, lastVerse] = range;

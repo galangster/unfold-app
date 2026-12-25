@@ -259,6 +259,7 @@ const { ReadingScreen } = require('@/app/(tabs)/(today)/reading');
 const { useUnfoldStore } = require('@/lib/store') as typeof import('@/lib/store');
 const { DevotionalContent } = require('@/components/reading/DevotionalContent');
 const { FacingPanes } = require('@/components/ui/FacingPanes');
+const { PressScale } = require('@/components/ui/PressScale');
 const { InlineReflectionJournal } = require('@/components/reading/InlineReflectionJournal');
 
 type Node = {
@@ -274,6 +275,7 @@ type ReaderTree = { root: Node; update: (element: React.ReactElement) => void; u
 
 const PHONE = { width: 390, height: 844, insetTop: 47, insetBottom: 34, insetLeft: 0, insetRight: 0 };
 const DUO_OPEN = { width: 951, height: 669, insetTop: 24, insetBottom: 20, insetLeft: 0, insetRight: 0 };
+const IPAD_UPRIGHT = { width: 834, height: 1210, insetTop: 24, insetBottom: 20, insetLeft: 0, insetRight: 0 };
 const DUO_UPRIGHT = { width: 669, height: 951, insetTop: 24, insetBottom: 20, insetLeft: 0, insetRight: 0 };
 
 function seedReader(dayOverrides: Record<string, unknown> = {}) {
@@ -385,9 +387,29 @@ describe('reader facing page', () => {
   });
 
   it.each([
+    ['iPhone Duo', DUO_UPRIGHT],
+    ['iPad', IPAD_UPRIGHT],
+  ])('is one page on an upright %s, with the reflection after the reading', async (_label, window) => {
+    const tree = await renderAt(window);
+    expect(tree.root.findByType(FacingPanes).props.panes).toBeNull();
+    expect(tree.root.findAllByProps({ testID: 'reflection-facing-page' })).toHaveLength(0);
+    expect(tree.root.findAllByProps({ testID: 'reading-reflection-section' }).length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  it('is one page sideways too when the reader wants that', async () => {
+    useUnfoldStore.getState().setReadingPages('sideways', 'one');
+    const tree = await renderAt(DUO_OPEN);
+    expect(tree.root.findByType(FacingPanes).props.panes).toBeNull();
+    expect(tree.root.findAllByProps({ testID: 'reading-reflection-section' }).length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  it.each([
     ['open', DUO_OPEN],
-    ['upright', DUO_UPRIGHT],
+    ['upright, as chosen', DUO_UPRIGHT],
   ])('moves the one reflection journal to the facing page on a Duo %s', async (_label, window) => {
+    useUnfoldStore.getState().setReadingPages('upright', 'reading-first');
     const tree = await renderAt(window);
     expect(tree.root.findAllByProps({ testID: 'reading-reflection-section' })).toHaveLength(0);
     const inputs = responseInputs(tree.root);
@@ -498,6 +520,7 @@ describe('reader facing page', () => {
 
   it('keeps a stacked column unpaired for a day without questions', async () => {
     seedReader({ reflectionQuestions: undefined });
+    useUnfoldStore.getState().setReadingPages('upright', 'reading-first');
     const tree = await renderAt(DUO_UPRIGHT);
     expect(tree.root.findByType(FacingPanes).props.panes).toBeNull();
     act(() => tree.unmount());
@@ -560,6 +583,7 @@ describe('reader continuity across a pane change', () => {
       keyboardListeners.set(event, listener);
       return { remove: jest.fn() };
     }) as never);
+    useUnfoldStore.getState().setReadingPages('upright', 'reading-first');
     const tree = await renderAt(DUO_UPRIGHT);
     const input = responseInputs(tree.root)[0] as unknown as { props: { onFocus: () => void } };
     act(() => {
@@ -588,6 +612,7 @@ describe('reader continuity across a pane change', () => {
       keyboardListeners.set(event, listener);
       return { remove: jest.fn() };
     }) as never);
+    useUnfoldStore.getState().setReadingPages('upright', 'reading-first');
     const tree = await renderAt(DUO_UPRIGHT);
     const [header] = tree.root.findAllByProps({ testID: 'reader-header' });
     act(() => {
@@ -611,6 +636,156 @@ describe('reader continuity across a pane change', () => {
       keyboardListeners.get('keyboardWillHide')?.({ endCoordinates: { height: 0 } });
     });
     expect(isHiddenFromAccessibility(tree.root.findByType(DevotionalContent))).toBe(false);
+    act(() => tree.unmount());
+  });
+
+  it('leaves the pages alone when the keyboard opens under a reflection on top', async () => {
+    const keyboardListeners = new Map<string, (event: unknown) => void>();
+    const { Keyboard } = require('react-native');
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, listener: (event: unknown) => void) => {
+      keyboardListeners.set(event, listener);
+      return { remove: jest.fn() };
+    }) as never);
+    useUnfoldStore.getState().setReadingPages('upright', 'reading-second');
+    const tree = await renderAt(DUO_UPRIGHT);
+    const before = tree.root.findByType(FacingPanes).props.panes;
+    const input = responseInputs(tree.root)[0] as unknown as { props: { onFocus: () => void } };
+    act(() => {
+      input.props.onFocus();
+      keyboardListeners.get('keyboardWillShow')?.({ endCoordinates: { height: 400 } });
+    });
+    expect(tree.root.findByType(FacingPanes).props.panes).toEqual(before);
+    expect(isHiddenFromAccessibility(tree.root.findByType(DevotionalContent))).toBe(false);
+    act(() => tree.unmount());
+  });
+
+  it('trades sides without starting either page over, and keeps the way back at the top left', async () => {
+    const tree = await renderAt(DUO_OPEN);
+    const reading = tree.root.findByType(DevotionalContent);
+    const backs = () => tree.root.findAllByProps({ accessibilityLabel: 'Go back' })
+      .filter((node) => typeof node.props.onPress === 'function' && node.type === PressScale);
+    const input = responseInputs(tree.root)[0] as unknown as { props: { onFocus?: () => void; onChangeText: (text: string) => void } };
+    act(() => {
+      input.props.onFocus?.();
+      input.props.onChangeText(DRAFT);
+    });
+    const slotOf = (node: Node) => paneSlots(tree.root).findIndex((slot) => slot.findAllByType(PressScale).includes(node));
+    expect(backs()).toHaveLength(1);
+    expect(slotOf(backs()[0])).toBe(0);
+
+    await act(async () => {
+      useUnfoldStore.getState().setReadingPages('sideways', 'reading-second');
+    });
+    expect(tree.root.findByType(FacingPanes).props.panes).toMatchObject({ axis: 'row', swapped: true });
+    expect(tree.root.findByType(DevotionalContent)).toBe(reading);
+    expect(responseInputs(tree.root)[0].props.value).toBe(DRAFT);
+    expect(backs()).toHaveLength(1);
+    expect(slotOf(backs()[0])).toBe(2);
+    act(() => tree.unmount());
+  });
+
+  it('stands the writing toolbar at the foot of a reflection on top, until a keyboard is on the screen', async () => {
+    useUnfoldStore.getState().setReadingPages('upright', 'reading-second');
+    const tree = await renderAt(DUO_UPRIGHT);
+    const input = responseInputs(tree.root)[0] as unknown as { props: { onFocus: () => void } };
+    act(() => input.props.onFocus());
+    const panes = tree.root.findByType(FacingPanes).props.panes as { first: number; gutter: number };
+    const [toolbar] = tree.root.findAllByProps({ testID: 'reflection-keyboard-toolbar' });
+    expect(toolbar.props.offset).toEqual({ closed: -(panes.first + panes.gutter), opened: 0 });
+    act(() => tree.unmount());
+  });
+
+  it.each([
+    ['', {}],
+    [', on a day that ends in its act', { act: 'Text one person.' }],
+  ])('keeps an answer to a later question in view when the device is turned upright%s', async (_label, day) => {
+    seedReader(day);
+    const tree = await renderAt(DUO_OPEN);
+    tapQuestion(tree.root, 2, SECOND_QUESTION);
+    const input = responseInputs(tree.root, SECOND_QUESTION)[0] as unknown as { props: { onFocus?: () => void; onChangeText: (text: string) => void } };
+    act(() => {
+      input.props.onFocus?.();
+      input.props.onChangeText(DRAFT);
+    });
+
+    await resizeTo(tree, DUO_UPRIGHT);
+    const upright = responseInputs(tree.root, SECOND_QUESTION);
+    expect(upright).toHaveLength(1);
+    expect(isInsideFacingPage(tree.root, upright[0])).toBe(false);
+    expect(upright[0].props.value).toBe(DRAFT);
+    // Clearing the answer keeps the field that is being written in.
+    act(() => (upright[0].props.onChangeText as (text: string) => void)(''));
+    expect(responseInputs(tree.root, SECOND_QUESTION)).toHaveLength(1);
+    act(() => tree.unmount());
+  });
+
+  describe('when the list of questions changes under words that are not saved yet', () => {
+    const typed = 'In the walk home, and again at dinner.';
+    type Field = { props: { value: string; onFocus?: () => void; onChangeText: (text: string) => void } };
+    const first = (tree: ReaderTree) => responseInputs(tree.root)[0] as unknown as Field;
+    const saved = () => useUnfoldStore.getState().getJournalEntry(DEVOTIONAL_ID, 1)?.questionResponses
+      ?.find((row) => row.question === QUESTION)?.response;
+    const write = (tree: ReaderTree, text: string) => act(() => {
+      first(tree).props.onFocus?.();
+      first(tree).props.onChangeText(text);
+    });
+    const answer = (question: string, response: string) => {
+      const store = useUnfoldStore.getState();
+      const id = store.getJournalEntry(DEVOTIONAL_ID, 1)?.id ?? store.addJournalEntry({ devotionalId: DEVOTIONAL_ID, dayNumber: 1, content: '' });
+      store.updateQuestionResponse(id, question, response);
+    };
+
+    it('keeps them on closing the device, and writes on from them', async () => {
+      answer(QUESTION, 'In the walk home');
+      answer(SECOND_QUESTION, 'The phone.');
+      const tree = await renderAt(DUO_UPRIGHT);
+      expect(responseInputs(tree.root)).toHaveLength(1);
+      write(tree, typed);
+      await resizeTo(tree, PHONE);
+      expect(first(tree).props.value).toBe(typed);
+      write(tree, `${typed}!`);
+      await act(async () => tree.unmount());
+      expect(saved()).toBe(`${typed}!`);
+    });
+
+    it('keeps them when another device brings an answer to a later question', async () => {
+      answer(QUESTION, 'In the walk home');
+      const tree = await renderAt(DUO_UPRIGHT);
+      write(tree, typed);
+      await act(async () => answer(SECOND_QUESTION, 'The phone.'));
+      expect(tree.root.findAllByProps({ accessibilityLabel: `Reflection question 2: ${SECOND_QUESTION}` }).length).toBeGreaterThan(0);
+      expect(first(tree).props.value).toBe(typed);
+      write(tree, `${typed}!`);
+      await act(async () => tree.unmount());
+      expect(saved()).toBe(`${typed}!`);
+    });
+
+    it('counts one question once the device is closed on the second', async () => {
+      answer(SECOND_QUESTION, 'The phone.');
+      const tree = await renderAt(DUO_UPRIGHT);
+      tapQuestion(tree.root, 2, SECOND_QUESTION);
+      await resizeTo(tree, PHONE);
+      act(() => first(tree).props.onFocus?.());
+      const [toolbar] = tree.root.findAllByProps({ testID: 'reflection-keyboard-toolbar' });
+      expect(toolbar.findAllByProps({ questionIndex: 0, questionCount: 1 })).toHaveLength(1);
+      act(() => tree.unmount());
+    });
+  });
+
+  it('keeps words typed on the facing page when the reader chooses one page', async () => {
+    const tree = await renderAt(DUO_OPEN);
+    const input = responseInputs(tree.root)[0] as unknown as { props: { onFocus?: () => void; onChangeText: (text: string) => void } };
+    act(() => {
+      input.props.onFocus?.();
+      input.props.onChangeText(DRAFT);
+    });
+    await act(async () => {
+      useUnfoldStore.getState().setReadingPages('sideways', 'one');
+    });
+    const inline = responseInputs(tree.root);
+    expect(inline).toHaveLength(1);
+    expect(isInsideFacingPage(tree.root, inline[0])).toBe(false);
+    expect(inline[0].props.value).toBe(DRAFT);
     act(() => tree.unmount());
   });
 });

@@ -370,6 +370,7 @@ Grant premium first or the note surfaces stay locked.
    flowdeck ui simulator tap --by-id "bottom-tab-bible"
    flowdeck ui simulator assert visible --by-id "bible-reader-screen"
    flowdeck ui simulator tap --by-id "reader-open-navigator"
+   flowdeck ui simulator tap --by-id "bible-navigator-find"
    flowdeck ui simulator tap --by-id "bible-navigator-search"
    flowdeck ui simulator type "Genesis 1"
    flowdeck ui simulator tap --by-id "bible-search-goto"

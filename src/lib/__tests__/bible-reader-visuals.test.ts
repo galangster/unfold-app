@@ -57,16 +57,15 @@ describe('Bible reader visual polish helpers', () => {
 });
 
 describe('getBibleHighlightStrokeStyle', () => {
-  it('anchors the stroke to the letters inside a tall line box', () => {
-    // 18px Lora on a 30px line: em box starts 6px down; ascender top 0.2em in.
-    const style = getBibleHighlightStrokeStyle({ x: 12, y: 40, width: 180, height: 30 }, 18, { top: 0.2, height: 1.13 });
-    expect(style).toEqual({
-      position: 'absolute',
-      left: 9,
-      top: 50,
-      width: 186,
-      height: 20,
-      borderRadius: 2,
-    });
+  const line = { x: 12, y: 40, width: 180, height: 30 };
+
+  it('sets the stroke on the letters, from the middle of a tall line', () => {
+    // Lora at 18 on a line of 30: the middle is at 55, and the tallest letter 7.9 above it.
+    expect(getBibleHighlightStrokeStyle(line, 18, { rise: 0.44, height: 1.06 }))
+      .toEqual({ left: 7, top: 47, width: 191, height: 19 });
+  });
+
+  it('starts closer to the words when a verse number stands before them', () => {
+    expect(getBibleHighlightStrokeStyle(line, 18, { rise: 0.44, height: 1.06 }, true)).toMatchObject({ left: 10, width: 188 });
   });
 });

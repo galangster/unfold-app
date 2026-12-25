@@ -7,12 +7,14 @@ import { AppState } from 'react-native';
 import { InterFontFamily, SourceSerifFontFamily, FontSize } from '@/constants/fonts';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { ReadingMargin } from './reading-margins';
 import type { ThemeCategory, DevotionalType } from '../constants/devotional-types';
 import type { CompanionMemory } from './companion-notes';
 import type { CompanionPersonality } from './companion-personality';
 import { logBugError, logBugEvent } from './bug-logger';
 import { logger } from './logger';
 import { getRecentReviewRequests } from './review-prompt-policy';
+import { DEFAULT_READING_PAGES, type ReadingPages, type ReadingPagesChoice, type WindowHold } from './reading-pages';
 import { applyUndoActionsWithSync } from './journal-undo';
 import { mmkvStorage } from './mmkv-storage';
 import { askForEverythingOnNextSync, hasLostSyncedSlice, setDamagedLibraryAside } from './damaged-library';
@@ -193,6 +195,8 @@ export interface BibleReaderSettings {
   translation: 'BSB' | 'KJV';
   /** How the chapter is set. Paragraphs, unless the reader chose otherwise. */
   pageLayout?: 'paragraphs' | 'verses';
+  /** The space beside the words. Medium, unless the reader chose otherwise. */
+  margin?: ReadingMargin;
   /** The words of Jesus in red. On, unless the reader turned it off. */
   redLetters?: boolean;
 }
@@ -892,6 +896,8 @@ interface UnfoldState {
   bibleChaptersRead: number[];
   bibleReaderSettings: BibleReaderSettings;
   readerBrightness: number | null;
+  /** One page or two in a devotional, for each way this device is held. Kept on this device. */
+  readingPages: ReadingPagesChoice;
 
   // Bible Reader Actions
   addBibleHighlight: (highlight: Omit<BibleHighlight, 'id' | 'createdAt'>) => void;
@@ -903,6 +909,7 @@ interface UnfoldState {
   getLastBiblePosition: () => BibleReadingPosition | null;
   updateBibleReaderSettings: (updates: Partial<BibleReaderSettings>) => void;
   setReaderBrightness: (value: number | null) => void;
+  setReadingPages: (hold: WindowHold, pages: ReadingPages) => void;
 
   // Notebook
   notes: Note[];
@@ -1063,6 +1070,7 @@ const initialState = {
     translation: 'BSB' as const,
   } as BibleReaderSettings,
   readerBrightness: null as number | null,
+  readingPages: DEFAULT_READING_PAGES,
 };
 
 // WR-23: session-scoped flags are reset on every launch (see
@@ -2537,6 +2545,8 @@ export const useUnfoldStore = create<UnfoldState>()(
         })),
 
       setReaderBrightness: (value) => set({ readerBrightness: value }),
+
+      setReadingPages: (hold, pages) => set((state) => ({ readingPages: { ...state.readingPages, [hold]: pages } })),
 
       // Notebook actions
       addNote: (note) => {

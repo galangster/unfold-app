@@ -44,8 +44,8 @@ interface ChapterPagerProps {
   /** The chapter being read, by its number. Mount a new pager to jump to a chapter further away. */
   number: number;
   width: number;
-  /** The reader turned to the chapter beside this one. */
-  onTurn: (direction: -1 | 1) => void;
+  /** The reader turned to the chapter beside this one, by its number. */
+  onTurn: (to: number, from: number) => void;
   /** Shows that pages turn. */
   peeks: boolean;
   onPeeked: () => void;
@@ -65,10 +65,11 @@ export function ChapterPager({ ref, number, width, onTurn, peeks, onPeeked, rend
   // Where the reader is, in chapters. Between two whole numbers a page is being turned.
   const at = useSharedValue(number);
   const from = useSharedValue(number);
-  // The chapter the page is on its way to. It runs ahead of `number` until React has caught up.
+  // The chapter the page is on its way to. It runs ahead of `number` until React has caught up,
+  // and the next turn starts from it, so quick flicks go through several chapters.
   const heading = useSharedValue(number);
-  const caught = useSharedValue(false);
-  useEffect(() => { heading.value = number; }, [heading, number]);
+  const askedRef = useRef(number);
+  useEffect(() => { if (askedRef.current === number) heading.value = number; }, [heading, number]);
 
   const scrollGestures = useRef(new Map<number, NativeGesture>());
   const gestureFor = (page: number) => {
@@ -92,28 +93,30 @@ export function ChapterPager({ ref, number, width, onTurn, peeks, onPeeked, rend
     }, AFTER_TURN_MS);
     return () => clearTimeout(timer);
   }, [number, settled]);
-  const bringBeside = useCallback(() => {
-    setKept((pages) => (pages.includes(number - 1) && pages.includes(number + 1)
+  const bringBeside = useCallback((home: number) => {
+    setKept((pages) => (pages.includes(home - 1) && pages.includes(home + 1)
       ? pages
-      : [...new Set([...pages, number - 1, number, number + 1])]));
-  }, [number]);
+      : [...new Set([...pages, home - 1, home, home + 1])]));
+  }, []);
   const pages = [...new Set([...kept, number])].filter((page) => inBible(page) && Math.abs(page - number) <= 2).sort((a, b) => a - b);
 
-  const turnTo = useCallback((direction: -1 | 1) => {
-    if (inBible(number + direction)) onTurn(direction);
-  }, [number, onTurn]);
+  const turnTo = useCallback((to: number) => {
+    const from = askedRef.current;
+    askedRef.current = to;
+    onTurn(to, from);
+  }, [onTurn]);
 
   const turn = useCallback((direction: -1 | 1) => {
-    if (!inBible(number + direction)) return;
-    bringBeside();
-    heading.value = number + direction;
-    at.value = reducedMotion ? number + direction : withSpring(number + direction, SpringConfig.smooth);
-    onTurn(direction);
-  }, [at, bringBeside, heading, number, onTurn, reducedMotion]);
+    const home = askedRef.current;
+    const to = home + direction;
+    if (!inBible(to)) return;
+    bringBeside(home);
+    heading.value = to;
+    at.value = reducedMotion ? to : withSpring(to, SpringConfig.smooth);
+    turnTo(to);
+  }, [at, bringBeside, heading, reducedMotion, turnTo]);
   React.useImperativeHandle(ref, () => ({ turn }), [turn]);
 
-  const canGoBack = inBible(number - 1);
-  const canGoOn = inBible(number + 1);
   const pan = useMemo(() => Gesture.Pan()
     // The page's own scroll waits until this has let go. A thumb's arc would
     // otherwise be taken by the scroll, which read as "swiping does nothing".
@@ -123,45 +126,47 @@ export function ChapterPager({ ref, number, width, onTurn, peeks, onPeeked, rend
     .failOffsetY([-SWIPE_FAIL_Y, SWIPE_FAIL_Y])
     .onStart(() => {
       'worklet';
-      // A page can be caught while it is still turning, once the chapter it goes to is open.
-      caught.value = heading.value === number;
-      if (!caught.value) return;
+      // A page can be caught while it is still turning.
       cancelAnimation(at);
       from.value = at.value;
-      runOnJS(bringBeside)();
+      runOnJS(bringBeside)(heading.value);
     })
     .onUpdate((event) => {
       'worklet';
-      if (!caught.value) return;
+      const home = heading.value;
       let to = from.value - event.translationX / width;
-      if (!canGoBack && to < number) to = number + (to - number) / EDGE_RESISTANCE;
-      if (!canGoOn && to > number) to = number + (to - number) / EDGE_RESISTANCE;
-      at.value = Math.min(number + 1, Math.max(number - 1, to));
+      const pastEnd = to < home ? home <= FIRST_CHAPTER : home >= LAST_CHAPTER;
+      if (pastEnd) to = home + (to - home) / EDGE_RESISTANCE;
+      at.value = Math.min(home + 1, Math.max(home - 1, to));
     })
     .onEnd((event) => {
       'worklet';
-      if (!caught.value) return;
+      const home = heading.value;
       const speed = -event.velocityX;
       const direction = pageTurnDirection({
-        gone: (at.value - number) * width, dragged: (at.value - from.value) * width, speed, threshold: distanceThreshold, canGoOn, canGoBack,
+        gone: (at.value - home) * width,
+        dragged: (at.value - from.value) * width,
+        speed,
+        threshold: distanceThreshold,
+        canGoOn: home < LAST_CHAPTER,
+        canGoBack: home > FIRST_CHAPTER,
       });
-      heading.value = number + direction;
-      at.value = reducedMotion
-        ? number + direction
-        : withSpring(number + direction, { ...SpringConfig.smooth, velocity: speed / width });
-      if (direction !== 0) runOnJS(turnTo)(direction);
+      const to = home + direction;
+      heading.value = to;
+      at.value = reducedMotion ? to : withSpring(to, { ...SpringConfig.smooth, velocity: speed / width });
+      if (direction !== 0) runOnJS(turnTo)(to);
     }),
-  [at, bringBeside, canGoBack, canGoOn, caught, distanceThreshold, from, heading, number, reducedMotion, turnTo, width]);
+  [at, bringBeside, distanceThreshold, from, heading, number, reducedMotion, turnTo, width]);
 
   useEffect(() => {
     if (!peeks || !settled || heading.value !== number) return;
     onPeeked();
-    const direction = canGoOn ? 1 : -1;
+    const direction = inBible(number + 1) ? 1 : -1;
     at.value = withDelay(beat(1), withSequence(
       withTiming(number + direction * PEEK, { duration: Duration.slow, easing: Ease.out }),
       withDelay(beat(1), withTiming(number, { duration: Duration.slow, easing: Ease.out })),
     ));
-  }, [at, canGoOn, heading, number, onPeeked, peeks, settled]);
+  }, [at, heading, number, onPeeked, peeks, settled]);
 
   return (
     <GestureDetector gesture={pan}>

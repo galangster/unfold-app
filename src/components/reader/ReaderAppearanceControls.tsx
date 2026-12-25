@@ -28,6 +28,9 @@ interface ReaderAppearanceControlsProps {
   bibleFontSize?: number;
   onBibleFontSizeChange?: (value: number) => void;
 
+  /** How the pages stand, under the text size. */
+  pages?: ReactNode;
+
   readingFont: ReadingFontId;
   onReadingFontChange: (font: ReadingFontId) => void;
   isPremium: boolean;
@@ -49,6 +52,7 @@ export function ReaderAppearanceControls({
   onFontSizeKindChange,
   bibleFontSize,
   onBibleFontSizeChange,
+  pages,
   readingFont,
   onReadingFontChange,
   isPremium,
@@ -89,6 +93,8 @@ export function ReaderAppearanceControls({
             />,
           )
         : null}
+
+      {pages}
 
       <View style={styles.row}>
         <Text style={[styles.label, { color: colors.text }]}>Brightness</Text>

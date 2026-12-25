@@ -18,11 +18,12 @@ Stage: 5  Next: build with the Xcode 27.1 RC image, then run the Stage 5 checks 
 
 ## Decisions
 - Open display: facing pages in the reader, open-book series spread, two pages for Today, You and the wind-down, docked Ask history that can hide: chosen (agent, 2026-09-30) — extends the facing-page direction accepted 2026-09-14
-- Tall regular window (Duo upright, iPad portrait): reading above, reflection below; the reading steps aside while typing: chosen (agent, 2026-09-30)
+- Tall regular window (Duo upright, iPad portrait): reading above, reflection below; the reading steps aside while typing: chosen (agent, 2026-09-30). No longer the default since 2026-12-25, see below
 - Today pages: equal, not 1.35:1: chosen (Nick, 2026-09-30, Fable audit) — keeps the devotional card off the fold
 - Stay with this prayer and Stay with this passage: every width: chosen (Nick, 2026-09-30, Fable audit) — closing the device must not remove them
 - Reflection desk on iPad portrait too: chosen (Nick, 2026-09-30, Fable audit) — size classes cannot tell an upright Duo from an iPad
 - Every reading pairs on an open display; a day without questions gets a quiet facing page: chosen (Nick, 2026-09-30) — the header stays off the fold
+- Held upright, a reading is one calm page on a Duo and an iPad; sideways it stays two; under Aa the reader picks one page or two and the reading's side, for each hold: asked for by Nick, 2026-12-25. This replaces the stacked default of the two lines on tall windows above
 - Hinge: no hinge action completes a day or finishes a prayer; a wind-down dimmer stays an opt-in idea for a native hinge bridge (Nick, 2026-09-30)
 - Front-screen rail: tabs with names in the side strip, folding into one Menu button while reading, with the reading tools above it (coordinator, 2026-12-23, under Nick's overnight go-ahead)
 - The rail is Unfold's own view, not Apple's native bar: native tabs would change the tab bar on every device and drop the companion's name, the first-run tour and the hidden You tab. Reopen with Expo SDK 58

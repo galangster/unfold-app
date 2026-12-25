@@ -1,7 +1,8 @@
 import React from 'react';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { ScrollView } from 'react-native';
-import { ChapterPage } from '@/components/bible/ChapterPage';
+import { ChapterPage, type ChapterPageHandle } from '@/components/bible/ChapterPage';
+import type { BlockPlace } from '@/components/bible/ReaderBlock';
 import { useUnfoldStore } from '@/lib/store';
 
 const PSALM_117 = 478 + 117;
@@ -18,13 +19,30 @@ jest.mock('@/lib/store', () => ({
   })),
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: {}, isDark: true }) }));
-jest.mock('react-native-gesture-handler', () => ({ GestureDetector: ({ children }: { children: unknown }) => children }));
+jest.mock('react-native-gesture-handler', () => {
+  const pan = () => {
+    const handlers: Record<string, unknown> = {};
+    const gesture: Record<string, unknown> = { handlers };
+    for (const name of ['activateAfterLongPress', 'maxPointers', 'shouldCancelWhenOutside']) gesture[name] = () => gesture;
+    for (const name of ['onStart', 'onUpdate', 'onFinalize']) gesture[name] = (handler: unknown) => { handlers[name] = handler; return gesture; };
+    return gesture;
+  };
+  return { Gesture: { Pan: pan }, GestureDetector: ({ children }: { children: unknown }) => children };
+});
+jest.mock('@/lib/haptics');
 jest.mock('react-native-reanimated', () => {
   const native = jest.requireActual('react-native');
   return {
     __esModule: true,
     default: { View: native.View, ScrollView: native.ScrollView },
     runOnJS: (fn: unknown) => fn,
+    scrollTo: (_list: unknown, _x: number, y: number) => { mockFrame.scrolledTo = y; },
+    useFrameCallback: (each: (frame: { timeSincePreviousFrame: number }) => void) => {
+      mockFrame.next = () => each({ timeSincePreviousFrame: 16 });
+      return { setActive: () => {} };
+    },
+    useAnimatedReaction: () => {},
+    useAnimatedRef: () => () => {},
     useAnimatedScrollHandler: () => () => {},
     useAnimatedStyle: (style: () => object) => style(),
     useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
@@ -37,7 +55,10 @@ jest.mock('react-native-reanimated', () => {
 });
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('@/hooks/useBibleChapter', () => ({ useBibleChapter: () => ({ verses: mockVerses, isLoading: false, isError: false, refetch: () => {} }) }));
-type Placed = (contentKey: string, layoutKey: string, places: { verse: number; opens: boolean; top: number; bottom: number }[]) => void;
+type Placed = (contentKey: string, layoutKey: string, places: { verse: number; opens: boolean; top: number; bottom: number }[], stands: BlockPlace) => void;
+/** One block with two verses, the second one from 400 on. */
+const STANDS: BlockPlace = { id: 'a', top: 0, bottom: 460, verseUnder: (_x, y) => (y < 400 ? 1 : 2) };
+const mockFrame = { next: () => {}, scrolledTo: 0 };
 const mockBlock: { onPlace?: Placed; contentKey?: string } = {};
 jest.mock('@/components/bible/ReaderBlock', () => ({
   ReaderBlock: ({ onPlace, contentKey }: { onPlace: Placed; contentKey: string }) => {
@@ -62,8 +83,8 @@ describe('ChapterPage', () => {
     const element = (
       <ChapterPage
         number={PSALM_117} active settled translation="BSB" pageLayout="paragraphs" showNumbers redLetters
-        inks={{ isDark: true, text: '#fff', number: '#888', accent: '#c8a55c', red: '#e88' }}
-        layoutKey="phone" width={390} frameStyle={{}} contentStyle={{}} chosen={noVerses} coveredBelow={0} target={null}
+        inks={{ isDark: true, text: '#fff', number: '#888', accent: '#c8a55c', red: '#e88', onInk: { text: '#fff', red: '#fbb' } }}
+        layoutKey="phone" width={390} side={32} frameStyle={{}} contentStyle={{}} chosen={noVerses} coveredBelow={0} target={null}
         chrome={chrome} scrollGesture={{} as never} onPressVerse={() => {}} onHoldVerse={() => {}} onReadTo={onReadTo}
         onNext={() => {}} onOpenNavigator={() => {}} fontSize={20} lineHeight={36} fontFamily="SourceSerif" fontScale={1}
         {...props}
@@ -122,13 +143,104 @@ describe('ChapterPage', () => {
     expect(onReadTo).toHaveBeenLastCalledWith(PSALM_117, 2);
   });
 
+  it('goes along with a finger on the line of verses, and stays where it lets go', () => {
+    const ref = React.createRef<ChapterPageHandle>();
+    draw({ ref });
+    measure(3_000);
+    act(() => {
+      mockBlock.onPlace!(mockBlock.contentKey!, 'phone', [
+        { verse: 1, opens: true, top: 0, bottom: 400 },
+        { verse: 2, opens: true, top: 400, bottom: 460 },
+      ], STANDS);
+      jest.advanceTimersByTime(1_000);
+    });
+    onReadTo.mockClear();
+    act(() => ref.current!.follow(2, false));
+    expect(onReadTo).not.toHaveBeenCalled();
+    act(() => ref.current!.follow(9, true));
+    expect(onReadTo).toHaveBeenCalledWith(PSALM_117, 2);
+  });
+
+  it('marks today’s reading as a thread and an older one where it begins, one for each place', () => {
+    const reading = (key: string, from: number, to: number, today: boolean) => ({ kind: 'reading' as const, key, from, to, today, now: today, at: 0, devotionalId: 'd', series: '', dayNumber: 1, title: '', words: '' });
+    const place = (secondBottom: number) => act(() => {
+      mockBlock.onPlace!(mockBlock.contentKey!, 'phone', [
+        { verse: 1, opens: true, top: 0, bottom: 400 },
+        { verse: 2, opens: true, top: 400, bottom: secondBottom },
+      ], STANDS);
+      jest.advanceTimersByTime(1_000);
+    });
+    const marks = () => tree!.root.findAll((node) => typeof node.props.now === 'boolean' && typeof node.type !== 'string').map(({ props: { now, top, bottom } }) => ({ now, top, bottom }));
+    draw({ story: [reading('today', 2, Infinity, true), reading('old', 2, 2, false), reading('older', 1, 1, false)] });
+    expect(marks()).toEqual([]);
+    place(460);
+    expect(marks()).toEqual([{ now: true, top: 400, bottom: 460 - 12 }, { now: false, top: 18, bottom: 400 - 12 }]);
+    // The verses moved, as when a larger type arrives.
+    place(520);
+    expect(marks()[0].bottom).toBe(520 - 12);
+  });
+
+  it('marks a reading that begins or ends on a verse this translation leaves out by the verses that are here', () => {
+    const reading = (key: string, from: number, to: number) => ({ kind: 'reading' as const, key, from, to, today: true, now: true, at: 0, devotionalId: 'd', series: '', dayNumber: 1, title: '', words: '' });
+    draw({ story: [reading('ends', 2, 3), reading('begins', 5, 6)] });
+    act(() => {
+      mockBlock.onPlace!(mockBlock.contentKey!, 'phone', [
+        { verse: 1, opens: true, top: 0, bottom: 400 }, { verse: 2, opens: true, top: 400, bottom: 460 },
+        { verse: 4, opens: true, top: 460, bottom: 500 }, { verse: 6, opens: true, top: 500, bottom: 600 },
+      ], STANDS);
+      jest.advanceTimersByTime(1_000);
+    });
+    const marks = tree!.root.findAll((node) => typeof node.props.now === 'boolean' && typeof node.type !== 'string').map(({ props: { top, bottom } }) => [top, bottom]);
+    expect(marks).toEqual([[400, 460 - 12], [500, 600 - 12]]);
+  });
+
+  it('takes the verses a held finger goes over, and goes along at the foot of the screen', () => {
+    const onHoldVerse = jest.fn();
+    draw({ onHoldVerse, contentStyle: { paddingTop: 60 } });
+    measure(3_000);
+    act(() => {
+      mockBlock.onPlace!(mockBlock.contentKey!, 'phone', [
+        { verse: 1, opens: true, top: 0, bottom: 400 },
+        { verse: 2, opens: true, top: 400, bottom: 460 },
+      ], STANDS);
+      jest.advanceTimersByTime(1_000);
+    });
+    const { GestureDetector } = jest.requireMock('react-native-gesture-handler');
+    const { handlers } = tree!.root.findAllByType(GestureDetector)[1].props.gesture;
+    // The column starts 60 below the head of the screen.
+    const finger = (absoluteY: number) => ({ x: 40, y: absoluteY - 60, absoluteY });
+    act(() => handlers.onStart(finger(300)));
+    expect(onHoldVerse).toHaveBeenLastCalledWith(1, true);
+    act(() => { handlers.onUpdate(finger(500)); mockFrame.next(); });
+    expect(onHoldVerse).toHaveBeenLastCalledWith(2, false);
+    expect(onHoldVerse).toHaveBeenCalledTimes(2);
+    expect(mockFrame.scrolledTo).toBe(0);
+    act(() => { handlers.onUpdate(finger(790)); mockFrame.next(); });
+    expect(mockFrame.scrolledTo).toBeGreaterThan(5);
+    act(() => handlers.onFinalize());
+    const stopped = mockFrame.scrolledTo;
+    act(() => mockFrame.next());
+    expect(mockFrame.scrolledTo).toBe(stopped);
+  });
+
+  it('leaves the title and the card for the next chapter to a slow press', () => {
+    draw({});
+    const { GestureDetector } = jest.requireMock('react-native-gesture-handler');
+    const { ChapterOpening } = jest.requireMock('@/components/bible/ChapterOpening');
+    const { ChapterEnd } = jest.requireMock('@/components/bible/ChapterEnd');
+    const words = tree!.root.findAllByType(GestureDetector)[1];
+    expect(tree!.root.findAllByType(ChapterOpening)).toHaveLength(1);
+    expect(words.findAllByType(ChapterOpening)).toHaveLength(0);
+    expect(words.findAllByType(ChapterEnd)).toHaveLength(0);
+  });
+
   describe('with a verse chosen, when the window changes', () => {
     const scrolls: number[] = [];
     const place = (layoutKey: string, secondTop: number, secondBottom: number) => act(() => {
       mockBlock.onPlace!(mockBlock.contentKey!, layoutKey, [
         { verse: 1, opens: true, top: 0, bottom: secondTop },
         { verse: 2, opens: true, top: secondTop, bottom: secondBottom },
-      ]);
+      ], STANDS);
       jest.advanceTimersByTime(1_000);
     });
     const list = () => tree!.root.findByType(ScrollView);

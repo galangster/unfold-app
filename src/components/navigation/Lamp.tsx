@@ -26,18 +26,21 @@ import { PressOpacity, Size, Spacing } from '@/constants/spacing';
 import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
-import { FACE, fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SIGN, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, lampPlaces, lightOn, PLACE_FOOT, placeOver, placeRoom, placeUnder, SIGN_DROP } from '@/lib/lamp';
+import { FACE, fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SIGN, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, LAMP_WIDTH, lampPlaces, lightOn, PLACE_FOOT, placeOver, placeRoom, placeUnder, SIGN_DROP } from '@/lib/lamp';
 import { lampRead } from '@/lib/lamp-read';
 import { LampSound, loadLampSounds } from '@/lib/lamp-sounds';
 import { useTheme } from '@/lib/theme';
 import { useTodayTour } from '@/lib/today-tour';
 import { VISIBLE_TAB_GROUPS } from '@/lib/visible-tabs';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { PartBesideLamp } from './BesideLamp';
 import { useLampClock } from './useLampClock';
 
 export type LampItem = {
   key: string;
   label: string;
+  /** Where it leads from the words on the page now, when it doesn't lead where it always does. */
+  line?: string;
   accessibilityLabel: string;
   testID: string;
   /** The place the reader is in. */
@@ -47,8 +50,6 @@ export type LampItem = {
   onPress: () => void;
 };
 
-/** The lamp answers a finger this far around it. */
-const LAMP_WIDTH = 112;
 const SIGN_HEIGHT = Spacing['10'];
 const FACE_SIZE = Math.round(FACE * LAMP_SIGN);
 /** What a move of the lamp is, to the hand, to the ear and to the tour of Today, which teaches it. */
@@ -102,6 +103,7 @@ const Name = memo(function Name({ item, index, left, top, width, height, open, n
   // At rest a name is the same gold as the roads. As the light comes to it, it is lit.
   const gold = colors.accent;
   const bright = colors.text;
+  const lineLook = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, own.value)) }));
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(own.value, [0, 1], [gold, bright]) }));
   return (
     <>
@@ -118,6 +120,7 @@ const Name = memo(function Name({ item, index, left, top, width, height, open, n
         accessibilityRole="button"
         accessibilityState={{ selected: item.lit }}
         accessibilityLabel={item.accessibilityLabel}
+        accessibilityHint={item.line}
         accessibilityShowsLargeContentViewer
         accessibilityLargeContentTitle={item.label}
         testID={item.testID}
@@ -126,6 +129,12 @@ const Name = memo(function Name({ item, index, left, top, width, height, open, n
         style={styles.touch}
       >
         <View pointerEvents="none" style={styles.nameInside}>
+          {/* Told only as the light comes to it, so the open lamp stays quiet. */}
+          {item.line ? (
+            <Animated.View style={[styles.nameLine, lineLook]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.label} style={[styles.nameLineText, { color: colors.textMuted }]}>{item.line}</Text>
+            </Animated.View>
+          ) : null}
           <AnimatedText numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.control} style={[styles.nameText, ink]}>
             {item.label}
           </AnimatedText>
@@ -443,6 +452,8 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
 
   // Laid on the whole page; the light's own field adds the rest around the roads.
   const veil = useAnimatedStyle(() => ({ opacity: Math.max(Math.min(1, Math.max(0, open.value) * 1.35) * Veil.glass, cover.value) }));
+  // What stands beside the lamp gives way to the places.
+  const besideLook = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.max(0, open.value) * 2.2) }));
   const labelLook = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, Math.max(0, open.value) * 2.2)) * (1 - Math.min(1, Math.max(0, sunk.value))) }));
 
   return (
@@ -459,6 +470,10 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       <View pointerEvents="none" style={[styles.field, { top: fieldTop }]}>
         <LightField effect={lampEffect()} width={width} height={height - fieldTop} seconds={seconds} uniforms={uniforms} />
       </View>
+
+      <Animated.View pointerEvents={isOpen || gone ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, besideLook]}>
+        <PartBesideLamp />
+      </Animated.View>
 
       <GestureDetector gesture={overPlaces}>
         <View
@@ -502,7 +517,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
           accessibilityHint={isOpen ? undefined : 'Shows every place in Unfold'}
           accessibilityState={{ expanded: isOpen }}
           // Each place is also one action away, without opening the lamp.
-          accessibilityActions={[...(Platform.OS === 'android' ? [{ name: 'activate' }] : []), ...items.map((item) => ({ name: item.key, label: item.label }))]}
+          accessibilityActions={[...(Platform.OS === 'android' ? [{ name: 'activate' }] : []), ...items.map((item) => ({ name: item.key, label: item.line ? `${item.label}, ${item.line}` : item.label }))]}
           onAccessibilityTap={toggle}
           accessibilityShowsLargeContentViewer
           accessibilityLargeContentTitle={label}
@@ -534,5 +549,8 @@ const styles = StyleSheet.create({
   // The sign under it is drawn with the roads. In a short window a name may rise past its
   // touch, which ends where the next place begins, rather than shrink to fit inside it.
   nameInside: { position: 'absolute', left: 0, right: 0, bottom: SIGN_HEIGHT, alignItems: 'center' },
+  // Only one is lit at a time, so it may reach past its name's room.
+  nameLine: { alignSelf: 'stretch', marginHorizontal: -Spacing['6'], alignItems: 'center' },
+  nameLineText: { ...Type.line.text.xs, textAlign: 'center' },
   nameText: { ...Type.block.title.lg, letterSpacing: Tracking.wide, textAlign: 'center' },
 });

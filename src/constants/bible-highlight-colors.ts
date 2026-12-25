@@ -1,12 +1,11 @@
 /**
- * Highlight palette shared by the devotional WebView, the devotional
- * scripture block and the Bible reader, so a mark made in one surface
- * renders as the same ink in the others.
+ * Highlight palette shared by the devotional page, the devotional's scripture
+ * and the Bible reader, so a mark made in one place has the same ink in the
+ * others.
  *
- * The look is a highlighter stroke (chosen 2026-09-10 over a flat marker,
- * an underline wash and a pencil rule). Both themes paint a translucent
- * band behind unchanged text, never colored text, and the ink is uneven
- * like a felt tip: heavier through the middle, softer at both ends.
+ * The look is a marker (Nick's pick, 2026-12-25): one stroke for each line, with
+ * slanted ends and a slightly uneven edge. The ink lies behind the words. At
+ * night it is deep and the words on it turn brighter, so they stay easy to read.
  */
 import type { BibleHighlightColor } from '@/lib/store';
 
@@ -16,60 +15,51 @@ export interface HighlightInk {
   peak: number;
 }
 
-export const HIGHLIGHT_INK: Record<BibleHighlightColor, { light: HighlightInk; dark: HighlightInk }> = {
-  yellow: { light: { rgb: '255, 236, 80', peak: 0.72 }, dark: { rgb: '255, 232, 106', peak: 0.34 } },
-  green: { light: { rgb: '180, 240, 120', peak: 0.62 }, dark: { rgb: '92, 255, 99', peak: 0.28 } },
-  blue: { light: { rgb: '150, 210, 255', peak: 0.62 }, dark: { rgb: '119, 183, 255', peak: 0.32 } },
-  purple: { light: { rgb: '214, 188, 255', peak: 0.56 }, dark: { rgb: '215, 168, 255', peak: 0.32 } },
-  red: { light: { rgb: '255, 180, 180', peak: 0.6 }, dark: { rgb: '255, 122, 122', peak: 0.32 } },
+const PAPER_PEAK = 0.66;
+const NIGHT_PEAK = 0.24;
+
+const INKS: Record<BibleHighlightColor, string> = {
+  yellow: '246, 205, 74',
+  green: '142, 202, 128',
+  blue: '128, 188, 236',
+  purple: '188, 160, 228',
+  red: '244, 152, 142',
 };
+
+export const HIGHLIGHT_INK = Object.fromEntries(Object.entries(INKS).map(([color, rgb]) => [
+  color, { light: { rgb, peak: PAPER_PEAK }, dark: { rgb, peak: NIGHT_PEAK } },
+])) as Record<BibleHighlightColor, { light: HighlightInk; dark: HighlightInk }>;
 
 export function highlightInk(color: BibleHighlightColor, isDark: boolean): HighlightInk {
   return isDark ? HIGHLIGHT_INK[color].dark : HIGHLIGHT_INK[color].light;
 }
 
-/** The felt-tip profile: soft entry, full ink by 12%, a shade lighter
- *  through the body, soft exit. Fractions of `peak` at each stop. */
+/** Words that lie on ink. `red` is for the words of Jesus. */
+export const WORDS_ON_INK = {
+  light: { text: '#1C1710', red: '#9B2217' },
+  dark: { text: '#FFFCF7', red: '#FFBAAE' },
+} as const;
+
+/** Where the ink gathers: a wet start, a drier body, and a last touch as the
+ *  pen lifts. Fractions of `peak` at each stop. */
 export const HIGHLIGHT_STROKE_STOPS: { location: number; alpha: number }[] = [
-  { location: 0, alpha: 0.47 },
-  { location: 0.12, alpha: 1 },
-  { location: 0.88, alpha: 0.87 },
-  { location: 1, alpha: 0.42 },
+  { location: 0, alpha: 1 },
+  { location: 0.08, alpha: 0.79 },
+  { location: 0.8, alpha: 0.7 },
+  { location: 1, alpha: 0.91 },
 ];
+
+/** The slant of the ends, as a CSS gradient angle and in em of the text. */
+const LEAN = { angle: '99.4deg', clear: '0.17em', ink: '0.2em' } as const;
 
 function rgba({ rgb, peak }: HighlightInk, fraction: number): string {
   return `rgba(${rgb}, ${(peak * fraction).toFixed(2)})`;
 }
 
-/** CSS `background-image` for the WebView mark. */
+/** The stroke as a CSS `background-image`. Its ends are clear, which cuts them at a slant. */
 export function highlighterStroke(ink: HighlightInk): string {
   const [entry, full, body, exit] = HIGHLIGHT_STROKE_STOPS;
-  return `linear-gradient(100deg, ${rgba(ink, entry.alpha)}, ${rgba(ink, full.alpha)} ${full.location * 100}%, ${rgba(ink, body.alpha)} ${body.location * 100}%, ${rgba(ink, exit.alpha)})`;
-}
-
-export interface HighlighterStrokeGradient {
-  colors: [string, string, ...string[]];
-  locations: [number, number, ...number[]];
-}
-
-/** The same profile as `colors` + `locations` for expo-linear-gradient. */
-export function highlighterStrokeGradient(ink: HighlightInk): HighlighterStrokeGradient {
-  const colors = HIGHLIGHT_STROKE_STOPS.map((stop) => rgba(ink, stop.alpha)) as HighlighterStrokeGradient['colors'];
-  const locations = HIGHLIGHT_STROKE_STOPS.map((stop) => stop.location) as HighlighterStrokeGradient['locations'];
-  return { colors, locations };
-}
-
-/** Built once: the Bible reader renders one per highlighted verse line, so
- *  rows must not rebuild the arrays on every render. */
-const HIGHLIGHT_STROKE_GRADIENTS = Object.fromEntries(
-  Object.entries(HIGHLIGHT_INK).map(([color, ink]) => [
-    color,
-    { light: highlighterStrokeGradient(ink.light), dark: highlighterStrokeGradient(ink.dark) },
-  ]),
-) as Record<BibleHighlightColor, { light: HighlighterStrokeGradient; dark: HighlighterStrokeGradient }>;
-
-export function highlighterStrokeGradientFor(color: BibleHighlightColor, isDark: boolean): HighlighterStrokeGradient {
-  return isDark ? HIGHLIGHT_STROKE_GRADIENTS[color].dark : HIGHLIGHT_STROKE_GRADIENTS[color].light;
+  return `linear-gradient(${LEAN.angle}, transparent ${LEAN.clear}, ${rgba(ink, entry.alpha)} ${LEAN.ink}, ${rgba(ink, full.alpha)} calc(${LEAN.ink} + ${full.location * 100}%), ${rgba(ink, body.alpha)} ${body.location * 100}%, ${rgba(ink, exit.alpha)} calc(100% - ${LEAN.ink}), transparent calc(100% - ${LEAN.clear}))`;
 }
 
 /** Flat fallback for surfaces that can only paint one color behind text
@@ -81,7 +71,7 @@ export function highlighterFlatBand(ink: HighlightInk): string {
 /** Where the stroke sits for each reading face, in em. Measured 2026-09-10
  *  from the fonts' own metrics: `top` = font-box ascent − tallest ascender
  *  − 0.05; `height` = ascender + descender + 0.10. Anchored to the letters,
- *  not to the font box, which is what made the old band float high. */
+ *  not to the font box, which is what made the old band float high. For CSS. */
 export const HIGHLIGHT_STROKE_FIT: Record<string, { top: number; height: number }> = {
   'Source Serif 4': { top: 0.24, height: 1.09 },
   'EB Garamond': { top: 0.25, height: 1.1 },
@@ -108,8 +98,26 @@ export function webFontNameFor(nativeFont: string): string {
   return READING_FONT_WEB_NAMES[nativeFont] ?? 'Georgia';
 }
 
-export function strokeFitFor(nativeFont: string): { top: number; height: number } {
-  return HIGHLIGHT_STROKE_FIT[webFontNameFor(nativeFont)] ?? HIGHLIGHT_STROKE_FIT.Georgia;
+/** Where the stroke sits on a line of native text, in em of the text. */
+export type StrokeFit = { rise: number; height: number };
+
+/** The same letters in the font files the app bundles, whose boxes differ from
+ *  the web faces. React Native sets the font's own box in the middle of the
+ *  line, so `rise` counts from there up: tallest ascender − (ascent − descent)
+ *  / 2 + 0.05. `height` = ascender + descender + 0.05, so the foot of the
+ *  stroke ends with the longest letters. */
+const NATIVE_STROKE_FIT: Record<string, StrokeFit> = {
+  'Source Serif 4': { rise: 0.5, height: 1.03 },
+  'EB Garamond': { rise: 0.4, height: 1.04 },
+  Lora: { rise: 0.44, height: 1.06 },
+  Inter: { rise: 0.41, height: 0.98 },
+  'Crimson Text': { rise: 0.43, height: 0.95 },
+  Merriweather: { rise: 0.51, height: 1.11 },
+  Georgia: { rise: 0.46, height: 1.02 },
+};
+
+export function strokeFitFor(nativeFont: string): StrokeFit {
+  return NATIVE_STROKE_FIT[webFontNameFor(nativeFont)] ?? NATIVE_STROKE_FIT.Georgia;
 }
 
 /** Solid swatches: the pickers, the reading page's toolbar, and the dots in Saved and Contents. */

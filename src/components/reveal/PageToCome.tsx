@@ -11,10 +11,10 @@ import {
   readerHeaderHeight,
   readerPageTop,
   readingMeasure,
-  resolveAdaptivePanes,
   stacksReaderHeader,
 } from '@/lib/adaptive-layout';
 import { findBookmarkByIdentity } from '@/lib/bookmark-identity';
+import { resolveReadingPanes } from '@/lib/reading-pages';
 import { useUnfoldStore, type DevotionalDay } from '@/lib/store';
 import type { FontSize } from '@/lib/reading-size';
 import { useTheme } from '@/lib/theme';
@@ -40,7 +40,8 @@ export const PageToCome = memo(function PageToCome({ ref, day, devotionalId, fon
   const insets = useSafeAreaInsets();
   const layout = useAdaptiveLayout();
   const sideRail = useSideRail() !== null;
-  const panes = resolveAdaptivePanes(layout, { stacked: Boolean(day.reflectionQuestions?.length) });
+  const pages = useUnfoldStore((state) => state.readingPages);
+  const panes = resolveReadingPanes(layout, pages, { stacked: Boolean(day.reflectionQuestions?.length) });
   const isBookmarked = useUnfoldStore((state) => Boolean(findBookmarkByIdentity(state.bookmarks, {
     devotionalId, dayNumber: day.dayNumber, kind: 'scripture', key: day.scriptureReference,
   })));

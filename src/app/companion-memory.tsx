@@ -25,8 +25,9 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { Arrive, Leave } from '@/lib/arrive';
-import { forgetEverything, forgetNotes, restoreNote, setRemembering } from '@/lib/companion-memory';
+import { forgetEverything, forgetNotes, restoreNote, setReadsNotes, setRemembering } from '@/lib/companion-memory';
 import { resolveCompanionMemory, type CompanionNote } from '@/lib/companion-notes';
+import { DEVICE_WORD } from '@/lib/device-word';
 import { showDialog } from '@/lib/dialog';
 import { formatRelativeDate } from '@/lib/format-relative-date';
 import { Touch } from '@/lib/haptics';
@@ -45,7 +46,7 @@ export default function CompanionMemoryScreen() {
   const guardedBack = useGuardedBack();
   const stored = useUnfoldStore((state) => state.user?.companionMemory);
   const name = useUnfoldStore((state) => resolveCompanionDisplayName(state.user?.companionName, state.companionName)) ?? 'Your companion';
-  const { on, notes } = useMemo(() => resolveCompanionMemory(stored), [stored]);
+  const { on, readsNotes, notes } = useMemo(() => resolveCompanionMemory(stored), [stored]);
   const [forgotten, setForgotten] = useState<CompanionNote | null>(null);
 
   const closes = reducedMotion ? undefined : CLOSES;
@@ -101,6 +102,21 @@ export default function CompanionMemoryScreen() {
                 onValueChange={setRemembering}
                 accessibilityLabel="Remember things about me"
                 accessibilityState={{ checked: on }}
+              />
+            </View>
+            <View style={[styles.row, { borderTopWidth: Stroke.hair, borderTopColor: colors.border }]}>
+              <View style={styles.words}>
+                <Text style={[styles.label, { color: colors.text }]}>Look at my Bible highlights and notes</Text>
+                <Text style={[styles.detail, { color: colors.textMuted }]}>
+                  {readsNotes ? 'Ask what you’ve marked in Psalms, or what you wrote about grace.' : `From this ${DEVICE_WORD}, ${name} can’t see what you’ve marked in your Bible or written in your notebook. Your journal and what you mark in readings are still seen.`}
+                </Text>
+              </View>
+              <Toggle
+                testID="companion-reads-notes-toggle"
+                value={readsNotes}
+                onValueChange={setReadsNotes}
+                accessibilityLabel="Look at my Bible highlights and notes"
+                accessibilityState={{ checked: readsNotes }}
               />
             </View>
           </Animated.View>
