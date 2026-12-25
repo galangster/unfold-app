@@ -26,11 +26,13 @@ import { PressOpacity, Size, Spacing } from '@/constants/spacing';
 import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
-import { fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, lampPlaces, lightOn, placeOver, placeUnder } from '@/lib/lamp';
+import { FACE, fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SIGN, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, lampPlaces, lightOn, PLACE_FOOT, placeOver, placeRoom, placeUnder, SIGN_DROP } from '@/lib/lamp';
 import { lampRead } from '@/lib/lamp-read';
 import { LampSound, loadLampSounds } from '@/lib/lamp-sounds';
 import { useTheme } from '@/lib/theme';
 import { useTodayTour } from '@/lib/today-tour';
+import { VISIBLE_TAB_GROUPS } from '@/lib/visible-tabs';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useLampClock } from './useLampClock';
 
 export type LampItem = {
@@ -40,15 +42,15 @@ export type LampItem = {
   testID: string;
   /** The place the reader is in. */
   lit: boolean;
+  /** The reader's own picture stands in its sign. */
+  face?: boolean;
   onPress: () => void;
 };
 
 /** The lamp answers a finger this far around it. */
 const LAMP_WIDTH = 112;
-const NAME_WIDTH = 124;
-/** A name and, under it, the sign drawn at the end of its road. */
-const NAME_HEIGHT = 88;
 const SIGN_HEIGHT = Spacing['10'];
+const FACE_SIZE = Math.round(FACE * LAMP_SIGN);
 /** What a move of the lamp is, to the hand, to the ear and to the tour of Today, which teaches it. */
 const felt = {
   open: () => { Touch.opens(); LampSound.open(); useTodayTour.getState().lampDid('open'); },
@@ -59,20 +61,26 @@ const felt = {
   choose: (index: number) => { Touch.arrives(); LampSound.arrive(index); useTodayTour.getState().lampDid('choose'); },
 };
 const AnimatedText = Animated.createAnimatedComponent(Text);
-const PLACES = [0, 1, 2, 3, 4] as const;
+const PLACES = VISIBLE_TAB_GROUPS.map((_, index) => index);
+const MIDDLE = (PLACES.length - 1) / 2;
 /** The signs hold still. One list, so that nothing is drawn again for it. */
 const STILL = PLACES.map(() => -1);
 
 const nearest = (near: readonly SharedValue<number>[]) => {
   'worklet';
-  return Math.max(near[0].value, near[1].value, near[2].value, near[3].value, near[4].value);
+  let most = 0;
+  for (let i = 0; i < near.length; i += 1) most = Math.max(most, near[i].value);
+  return most;
 };
 
-const Name = memo(function Name({ item, index, left, top, open, near, sent, reachable, onChoose, onPoint }: {
+const Name = memo(function Name({ item, index, left, top, width, height, open, near, sent, reachable, onChoose, onPoint }: {
   item: LampItem;
   index: number;
   left: number;
   top: number;
+  /** The room for the name and, under it, the sign drawn at the end of its road. */
+  width: number;
+  height: number;
   open: SharedValue<number>;
   near: readonly SharedValue<number>[];
   sent: SharedValue<number>;
@@ -83,20 +91,26 @@ const Name = memo(function Name({ item, index, left, top, open, near, sent, reac
   const { colors } = useTheme();
   const own = near[index];
   // The nearest names come first. Once a place is chosen its own name stays last.
-  const look = useAnimatedStyle(() => {
-    const told = Math.min(1, Math.max(0, open.value * 1.7 - 0.35 - Math.abs(index - 2) * 0.06));
+  const shown = useDerivedValue(() => {
+    const told = Math.min(1, Math.max(0, open.value * 1.7 - 0.35 - Math.abs(index - MIDDLE) * 0.06));
     const come = sent.value === index ? Math.min(1, open.value * 1.6) : told * (sent.value >= 0 ? open.value : 1);
-    return {
-      opacity: come * (1 - Math.max(0, nearest(near) - own.value) * 0.42),
-      transform: [{ scale: 1 + Math.max(0, own.value) * 0.12 }],
-    };
+    return come * (1 - Math.max(0, nearest(near) - own.value) * 0.42);
   });
+  const look = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ scale: 1 + Math.max(0, own.value) * 0.12 }] }));
+  // It grows from its own middle, with the rings the shader draws round it.
+  const faceLook = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ scale: 1 + Math.max(0, own.value) * 0.1 }] }));
   // At rest a name is the same gold as the roads. As the light comes to it, it is lit.
   const gold = colors.accent;
   const bright = colors.text;
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(own.value, [0, 1], [gold, bright]) }));
   return (
-    <Animated.View style={[styles.name, { left: left - NAME_WIDTH / 2, top: top + SIGN_HEIGHT - Spacing['2'] - NAME_HEIGHT }, look]}>
+    <>
+    {item.face ? (
+      <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.face, { left: left - FACE_SIZE / 2, top: top + SIGN_DROP - FACE_SIZE / 2 }, faceLook]}>
+        <ProfileAvatar size={FACE_SIZE} />
+      </Animated.View>
+    ) : null}
+    <Animated.View style={[styles.name, { left: left - width / 2, top: top + PLACE_FOOT - height, width, height }, look]}>
       <PressScale
         activeOpacity={PressOpacity.none}
         accessible={reachable}
@@ -109,13 +123,16 @@ const Name = memo(function Name({ item, index, left, top, open, near, sent, reac
         testID={item.testID}
         onPressIn={() => onPoint(index)}
         onPress={() => onChoose(index)}
-        style={styles.nameInside}
+        style={styles.touch}
       >
-        <AnimatedText numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.control} style={[styles.nameText, ink]}>
-          {item.label}
-        </AnimatedText>
+        <View pointerEvents="none" style={styles.nameInside}>
+          <AnimatedText numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.control} style={[styles.nameText, ink]}>
+            {item.label}
+          </AnimatedText>
+        </View>
       </PressScale>
     </Animated.View>
+    </>
   );
 });
 
@@ -171,9 +188,10 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   const near2 = useSharedValue(0);
   const near3 = useSharedValue(0);
   const near4 = useSharedValue(0);
-  const near = useMemo(() => [near0, near1, near2, near3, near4], [near0, near1, near2, near3, near4]);
+  const near5 = useSharedValue(0);
+  const near = useMemo(() => [near0, near1, near2, near3, near4, near5], [near0, near1, near2, near3, near4, near5]);
   // When the light came to each place, on the clock of the moving lines.
-  const came = useSharedValue([0, 0, 0, 0, 0]);
+  const came = useSharedValue(PLACES.map(() => 0));
   const { clock, wake, rest } = useLampClock(reducedMotion);
   const cover = useSharedValue(0);
   const bloom = useSharedValue(1);
@@ -458,6 +476,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
               index={index}
               left={atX + places[index].x}
               top={atY - places[index].up}
+              {...placeRoom(places, index)}
               open={open}
               near={near}
               sent={sent}
@@ -509,8 +528,11 @@ const styles = StyleSheet.create({
   lamp: { position: 'absolute' },
   label: { position: 'absolute', width: LAMP_WIDTH * 2, alignItems: 'center' },
   labelText: { ...Type.block.title.subhead, letterSpacing: Tracking.wide },
-  name: { position: 'absolute', width: NAME_WIDTH, height: NAME_HEIGHT },
-  // The sign under it is drawn with the roads.
-  nameInside: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: SIGN_HEIGHT },
+  face: { position: 'absolute' },
+  name: { position: 'absolute' },
+  touch: { flex: 1 },
+  // The sign under it is drawn with the roads. In a short window a name may rise past its
+  // touch, which ends where the next place begins, rather than shrink to fit inside it.
+  nameInside: { position: 'absolute', left: 0, right: 0, bottom: SIGN_HEIGHT, alignItems: 'center' },
   nameText: { ...Type.block.title.lg, letterSpacing: Tracking.wide, textAlign: 'center' },
 });

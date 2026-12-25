@@ -36,9 +36,13 @@ describe('Study tab route group', () => {
     }
   });
 
-  it('never routes a Study visitor into the invisible (you) stack', () => {
-    // (you) is href:null, so a push into it from Study strands the user on a
-    // tab the bar does not draw.
+  it('opens You at its own first page, without the tab an earlier tap on the name came from', () => {
+    // What that does in the real router is in useOneSetOfTabs-navigator.test.tsx.
+    expect(tabBar).toContain('navigation.navigate(route.name, atItsStart())');
+  });
+
+  it('never routes a Study visitor into the (you) stack', () => {
+    // A push into it from Study would leave the reader in You, with their place in Study behind them.
     for (const screen of studyScreens) {
       const src = readSource(`app/(tabs)/(study)/${screen}.tsx`);
       expect(src).not.toContain('/(tabs)/(you)/');

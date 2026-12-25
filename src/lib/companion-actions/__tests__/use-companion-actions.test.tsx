@@ -69,7 +69,7 @@ describe('asking the companion to do something', () => {
 
   it('takes an older card about erasing to the page that erases', async () => {
     const hook = await setup();
-    reply({ action: { id: 'account.reset', state: 'opened', title: 'Your data', open: { label: 'Take me there', href: { pathname: '/(tabs)/(you)/settings', params: { section: 'support' } } } } });
+    reply({ action: { id: 'account.reset', state: 'opened', title: 'Privacy and your data', open: { label: 'Take me there', href: { pathname: '/(tabs)/(you)/settings', params: { section: 'support' } } } } });
     act(() => { hook.current.open(last().id); });
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/(tabs)/(you)/settings', params: { section: 'data' } });
   });

@@ -1,15 +1,13 @@
 import { Arrive, Leave } from '@/lib/arrive';
-import { useCallback, useEffect, useState } from 'react';
-import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
+import { useCallback, useEffect } from 'react';
+import { Tabs, useRouter, useSegments } from 'expo-router';
 import { useIsFocused } from 'expo-router/react-navigation';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { adaptiveFloatLane } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
-import { FROM_TO_TAB } from '@/hooks/useCrossTabBack';
 import { useOneSetOfTabs } from '@/hooks/useOneSetOfTabs';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
-import { litTabGroup } from '@/lib/lit-tab';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { Lamp } from '@/components/navigation/Lamp';
 import { TodayTour } from '@/components/tour/TodayTour';
@@ -28,7 +26,7 @@ import { useUIState } from '@/lib/ui-state';
 import { isJournalLocked, useJournalLock } from '@/lib/journal-lock';
 import { useStandsAtFoot } from '@/lib/floating-floor';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
-import { isVisibleTabGroup, titleForVisibleTab } from '@/lib/visible-tabs';
+import { atItsStart, titleForVisibleTab } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { Radius } from '@/constants/radius';
@@ -128,14 +126,6 @@ function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & {
   const stand = useLampStand();
   const sideRail = useSideRail();
   const sideRailFolded = foldsSideRail(useSegments());
-  const { from } = useGlobalSearchParams<{ from?: string }>();
-  const focusedTab = state.routes[state.index]?.name ?? '';
-  const [lastVisibleTab, setLastVisibleTab] = useState<string>();
-  useEffect(() => {
-    if (isVisibleTabGroup(focusedTab)) setLastVisibleTab(focusedTab);
-  }, [focusedTab]);
-  const litTab = litTabGroup(focusedTab, from ? FROM_TO_TAB[from] : undefined, lastVisibleTab);
-
   // The first-run Today tour points at the lamp, so it says where it stands.
   const publishLampRect = useUIState((s) => s.setTabBarRowRect);
 
@@ -149,12 +139,11 @@ function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & {
   const describeTab = (route: TabBarProps['state']['routes'][number], index: number) => {
     const { options } = descriptors[route.key];
     const isFocused = state.index === index;
-    const isLit = route.name === litTab;
 
     const label =
       typeof options.title === 'string'
         ? options.title
-        : titleForVisibleTab(route.name) ?? 'You';
+        : titleForVisibleTab(route.name) ?? route.name;
 
     const onPress = () => {
       const event = navigation.emit({
@@ -167,7 +156,10 @@ function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & {
         // Today always returns to its root in one tap, including when a
         // reader is sitting in an inactive Today stack. Other tabs keep
         // their stacks until the already-active tab is tapped again.
-        if (route.name === '(today)' || isFocused) {
+        if (route.name === '(you)') {
+          // It opens at its own first page, and forgets the tab an earlier tap on the name came from.
+          navigation.navigate(route.name, atItsStart());
+        } else if (route.name === '(today)' || isFocused) {
           navigation.navigate(route.name, { screen: 'index' });
         } else {
           navigation.navigate(route.name, route.params);
@@ -185,25 +177,24 @@ function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & {
     return {
       options,
       label,
-      isLit,
+      isFocused,
       onPress,
       onLongPress,
     };
   };
 
-  const places = state.routes.flatMap((route, index) => {
-    // You has no place of its own. The reader's picture on each page opens it.
-    if (route.name === '(you)') return [];
-    const { options, label, isLit, onPress, onLongPress } = describeTab(route, index);
-    return [{
+  const places = state.routes.map((route, index) => {
+    const { options, label, isFocused, onPress, onLongPress } = describeTab(route, index);
+    return {
       key: route.key,
       label,
       accessibilityLabel: `${options.tabBarAccessibilityLabel ?? label} tab`,
       testID: `bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`,
-      lit: isLit,
+      lit: isFocused,
+      face: route.name === '(you)',
       onPress,
       onLongPress,
-    }];
+    };
   });
   // A sheet or a tray stands where the lamp does. A page being read only asks for quiet.
   const gone = stand === 'gone';
@@ -299,7 +290,7 @@ export default function TabLayout() {
           name="(you)"
           options={{
             title: 'You',
-            href: null,
+            tabBarAccessibilityLabel: 'You, your profile',
           }}
         />
       </Tabs>

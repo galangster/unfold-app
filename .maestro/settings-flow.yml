@@ -1,7 +1,7 @@
 # Settings information architecture — You leads to every settings group.
 #
 # VERIFIES:
-#   1. Home → profile avatar → You shows one door for each settings group,
+#   1. Home → picture and name → You shows one door for each settings group,
 #      and a door opens Settings at its group.
 #   2. Bible reader → gear → reader preferences sheet → "All settings" row →
 #      the compatibility Settings screen, and back from there returns to the
@@ -24,9 +24,9 @@ appId: com.unfoldapp.ios
 - assertVisible:
     id: "you-screen"
 - scrollUntilVisible:
-    element: "Support"
+    element: "Help and feedback"
     direction: DOWN
-- tapOn: "Support"
+- tapOn: "Help and feedback"
 - assertVisible:
     id: "settings-screen"
 - assertVisible: "Copy Support ID"

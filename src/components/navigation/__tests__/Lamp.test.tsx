@@ -54,18 +54,19 @@ const mockClock = { clock: { value: 0 }, wake: jest.fn(), rest: jest.fn() };
 jest.mock('../useLampClock', () => ({ useLampClock: () => mockClock }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: new Proxy({}, { get: () => '#222222' }) }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false }) }));
+jest.mock('@/components/ProfileAvatar', () => ({ ProfileAvatar: () => null }));
 jest.mock('@/lib/bug-logger', () => ({ logBugError: jest.fn() }));
 jest.mock('@/lib/lamp-sounds', () => ({ LampSound: { open: jest.fn(), close: jest.fn(), near: jest.fn(), arrive: jest.fn() }, loadLampSounds: () => jest.fn() }));
 jest.mock('@/lib/haptics');
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }) }));
 
-const NAMES = ['Today', 'Devotional', 'Bible', 'Theo', 'Journal'];
+const NAMES = ['Today', 'Devotional', 'Bible', 'Theo', 'Journal', 'You'];
 const WINDOW = { width: 393, height: 852, scale: 3, fontScale: 1 };
 const AT = { x: WINDOW.width / 2, y: WINDOW.height - 34 - LAMP_RISE };
 const went = jest.fn();
 const items = (lit = 0): LampItem[] => NAMES.map((label, index) => ({
   key: label, label, accessibilityLabel: `${label} tab`, testID: `bottom-tab-${label.toLowerCase()}`,
-  lit: index === lit, onPress: () => went(label),
+  lit: index === lit, face: label === 'You', onPress: () => went(label),
 }));
 const lamp = (props: Partial<React.ComponentProps<typeof Lamp>> = {}) => (
   <Lamp items={items()} lane={{ left: 0, width: WINDOW.width }} quiet={false} gone={false} onRect={jest.fn()} {...props} />
@@ -93,9 +94,9 @@ describe('Lamp', () => {
     down();
     expect(isOpen()).toBe(true);
     move(-34, 90);
-    move(2, 160);
+    move(-40, 160);
     expect(went).not.toHaveBeenCalled();
-    lift(2, 160);
+    lift(-40, 160);
     expect(went.mock.calls).toEqual([['Bible']]);
     expect(isOpen()).toBe(false);
   });
@@ -105,7 +106,7 @@ describe('Lamp', () => {
     down();
     move(66, 44);
     lift(66, 44);
-    expect(went.mock.calls).toEqual([['Journal']]);
+    expect(went.mock.calls).toEqual([['You']]);
   });
 
   it('warms under a pointer, and lets go when the pointer leaves', () => {
@@ -130,7 +131,7 @@ describe('Lamp', () => {
     render(lamp());
     down();
     lift();
-    act(() => mockHovers[1].onUpdate(spot(2, 160)));
+    act(() => mockHovers[1].onUpdate(spot(-40, 160)));
     fireEvent.press(screen.getByTestId('lamp-away'));
     expect(went.mock.calls).toEqual([['Bible']]);
   });
@@ -139,8 +140,8 @@ describe('Lamp', () => {
     render(lamp());
     down();
     lift();
-    act(() => mockHovers[1].onUpdate(spot(2, 160)));
-    act(() => mockHovers[1].onUpdate(spot(2, 500)));
+    act(() => mockHovers[1].onUpdate(spot(-40, 160)));
+    act(() => mockHovers[1].onUpdate(spot(-40, 500)));
     expect(uniforms().u_near[2]).toBe(0);
     fireEvent.press(screen.getByTestId('lamp-away'));
     expect(isOpen()).toBe(false);
@@ -170,9 +171,9 @@ describe('Lamp', () => {
     render(lamp());
     down();
     lift();
-    act(() => mockHovers[1].onUpdate(spot(2, 160)));
+    act(() => mockHovers[1].onUpdate(spot(-40, 160)));
     expect(uniforms().u_near[2]).toBe(1);
-    act(() => mockHovers[1].onFinalize(spot(2, 900)));
+    act(() => mockHovers[1].onFinalize(spot(-40, 900)));
     expect(uniforms().u_near[2]).toBe(0);
     expect(isOpen()).toBe(true);
     expect(went).not.toHaveBeenCalled();
@@ -200,7 +201,7 @@ describe('Lamp', () => {
   it('counts the end of a flick too quick to be told on its way', () => {
     render(lamp());
     down();
-    lift(2, 160);
+    lift(-40, 160);
     expect(went.mock.calls).toEqual([['Bible']]);
   });
 
@@ -212,7 +213,7 @@ describe('Lamp', () => {
     expect(went).not.toHaveBeenCalled();
     expect(isOpen()).toBe(false);
     expect(uniforms().u_light_at).toEqual([0, 0]);
-    expect(uniforms().u_near).toEqual([0, 0, 0, 0, 0]);
+    expect(uniforms().u_near).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   it('does not follow a finger that is still down once something has closed it', () => {
@@ -224,7 +225,7 @@ describe('Lamp', () => {
     lift(0, 160);
     expect(went).not.toHaveBeenCalled();
     expect(uniforms().u_light_at).toEqual([0, 0]);
-    expect(uniforms().u_near).toEqual([0, 0, 0, 0, 0]);
+    expect(uniforms().u_near).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   it('stays open after a tap, for a tap on a name', () => {
@@ -279,7 +280,7 @@ describe('Lamp', () => {
     begin();
     render(lamp());
     down();
-    move(2, 160);
+    move(-40, 160);
     expect(tour().lamp).toMatchObject({ open: true, near: 2 });
     move(0, 0);
     expect(tour().lamp.near).toBe(-1);
@@ -328,7 +329,7 @@ describe('Lamp', () => {
   it('tells its shader all it asks for', () => {
     const { LAMP_SOURCE } = jest.requireActual('@/components/light/lamp-shader') as typeof import('@/components/light/lamp-shader');
     render(lamp());
-    const own = [...LAMP_SOURCE.matchAll(/uniform float\d? (u_\w+)(?:\[5\])?;/g)].map(([, name]) => name);
+    const own = [...LAMP_SOURCE.matchAll(/uniform float\d? (u_\w+)(?:\[\d\])?;/g)].map(([, name]) => name);
     const kit = ['u_size', 'u_t', 'u_px', 'u_line', 'u_light', 'u_page', 'u_paper'];
     const given = mockField.mock.calls.at(-1)[0].uniforms.value;
     expect(Object.keys(given).sort()).toEqual(own.filter((name) => !kit.includes(name)).sort());

@@ -22,11 +22,13 @@ const SOURCES = {
   near2: require('../../assets/audio/lamp/near-bible.m4a'),
   near3: require('../../assets/audio/lamp/near-companion.m4a'),
   near4: require('../../assets/audio/lamp/near-journal.m4a'),
+  near5: require('../../assets/audio/lamp/near-you.m4a'),
   arrive0: require('../../assets/audio/lamp/arrive-today.m4a'),
   arrive1: require('../../assets/audio/lamp/arrive-devotional.m4a'),
   arrive2: require('../../assets/audio/lamp/arrive-bible.m4a'),
   arrive3: require('../../assets/audio/lamp/arrive-companion.m4a'),
   arrive4: require('../../assets/audio/lamp/arrive-journal.m4a'),
+  arrive5: require('../../assets/audio/lamp/arrive-you.m4a'),
 } as const;
 /** The lamp's light on its way round Today, for the few minutes of the tour. */
 const TOUR = {

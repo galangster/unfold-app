@@ -29,14 +29,14 @@ beforeEach(async () => {
 afterEach(() => unload());
 
 it('loads every sound first, then plays each from its start', async () => {
-  expect(made).toHaveLength(12);
+  expect(made).toHaveLength(14);
   LampSound.open();
   await settle();
   LampSound.near(2);
   LampSound.arrive(2);
   LampSound.close();
   await settle();
-  expect(played()).toEqual([0, 1, 4, 9]);
+  expect(played()).toEqual([0, 1, 4, 10]);
   expect(made[4].seekTo).toHaveBeenCalledWith(0);
 });
 
@@ -44,27 +44,27 @@ it('loads the tour’s sounds for the tour alone, and lets the last one fade fir
   jest.useFakeTimers();
   const over = loadTourSounds();
   await settle();
-  expect(made).toHaveLength(17);
+  expect(made).toHaveLength(19);
   LampSound.tour('reading');
   await settle();
   LampSound.tour('dawn');
   await settle();
-  expect(played()).toEqual([12, 16]);
+  expect(played()).toEqual([14, 18]);
   // The lamp goes on in the same session, and what is fading is not cut short.
   LampSound.open();
   await settle();
-  expect(made[16].pause).not.toHaveBeenCalled();
+  expect(made[18].pause).not.toHaveBeenCalled();
   expect(setAudioModeAsync).toHaveBeenCalledTimes(1);
   over();
   // Asked for again before the last one has faded, it keeps them.
   const overAgain = loadTourSounds();
   jest.advanceTimersByTime(10_000);
-  expect(made[16].remove).not.toHaveBeenCalled();
+  expect(made[18].remove).not.toHaveBeenCalled();
   overAgain();
-  expect(made[16].remove).not.toHaveBeenCalled();
+  expect(made[18].remove).not.toHaveBeenCalled();
   jest.runOnlyPendingTimers();
-  expect(made.slice(12).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
-  expect(made.slice(0, 12).some((player) => player.remove.mock.calls.length > 0)).toBe(false);
+  expect(made.slice(14).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
+  expect(made.slice(0, 14).some((player) => player.remove.mock.calls.length > 0)).toBe(false);
   jest.useRealTimers();
 });
 
@@ -99,16 +99,16 @@ it('goes on with the tour when folding takes the lamp away, and brings the lamp 
   LampSound.tour('reading');
   await settle();
   unload();
-  expect(made.slice(0, 12).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
-  expect(made.slice(12).some((player) => player.remove.mock.calls.length > 0)).toBe(false);
+  expect(made.slice(0, 14).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
+  expect(made.slice(14).some((player) => player.remove.mock.calls.length > 0)).toBe(false);
   LampSound.tour('sky');
   await settle();
   // Only the tour's own sounds are held where there is no lamp.
-  expect(made).toHaveLength(17);
-  expect(played()).toEqual([12, 13]);
+  expect(made).toHaveLength(19);
+  expect(played()).toEqual([14, 15]);
   over();
   jest.runOnlyPendingTimers();
-  expect(made.slice(12).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
+  expect(made.slice(14).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
   jest.useRealTimers();
   unload = loadLampSounds();
 });
@@ -224,7 +224,7 @@ it('falls silent for a recording, and never closes the session under it', async 
 it('still sounds for the lamp that is left when another one goes', async () => {
   const unloadSecond = loadLampSounds();
   await settle();
-  expect(made).toHaveLength(12);
+  expect(made).toHaveLength(14);
   unloadSecond();
   LampSound.open();
   await settle();

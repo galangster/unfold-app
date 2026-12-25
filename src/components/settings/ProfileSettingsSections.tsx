@@ -107,7 +107,7 @@ export function ProfileSettingsSections({ only }: ProfileSettingsSectionsProps) 
       <>
         <SupportSection />
         <AnnounceRow />
-        {/* A group of its own under Support, so it keeps its name on Support's page. */}
+        {/* A group of its own under Help and feedback, so it keeps its name on that page. */}
         <GroupNamedByPage.Provider value={false}>
           <QaToolsSection />
         </GroupNamedByPage.Provider>

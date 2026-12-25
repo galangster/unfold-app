@@ -44,7 +44,7 @@ beforeEach(() => { mockLayout = phone; mockMounted.mockClear(); });
 it.each([
   ['reminders', 'Reminders', 'reminders'],
   ['readings', 'Your readings', 'readings'],
-  ['data', 'Your data', 'data'],
+  ['data', 'Privacy and your data', 'data'],
   [undefined, 'Settings', 'every group'],
   ['unknown', 'Settings', 'every group'],
 ])('for section %s it is called %s and shows %s', (section, title, shown) => {
@@ -55,7 +55,7 @@ it.each([
 });
 
 describe('with room for two pages', () => {
-  it.each([['reminders', 'reminders'], [undefined, 'readings'], ['unknown', 'readings']])('for section %s it keeps the list beside %s', (section, shown) => {
+  it.each([['reminders', 'reminders'], [undefined, 'reminders'], ['unknown', 'reminders']])('for section %s it keeps the list beside %s', (section, shown) => {
     mockLayout = iPad;
     mockSection = section;
     render(<SettingsScreen />);
@@ -80,7 +80,7 @@ describe('with room for two pages', () => {
   it('opens another group beside the list, under its own name', () => {
     open('reminders').choose();
     expect(shown()).toBe('support');
-    expect(screen.getByRole('header', { name: 'Support' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Help and feedback' })).toBeTruthy();
   });
 
   it.each(['data', 'reminders'])('goes to %s when a later link asks for it, whatever was open', (section) => {
@@ -97,7 +97,7 @@ describe('with room for two pages', () => {
     mockMounted.mockClear();
     page.turnTo(phone);
     expect(screen.queryByTestId('list')).toBeNull();
-    expect(screen.getByTestId('title').props.children).toBe('Support');
+    expect(screen.getByTestId('title').props.children).toBe('Help and feedback');
     expect(shown()).toBe('support');
     page.turnTo(iPad);
     expect(shown()).toBe('support');

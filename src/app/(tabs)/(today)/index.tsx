@@ -1875,12 +1875,9 @@ export default function HomeScreen() {
           <View style={todayFrameStyle}>
           {/* Zone 1: Greeting */}
           <GreetingRow
-            userName={user?.name}
             hasReadToday={hasReadToday}
             quiet={devotionalState.type === 'empty'}
             now={clockNow}
-            avatarTestID="home-avatar-button"
-            onAvatarPress={() => router.push('/(tabs)/(you)?from=home')}
           />
 
           <View style={todayColumnsStyle}>

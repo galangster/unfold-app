@@ -1,3 +1,4 @@
+import { VISIBLE_TAB_COUNT } from '@/lib/visible-tabs';
 import { PLACE_SIGNS } from './lamp-shader';
 import { FIELD_KIT, lineEffect } from './light-lines';
 
@@ -7,8 +8,8 @@ uniform float2 u_first;     // the middle of the first sign
 uniform float u_row;        // from one sign to the next
 uniform float u_scale;
 uniform float u_folded;     // 1 draws the small light in place of the signs
-uniform float u_near[5];    // how lit each sign is
-uniform float u_since[5];   // for how many seconds the light has been at each; below 0 the signs hold still
+uniform float u_near[${VISIBLE_TAB_COUNT}];    // how lit each sign is
+uniform float u_since[${VISIBLE_TAB_COUNT}];   // for how many seconds the light has been at each; below 0 the signs hold still
 ${PLACE_SIGNS}
 half4 main(float2 p) {
   float glow = 0.0;
@@ -20,7 +21,7 @@ half4 main(float2 p) {
     line = exp(-r * r / mix(7.0, 12.0, open)) * 1.2 + ink(abs(r - 11.0 - open * 4.0), 0.9) * (0.6 - open * 0.4);
     glow = exp(-r * r / mix(110.0, 220.0, open)) * mix(0.34, 0.5, open) * (1.0 - smoothstep(12.0, 23.0, r));
   } else {
-    for (int k = 0; k < 5; k++) {
+    for (int k = 0; k < ${VISIBLE_TAB_COUNT}; k++) {
       float near = u_near[k];
       float2 q = float2(p.x - u_first.x, u_first.y + u_row * float(k) - p.y) / u_scale;
       // It ends before the row does, so no edge cuts it.

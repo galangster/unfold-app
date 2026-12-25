@@ -8,44 +8,29 @@ import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { GesturePressFade } from '@/components/ui/GesturePressFade';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import {
-  BookOpenIcon,
-  BookmarkSimpleIcon,
-  CaretLeftIcon,
-  HeartIcon,
-} from '@/components/icons';
+import { CaretLeftIcon, HeartIcon } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
-import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
 import { PageLight } from '@/components/light/PageLight';
-import { WayBackRow } from '@/components/WayBackRow';
 import { PremiumDoor } from '@/components/settings/PremiumDoor';
 import { SettingsRow } from '@/components/settings/SettingsRow';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
+import { YouShelf } from '@/components/settings/YouShelf';
 import { SettingsDoors } from '@/components/settings/SettingsDoors';
 import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
-import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
-import { useSavedHighlights } from '@/hooks/useSavedHighlights';
-import { libraryCountLabel } from '@/lib/saved-items';
 import { SettingsGroupPage, useOpenSettingsGroup } from '@/components/settings/SettingsGroupPage';
 import { Touch } from '@/lib/haptics';
 
-interface MenuItem {
-  icon: typeof BookOpenIcon;
-  label: string;
-  subtitle?: string;
-  route: Href | (() => Href);
-}
-
 /** The light stands behind the picture and the name. */
-const LIGHT_AT = { x: 0.5, y: 0.12 };
+const LIGHT_AT = { x: 0.2, y: 0.1 };
 
 export default function YouScreen() {
   const { fontScale } = useWindowDimensions();
@@ -56,11 +41,8 @@ export default function YouScreen() {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const { from } = useLocalSearchParams<{ from?: string }>();
-  /** You has no tab of its own to press, so it leads back to the tab it was opened from. */
-  const leaveYou = () => {
-    Touch.tap();
-    router.navigate((from && from !== 'you' && FROM_TO_ROUTE[from]) || FROM_TO_ROUTE.home);
-  };
+  /** Opened from the name at the top of a page, it leads back there. From the lamp it is a place like the others. */
+  const cameFrom = from && from !== 'you' ? FROM_TO_ROUTE[from] : undefined;
   const { shown, show } = useOpenSettingsGroup();
   const user = useUnfoldStore((s) => s.user);
   const updateUser = useUnfoldStore((s) => s.updateUser);
@@ -74,33 +56,6 @@ export default function YouScreen() {
     }
     setIsEditingName(false);
   }, [nameDraft, user?.name, updateUser]);
-  const devotionals = useUnfoldStore((s) => s.devotionals);
-  const daysRead = devotionals.reduce((sum, devotional) => sum + devotional.days.filter((day) => day.isRead).length, 0);
-  const bookmarks = useUnfoldStore((s) => s.bookmarks);
-  const saved = useSavedHighlights();
-
-  const menuItems: MenuItem[] = [
-    {
-      icon: BookOpenIcon,
-      label: 'Your library',
-      subtitle: devotionals.length === 0
-        ? 'Every series you start stays here, as the picture its days draw'
-        : `${devotionals.length} series${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
-      route: '/(tabs)/(you)/past-devotionals',
-    },
-    {
-      icon: BookmarkSimpleIcon,
-      label: 'Saved',
-      subtitle: libraryCountLabel(saved.count.all + bookmarks.length),
-      route: savedHref,
-    },
-    {
-      icon: HeartIcon,
-      label: 'How are you?',
-      subtitle: 'Pick a word and read a passage for it',
-      route: '/feelings',
-    },
-  ];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="you-screen">
@@ -119,28 +74,22 @@ export default function YouScreen() {
               showsVerticalScrollIndicator={false}
             >
               <View style={youPanes ? undefined : adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth)}>
-              <Animated.View
-                entering={reducedMotion ? undefined : Arrive.soft()}
-                style={{
-                  paddingHorizontal: Page.gutter,
-                  paddingTop: Spacing['4'],
-                  paddingBottom: Spacing['8'],
-                  alignItems: 'center',
-                  ...(youPanes ? styles.profileInRow : null),
-                }}
-              >
-                <View style={youPanes ? null : styles.back}>
+              <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={[styles.profile, cameFrom && styles.profileWithBack]}>
+                {cameFrom ? (
                   <GesturePressFade
-                    onPress={leaveYou}
+                    onPress={() => {
+                      Touch.tap();
+                      router.navigate(cameFrom);
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel="Go back"
                     style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
                   >
                     <CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
                   </GesturePressFade>
-                </View>
+                ) : null}
                 <ProfileAvatar size={64} editable />
-                <View style={youPanes ? styles.whoInRow : styles.who}>
+                <View style={styles.who}>
                 {isEditingName ? (
                   <WritingField
                     value={nameDraft}
@@ -156,11 +105,9 @@ export default function YouScreen() {
                       ...Type.line.title['2xl'],
                       color: colors.text,
                       letterSpacing: Tracking.snug,
-                      marginTop: youPanes ? 0 : Spacing['2.5'],
-                      textAlign: youPanes ? 'left' : 'center',
                       minWidth: 120,
                       minHeight: Size.touch,
-                      paddingHorizontal: youPanes ? 0 : Spacing[3],
+                      paddingHorizontal: 0,
                       paddingVertical: Spacing[1],
                       borderBottomWidth: Stroke.line,
                       borderBottomColor: colors.accent,
@@ -179,9 +126,7 @@ export default function YouScreen() {
                     style={{
                       minWidth: 120,
                       minHeight: Size.touch,
-                      marginTop: youPanes ? 0 : Spacing['2.5'],
-                      paddingHorizontal: youPanes ? 0 : Spacing[3],
-                      alignItems: youPanes ? 'flex-start' : 'center',
+                      alignItems: 'flex-start',
                       justifyContent: 'center',
                     }}
                   >
@@ -191,10 +136,9 @@ export default function YouScreen() {
                         ...Type.line.title['2xl'],
                         color: colors.text,
                         letterSpacing: Tracking.snug,
-                        textAlign: youPanes ? 'left' : 'center',
                       }}
                     >
-                      {user?.name ?? 'Add your name'}
+                      {user?.name?.trim() || 'Add your name'}
                     </Text>
                   </GesturePressFade>
                 )}
@@ -205,24 +149,21 @@ export default function YouScreen() {
                 </View>
               </Animated.View>
 
-              <WayBackRow style={{ marginHorizontal: Page.gutter, marginBottom: Spacing['6'] }} />
               <PremiumDoor />
-
-              <View style={{ paddingHorizontal: Page.gutter }}>
-                <View style={getSettingsCardStyle(colors)}>
-                  {menuItems.map((item, index) => (
-                    <SettingsRow
-                      key={item.label}
-                      icon={item.icon}
-                      label={item.label}
-                      detail={item.subtitle}
-                      last={index === menuItems.length - 1}
-                      onPress={() => {
-                        Touch.tap();
-                        router.push(typeof item.route === 'function' ? item.route() : item.route);
-                      }}
-                    />
-                  ))}
+              <YouShelf />
+              <View style={styles.feeling}>
+                <View style={[getSettingsCardStyle(colors), styles.card]}>
+                  <SettingsRow
+                    inline
+                    icon={HeartIcon}
+                    label="How are you?"
+                    detail="Find a verse"
+                    last
+                    onPress={() => {
+                      Touch.tap();
+                      router.push('/feelings');
+                    }}
+                  />
                 </View>
               </View>
               <SettingsDoors beside={youPanes ? { shown, onShow: show } : undefined} />
@@ -236,9 +177,10 @@ export default function YouScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: { position: 'absolute', zIndex: Layer.above, top: Spacing['2'], left: Spacing['3'] },
-  who: { alignItems: 'center' },
-  // Beside an open group the reader stands in one row, so more of the list below is in view.
-  profileInRow: { flexDirection: 'row', gap: Spacing['3'], paddingLeft: Spacing['3'], paddingBottom: Spacing['6'] },
-  whoInRow: { flex: 1, alignItems: 'flex-start' },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: Spacing['4'], paddingHorizontal: Page.gutter, paddingTop: Spacing['4'], paddingBottom: Spacing['6'] },
+  // The arrow's own touch area already leaves a gap on both sides.
+  profileWithBack: { gap: Spacing['3'], paddingLeft: Spacing['2'] },
+  who: { flex: 1, alignItems: 'flex-start' },
+  feeling: { paddingHorizontal: Page.gutter },
+  card: { overflow: 'hidden' },
 });

@@ -1,4 +1,5 @@
-import { LAMP_REACH, ROAD_BEND } from '@/lib/lamp';
+import { LAMP_REACH, LAMP_SIGN, ROAD_BEND, SIGN_DROP } from '@/lib/lamp';
+import { VISIBLE_TAB_COUNT } from '@/lib/visible-tabs';
 import { FIELD_KIT, lineEffect } from './light-lines';
 
 /** The sign of each place, for the lamp's roads and for the side rail. Goes after `FIELD_KIT`. */
@@ -132,6 +133,20 @@ float sign_of(int k, float2 q, float live, float t, float2 look) {
     float wy = -12.4 + 0.7 * sin(q.x * 1.7);
     line += ink(abs(off(q.y - wy, 1.19 * cos(q.x * 1.7))), 0.75) * smoothstep(x0 - 0.4, x0 + 0.6, q.x) * (1.0 - smoothstep(x1 - 0.8, x1, q.x)) * live * smoothstep(0.2, 0.5, t) * 0.85;
   }
+  if (k == 5) {
+    // You: rings round the reader's own picture, which stands in the middle. They open, and one light goes round.
+    float r = length(q);
+    float a = atan(q.x, q.y);
+    float wide = live * calm(t / 1.2);
+    for (int j = 0; j < 3; j++) {
+      float m = float(j);
+      float sway = 0.45 * sin(a * 3.0 + m * 2.1 + u_t * 0.5) * (0.5 + m * 0.5);
+      line += strand(r - 11.6 - m * (1.5 + wide * 0.7) - sway, a / 6.28318, m) * (1.0 - m * 0.24);
+    }
+    float go = 6.28318 * calm(t / 2.6);
+    float2 spark = q - 13.0 * float2(sin(go), cos(go));
+    line += exp(-dot(spark, spark) / 2.2) * live * 1.2 * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(2.3, 2.9, t));
+  }
   return clamp(line, 0.0, 1.0);
 }
 `;
@@ -148,9 +163,9 @@ uniform float u_quiet;      // it steps back while someone reads
 uniform float u_tour;       // the tour of Today has veiled the page, and its light may come up to the lamp
 uniform float u_read;       // how much of the page has been read, round the lamp
 uniform float2 u_light_at;  // the light, from the lamp: right, up
-uniform float2 u_to[5];     // the places, from the lamp: right, up
-uniform float u_near[5];    // how lit each road is
-uniform float u_since[5];   // for how many seconds the light has been near each place; below 0 the signs hold still
+uniform float2 u_to[${VISIBLE_TAB_COUNT}];     // the places, from the lamp: right, up
+uniform float u_near[${VISIBLE_TAB_COUNT}];    // how lit each road is
+uniform float u_since[${VISIBLE_TAB_COUNT}];   // for how many seconds the light has been near each place; below 0 the signs hold still
 uniform float u_here;       // the place the reader is in, or -1
 uniform float3 u_bloom;     // where a chosen place opens, and how far it has
 
@@ -167,14 +182,15 @@ half4 main(float2 p) {
   float line = 0.0;
   if (u_open > 0.002) {
     glow += exp(-r * r / 42000.0) * 0.17 * u_open;
-    float any = max(max(max(u_near[0], u_near[1]), max(u_near[2], u_near[3])), u_near[4]);
-    for (int k = 0; k < 5; k++) {
+    float any = 0.0;
+    for (int k = 0; k < ${VISIBLE_TAB_COUNT}; k++) { any = max(any, u_near[k]); }
+    for (int k = 0; k < ${VISIBLE_TAB_COUNT}; k++) {
       float2 to = u_to[k];
       // Each road runs into the sign of its place.
-      float2 q = (v - to + float2(0.0, 13.0)) / (1.32 + u_near[k] * 0.14);
+      float2 q = (v - to + float2(0.0, ${SIGN_DROP.toFixed(1)})) / (${LAMP_SIGN} + u_near[k] * 0.14);
       if (abs(q.x) < 20.0 && abs(q.y) < 18.0) {
         float here = 1.0 - smoothstep(0.0, 0.5, abs(u_here - float(k)));
-        line += sign_of(k, q, u_since[k] < 0.0 ? 0.0 : u_near[k], max(u_since[k], 0.0), u_light_at - to + float2(0.0, 13.0)) * smoothstep(0.35, 0.95, u_open) * (0.8 + u_paper * 0.15 + 0.2 * max(here, u_near[k])) * (1.0 - (any - u_near[k]) * 0.45);
+        line += sign_of(k, q, u_since[k] < 0.0 ? 0.0 : u_near[k], max(u_since[k], 0.0), u_light_at - to + float2(0.0, ${SIGN_DROP.toFixed(1)})) * smoothstep(0.35, 0.95, u_open) * (0.8 + u_paper * 0.15 + 0.2 * max(here, u_near[k])) * (1.0 - (any - u_near[k]) * 0.45);
       }
       glow += exp(-dot(q, q) / 260.0) * u_near[k] * u_open * 0.16;
       float s = v.y / to.y;

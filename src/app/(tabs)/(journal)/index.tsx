@@ -67,7 +67,8 @@ import { prepareJournalFolderDelete } from '@/lib/journal-folder-delete';
 import { undoJournalDeletions, type JournalUndoAction } from '@/lib/journal-undo';
 import { useIsCovered } from '@/lib/covered';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
-import { ProfileEntryButton } from '@/components/ProfileEntryButton';
+import { useAmbientAudioState } from '@/lib/ambient-audio-state';
+import { NAMED_FROM, ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
@@ -417,6 +418,8 @@ export default function JournalHubScreen() {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const adaptiveLayout = useAdaptiveLayout();
+  // The clock of a running timer stands in the top row too.
+  const timed = useAmbientAudioState((state) => state.timerStatus === 'running');
   const journalFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   // Two pages keep the title and the tabs above both, so they stay in place from tab to tab.
   const panes = resolveAdaptivePanes(adaptiveLayout);
@@ -1162,7 +1165,7 @@ export default function JournalHubScreen() {
       {/* Header. Search closes from beside its own field, not from up here. */}
       <Animated.View
         entering={reducedMotion ? undefined : Arrive.soft()}
-        style={mainStyles.headerRow}
+        style={[mainStyles.headerRow, (timed || adaptiveLayout.width / adaptiveLayout.fontScale < NAMED_FROM) && mainStyles.headerWraps]}
       >
         <Text
           accessibilityRole="header"
@@ -1630,21 +1633,23 @@ const mainStyles = StyleSheet.create({
     paddingTop: Spacing['4'],
     paddingBottom: Spacing['2'],
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: Spacing['3'],
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  // Where the tools and the name don't fit beside the title, they go under it.
+  headerWraps: { flexWrap: 'wrap' },
   headerTitle: {
     ...Type.block.title.hero,
     letterSpacing: Tracking.tight,
     flexShrink: 0,
     minWidth: 0,
   },
+  // On one line a long first name gives way, not the title or the tools.
   headerActions: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    flexShrink: 0,
+    flexShrink: 1,
+    minWidth: 0,
     marginLeft: 'auto',
     maxWidth: '100%',
     alignItems: 'center',

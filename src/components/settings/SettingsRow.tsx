@@ -1,6 +1,6 @@
 import { Arrive } from '@/lib/arrive';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { GesturePressFade } from '@/components/ui/GesturePressFade';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -13,7 +13,7 @@ import { IconSize, Spacing, IconWeight, Stroke, Size } from '@/constants/spacing
 import { Tint } from '@/constants/tint';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
-import { Type } from '@/constants/typography';
+import { TextCap, Type } from '@/constants/typography';
 
 type RowIcon = typeof CaretRightIcon;
 
@@ -34,7 +34,7 @@ export function SettingsIcon({ icon: Icon, busy = false, color }: { icon: RowIco
 }
 
 /** One row of a grouped settings card that opens something. */
-export function SettingsRow({ icon, label, detail, onPress, opensLink = false, destructive = false, last = false, expanded, chosen, busy = false, testID }: {
+export function SettingsRow({ icon: Icon, label, detail, onPress, opensLink = false, destructive = false, last = false, expanded, chosen, busy = false, inline = false, testID }: {
   icon: RowIcon;
   label: string;
   detail?: string;
@@ -49,9 +49,12 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, d
   /** Set when the row opens a page beside it: true while that page is the one shown. */
   chosen?: boolean;
   busy?: boolean;
+  /** One line, with what is chosen at its end, for a list that should be seen whole. Large text still puts it underneath. */
+  inline?: boolean;
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const beside = useWindowDimensions().fontScale <= TextCap.body && inline;
   const lit = destructive ? colors.error : chosen ? colors.accent : undefined;
   return (
     <GesturePressFade
@@ -65,17 +68,19 @@ export function SettingsRow({ icon, label, detail, onPress, opensLink = false, d
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        padding: Spacing['4'],
+        paddingHorizontal: Spacing['4'],
+        paddingVertical: inline ? Spacing['3'] : Spacing['4'],
+        minHeight: inline ? Size.large : undefined,
         borderBottomWidth: last ? 0 : Stroke.line,
         borderBottomColor: colors.border,
         backgroundColor: chosen ? alpha(colors.accent, Tint.firm) : undefined,
       }}
     >
-      <SettingsIcon icon={icon} busy={busy} color={lit} />
-      <View style={{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }}>
+      {inline ? <Icon size={IconSize.xl} color={lit ?? colors.accent} weight={IconWeight.base} /> : <SettingsIcon icon={Icon} busy={busy} color={lit} />}
+      <View style={[{ marginLeft: Spacing['3.5'], flex: 1, minWidth: 0 }, beside && { marginRight: Spacing['2'], flexDirection: 'row', alignItems: 'center', gap: Spacing['3'] }]}>
         <Text style={{ ...Type.line.text.subhead, color: lit ?? colors.text }}>{label}</Text>
         {detail ? (
-          <Text style={{ ...Type.block.text.footnote, color: colors.textMuted, marginTop: Spacing['0.5'] }}>
+          <Text numberOfLines={beside ? 1 : undefined} style={[{ ...Type.block.text.footnote, color: colors.textMuted }, beside ? { flex: 1, textAlign: 'right' } : { marginTop: Spacing['0.5'] }]}>
             {detail}
           </Text>
         ) : null}
