@@ -1,9 +1,14 @@
+import { AccessibilityInfo, FlatList } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getVersesAt } from '@/lib/bible-db';
 import { getOriginalWord, getVerseStudy } from '@/lib/bible-study-db';
-import { StudySheet } from '../study/StudySheet';
+import { Study } from '../study/StudySheet';
 
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (part: { props: { children?: unknown } } | null) => part?.props.children ?? null,
+}));
 jest.mock('react-native-gesture-handler', () => ({ GestureDetector: ({ children }: { children: unknown }) => children }));
 jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View: jest.requireActual('react-native').View } }));
 jest.mock('@/lib/arrive', () => ({ Arrive: { soft: () => undefined } }));
@@ -63,11 +68,13 @@ const words = (node: ReactTestInstance | string): string => (typeof node === 'st
 const shown = () => words(tree.root);
 const labelled = (start: string) => (props: Record<string, unknown>) => String(props.accessibilityLabel ?? '').startsWith(start);
 
-const sheet = (verses = passage.verses) => (
+const study = (studied: typeof passage, beside: { width: number; bottom: number } | null) => (
   <QueryClientProvider client={client}>
-    <StudySheet passage={{ ...passage, verses }} translation="BSB" visible onClose={onClose} onGo={onGo} />
+    <Study passage={studied} translation="BSB" visible onClose={onClose} onGo={onGo} beside={beside} />
   </QueryClientProvider>
 );
+const sheet = (verses = passage.verses) => study({ ...passage, verses }, null);
+const pane = (studied: typeof passage) => study(studied, { width: 512, bottom: 0 });
 const open = async () => {
   await act(async () => { tree = create(sheet()); });
   await settle();
@@ -175,4 +182,72 @@ it('keeps the verses it has when the next ones don’t come, and reads on after'
   await press(labelled('This didn’t open'));
   expect(list().props.data).toHaveLength(31);
   expect(shown()).not.toContain('This didn’t open');
+});
+
+it('stays open beside the page when a passage is opened, and leaves a word for the next verse', async () => {
+  await act(async () => { tree = create(pane(passage)); });
+  await settle();
+  await press(labelled('Romans 5:8'));
+  expect(onGo).toHaveBeenCalledWith({ bookId: 45, chapter: 5, verse: 8 });
+  expect(onClose).not.toHaveBeenCalled();
+  expect(shown()).toContain('John 3:16');
+
+  await press(labelled('Words tab'));
+  await press((props) => props.testID === 'bible-study-word-G25');
+  expect(shown()).toContain('141 times');
+  await act(async () => { tree.update(pane({ ...passage, verses: [17], reference: 'John 3:17' })); });
+  await settle();
+  expect(shown()).toContain('John 3:17');
+  expect(shown()).not.toContain('141 times');
+  await press(labelled('Close'));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('keeps its page and its open word when the window turns', async () => {
+  await act(async () => { tree = create(pane(passage)); });
+  await settle();
+  await press(labelled('Words tab'));
+  await press((props) => props.testID === 'bible-study-word-G25');
+  await act(async () => { tree.update(study(passage, null)); });
+  await settle();
+  expect(tree.root.findAll((node) => node.props.testID === 'bible-study-pane')).toHaveLength(0);
+  expect(shown()).toContain('141 times');
+  // The reader says the same verses anew as Study moves beside the page.
+  await act(async () => { tree.update(pane({ ...passage })); });
+  await settle();
+  expect(shown()).toContain('141 times');
+  await press((props) => props.testID === 'bible-study-word-back');
+  expect(pressable((props) => props.testID === 'bible-study-word-G25')).toBeDefined();
+});
+
+it('brings VoiceOver over to Study beside the page', async () => {
+  const focus = jest.spyOn(AccessibilityInfo, 'setAccessibilityFocus').mockImplementation(() => {});
+  await act(async () => { tree = create(pane(passage)); });
+  await settle();
+  expect(focus.mock.calls).toEqual([['John 3:16']]);
+  await act(async () => { tree.update(pane({ ...passage, verses: [17], reference: 'John 3:17' })); });
+  await settle();
+  // Choosing another verse leaves the reader's finger on the page.
+  expect(focus).toHaveBeenCalledTimes(1);
+});
+
+it('opens on the list again for a verse that was closed on a word', async () => {
+  await act(async () => { tree = create(pane(passage)); });
+  await settle();
+  await press(labelled('Words tab'));
+  await press((props) => props.testID === 'bible-study-word-G25');
+  await press(labelled('Close'));
+  expect(shown()).not.toContain('141 times');
+});
+
+it('begins at the top of the list for other verses', async () => {
+  await act(async () => { tree = create(pane(passage)); });
+  await settle();
+  const list = () => tree.root.findByType(FlatList).instance;
+  const first = list();
+  await act(async () => { tree.update(pane({ ...passage })); });
+  expect(list()).toBe(first);
+  await act(async () => { tree.update(pane({ ...passage, verses: [16, 17], reference: 'John 3:16-17' })); });
+  await settle();
+  expect(list()).not.toBe(first);
 });

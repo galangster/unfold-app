@@ -6,7 +6,7 @@ import { View, StyleSheet, TextInput, Platform, Keyboard, type ViewStyle } from 
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
-import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
+import { adaptiveFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useIsFocused, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -40,7 +40,7 @@ import { passageReference, verseId, type VersePlace } from '@/lib/bible-study';
 import { endUnlessAt, followPassage, goBack, lastLeft, NO_TRAIL, turnPage } from '@/lib/bible-trail';
 import { ChapterPage } from '@/components/bible/ChapterPage';
 import { ChapterPager, type ChapterPagerHandle } from '@/components/bible/ChapterPager';
-import { StudySheet, type StudiedPassage } from '@/components/bible/study/StudySheet';
+import { Study, type StudiedPassage } from '@/components/bible/study/StudySheet';
 import { WayBack } from '@/components/bible/WayBack';
 import { ReaderHeader } from '@/components/bible/ReaderHeader';
 import type { ReaderInks } from '@/components/bible/ReaderBlock';
@@ -112,7 +112,9 @@ export default function BibleReaderScreen() {
   const { verses } = useBibleChapter({ bookId, chapter, translation });
   const chapterName = `${citationBookName(book?.name ?? '')} ${chapter}`;
 
-  const [selectedVerses, setSelectedVerses] = useState<ReadonlySet<number>>(NO_VERSES);
+  // Verses are chosen in a chapter, so another chapter opened from outside has none.
+  const [chosen, setChosen] = useState({ number, verses: NO_VERSES });
+  const selectedVerses = chosen.number === number ? chosen.verses : NO_VERSES;
   const [trayHeight, setTrayHeight] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [showNavigator, setShowNavigator] = useState(false);
@@ -138,13 +140,19 @@ export default function BibleReaderScreen() {
   const [trail, setTrail] = useState(NO_TRAIL);
   const pagerRef = useRef<ChapterPagerHandle>(null);
 
+  // A window with room for two pages keeps the chapter in view beside Study.
+  const hasRoomBeside = resolveAdaptivePanes(adaptiveLayout)?.axis === 'row';
+  const studiesBeside = hasRoomBeside && showStudy;
+  const studyWidth = studiesBeside ? adaptiveLayout.width / 2 : 0;
+  const pageInsets = useMemo(() => (studiesBeside ? { ...insets, right: 0 } : insets), [insets, studiesBeside]);
+
   const showActions = selectedVerses.size > 0;
   const isFocused = useIsFocused();
   const screenReader = useScreenReaderEnabled();
   const { chrome, away, isAway, bringBack } = useReaderBars({
     choosing: showActions, hasSideRail: Boolean(sideRail), fixed: screenReader, inFront: isFocused,
   });
-  const clearSelection = useCallback(() => { setSelectedVerses(NO_VERSES); }, []);
+  const clearSelection = useCallback(() => setChosen((before) => ({ ...before, verses: NO_VERSES })), []);
 
   useLampRead(chrome.progress, isFocused);
   const stayAwake = useIdleKeepAwake({ tag: 'unfold-bible', forMs: READING_AWAKE_MS, active: isFocused });
@@ -247,23 +255,24 @@ export default function BibleReaderScreen() {
     if (writingRef.current) return;
     Touch.tap();
     stayAwake();
-    setSelectedVerses((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(verseNum)) next.add(verseNum);
-      return next;
+    setChosen((before) => {
+      const verses = new Set(before.number === number ? before.verses : NO_VERSES);
+      if (!verses.delete(verseNum)) verses.add(verseNum);
+      return { number, verses };
     });
-  }, [stayAwake]);
+  }, [number, stayAwake]);
 
   /** Holding a verse takes everything from the verses already chosen up to it. */
   const handleVerseHold = useCallback((verseNum: number) => {
     if (writingRef.current) return;
     Touch.press();
-    setSelectedVerses((prev) => {
-      const from = Math.min(verseNum, ...prev);
-      const to = Math.max(verseNum, ...prev);
-      return new Set(Array.from({ length: to - from + 1 }, (_, index) => from + index));
+    setChosen((before) => {
+      const others = before.number === number ? before.verses : NO_VERSES;
+      const from = Math.min(verseNum, ...others);
+      const to = Math.max(verseNum, ...others);
+      return { number, verses: new Set(Array.from({ length: to - from + 1 }, (_, index) => from + index)) };
     });
-  }, []);
+  }, [number]);
 
   const showToast = useCallback((message: string) => setToast((last) => ({ message, made: (last?.made ?? 0) + 1 })), []);
   const hideToast = useCallback(() => setToast(null), []);
@@ -412,13 +421,18 @@ export default function BibleReaderScreen() {
   }, [commitNote]);
   useEffect(() => () => saveNoteOnLeave.current(), []);
 
-  const handleStudy = useCallback(() => {
+  const studyChosen = useCallback(() => {
     if (selectedVerses.size === 0 || !book) return;
-    Touch.tap();
     const { reference } = quoteVerses(book.name, chapter, new Set(selectedVerses), () => '');
     setStudied({ bookId, chapter, verses: [...selectedVerses], reference });
-    setShowStudy(true);
   }, [book, bookId, chapter, selectedVerses]);
+  const handleStudy = useCallback(() => {
+    Touch.tap();
+    studyChosen();
+    setShowStudy(true);
+  }, [studyChosen]);
+  // Beside the page, Study goes along with the verses that are chosen.
+  useEffect(() => { if (studiesBeside) studyChosen(); }, [studiesBeside, studyChosen]);
 
   // ─── The highlight all of the chosen verses already have ──────────────────
 
@@ -499,9 +513,10 @@ export default function BibleReaderScreen() {
   const handleFollow = useCallback((to: VersePlace) => {
     if (!studied) return;
     const from = { bookId: studied.bookId, chapter: studied.chapter, verse: Math.min(...studied.verses) };
-    setTrail((before) => followPassage(before, from, to));
+    // Study stays on its verse beside the page, so one step back is always to that verse.
+    setTrail((before) => followPassage(studiesBeside ? NO_TRAIL : before, from, to));
     jumpTo(to.bookId, to.chapter, to.verse);
-  }, [jumpTo, studied]);
+  }, [jumpTo, studied, studiesBeside]);
 
   const handleWayBack = useCallback(() => {
     if (!wayBack) return;
@@ -524,7 +539,10 @@ export default function BibleReaderScreen() {
 
   const { fontSize, lineHeightMultiplier } = bibleReaderSettings;
   const lineHeight = Math.round(fontSize * Math.max(lineHeightMultiplier, CLOSEST_LINES));
-  const { fontScale, readableMaxWidth, width } = adaptiveLayout;
+  const { fontScale } = adaptiveLayout;
+  const width = adaptiveLayout.width - studyWidth;
+  const pageRoom = width - pageInsets.left - pageInsets.right;
+  const readableMaxWidth = Math.min(adaptiveLayout.readableMaxWidth, pageRoom);
   // A screen reader moves from verse to verse, so each verse has to stand alone.
   const pageLayout = screenReader ? 'verses' : bibleReaderSettings.pageLayout ?? 'paragraphs';
   const showNumbers = bibleReaderSettings.showVerseNumbers;
@@ -542,184 +560,194 @@ export default function BibleReaderScreen() {
   const contentStyle = useMemo<ViewStyle>(() => ({
     paddingTop: sideRail ? insets.top + Spacing['8'] : headerHeight || insets.top + HEADER_HEIGHT,
     paddingBottom: tabBarHeight + Spacing['20'],
-    paddingLeft: insets.left,
-    paddingRight: insets.right,
-  }), [headerHeight, insets.left, insets.right, insets.top, sideRail, tabBarHeight]);
+    paddingLeft: pageInsets.left,
+    paddingRight: pageInsets.right,
+  }), [headerHeight, insets.top, pageInsets.left, pageInsets.right, sideRail, tabBarHeight]);
 
   const trayLift = noteOn && keyboardHeight > 0 ? keyboardHeight : 0;
-  const headerSideSpace = Math.max(0, (width - insets.left - insets.right - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'];
+  const headerSideSpace = Math.max(0, (pageRoom - adaptiveLayout.clusterMaxWidth) / 2) + Spacing['4'];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]} testID="bible-reader-screen">
-      {isDbReady ? (
-        <Animated.View
-          key={place.jumps}
-          entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
-          style={styles.flex}
-        >
-          <ChapterPager
-            ref={pagerRef}
-            number={number}
-            width={width}
-            onTurn={navigateChapter}
-            peeks={peeks}
-            onPeeked={handlePeeked}
-            renderPage={({ number: page, active, settled, scrollGesture }) => (
-              <ChapterPage
-                number={page}
-                active={active}
-                settled={settled}
-                translation={translation}
-                pageLayout={pageLayout}
-                showNumbers={showNumbers}
-                redLetters={bibleReaderSettings.redLetters ?? true}
-                inks={inks}
-                layoutKey={layoutKey}
-                width={Math.min(width, readableMaxWidth)}
-                frameStyle={readerFrameStyle}
-                contentStyle={contentStyle}
-                chosen={active ? selectedVerses : NO_VERSES}
-                coveredBelow={active && showActions ? trayHeight + trayLift : 0}
-                target={active ? place.target : null}
-                chrome={chrome}
-                scrollGesture={scrollGesture}
-                onPressVerse={handleVersePress}
-                onHoldVerse={handleVerseHold}
-                onReadTo={handleReadTo}
-                onNext={goToNextChapter}
-                onOpenNavigator={openNavigator}
-                fontSize={fontSize}
-                lineHeight={lineHeight}
-                fontFamily={readingFont.body}
-                fontScale={fontScale}
-              />
+      <View style={[styles.flex, { marginRight: studyWidth }]}>
+        {isDbReady ? (
+          <Animated.View
+            key={place.jumps}
+            entering={reducedMotion ? undefined : FadeIn.duration(Duration.normal).easing(Ease.out)}
+            style={styles.flex}
+          >
+            <ChapterPager
+              ref={pagerRef}
+              number={number}
+              width={width}
+              onTurn={navigateChapter}
+              peeks={peeks}
+              onPeeked={handlePeeked}
+              renderPage={({ number: page, active, settled, scrollGesture }) => (
+                <ChapterPage
+                  number={page}
+                  active={active}
+                  settled={settled}
+                  translation={translation}
+                  pageLayout={pageLayout}
+                  showNumbers={showNumbers}
+                  redLetters={bibleReaderSettings.redLetters ?? true}
+                  inks={inks}
+                  layoutKey={layoutKey}
+                  width={Math.min(width, readableMaxWidth)}
+                  frameStyle={readerFrameStyle}
+                  contentStyle={contentStyle}
+                  chosen={active ? selectedVerses : NO_VERSES}
+                  coveredBelow={active && showActions ? trayHeight + trayLift : 0}
+                  target={active ? place.target : null}
+                  chrome={chrome}
+                  scrollGesture={scrollGesture}
+                  onPressVerse={handleVersePress}
+                  onHoldVerse={handleVerseHold}
+                  onReadTo={handleReadTo}
+                  onNext={goToNextChapter}
+                  onOpenNavigator={openNavigator}
+                  fontSize={fontSize}
+                  lineHeight={lineHeight}
+                  fontFamily={readingFont.body}
+                  fontScale={fontScale}
+                />
+              )}
+            />
+          </Animated.View>
+        ) : (
+          <View style={[styles.flex, contentStyle]}>
+            <DownloadBibleSheet
+              visible
+              onComplete={() => {}}
+              colors={colors}
+              isDark={isDark}
+              progress={downloadProgress}
+              isDownloading={isDownloading}
+              error={downloadError}
+              onDownload={downloadDb}
+            />
+          </View>
+        )}
+
+        {sideRail ? null : (
+          <ReaderHeader
+            title={chapterName}
+            translation={translation}
+            away={away}
+            isAway={isAway}
+            offset={chrome.offset}
+            progress={chrome.progress}
+            insets={pageInsets}
+            sideSpace={headerSideSpace}
+            // The navigator has a bar of its own.
+            covered={showNavigator}
+            onOpenNavigator={openNavigator}
+            onHeight={setHeaderHeight}
+            leading={(
+              <>
+                {params.fromSearch === 'true' ? (
+                  <PressScale onPress={guardedBack} style={styles.headerButton} accessibilityRole="button" accessibilityLabel="Back to search">
+                    <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
+                  </PressScale>
+                ) : null}
+                <PressScale
+                  onPress={openNavigator}
+                  style={styles.headerButton}
+                  testID="reader-open-navigator"
+                  accessibilityRole="button"
+                  accessibilityLabel="Books and chapters"
+                >
+                  <ListBulletsIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
+                </PressScale>
+              </>
+            )}
+            trailing={(
+              <>
+                {chapterNotebookNotes.length > 0 && (
+                  <PressFade
+                    onPress={handleOpenChapterNotes}
+                    style={styles.headerButton}
+                    testID="reader-chapter-notes-badge"
+                    accessibilityRole="button"
+                    accessibilityLabel={`${chapterNotebookNotes.length} notebook ${chapterNotebookNotes.length === 1 ? 'note' : 'notes'} reference this chapter`}
+                  >
+                    <NotepadIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
+                    <View style={[styles.headerNoteBadge, { backgroundColor: colors.accent }]}>
+                      <Text style={[styles.headerNoteBadgeText, { color: colors.background }]}>
+                        {chapterNotebookNotes.length}
+                      </Text>
+                    </View>
+                  </PressFade>
+                )}
+                <PressScale
+                  onPress={() => setShowSettings(true)}
+                  style={styles.headerButton}
+                  testID="reader-settings-button"
+                  accessibilityLabel="Reading settings"
+                  accessibilityRole="button"
+                  hitSlop={Reach.close}
+                >
+                  <GearSixIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
+                </PressScale>
+              </>
             )}
           />
-        </Animated.View>
-      ) : (
-        <View style={[styles.flex, contentStyle]}>
-          <DownloadBibleSheet
-            visible
-            onComplete={() => {}}
-            colors={colors}
-            isDark={isDark}
-            progress={downloadProgress}
-            isDownloading={isDownloading}
-            error={downloadError}
-            onDownload={downloadDb}
+        )}
+
+        {showActions && (
+          <VerseActions
+            reference={selectedReference}
+            color={existingHighlightColor}
+            isPremium={isPremium}
+            onHighlight={handleHighlight}
+            onRemoveHighlight={handleRemoveHighlight}
+            onLockedColor={() => {
+              Touch.warning();
+              setShowHighlightPremiumSheet(true);
+            }}
+            onExplain={handleExplain}
+            onStudy={studiesBeside ? undefined : handleStudy}
+            onNote={handleNote}
+            onCopy={handleCopy}
+            onShare={handleShare}
+            onClose={() => {
+              Touch.tap();
+              keepUnsavedNote();
+              clearSelection();
+            }}
+            writing={noteOn !== null}
+            noteInputRef={noteInputRef}
+            onChangeNote={(text) => { noteTextRef.current = text; }}
+            onSaveNote={handleSaveNote}
+            onCancelNote={() => setNoteOn(null)}
+            insets={pageInsets}
+            lift={trayLift}
+            onHeight={setTrayHeight}
           />
-        </View>
-      )}
+        )}
 
-      {sideRail ? null : (
-        <ReaderHeader
-          title={chapterName}
-          translation={translation}
-          away={away}
-          isAway={isAway}
-          offset={chrome.offset}
-          progress={chrome.progress}
-          insets={insets}
-          sideSpace={headerSideSpace}
-          // The navigator has a bar of its own.
-          covered={showNavigator}
-          onOpenNavigator={openNavigator}
-          onHeight={setHeaderHeight}
-          leading={(
-            <>
-              {params.fromSearch === 'true' ? (
-                <PressScale onPress={guardedBack} style={styles.headerButton} accessibilityRole="button" accessibilityLabel="Back to search">
-                  <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-                </PressScale>
-              ) : null}
-              <PressScale
-                onPress={openNavigator}
-                style={styles.headerButton}
-                testID="reader-open-navigator"
-                accessibilityRole="button"
-                accessibilityLabel="Books and chapters"
-              >
-                <ListBulletsIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-              </PressScale>
-            </>
-          )}
-          trailing={(
-            <>
-              {chapterNotebookNotes.length > 0 && (
-                <PressFade
-                  onPress={handleOpenChapterNotes}
-                  style={styles.headerButton}
-                  testID="reader-chapter-notes-badge"
-                  accessibilityRole="button"
-                  accessibilityLabel={`${chapterNotebookNotes.length} notebook ${chapterNotebookNotes.length === 1 ? 'note' : 'notes'} reference this chapter`}
-                >
-                  <NotepadIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-                  <View style={[styles.headerNoteBadge, { backgroundColor: colors.accent }]}>
-                    <Text style={[styles.headerNoteBadgeText, { color: colors.background }]}>
-                      {chapterNotebookNotes.length}
-                    </Text>
-                  </View>
-                </PressFade>
-              )}
-              <PressScale
-                onPress={() => setShowSettings(true)}
-                style={styles.headerButton}
-                testID="reader-settings-button"
-                accessibilityLabel="Reading settings"
-                accessibilityRole="button"
-                hitSlop={Reach.close}
-              >
-                <GearSixIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-              </PressScale>
-            </>
-          )}
-        />
-      )}
+        {wayBack && showsWayBack ? (
+          <WayBack
+            reference={passageReference({ start: verseId(wayBack), end: verseId(wayBack) })}
+            away={away}
+            isAway={isAway}
+            raised={returnShown}
+            inPage={studiesBeside}
+            onBack={handleWayBack}
+            onClose={() => { Touch.tap(); setTrail(NO_TRAIL); }}
+          />
+        ) : null}
+      </View>
 
-      {showActions && (
-        <VerseActions
-          reference={selectedReference}
-          color={existingHighlightColor}
-          isPremium={isPremium}
-          onHighlight={handleHighlight}
-          onRemoveHighlight={handleRemoveHighlight}
-          onLockedColor={() => {
-            Touch.warning();
-            setShowHighlightPremiumSheet(true);
-          }}
-          onExplain={handleExplain}
-          onStudy={handleStudy}
-          onNote={handleNote}
-          onCopy={handleCopy}
-          onShare={handleShare}
-          onClose={() => {
-            Touch.tap();
-            keepUnsavedNote();
-            clearSelection();
-          }}
-          writing={noteOn !== null}
-          noteInputRef={noteInputRef}
-          onChangeNote={(text) => { noteTextRef.current = text; }}
-          onSaveNote={handleSaveNote}
-          onCancelNote={() => setNoteOn(null)}
-          insets={insets}
-          lift={trayLift}
-          onHeight={setTrayHeight}
-        />
-      )}
-
-      <StudySheet passage={studied} translation={translation} visible={showStudy} onClose={() => setShowStudy(false)} onGo={handleFollow} />
-
-      {wayBack && showsWayBack ? (
-        <WayBack
-          reference={passageReference({ start: verseId(wayBack), end: verseId(wayBack) })}
-          away={away}
-          isAway={isAway}
-          raised={returnShown}
-          onBack={handleWayBack}
-          onClose={() => { Touch.tap(); setTrail(NO_TRAIL); }}
-        />
-      ) : null}
+      <Study
+        passage={studied}
+        translation={translation}
+        visible={showStudy}
+        beside={studiesBeside ? { width: studyWidth, bottom: tabBarHeight + Spacing['8'] } : null}
+        onClose={() => setShowStudy(false)}
+        onGo={handleFollow}
+      />
 
       {selectedExplanationInput && (
         <ScriptureExplainSheet

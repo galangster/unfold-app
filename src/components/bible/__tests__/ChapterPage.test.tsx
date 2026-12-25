@@ -37,7 +37,14 @@ jest.mock('react-native-reanimated', () => {
 });
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('@/hooks/useBibleChapter', () => ({ useBibleChapter: () => ({ verses: mockVerses, isLoading: false, isError: false, refetch: () => {} }) }));
-jest.mock('@/components/bible/ReaderBlock', () => ({ ReaderBlock: () => null }));
+type Placed = (contentKey: string, layoutKey: string, places: { verse: number; opens: boolean; top: number; bottom: number }[]) => void;
+const mockBlock: { onPlace?: Placed; contentKey?: string } = {};
+jest.mock('@/components/bible/ReaderBlock', () => ({
+  ReaderBlock: ({ onPlace, contentKey }: { onPlace: Placed; contentKey: string }) => {
+    Object.assign(mockBlock, { onPlace, contentKey });
+    return null;
+  },
+}));
 jest.mock('@/components/bible/ChapterOpening', () => ({ ChapterOpening: () => null }));
 jest.mock('@/components/bible/ChapterEnd', () => ({ ChapterEnd: () => null }));
 jest.mock('@/components/bible/VerseLight', () => ({ VerseLight: () => null }));
@@ -113,5 +120,99 @@ describe('ChapterPage', () => {
     expect(onReadTo).not.toHaveBeenCalled();
     draw({ active: true, target: { key: 'a', verse: 9, found: true } });
     expect(onReadTo).toHaveBeenLastCalledWith(PSALM_117, 2);
+  });
+
+  describe('with a verse chosen, when the window changes', () => {
+    const scrolls: number[] = [];
+    const place = (layoutKey: string, secondTop: number, secondBottom: number) => act(() => {
+      mockBlock.onPlace!(mockBlock.contentKey!, layoutKey, [
+        { verse: 1, opens: true, top: 0, bottom: secondTop },
+        { verse: 2, opens: true, top: secondTop, bottom: secondBottom },
+      ]);
+      jest.advanceTimersByTime(1_000);
+    });
+    const list = () => tree!.root.findByType(ScrollView);
+    const page = { contentStyle: { paddingTop: 60 }, coveredBelow: 300 };
+    /** A page 800 high, with the second verse at 400 and the tray from 500. */
+    const open = (chosen: ReadonlySet<number>, coveredBelow = page.coveredBelow) => {
+      draw({ ...page, coveredBelow, chosen, layoutKey: 'wide' });
+      jest.spyOn(list().instance as ScrollView, 'scrollTo').mockImplementation((to) => { scrolls.push((to as { y: number }).y); });
+      measure(3_000);
+      place('wide', 400, 460);
+    };
+    const rest = (y: number) => {
+      act(() => list().props.onMomentumScrollEnd({ nativeEvent: { contentOffset: { y } } }));
+      scrolls.length = 0;
+    };
+    const narrow = (chosen: ReadonlySet<number>, coveredBelow = page.coveredBelow) => {
+      draw({ ...page, coveredBelow, chosen, layoutKey: 'narrow' });
+      place('narrow', 504, 590);
+    };
+    const shorten = (height: number) => act(() => {
+      list().props.onLayout({ nativeEvent: { layout: { height } } });
+      jest.advanceTimersByTime(1_000);
+    });
+    /** Where the foot of the second verse stands on the screen. */
+    const footAt = (bottom: number) => bottom + 60 - scrolls.at(-1)!;
+    beforeEach(() => { scrolls.length = 0; });
+
+    it('lifts a verse clear of the tray as it is chosen', () => {
+      open(noVerses, 0);
+      rest(0);
+      draw({ ...page, chosen: new Set([2]), layoutKey: 'wide' });
+      expect(scrolls).toHaveLength(1);
+      expect(footAt(460)).toBeLessThanOrEqual(500);
+    });
+
+    it('keeps the verse where it stood on the screen', () => {
+      open(new Set([2]), 0);
+      rest(0);
+      narrow(new Set([2]), 0);
+      expect(scrolls).toEqual([104]);
+    });
+
+    it('lifts it clear of the tray when its longer text would reach under it', () => {
+      open(new Set([2]));
+      rest(0);
+      narrow(new Set([2]));
+      expect(footAt(590)).toBeLessThanOrEqual(500);
+      expect(scrolls.at(-1)).toBeLessThanOrEqual(504);
+    });
+
+    it('does so with an earlier chosen verse above the screen', () => {
+      open(new Set([1, 2]));
+      rest(10);
+      narrow(new Set([1, 2]));
+      expect(footAt(590)).toBeLessThanOrEqual(500);
+    });
+
+    it('brings a verse from below the foot of a shorter window', () => {
+      open(new Set([2]));
+      rest(0);
+      draw({ ...page, chosen: new Set([2]), layoutKey: 'narrow' });
+      shorten(420);
+      place('narrow', 504, 590);
+      expect(footAt(590)).toBeLessThanOrEqual(420);
+      expect(scrolls.at(-1)).toBeLessThanOrEqual(504);
+    });
+
+    it('does so when the words keep their width', () => {
+      open(new Set([2]));
+      rest(0);
+      shorten(420);
+      expect(scrolls.at(-1)).toBeGreaterThan(0);
+      expect(footAt(460)).toBeLessThanOrEqual(420);
+      expect(scrolls.at(-1)).toBeLessThanOrEqual(400);
+    });
+
+    it('stays at the verse it was on with none chosen', () => {
+      open(noVerses, 0);
+      rest(0);
+      narrow(noVerses, 0);
+      expect(scrolls).toEqual([0]);
+      scrolls.length = 0;
+      shorten(420);
+      expect(scrolls).toEqual([]);
+    });
   });
 });
