@@ -28,11 +28,25 @@ const SOURCES = {
   arrive3: require('../../assets/audio/lamp/arrive-companion.m4a'),
   arrive4: require('../../assets/audio/lamp/arrive-journal.m4a'),
 } as const;
-type Sound = keyof typeof SOURCES;
+/** The lamp's light on its way round Today, for the few minutes of the tour. */
+const TOUR = {
+  reading: require('../../assets/audio/tour/reading.m4a'),
+  sky: require('../../assets/audio/tour/sky.m4a'),
+  you: require('../../assets/audio/tour/you.m4a'),
+  places: require('../../assets/audio/tour/home.m4a'),
+  dawn: require('../../assets/audio/tour/dawn.m4a'),
+} as const;
+type Sound = keyof typeof SOURCES | keyof typeof TOUR;
+
+/** The longest of the tour's sounds, and a little more (ms). */
+const TOUR_FADES = 7000;
 
 const players = new Map<Sound, AudioPlayer>();
 /** How many lamps are on screen. A second set of tabs can lie over the first, and both use these players. */
 let lamps = 0;
+let tours = 0;
+/** Lets the tour's sounds go once the last has faded. */
+let fading: ReturnType<typeof setTimeout> | null = null;
 let screenReader = false;
 /** The lamp's hold on the audio session, and whether that session is set. Anything else that plays or records takes it. */
 let hold: AudioSessionLease | null = null;
@@ -40,11 +54,11 @@ let ready = false;
 
 const heard = () => ready && hold !== null && hold.isActive() && AppState.currentState === 'active';
 
-function load() {
-  if (players.size > 0) return;
+function load(sources: Partial<Record<Sound, number>> = SOURCES) {
   try {
-    for (const sound of Object.keys(SOURCES) as Sound[]) {
-      players.set(sound, createAudioPlayer(SOURCES[sound], {
+    for (const [sound, source] of Object.entries(sources) as [Sound, number][]) {
+      if (players.has(sound)) continue;
+      players.set(sound, createAudioPlayer(source, {
         autoResumeOnInterruption: false,
         // Or the end of a note would close the session under a recording that has begun since.
         keepAudioSessionActive: true,
@@ -82,13 +96,45 @@ function play(sound: Sound) {
     .catch((error: unknown) => logger.warn('[LampSounds] skipped', error));
 }
 
-/** Loads the sounds, and lets them go again with the last lamp. Call it once the lamp is on screen. */
-export function loadLampSounds(): () => void {
-  lamps += 1;
+/** The lamp, or its light, begins to move. This is where it is decided whether it may be heard at all. */
+function begin(sound: Sound) {
+  if (screenReader || !getSoundEffectsEnabled()) return letGo();
+  // It still has the session from a moment ago, and what is fading goes on under this.
+  if (heard()) return play(sound);
+  letGo();
+  // Every other owner comes before the lamp, so this is null while one of them has the session.
+  const lease = acquireAudioSession({
+    owner: 'lamp',
+    mode: {
+      playsInSilentMode: false,
+      shouldPlayInBackground: false,
+      allowsRecording: false,
+      shouldRouteThroughEarpiece: false,
+      interruptionMode: 'mixWithOthers',
+    },
+    onInvalidated: hush,
+  });
+  if (!lease) return;
+  hold = lease;
+  load();
+  lease.configure()
+    .then((set) => {
+      if (hold !== lease) return;
+      ready = set;
+      play(sound);
+    })
+    .catch((error: unknown) => {
+      if (hold === lease) letGo();
+      logger.warn('[LampSounds] skipped', error);
+    });
+}
+
+/** Knows of a screen reader and of the app going away. `quiet` is told once there is no screen reader. */
+function attend(quiet: () => void): () => void {
   AccessibilityInfo.isScreenReaderEnabled()
     .then((on) => {
       screenReader = on;
-      if (!on && lamps > 0 && getSoundEffectsEnabled()) load();
+      if (!on && getSoundEffectsEnabled()) quiet();
     })
     .catch(() => undefined);
   const reader = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => {
@@ -100,6 +146,15 @@ export function loadLampSounds(): () => void {
   return () => {
     reader.remove();
     away.remove();
+  };
+}
+
+/** Loads the sounds, and lets them go again with the last lamp. Call it once the lamp is on screen. */
+export function loadLampSounds(): () => void {
+  lamps += 1;
+  const leave = attend(() => { if (lamps > 0) load(); });
+  return () => {
+    leave();
     lamps -= 1;
     if (lamps > 0) return;
     letGo();
@@ -108,38 +163,36 @@ export function loadLampSounds(): () => void {
   };
 }
 
+/**
+ * The tour of Today is about to begin. Its sounds are let go once it is over
+ * and the last has faded. Beside the side rail there is no lamp, so the tour
+ * looks after them by itself.
+ */
+export function loadTourSounds(): () => void {
+  tours += 1;
+  if (fading) clearTimeout(fading);
+  fading = null;
+  const leave = attend(() => { if (tours > 0) load(TOUR); });
+  return () => {
+    tours -= 1;
+    if (tours > 0) return leave();
+    fading = setTimeout(() => {
+      fading = null;
+      leave();
+      if (lamps === 0) letGo();
+      for (const sound of Object.keys(TOUR) as Sound[]) {
+        players.get(sound)?.remove();
+        players.delete(sound);
+      }
+    }, TOUR_FADES);
+  };
+}
+
 export const LampSound = {
-  /** The lamp opens. This is where it is decided whether it may be heard at all. */
-  open() {
-    letGo();
-    if (screenReader || !getSoundEffectsEnabled()) return;
-    // Every other owner comes before the lamp, so this is null while one of them has the session.
-    const lease = acquireAudioSession({
-      owner: 'lamp',
-      mode: {
-        playsInSilentMode: false,
-        shouldPlayInBackground: false,
-        allowsRecording: false,
-        shouldRouteThroughEarpiece: false,
-        interruptionMode: 'mixWithOthers',
-      },
-      onInvalidated: hush,
-    });
-    if (!lease) return;
-    hold = lease;
-    load();
-    lease.configure()
-      .then((set) => {
-        if (hold !== lease) return;
-        ready = set;
-        play('open');
-      })
-      .catch((error: unknown) => {
-        if (hold === lease) letGo();
-        logger.warn('[LampSounds] skipped', error);
-      });
-  },
+  open: () => begin('open'),
   close: () => play('close'),
   near: (index: number) => play(`near${index}` as Sound),
   arrive: (index: number) => play(`arrive${index}` as Sound),
+  /** The tour's light sets out for one thing on Today, or at the end goes out over the page. */
+  tour: (to: keyof typeof TOUR) => begin(to),
 };

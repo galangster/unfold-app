@@ -187,10 +187,10 @@ One light at the foot of the page leads to 5 places: **Today**, **Devotional**, 
 - [ ] Verify BentoGrid layout renders
 - [ ] Tap each grid item — verify navigation
 
-### Home Onboarding Tooltips
-- [ ] On first use, verify HomeOnboardingTooltips appear
-- [ ] Tap through each tooltip — verify progression
-- [ ] Verify tooltips dismiss properly
+### Tour of Today
+- [ ] On first use, verify a light goes from the lamp to the reading, the stars and your picture
+- [ ] On the last step hold the lamp and slide. Verify it says what each place is for
+- [ ] Open a place, come back to Today, and verify the tour doesn't play again
 
 ### Finished Series
 - [ ] Verify background art renders (`DayLand`, the moving land behind a finished series)

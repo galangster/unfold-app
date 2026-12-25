@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { AccessibilityInfo, AppState } from 'react-native';
 import { acquireAudioSession, getAudioSessionSnapshot } from '../audio-session-registry';
-import { LampSound, loadLampSounds } from '../lamp-sounds';
+import { LampSound, loadLampSounds, loadTourSounds } from '../lamp-sounds';
 import { getSoundEffectsEnabled } from '../success-cues';
 
 jest.mock('../success-cues', () => ({ getSoundEffectsEnabled: jest.fn(() => true) }));
@@ -38,6 +38,58 @@ it('loads every sound first, then plays each from its start', async () => {
   await settle();
   expect(played()).toEqual([0, 1, 4, 9]);
   expect(made[4].seekTo).toHaveBeenCalledWith(0);
+});
+
+it('loads the tour’s sounds for the tour alone, and lets the last one fade first', async () => {
+  jest.useFakeTimers();
+  const over = loadTourSounds();
+  await settle();
+  expect(made).toHaveLength(17);
+  LampSound.tour('reading');
+  await settle();
+  LampSound.tour('dawn');
+  await settle();
+  expect(played()).toEqual([12, 16]);
+  // The lamp goes on in the same session, and what is fading is not cut short.
+  LampSound.open();
+  await settle();
+  expect(made[16].pause).not.toHaveBeenCalled();
+  expect(setAudioModeAsync).toHaveBeenCalledTimes(1);
+  over();
+  // Asked for again before the last one has faded, it keeps them.
+  const overAgain = loadTourSounds();
+  jest.advanceTimersByTime(10_000);
+  expect(made[16].remove).not.toHaveBeenCalled();
+  overAgain();
+  expect(made[16].remove).not.toHaveBeenCalled();
+  jest.runOnlyPendingTimers();
+  expect(made.slice(12).every((player) => player.remove.mock.calls.length === 1)).toBe(true);
+  expect(made.slice(0, 12).some((player) => player.remove.mock.calls.length > 0)).toBe(false);
+  jest.useRealTimers();
+});
+
+it('looks after the tour’s sounds beside the side rail, where there is no lamp', async () => {
+  unload();
+  jest.useFakeTimers();
+  jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(true);
+  const spoken = loadTourSounds();
+  await settle();
+  LampSound.tour('reading');
+  await settle();
+  expect(made.flatMap((player) => player.play.mock.calls)).toEqual([]);
+  spoken();
+  jest.runOnlyPendingTimers();
+  jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(false);
+  const over = loadTourSounds();
+  await settle();
+  LampSound.tour('reading');
+  await settle();
+  expect(getAudioSessionSnapshot().owner).toBe('lamp');
+  over();
+  jest.runOnlyPendingTimers();
+  expect(getAudioSessionSnapshot().owner).toBeNull();
+  jest.useRealTimers();
+  unload = loadLampSounds();
 });
 
 it('leaves other apps playing, keeps to the silent switch and gives way to anything that plays', async () => {
