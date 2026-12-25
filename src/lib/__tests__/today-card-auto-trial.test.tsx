@@ -110,7 +110,7 @@ jest.mock('@/hooks/usePremiumAccessPolicy', () => ({
 jest.mock('@/components/home/TodayCardStack', () => ({ TodayCardStack: () => null }));
 jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
 jest.mock('@/components/home/BentoGrid', () => ({ BentoGrid: () => null }));
-jest.mock('@/components/home/RecommendedSeriesCard', () => ({ RecommendedSeriesCard: () => null }));
+jest.mock('@/components/home/DoorsCard', () => ({ DoorsCard: () => null }));
 jest.mock('@/components/StreakBox', () => ({ StreakBox: () => null }));
 jest.mock('@/components/StreakCelebration', () => ({ StreakCelebration: () => null }));
 jest.mock('@/components/CheckInSheet', () => ({ CheckInSheet: () => null }));

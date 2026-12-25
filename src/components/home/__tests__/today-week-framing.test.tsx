@@ -48,7 +48,7 @@ jest.mock('expo-router', () => ({
   },
 }));
 jest.mock('@/components/journal/CrisisHelp', () => ({ CrisisHelp: 'CrisisHelp' }));
-jest.mock('../RecommendedSeriesCard', () => ({ RecommendedSeriesCard: () => null }));
+jest.mock('../DoorsCard', () => ({ DoorsCard: () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (color: string, opacity: number) => `${color}:${opacity}` }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({

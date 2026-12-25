@@ -249,6 +249,26 @@ export const SceneMove = {
   clears: { duration: 3200, easing: Ease.loop },
 } as const;
 
+/** How the tower of suggested series and its doors move (`lib/doors/scene`), in ms. */
+export const TowerMove = {
+  /** It comes out of the dark. */
+  waits: 100,
+  comes: 2600,
+  /** The reader walks up to it. */
+  nears: 3200,
+  /** Its words come, and the doors stand a crack open. */
+  says: 2200,
+  ajar: 1800,
+  opens: 3400,
+  shuts: 1600,
+  /** Through the door, until only the land is left. */
+  walks: 4200,
+  /** Meanwhile the land behind it becomes that of the path. */
+  lands: { peak: { lasts: 3000, waits: 2000 }, dawn: { lasts: 3000, waits: 2000 }, sun: { lasts: 3400, waits: 1600 } },
+  /** Under Reduce Motion the light goes down and comes up this fast. */
+  unseen: 260,
+} as const;
+
 /** A series as an open book with its days going up from it: `SeriesPlate`. */
 export const Plate = {
   /** From the first light on the fold to the finished picture (ms). The parts below are shares of it. */

@@ -123,6 +123,26 @@ it('gives each step one touch of its own', async () => {
   expect(await felt('Write my series')).toEqual(['opens']);
 });
 
+it('comes in through a door with its word already chosen, and goes back out to it', async () => {
+  mockParams = { door: 'tent' };
+  draw();
+  expect(heading()).toBe('What’s going on?');
+  act(() => { pressBack(); });
+  expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: '/doors', params: { from: 'tent' } });
+  await press('Skip for now');
+  await press('Write my series');
+  expect(mockKept.mock.calls[0][0]).toMatchObject({ theme: 'rest', type: undefined });
+});
+
+it('comes in through a door to a study', async () => {
+  mockParams = { door: 'cave' };
+  mockUser = { ...mockUser, selectedTheme: 'rest' };
+  draw();
+  await press('Skip for now');
+  await press('Write my series');
+  expect(mockKept.mock.calls[0][0]).toMatchObject({ theme: undefined, type: 'character_study', subject: 'Elijah' });
+});
+
 it('needs no answer at all', async () => {
   draw();
   await press('Just guide me');

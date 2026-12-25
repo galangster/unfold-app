@@ -43,6 +43,7 @@ const SCREENS: Record<string, string | null> = {
   '(tabs)/(you)/past-devotionals': 'series.library',
   '(tabs)/(you)/series-detail': 'series.library',
   '(tabs)/(you)/settings': 'settings.open',
+  doors: 'doors.open',
   feelings: 'feeling.open',
   generating: 'series.new',
   'how-it-works': 'how.open',

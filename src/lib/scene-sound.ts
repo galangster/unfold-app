@@ -8,6 +8,8 @@ import { getSoundEffectsEnabled } from '@/lib/success-cues';
 export interface SceneSound {
   /** Plays a note from its start. */
   strike(source: number | undefined): void;
+  /** Loads one more note ahead of its touch. */
+  ready(source: number): void;
   /** How loud each of the two loops is to be, 0 to 1. They get there gently. */
   bed(quiet: number, full: number): void;
   /** Stops after this long (ms), or at once if nothing was ever heard. */
@@ -97,6 +99,8 @@ export function startSceneSound({ quiet, full, first, ready }: {
     players.set(source, player);
     return player;
   };
+  /** Notes to load as soon as anything can be heard. */
+  const awaited = [...ready];
   const strike = (source: number | undefined) => {
     if (!live || source === undefined) return;
     try {
@@ -155,7 +159,7 @@ export function startSceneSound({ quiet, full, first, ready }: {
       }
       aim();
       strike(first);
-      ready.forEach(load);
+      awaited.forEach(load);
     } catch (error) {
       logger.warn('[SceneSound] playback skipped', error);
       stop();
@@ -164,6 +168,18 @@ export function startSceneSound({ quiet, full, first, ready }: {
 
   return {
     strike,
+    ready(source) {
+      if (over) return;
+      if (!live) {
+        awaited.push(source);
+        return;
+      }
+      try {
+        load(source);
+      } catch (error) {
+        logger.warn('[SceneSound] note not loaded', error);
+      }
+    },
     bed(...next) {
       levels = next;
       aim();

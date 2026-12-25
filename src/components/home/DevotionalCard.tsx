@@ -32,7 +32,7 @@ import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { RecommendedSeriesCard } from './RecommendedSeriesCard';
+import { DoorsCard } from './DoorsCard';
 import { InlineReflectComposer } from './InlineReflectComposer';
 import {
   PENDING_INITIAL_RESUME_BODY,
@@ -41,7 +41,6 @@ import {
 } from '@/lib/support-clarity';
 import { useCompletedDayReflection } from './use-completed-day-reflection';
 import type { DevotionalCardState } from './compute-devotional-state';
-import type { NextPick } from '@/lib/store';
 import { DayLand } from '@/components/light/DayLand';
 import { DaySky } from '@/components/light/DaySky';
 import { landEffect } from '@/components/light/land-shaders';
@@ -72,8 +71,6 @@ interface Props {
   inStack?: boolean;
   /** When true, shows returning-user warm empty state instead of first-time brand intro */
   isReturningUser?: boolean;
-  gateCreation?: () => boolean;
-  storedPick?: NextPick | null;
   /** The calendar day, from the day after a series was finished: its picture then stands over another land each day. */
   landDay?: number;
   /** Resume a first-series request without replacing a readable current series. */
@@ -222,22 +219,16 @@ function FirstTimeEmptyState({ onCreateNew }: { onCreateNew: () => void }) {
 function EmptyState({
   onCreateNew,
   isReturningUser,
-  gateCreation,
-  storedPick,
   room,
 }: {
   onCreateNew: () => void;
   isReturningUser?: boolean;
-  gateCreation?: () => boolean;
-  storedPick?: NextPick | null;
   room: SkyRoom;
 }) {
   if (isReturningUser) {
     return (
       <ReturningEmptyState
         onCreateNew={onCreateNew}
-        gateCreation={gateCreation}
-        storedPick={storedPick}
         room={room}
       />
     );
@@ -306,25 +297,16 @@ function ReturningEmptyStateFallback({ onCreateNew, room }: { onCreateNew: () =>
 
 function ReturningEmptyState({
   onCreateNew,
-  gateCreation,
-  storedPick,
   room,
 }: {
   onCreateNew: () => void;
-  gateCreation?: () => boolean;
-  storedPick?: NextPick | null;
   room: SkyRoom;
 }) {
   return (
     <View>
       <ReturningEmptyStateFallback onCreateNew={onCreateNew} room={room} />
       <View style={styles.heroFollowCard}>
-        <RecommendedSeriesCard
-          variant="empty"
-          onChooseOther={onCreateNew}
-          gateCreation={gateCreation}
-          storedPick={storedPick}
-        />
+        <DoorsCard />
       </View>
       <FeelingDoor style={styles.emptyDoor} />
     </View>
@@ -583,28 +565,11 @@ function PremiumPausedState({ state, room }: {
 
 // ─── Journey complete state ─────────────────────────────────────
 
-/** The one next step when no recommendation can show. */
-function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void }) {
-  return (
-    <Button
-      size="lg"
-      lit
-      fullWidth
-      haptic={false}
-      label="Create series"
-      onPress={onCreateNew}
-      accessibilityHint="Opens the new series setup"
-    />
-  );
-}
-
-function JourneyCompleteState({ seriesTitle, subtitle, firstDaysTitle, onCreateNew, gateCreation, storedPick, room, total }: {
+function JourneyCompleteState({ seriesTitle, subtitle, firstDaysTitle, onCreateNew, room, total }: {
   seriesTitle: string;
   subtitle: string;
   firstDaysTitle?: string;
   onCreateNew: () => void;
-  gateCreation?: () => boolean;
-  storedPick?: NextPick | null;
   room: SkyRoom;
   total: number;
 }) {
@@ -622,18 +587,8 @@ function JourneyCompleteState({ seriesTitle, subtitle, firstDaysTitle, onCreateN
         title={firstDaysTitle ?? picture ?? seriesTitle}
         line={firstDaysTitle && picture ? picture : subtitle}
       />
-      {/* The recommendation carries the next step, with one link to create a
-          series instead. Create series stands alone only when no
-          recommendation can show. */}
       <View style={styles.heroFollowCard}>
-        <RecommendedSeriesCard
-          variant="completion"
-          onChooseOther={onCreateNew}
-          renderFallback={() => <JourneyCompleteCreateAction onCreateNew={onCreateNew} />}
-          gateCreation={gateCreation}
-          storedPick={storedPick}
-          goesOn={firstDaysTitle !== undefined}
-        />
+        <DoorsCard onChooseOther={onCreateNew} />
       </View>
       <FeelingDoor style={styles.emptyDoor} />
     </View>
@@ -929,8 +884,6 @@ export function DevotionalCard({
   scrollY,
   inStack,
   isReturningUser,
-  gateCreation,
-  storedPick,
   landDay,
   nonblockingResume = null,
   relaxHeroMinHeight = false,
@@ -1010,8 +963,6 @@ export function DevotionalCard({
         <EmptyState
           onCreateNew={cardState.onCreateNew}
           isReturningUser={isReturningUser}
-          gateCreation={gateCreation}
-          storedPick={storedPick}
           room={room}
         />
       )}
@@ -1033,8 +984,6 @@ export function DevotionalCard({
           subtitle={cardState.subtitle}
           firstDaysTitle={cardState.firstDaysTitle}
           onCreateNew={cardState.onCreateNew}
-          gateCreation={gateCreation}
-          storedPick={storedPick}
           room={room}
           total={totalDays}
         />
