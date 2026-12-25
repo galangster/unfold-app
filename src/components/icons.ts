@@ -81,6 +81,7 @@ export { LockIcon } from 'phosphor-react-native/src/icons/Lock';
 export { LockSimpleIcon } from 'phosphor-react-native/src/icons/LockSimple';
 export { MagicWandIcon } from 'phosphor-react-native/src/icons/MagicWand';
 export { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
+export { MegaphoneIcon } from 'phosphor-react-native/src/icons/Megaphone';
 export { MicrophoneIcon } from 'phosphor-react-native/src/icons/Microphone';
 export { MicrophoneStageIcon } from 'phosphor-react-native/src/icons/MicrophoneStage';
 export { MinusIcon } from 'phosphor-react-native/src/icons/Minus';

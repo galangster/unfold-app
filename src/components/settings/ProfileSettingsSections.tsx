@@ -16,6 +16,8 @@ import { logger } from '@/lib/logger';
 import { EraseEverythingSheet } from '@/components/settings/EraseEverythingSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { AppearanceSection } from '@/components/settings/AppearanceSection';
+import { NewsRow } from '@/components/settings/NewsRow';
+import { AnnounceRow } from '@/components/settings/AnnounceRow';
 import { RemindersSection } from '@/components/settings/RemindersSection';
 import { WritingStyleRows } from '@/components/settings/WritingStyleSection';
 import { SupportSection } from '@/components/settings/SupportSection';
@@ -93,6 +95,7 @@ export function ProfileSettingsSections({ only, onSectionLayout }: ProfileSettin
     reminders: (
       <>
         <RemindersSection />
+        <NewsRow />
         <View style={getSettingsCardStyle(colors)}>
           <SettingsRow icon={FireIcon} label="Your streak" detail="Freezes, and weekends off" last onPress={() => router.push('/streak-settings')} />
         </View>
@@ -107,6 +110,7 @@ export function ProfileSettingsSections({ only, onSectionLayout }: ProfileSettin
     support: (
       <>
         <SupportSection />
+        <AnnounceRow />
         {/* A group of its own under Support, so it keeps its name on Support's page. */}
         <GroupNamedByPage.Provider value={false}>
           <QaToolsSection />

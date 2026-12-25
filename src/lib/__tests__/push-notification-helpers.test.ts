@@ -38,6 +38,12 @@ describe('push notification helpers', () => {
       });
     });
 
+    it('names the app version when the phone knows it', () => {
+      const body = { expoPushToken: 'ExponentPushToken[abc]', timezone: 'America/Los_Angeles' };
+      expect(buildPushRegistrationRequestBody({ ...body, appVersion: '1.1.40' })).toEqual({ ...body, appVersion: '1.1.40' });
+      expect(buildPushRegistrationRequestBody({ ...body, appVersion: null })).toEqual(body);
+    });
+
     it('omits preferredNotificationTime when reminderTime is absent', () => {
       expect(
         buildPushRegistrationRequestBody({

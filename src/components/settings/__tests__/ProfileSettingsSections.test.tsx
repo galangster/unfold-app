@@ -33,6 +33,9 @@ function mockSection(name: string) {
 }
 jest.mock('@/components/settings/PersonalContextSection', () => ({ PersonalContextSection: mockSection('Your readings') }));
 jest.mock('@/components/settings/RemindersSection', () => ({ RemindersSection: mockSection('Reminders') }));
+jest.mock('@/components/settings/NewsRow', () => ({ NewsRow: () => null }));
+let mockCanAnnounce = false;
+jest.mock('@/hooks/useCanAnnounce', () => ({ useCanAnnounce: () => mockCanAnnounce }));
 jest.mock('@/components/settings/CompanionPersonalitySection', () => ({ CompanionPersonalitySection: mockSection('Companion') }));
 jest.mock('@/components/settings/WritingStyleSection', () => ({ WritingStyleRows: () => null }));
 jest.mock('@/components/settings/AppearanceSection', () => ({ AppearanceSection: mockSection('Look and sound') }));
@@ -65,6 +68,16 @@ describe('ProfileSettingsSections', () => {
     expect(open).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions');
     fireEvent.press(screen.getByLabelText('Gifts'));
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/(you)/gifts');
+  });
+
+  it('shows the row that writes to readers only on the owner’s phone', () => {
+    const view = render(<ProfileSettingsSections />);
+    expect(screen.queryByLabelText('Send a notification')).toBeNull();
+    mockCanAnnounce = true;
+    view.rerender(<ProfileSettingsSections only="support" />);
+    fireEvent.press(screen.getByLabelText('Send a notification'));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/(you)/announce');
+    mockCanAnnounce = false;
   });
 
   it('keeps the privacy policy and terms with what the reader owns', () => {
