@@ -12,7 +12,8 @@ import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useReaderScripture } from '@/hooks/useReaderScripture';
-import { ADAPTIVE_READABLE_MEASURE, adaptiveFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { resolveReadingPanes } from '@/lib/reading-pages';
+import { ADAPTIVE_READABLE_MEASURE, adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { selectRenderableDevotionalDay } from '@/lib/devotional-canonical-days';
 import { dismissOr } from '@/lib/navigation';
 import { FONT_SIZE_VALUES, useUnfoldStore } from '@/lib/store';
@@ -73,7 +74,8 @@ export default function StayScreen() {
     passage: passageText ? stripOuterQuotes(passageText) : undefined,
   };
 
-  const panes = resolveAdaptivePanes(adaptiveLayout, { stacked: true });
+  const pages = useUnfoldStore((s) => s.readingPages);
+  const panes = resolveReadingPanes(adaptiveLayout, pages);
   const fontSizes = FONT_SIZE_VALUES[user?.fontSize ?? 'medium'];
   const primaryFontSize = Math.round(fontSizes.scripture * 1.2);
 

@@ -14,6 +14,7 @@ import type { CompanionPersonality } from './companion-personality';
 import { logBugError, logBugEvent } from './bug-logger';
 import { logger } from './logger';
 import { getRecentReviewRequests } from './review-prompt-policy';
+import { DEFAULT_READING_PAGES, type ReadingPages, type ReadingPagesChoice, type WindowHold } from './reading-pages';
 import { applyUndoActionsWithSync } from './journal-undo';
 import { mmkvStorage } from './mmkv-storage';
 import { askForEverythingOnNextSync, hasLostSyncedSlice, setDamagedLibraryAside } from './damaged-library';
@@ -895,6 +896,8 @@ interface UnfoldState {
   bibleChaptersRead: number[];
   bibleReaderSettings: BibleReaderSettings;
   readerBrightness: number | null;
+  /** One page or two in a devotional, for each way this device is held. Kept on this device. */
+  readingPages: ReadingPagesChoice;
 
   // Bible Reader Actions
   addBibleHighlight: (highlight: Omit<BibleHighlight, 'id' | 'createdAt'>) => void;
@@ -906,6 +909,7 @@ interface UnfoldState {
   getLastBiblePosition: () => BibleReadingPosition | null;
   updateBibleReaderSettings: (updates: Partial<BibleReaderSettings>) => void;
   setReaderBrightness: (value: number | null) => void;
+  setReadingPages: (hold: WindowHold, pages: ReadingPages) => void;
 
   // Notebook
   notes: Note[];
@@ -1066,6 +1070,7 @@ const initialState = {
     translation: 'BSB' as const,
   } as BibleReaderSettings,
   readerBrightness: null as number | null,
+  readingPages: DEFAULT_READING_PAGES,
 };
 
 // WR-23: session-scoped flags are reset on every launch (see
@@ -2540,6 +2545,8 @@ export const useUnfoldStore = create<UnfoldState>()(
         })),
 
       setReaderBrightness: (value) => set({ readerBrightness: value }),
+
+      setReadingPages: (hold, pages) => set((state) => ({ readingPages: { ...state.readingPages, [hold]: pages } })),
 
       // Notebook actions
       addNote: (note) => {

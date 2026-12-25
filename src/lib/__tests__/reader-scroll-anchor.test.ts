@@ -91,6 +91,19 @@ describe('reader reflow restoration', () => {
     })).toEqual({ kind: 'paragraph', section: 'devotional', index: 1 });
   });
 
+  it('leaves the page alone while the title above the first section is in view', () => {
+    const at = (contentOffsetY: number) => resolveVisibleReaderAnchor({
+      sectionOffsets: { scripture: 180, devotional: 420 },
+      paragraphYs,
+      webViewTop: 420,
+      contentOffsetY,
+      headerOffset: 24,
+    });
+    expect(at(0)).toBeNull();
+    expect(at(120)).toBeNull();
+    expect(at(156)).toEqual({ kind: 'section', section: 'scripture' });
+  });
+
   it('restores the same paragraph after the body reports new locations', () => {
     expect(resolveReaderReflowScrollY({
       explicitTargetY: null,

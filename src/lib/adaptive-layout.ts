@@ -150,7 +150,7 @@ export type AdaptivePaneAxis = 'row' | 'column';
 /**
  * Two panes that meet on the window midline. Sizes run along the axis:
  * widths for a row, heights for a column. `lead` is the space before the
- * first pane, measured from the safe-area edge.
+ * nearest pane, measured from the safe-area edge.
  */
 export type AdaptivePanes = {
   axis: AdaptivePaneAxis;
@@ -158,6 +158,8 @@ export type AdaptivePanes = {
   first: number;
   second: number;
   gutter: number;
+  /** The first pane stands on the far side: right in a row, below in a column. Its size goes with it. */
+  swapped?: boolean;
 };
 
 type PaneInput = Pick<
@@ -245,8 +247,9 @@ export function adaptivePaneLane(
   let laneLeft = layout.insetLeft;
   let laneWidth = layout.availableWidth;
   if (row) {
-    laneLeft += pane === 'first' ? row.lead : row.lead + row.first + row.gutter;
-    laneWidth = pane === 'first' ? row.first : row.second;
+    const near = row.swapped ? 'second' : 'first';
+    laneLeft += pane === near ? row.lead : row.lead + row[near] + row.gutter;
+    laneWidth = row[pane];
   }
   const width = Math.max(0, Math.min(laneWidth - margin * 2, maxWidth));
   return { left: laneLeft + (laneWidth - width) / 2, width };
@@ -274,7 +277,7 @@ export function adaptiveFrameStyle(maxWidth: number): AdaptiveFrameStyle {
   };
 }
 
-/** The widest a line of a reading gets, on one page or on the first of two that face each other. */
+/** The widest a line of a reading gets, on one page or on its own of two that face each other. */
 export function readingMeasure(layout: Pick<AdaptiveLayout, 'readableMaxWidth'>, panes: AdaptivePanes | null): number {
   return panes?.axis === 'row'
     ? Math.min(panes.first - READER_PAGE_PADDING * 2, ADAPTIVE_READABLE_MEASURE)

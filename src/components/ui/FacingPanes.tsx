@@ -30,7 +30,7 @@ type PaneStyles = {
 function paneStyles(panes: AdaptivePanes): PaneStyles {
   if (panes.axis === 'row') {
     return {
-      container: { flexDirection: 'row', paddingLeft: panes.lead },
+      container: { ...(panes.swapped ? styles.swappedRow : styles.row), paddingLeft: panes.lead },
       first: { width: panes.first },
       gutter: { width: panes.gutter },
       rule: styles.verticalRule,
@@ -38,7 +38,7 @@ function paneStyles(panes: AdaptivePanes): PaneStyles {
     };
   }
   return {
-    container: { flexDirection: 'column', paddingTop: panes.lead },
+    container: { ...(panes.swapped ? styles.swappedColumn : styles.column), paddingTop: panes.lead },
     first: { height: panes.first },
     gutter: { height: panes.gutter },
     rule: styles.horizontalRule,
@@ -50,7 +50,7 @@ function paneStyles(panes: AdaptivePanes): PaneStyles {
  * Two facing panes that meet on the window midline, where a folding display
  * bends. Place it flush with the safe-area edges; the pane geometry already
  * carries the offsets. Each pane keeps its place in the tree in every layout,
- * so opening or closing the device never remounts it.
+ * so opening or closing the device, or trading sides, never remounts it.
  */
 export function FacingPanes({ panes, first, second, unpaired = 'hide', divider = true, testID }: FacingPanesProps) {
   const { colors } = useTheme();
@@ -91,6 +91,11 @@ export function FacingPanes({ panes, first, second, unpaired = 'hide', divider =
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  row: { flexDirection: 'row' },
+  column: { flexDirection: 'column' },
+  // Laid out from the far side, and still packed against the lead.
+  swappedRow: { flexDirection: 'row-reverse', justifyContent: 'flex-end' },
+  swappedColumn: { flexDirection: 'column-reverse', justifyContent: 'flex-end' },
   gutter: { alignItems: 'center', justifyContent: 'center' },
   verticalRule: { width: Stroke.hair, height: '100%' },
   horizontalRule: { height: Stroke.hair, width: '100%' },

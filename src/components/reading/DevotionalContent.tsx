@@ -115,6 +115,8 @@ interface DevotionalContentProps {
    * as in the first reading of onboarding.
    */
   oneThing?: OneThing;
+  /** The reader answered more than the first question, so all of them end the reading. */
+  everyQuestion?: boolean;
   /** When the act returns as a reminder, in words. */
   actComesBack?: string | null;
   /** The reader's answer to the one question, shown above the prayer. */
@@ -203,6 +205,7 @@ export function DevotionalContent({
   onStayWithPassage,
   methodEntry,
   oneThing,
+  everyQuestion = false,
   actComesBack,
   ownWords,
   hardDay,
@@ -390,12 +393,13 @@ export function DevotionalContent({
     transform: [{ scale: bookmarkScale.value }],
   }));
 
-  // Only the first question ends the reading. Kept as one array, because the
+  // Only the first question ends the reading, unless others hold the reader's words. Kept as one array, because the
   // journal reloads its answers when the list changes.
+  const oneQuestion = Boolean(oneThing) && !everyQuestion;
   const allQuestions = day.reflectionQuestions;
   const shownQuestions = useMemo(
-    () => (oneThing ? allQuestions?.slice(0, 1) : allQuestions) ?? [],
-    [allQuestions, oneThing],
+    () => (oneQuestion ? allQuestions?.slice(0, 1) : allQuestions) ?? [],
+    [allQuestions, oneQuestion],
   );
   const goToPrayer = onGoToPrayer && day.closingPrayer && !day.isRead ? (
     <Button
@@ -641,7 +645,7 @@ export function DevotionalContent({
           collapsable={false}
           onLayout={(event) => onSectionLayout?.('reflection', event.nativeEvent.layout.y, layoutGeneration ?? 0)}
         >
-          {oneThing ? (
+          {oneQuestion ? (
             <View style={dcStyles.oneThing}><OneThingLabel /></View>
           ) : (
             <SectionDivider color={colors.textMuted} style={{ marginTop: Spacing[12], marginBottom: Spacing[8] }} />
@@ -650,7 +654,7 @@ export function DevotionalContent({
           {devotionalId && dayNumber && onOpenJournal ? (
             <InlineReflectionJournal
               questions={shownQuestions}
-              single={Boolean(oneThing)}
+              single={oneQuestion}
               devotionalId={devotionalId}
               dayNumber={dayNumber}
               onOpenFullJournal={onOpenJournal}

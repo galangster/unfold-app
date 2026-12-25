@@ -18,6 +18,8 @@ let mockStoreState = {
     fontSize: 'medium',
     readingFont: 'source-serif',
   },
+  readingPages: { upright: 'one', sideways: 'reading-first' },
+  setReadingPages: jest.fn(),
   updateUser: mockUpdateUser,
 };
 
@@ -158,6 +160,8 @@ describe('DevotionalReaderPreferencesSheet', () => {
         fontSize: 'medium',
         readingFont: 'source-serif',
       },
+      readingPages: { upright: 'one', sideways: 'reading-first' },
+      setReadingPages: jest.fn(),
       updateUser: mockUpdateUser,
     };
   });
