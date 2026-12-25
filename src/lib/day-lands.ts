@@ -1,0 +1,42 @@
+import { pickFromBag } from '@/lib/variation-bag';
+
+/**
+ * What a finished day's sun comes up over, each from the passage beside it. The
+ * reader is not told which: it is there for whoever knows it. `land-shaders`
+ * draws them, and `land-stone` builds what in them is made of stone.
+ */
+const LAND_PASSAGES = {
+  /** "I lift up my eyes to the hills." */
+  hills: 'Psalm 121:1',
+  /** "He leads me beside quiet waters." */
+  lake: 'Psalm 23:2',
+  /** "Its gates will never be shut at the end of the day." */
+  city: 'Revelation 21:25',
+  /** "With walls of water on their right and on their left." */
+  sea: 'Exodus 14:22',
+  /** "A ladder that rested on the earth with its top reaching up to heaven." */
+  ladder: 'Genesis 28:12',
+  /** "In a pillar of fire to give them light by night." */
+  pillar: 'Exodus 13:21',
+  /** "Now look to the heavens and count the stars, if you are able." */
+  stars: 'Genesis 15:5',
+  /** "He is like a tree planted by streams of water." */
+  tree: 'Psalm 1:3',
+  /** "Look at the fields, for they are ripe for harvest." */
+  field: 'John 4:35',
+  /** "And the wind died down, and it was perfectly calm." */
+  storm: 'Mark 4:39',
+  /** "They will mount up with wings like eagles." */
+  wings: 'Isaiah 40:31',
+  /** "A river of the water of life, as clear as crystal." */
+  river: 'Revelation 22:1',
+  /** "The veil of the temple was torn in two from top to bottom." */
+  veil: 'Matthew 27:51',
+  /** "Like the first gleam of dawn, shining brighter and brighter until midday." */
+  path: 'Proverbs 4:18',
+} as const;
+export type LandName = keyof typeof LAND_PASSAGES;
+export const LANDS = Object.keys(LAND_PASSAGES) as LandName[];
+
+/** The land of one day of a series: every land once before any comes back, in an order of the series' own. */
+export const landFor = (seriesId: string, day: number): LandName => pickFromBag(LANDS, `${seriesId}|land`, Math.max(0, day - 1)) ?? LANDS[0];

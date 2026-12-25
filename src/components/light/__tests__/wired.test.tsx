@@ -1,3 +1,4 @@
+import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 import { AppState, Dimensions, StyleSheet, Text } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
@@ -137,9 +138,29 @@ describe('DayFinish', () => {
   const { DaySky } = jest.requireMock('@/components/light/DaySky');
   const clock = { value: 0 } as SharedValue<number>;
   const scene = (over: object = {}) => (
-    <DayFinish frame={{ x: 0, y: 60, width: 390, height: 400 }} figure={SKY_FIGURES[0]} kept={[true, true, false]} day={1} last={false} clock={clock} hurried={false} settled={false} {...over} />
+    <DayFinish frame={{ x: 0, y: 60, width: 390, height: 400 }} figure={SKY_FIGURES[0]} land="lake" kept={[true, true, false]} day={1} last={false} clock={clock} hurried={false} settled={false} {...over} />
   );
   beforeEach(() => { clock.value = 0; AppState.currentState = 'active'; });
+
+  it('leaves the ground to the land, and keeps the plain horizon where a phone cannot draw one', () => {
+    const { landEffect } = jest.requireMock('@/components/light/land-shaders');
+    expect(draw(scene()).tree.root.findByType(DaySky).props.open).toBe(true);
+    landEffect.mockReturnValueOnce(null);
+    expect(draw(scene()).tree.root.findByType(DaySky).props.open).toBe(false);
+  });
+
+  it('lights the land it is given, hurries it at a tap, and keeps it still with Reduce Motion', () => {
+    const { DayLand } = jest.requireMock('@/components/light/DayLand');
+    const { tree, show } = draw(scene());
+    const land = () => React.Children.toArray(tree.root.findByType(DaySky).props.children)
+      .find((child): child is React.ReactElement<React.ComponentProps<typeof import('../DayLand').DayLand>> => React.isValidElement(child) && child.type === DayLand)!.props;
+    expect(land()).toMatchObject({ name: 'lake', width: 390, height: 400, above: 60, still: false, hurried: false });
+    show(scene({ hurried: true }));
+    expect(land()).toMatchObject({ still: false, hurried: true });
+    mockReduced = true;
+    show(scene());
+    expect(land().still).toBe(true);
+  });
 
   it('says it is done once, when the star is in its place', () => {
     draw(scene());

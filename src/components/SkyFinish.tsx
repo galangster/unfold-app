@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { PressFade } from '@/components/ui/PressFade';
 import type { CompletionCelebrationProps } from '@/components/CompletionCelebration';
-import { EmberSystem } from '@/components/EmberSystem';
 import { DayFinish } from '@/components/light/DayFinish';
-import { useLight } from '@/components/light/useLight';
+import { calmly, share } from '@/components/light/sunrise';
 import { Unveil } from '@/components/light/Unveil';
-import { Duration, Move, Travel } from '@/constants/animations';
+import { Duration, Ease, Narrative } from '@/constants/animations';
 import { completionCopy, completionVariation } from '@/constants/daily-copy';
 import { Daybreak } from '@/constants/light';
 import { Measure, Page, PressOpacity, Spacing } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { copySeed } from '@/lib/copy-variation';
 import { formatSeriesCompletionSummary } from '@/lib/series-completion-summary';
+import { landFor } from '@/lib/day-lands';
 import { skyFigureFor } from '@/lib/sky-figures';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
@@ -42,8 +42,8 @@ export interface FinishSky {
 const HEADER = 62;
 /** The sky keeps to this much of the page, so the words always have a place. */
 const MOST_OF_PAGE = 0.62;
-const WORDS_ARRIVE = 700;
-const ACTIONS_FROM = Daybreak.words + 1000;
+const WORDS_ARRIVE = 1200;
+const ACTIONS_FROM = Daybreak.words + 1200;
 
 /**
  * The end of a day. It opens on Today's own sky, so the sun that waited there
@@ -54,7 +54,6 @@ export function SkyFinish({
   onDismiss, type, title, message, detail, ordinal = 0, seriesReflectionSummary, week, nextStep, sky,
 }: CompletionCelebrationProps & { sky: FinishSky }) {
   const { colors } = useTheme();
-  const { light } = useLight();
   const insets = useSafeAreaInsets();
   const { reducedMotion } = useAccessibleAnimation();
   const { width, height } = useWindowDimensions();
@@ -62,6 +61,8 @@ export function SkyFinish({
   const screenReader = useScreenReaderEnabled();
   const clock = useSharedValue(0);
   const cover = useSharedValue(reducedMotion ? 1 : 0);
+  /** After a tap to the end, everything still to come comes up together. */
+  const here = useSharedValue(reducedMotion ? 1 : 0);
   const [spoken, setSpoken] = useState(reducedMotion);
   // The buttons can be pressed from the moment they can be seen.
   const [ready, setReady] = useState(reducedMotion);
@@ -70,6 +71,13 @@ export function SkyFinish({
   // VoiceOver can't read a page that has not come up yet, so it opens on the end of the scene.
   // Once there it stays there, also when the screen reader or Reduce Motion is turned off.
   if (screenReader && !skipped && !settled) setSkipped(true);
+  // Reduce Motion can also be turned on, or found out about, once the page is open.
+  if (reducedMotion && !(skipped && ready && spoken && settled)) {
+    setSkipped(true);
+    setReady(true);
+    setSpoken(true);
+    setSettled(true);
+  }
   const leaving = useRef(false);
   const run = (action: () => void) => {
     if (leaving.current) return;
@@ -92,8 +100,12 @@ export function SkyFinish({
   const frame = { x: 0, y: top, width, height: sceneHeight };
 
   useEffect(() => {
-    if (!reducedMotion) cover.value = withTiming(1, Move.settle);
+    if (!reducedMotion) cover.value = withTiming(1, { duration: Narrative.linger, easing: Ease.loop });
   }, [cover, reducedMotion]);
+
+  useEffect(() => {
+    if (skipped) here.value = reducedMotion ? 1 : withTiming(1, { duration: Narrative.linger, easing: Ease.loop });
+  }, [here, reducedMotion, skipped]);
 
   const skip = () => { if (!settled) setSkipped(true); };
 
@@ -110,7 +122,7 @@ export function SkyFinish({
     return () => clearTimeout(timer);
   }, [skipped, spoken]);
 
-  // Nothing keeps moving once the star, or the whole picture, is in its place.
+  // The sky holds still once the sun has reached its place, or the whole picture is lit.
   useEffect(() => {
     if (settled) return;
     const timer = setTimeout(() => setSettled(true), skipped ? Duration.slow : whole ? Daybreak.pictured : Daybreak.lands);
@@ -139,37 +151,23 @@ export function SkyFinish({
 
   const coverStyle = useAnimatedStyle(() => ({ opacity: cover.value, backgroundColor: colors.background }));
   const wordsStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(clock.value, [Daybreak.words, Daybreak.words + WORDS_ARRIVE], [0, 1], 'clamp'),
+    opacity: Math.max(here.value, calmly(share(clock.value, Daybreak.words, Daybreak.words + WORDS_ARRIVE))),
   }));
   const actionsStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(clock.value, [ACTIONS_FROM, ACTIONS_FROM + WORDS_ARRIVE], [0, 1], 'clamp'),
-  }));
-  const sparks = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      clock.value,
-      whole
-        ? [Daybreak.words, Daybreak.words + WORDS_ARRIVE, Daybreak.over, Daybreak.pictured]
-        : [Daybreak.words, Daybreak.words + WORDS_ARRIVE, Daybreak.climbs, Daybreak.lands],
-      [0, 1, 1, 0],
-      'clamp',
-    ),
+    opacity: Math.max(here.value, calmly(share(clock.value, ACTIONS_FROM, ACTIONS_FROM + WORDS_ARRIVE))),
   }));
   // What comes next waits until the star is in its place.
-  const nextStyle = useAnimatedStyle(() => {
-    const at = 1 - (1 - interpolate(clock.value, [Daybreak.lands, Daybreak.over], [0, 1], 'clamp')) ** 3;
-    return { opacity: at, transform: [{ translateY: (1 - at) * Travel.rise }] };
-  });
+  const nextStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(here.value, calmly(share(clock.value, Daybreak.lands, Daybreak.over))),
+  }));
   const small = [styles.small, { color: colors.textMuted }];
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => run(onDismiss)}>
       <Animated.View style={[styles.page, coverStyle]} accessibilityViewIsModal onAccessibilityEscape={() => run(onDismiss)}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, sparks]}>
-          {spoken ? <EmberSystem variant="celebration" motes glow={false} accentColor={light} active={!settled} /> : null}
-        </Animated.View>
         <ScrollView style={styles.page} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
           <PressFade activeOpacity={PressOpacity.none} testID="finish-page" accessible={false} style={styles.page} onPress={skip}>
-            <DayFinish frame={frame} figure={figure} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} />
+            <DayFinish frame={frame} figure={figure} land={landFor(sky.seriesId, sky.day)} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} />
             <View style={[styles.words, { paddingTop: frame.y + frame.height, paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter }]}>
               <Animated.View style={[styles.lane, wordsStyle]}>
                 <View ref={headline} collapsable={false} accessible accessibilityRole="header" accessibilityLabel={line}>

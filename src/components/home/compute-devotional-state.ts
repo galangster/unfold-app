@@ -169,20 +169,15 @@ export interface ComputeInput {
  * is the day completed today.
  */
 export function findMostRecentlyReadDay(days: readonly DevotionalDay[]): DevotionalDay | null {
-  let latest: DevotionalDay | null = null;
-  for (const day of days) {
-    if (!day.isRead) continue;
-    if (latest === null) {
-      latest = day;
-      continue;
-    }
-    const readAt = day.readAt ?? '';
-    const latestReadAt = latest.readAt ?? '';
-    if (readAt > latestReadAt || (readAt === latestReadAt && day.dayNumber > latest.dayNumber)) {
-      latest = day;
-    }
-  }
-  return latest;
+  return inReadingOrder(days).at(-1) ?? null;
+}
+
+/** The days that have been read, the most recent one last. */
+export function inReadingOrder(days: readonly DevotionalDay[]): DevotionalDay[] {
+  return days.filter((day) => day.isRead).sort((a, b) => {
+    const [first, second] = [a.readAt ?? '', b.readAt ?? ''];
+    return first === second ? a.dayNumber - b.dayNumber : first < second ? -1 : 1;
+  });
 }
 
 /**

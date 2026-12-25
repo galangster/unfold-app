@@ -1,7 +1,7 @@
 import { memo, useId, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { FALLOFF, Glowing } from '@/constants/light';
 import { Radius } from '@/constants/radius';
 import { Stroke } from '@/constants/spacing';
@@ -54,12 +54,13 @@ function Reach({ from, to, color, at }: { from: SkyPlace; to: SkyPlace; color: s
   return <Animated.View style={[styles.reach, { left: from.x, top: from.y, width: long, backgroundColor: color }, drawn]} />;
 }
 
+/** A star that comes up in its place, with one faint ring of light. */
 function Landing({ star, color, at }: { star: SkyPlace; color: string; at: SharedValue<number> }) {
   const arriving = useAnimatedStyle(() => ({
-    opacity: Math.min(1, at.value * 3),
-    transform: [{ scale: interpolate(at.value, [0, 0.35, 1], [0.4, 1.7, 1]) }],
+    opacity: at.value,
+    transform: [{ scale: 0.8 + at.value * 0.2 }],
   }));
-  const ring = useAnimatedStyle(() => ({ opacity: 0.7 * (1 - at.value), transform: [{ scale: 0.1 + at.value * 0.9 }] }));
+  const ring = useAnimatedStyle(() => ({ opacity: 1.6 * at.value * (1 - at.value), transform: [{ scale: 0.4 + at.value * 0.6 }] }));
   return (
     <View style={[styles.star, { left: star.x - RING / 2, top: star.y - RING / 2 }]}>
       <Animated.View style={[styles.ring, { borderColor: color }, ring]} />
@@ -104,6 +105,8 @@ interface DaySkyProps {
   whole?: SharedValue<number>;
   /** The other stars brightening in answer. */
   answer?: SharedValue<number>;
+  /** The land draws its own ground, so the sky has no horizon of its own. */
+  open?: boolean;
   /** Nothing in the sky keeps moving. */
   still?: boolean;
   /** Behind the ground, in front of the stars: the sun. */
@@ -115,7 +118,7 @@ interface DaySkyProps {
  * star for each day of the series that has been read, joined into a picture
  * that is only whole on the last day.
  */
-export function DaySky({ width, height, above = 0, figure, kept, next = null, dawn, landing, whole, answer, still = false, children }: DaySkyProps) {
+export function DaySky({ width, height, above = 0, figure, kept, next = null, dawn, landing, whole, answer, still = false, open = false, children }: DaySkyProps) {
   const { colors, isDark } = useTheme();
   const { light, mode } = useLight();
   // In a column narrower than the window the light has to end before the column does.
@@ -223,8 +226,12 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
           </LinearGradient>
         </Defs>
         {inColumn ? <Rect testID="sky-sides" width={width} height={tall} fill={`url(#side-${id})`} /> : null}
-        <Path d={`${edge} V${tall + 1} H0 Z`} fill={colors.background} />
-        <Path d={edge} fill="none" stroke={`url(#edge-${id})`} strokeWidth={Stroke.line} />
+        {open ? null : (
+          <>
+            <Path d={`${edge} V${tall + 1} H0 Z`} fill={colors.background} />
+            <Path d={edge} fill="none" stroke={`url(#edge-${id})`} strokeWidth={Stroke.line} />
+          </>
+        )}
       </Svg>
     </View>
   );
