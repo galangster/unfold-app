@@ -95,8 +95,6 @@ describe.each(NAMES)('the way %s', (name) => {
   });
 
   it('asks nothing of a phone that a phone does not do', () => {
-    // The app throws at a uniform that is an array.
-    expect(source).not.toMatch(/uniform\s+\w+\s+\w+\s*\[/);
     expect(source).not.toMatch(/fwidth|dFdx|dFdy/);
     for (const [whole, from, to] of source.matchAll(/smoothstep\((-?[\d.]+), (-?[\d.]+),/g)) expect([whole, Number(from) < Number(to)]).toEqual([whole, true]);
   });

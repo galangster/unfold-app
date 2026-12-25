@@ -14,8 +14,7 @@ export interface SceneSource {
 }
 
 /**
- * What every scene is told. A phone refuses a uniform that is an array, so lists
- * travel as matrices, one entry a column.
+ * What every scene is told. Lists travel as matrices, one entry a column.
  */
 const TOLD = `
 uniform shader words;      // a picture of the title and the quiet words around it
