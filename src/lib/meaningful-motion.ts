@@ -1,5 +1,3 @@
-export const PROCESSING_BAR_CYCLE_MS = 1600;
-export const PROCESSING_BAR_STAGGER_MS = 200;
 /** One breath in, or one out. */
 export const BREATH_HALF_MS = 4000;
 /** How open the ring stands when nothing may move. */

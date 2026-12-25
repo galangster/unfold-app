@@ -43,7 +43,7 @@ import { Spring, beat } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { PressFade } from '@/components/ui/PressFade';
 import { Caught } from '@/components/light/Caught';
-import { LightPass } from '@/components/light/LightPass';
+import { LightOver } from '@/components/light/LightOver';
 import { LitRule } from '@/components/light/LitRule';
 import { useLight } from '@/components/light/useLight';
 import { Glowing } from '@/constants/light';
@@ -522,7 +522,7 @@ export function DevotionalContent({
           )}
         </View>
 
-        <LightPass playKey={displayScripture && !settled ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
+        <LightOver playKey={displayScripture && !settled ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
 
         {/* Scripture text — fontSize is dynamic. Verse-by-verse when the
             local Bible DB supplied the passage, so each verse is highlightable. */}
