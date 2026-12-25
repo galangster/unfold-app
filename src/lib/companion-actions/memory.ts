@@ -1,5 +1,6 @@
-import { companionMemory, forgetEverything, forgetNotes, rememberNotes, restoreNote, setRemembering } from '@/lib/companion-memory';
+import { companionMemory, forgetEverything, forgetNotes, rememberNotes, restoreNote, setReadsNotes, setRemembering } from '@/lib/companion-memory';
 import { certainNote, findNotes } from '@/lib/companion-notes';
+import { DEVICE_WORD } from '@/lib/device-word';
 import type { AskedAction } from './asked';
 import type { ActionOutcome, CompanionActionDefinition } from './types';
 
@@ -36,6 +37,22 @@ export const MEMORY_ACTIONS: CompanionActionDefinition[] = [
         state: 'done', title: 'Remembering', detail: next ? `On${added}` : 'Off',
         text: next ? 'I’ll remember what matters to you.' : 'I’ll keep nothing new, and leave what I have alone.',
         undo: { id: 'memory.keep', args: { on: before, ...(kept.length > 0 ? { drop: kept.map(({ id }) => id).join(' ') } : {}) } }, reaction: 'nod',
+      };
+    },
+  },
+  {
+    id: 'memory.notes', group: 'companion', icon: 'book', title: 'Look at my Bible highlights and notes', example: 'Stop reading my Bible notes',
+    run: ({ on }) => {
+      const before = companionMemory().readsNotes;
+      // Asked for by its name alone, it doesn't say which way. This one is never guessed.
+      if (typeof on !== 'boolean') {
+        return { state: 'opened', go: true, title: TITLE, open: page, text: before ? 'I can look them up. You can turn that off here.' : 'I don’t look at them. You can turn that on here.' };
+      }
+      setReadsNotes(on);
+      return {
+        state: 'done', title: 'Your Bible highlights and notes', detail: on ? 'I can look them up' : 'Kept from me',
+        text: on ? 'You can ask me about anything you’ve marked or written.' : `I won’t look in your Bible highlights, Bible notes or notebook from this ${DEVICE_WORD}. I still see your journal and what you mark in readings.`,
+        undo: { id: 'memory.notes', args: { on: before } }, reaction: 'nod',
       };
     },
   },

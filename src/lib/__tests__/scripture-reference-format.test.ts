@@ -52,6 +52,10 @@ describe('routeToReference', () => {
 describe('parseCitationSpans', () => {
   it('splits a citation into parts that each sit in one chapter', () => {
     expect(parseCitationSpans('Psalm 23:1-6')).toEqual([{ bookId: 19, chapter: 23, verse: 1, verseEnd: 6 }]);
+    expect(parseCitationSpans('John 3:16, 18-19')).toEqual([
+      { bookId: 43, chapter: 3, verse: 16 },
+      { bookId: 43, chapter: 3, verse: 18, verseEnd: 19 },
+    ]);
     expect(parseCitationSpans('1 Corinthians 13:4-7, 13')).toEqual([
       { bookId: 46, chapter: 13, verse: 4, verseEnd: 7 },
       { bookId: 46, chapter: 13, verse: 13 },

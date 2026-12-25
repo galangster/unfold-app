@@ -10,11 +10,12 @@ import { ChapterEnd } from '@/components/bible/ChapterEnd';
 import { ChapterOpening } from '@/components/bible/ChapterOpening';
 import { ReaderBlock, type BlockPlace, type ReaderInks, type ReaderPageType, type VersePlace } from '@/components/bible/ReaderBlock';
 import { useVerseHold } from '@/components/bible/useVerseHold';
+import { MarginThread } from '@/components/light/MarginThread';
 import { VerseLight } from '@/components/bible/VerseLight';
 import { LinesToCome, type LineToCome } from '@/components/light/LinesToCome';
 import { Button } from '@/components/ui';
 import { AppText as Text } from '@/components/ui/AppText';
-import { Move } from '@/constants/animations';
+import { beat, Move } from '@/constants/animations';
 import { Spacing } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -31,6 +32,7 @@ import { buildVerseColorMap } from '@/lib/bible-verse-highlight-map';
 import { isRedLetterVerse, verseSpeakers } from '@/lib/red-letter-verses';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+import type { StoryPart } from '@/lib/verse-story';
 
 /** Room left above a verse the page opens at, below the bar. */
 const ROOM_ABOVE = 12;
@@ -94,6 +96,8 @@ interface ChapterPageProps extends ReaderPageType {
   chosen: ReadonlySet<number>;
   /** How much of the foot of the page the verse tray covers. */
   coveredBelow: number;
+  /** What the reader already has with this chapter. */
+  story?: readonly StoryPart[];
   target: VerseTarget | null;
   chrome: ReaderChrome;
   scrollGesture: NativeGesture;
@@ -121,7 +125,7 @@ function ChapterToCome() {
 export const ChapterPage = React.memo(function ChapterPage({
   ref,
   number, active, settled, translation, pageLayout, showNumbers, redLetters, inks, layoutKey, width, side, frameStyle, contentStyle,
-  chosen, coveredBelow, target, chrome, scrollGesture, onPressVerse, onHoldVerse, onReadTo, onNext, onOpenNavigator,
+  chosen, coveredBelow, story, target, chrome, scrollGesture, onPressVerse, onHoldVerse, onReadTo, onNext, onOpenNavigator,
   fontSize, lineHeight, fontFamily, fontScale,
 }: ChapterPageProps) {
   const { colors } = useTheme();
@@ -172,7 +176,7 @@ export const ChapterPage = React.memo(function ChapterPage({
   /** The verse the page is first built around. */
   const opensAtRef = useRef(1);
   const wantRef = useRef<{ verse: number; found: boolean; glides: boolean; /** How far down the page it stands. */ stands?: number } | null>(null);
-  const timersRef = useRef<{ go?: ReturnType<typeof setTimeout>; found?: ReturnType<typeof setTimeout>; rest?: ReturnType<typeof setTimeout>; light?: ReturnType<typeof setTimeout> }>({});
+  const timersRef = useRef<{ go?: ReturnType<typeof setTimeout>; found?: ReturnType<typeof setTimeout>; rest?: ReturnType<typeof setTimeout>; light?: ReturnType<typeof setTimeout>; marks?: ReturnType<typeof setTimeout> }>({});
   const offset = useSharedValue(0);
   /** The page is scrolling itself, so the bars stay as they are. */
   const bySelf = useSharedValue(false);
@@ -332,6 +336,7 @@ export const ChapterPage = React.memo(function ChapterPage({
       if (timers.found) clearTimeout(timers.found);
       if (timers.rest) clearTimeout(timers.rest);
       if (timers.light) clearTimeout(timers.light);
+      if (timers.marks) clearTimeout(timers.marks);
     };
   }, []);
   // The page now being read says where it stands: a page turned back to is still where it was left.
@@ -347,9 +352,12 @@ export const ChapterPage = React.memo(function ChapterPage({
 
   /** The verses under the light, and how often their places have changed. */
   const litRef = useRef<number[]>([]);
+  const [markPlaces, setMarkPlaces] = useState(0);
   const [litPlaces, setLitPlaces] = useState(0);
   const activeKeysRef = useRef({ contentKey, layoutKey });
   activeKeysRef.current = { contentKey, layoutKey };
+  const hasStoryRef = useRef(false);
+  hasStoryRef.current = Boolean(story?.length);
   const handlePlace = useCallback((reportContentKey: string, reportLayoutKey: string, places: VersePlace[], stands: BlockPlace) => {
     if (!isCurrentBibleLayoutReport({
       reportContentKey,
@@ -367,6 +375,8 @@ export const ChapterPage = React.memo(function ChapterPage({
       }
     }
     goSoon();
+    if (timersRef.current.marks) clearTimeout(timersRef.current.marks);
+    if (hasStoryRef.current) timersRef.current.marks = setTimeout(() => setMarkPlaces((count) => count + 1), PLACES_SETTLE_MS * 4);
     if (!places.some(({ verse }) => litRef.current.includes(verse))) return;
     if (timersRef.current.light) clearTimeout(timersRef.current.light);
     timersRef.current.light = setTimeout(() => setLitPlaces((count) => count + 1), PLACES_SETTLE_MS);
@@ -575,6 +585,22 @@ export const ChapterPage = React.memo(function ChapterPage({
     opening: nextVerses[0]?.text ?? null,
   } : null;
 
+  /** One mark for each place. Today's reading is a thread as tall as its verses, and nothing older is drawn on it. */
+  const marks = useMemo(() => {
+    const placed = Object.keys(topsRef.current).map(Number).sort((a, b) => a - b);
+    const drawn: { key: string; now: boolean; from: number; to: number; top: number; bottom: number }[] = [];
+    for (const part of story ?? []) {
+      // A note already has its own small dot after the verse's number.
+      if (part.kind === 'note' || drawn.some(({ from, to }) => part.from <= to && part.to >= from)) continue;
+      // The two translations don't have every verse alike, so a missing one gives way to its neighbor.
+      const here = placed.filter((verse) => verse >= part.from && verse <= part.to);
+      if (here.length === 0) continue;
+      drawn.push({ key: part.key, now: part.today, from: part.from, to: part.to, top: topsRef.current[here[0]], bottom: bottomsRef.current[here[here.length - 1]] });
+    }
+    return drawn;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the places are in refs; `markPlaces` says they moved
+  }, [markPlaces, story]);
+
   const listOf = (pieces: { verse: number }[], keep: (verse: number) => boolean) => [
     ...new Set(pieces.map((piece) => piece.verse)),
   ].filter(keep).join(',');
@@ -602,6 +628,7 @@ export const ChapterPage = React.memo(function ChapterPage({
         <Animated.View style={arriving}>
           <View ref={rootRef} collapsable={false} style={[frameStyle, { paddingHorizontal: side }]}>
             <VerseLight place={lightPlace} width={width} />
+            {marks.map(({ key, now, top, bottom }) => <MarginThread key={key} now={now} top={now ? top : top + lineHeight / 2} bottom={bottom - lineHeight / 3} left={side / 2} delay={beat(3)} />)}
             <ChapterOpening
               key={`opening-${fontScale}`}
               bookName={citationBookName(bookName)}

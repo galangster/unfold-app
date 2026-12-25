@@ -12,6 +12,8 @@ export interface CompanionNote {
 
 export interface CompanionMemory {
   on: boolean;
+  /** Whether it may look things up in their Bible highlights, Bible notes and notebook. */
+  readsNotes: boolean;
   /** Oldest first. */
   notes: CompanionNote[];
 }
@@ -20,20 +22,20 @@ export const MAX_NOTES = 60;
 /** What a request holds. The server keeps a little less, so its own notes always fit. */
 const MAX_LENGTH = 240;
 
-const EMPTY: CompanionMemory = { on: true, notes: [] };
+const EMPTY: CompanionMemory = { on: true, readsNotes: true, notes: [] };
 
 /** Two notes that differ only in case or punctuation say the same. */
 export const plainWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
-/** Reads what was stored, from this phone or another. Remembering is on until the reader turns it off. */
+/** Reads what was stored, from this phone or another. Both switches are on until the reader turns them off. */
 export function resolveCompanionMemory(value: unknown): CompanionMemory {
   if (!value || typeof value !== 'object') return EMPTY;
-  const { on, notes } = value as { on?: unknown; notes?: unknown };
+  const { on, readsNotes, notes } = value as { on?: unknown; readsNotes?: unknown; notes?: unknown };
   const kept = (Array.isArray(notes) ? notes : []).flatMap((note): CompanionNote[] => {
     const { id, text, at } = (note ?? {}) as Partial<CompanionNote>;
     return typeof id === 'string' && typeof text === 'string' && text.trim() ? [{ id, text, at: Number(at) || 0 }] : [];
   });
-  return { on: on !== false, notes: kept.slice(-MAX_NOTES) };
+  return { on: on !== false, readsNotes: readsNotes !== false, notes: kept.slice(-MAX_NOTES) };
 }
 
 /** Reads the new notes a reply came with, or nothing if it didn't say. Anything malformed is left out. */

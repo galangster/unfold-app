@@ -290,6 +290,14 @@ describe('a note on two pages', () => {
     expect(stored('c')?.updatedAt).toBe('2026-09-01T12:00:00.000Z');
   });
 
+  it('gives a note begun on verses those verses, so that they lead back to it', async () => {
+    await render({ startEditing: 'true', bookId: '43', chapter: '3', reference: 'John 3:16, 18-19' });
+    act(() => title().props.onChangeText('Begun on two places'));
+    await pick('b');
+    const begun = useUnfoldStore.getState().notes.find(({ title: named }) => named === 'Begun on two places');
+    expect(begun?.scriptureRefs).toMatchObject([{ bookId: 43, chapter: 3, verse: 16 }, { bookId: 43, chapter: 3, verse: 18, verseEnd: 19 }]);
+  });
+
   it('goes to the last of two notes pressed in a row, and nowhere for the open one', async () => {
     await render({ noteId: 'b' });
     act(() => {

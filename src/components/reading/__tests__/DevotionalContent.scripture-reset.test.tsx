@@ -3,7 +3,7 @@
  * previous passage must not keep rendering under the new reference while
  * (or after, if it fails) the new fetch runs.
  */
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import { DevotionalContent } from '../DevotionalContent';
 import { Layer, Reach } from '@/constants/spacing';
@@ -181,7 +181,7 @@ describe('DevotionalContent versed scripture (Greptile A8)', () => {
     // touch on the verse's first line.
     const row = tree!.root.findAll((node) => StyleSheet.flatten(node.props.style)?.zIndex === Layer.above);
     expect(row.some((node) => node.findAllByProps({ accessibilityLabel: 'Save John 3:16' }).length > 0)).toBe(true);
-    const link = tree!.root.findAll((node) => /^Open John 3:16/.test(node.props.accessibilityLabel ?? ''))[0];
+    const link = tree!.root.findAll((node) => typeof node.props.onPress === 'function' && /in scripture view$/.test(String(node.props.accessibilityLabel)))[0];
     expect(bookmarkControl.props.hitSlop).toEqual({ top: Reach.far, left: Reach.far, right: Reach.far });
     expect(link.props.hitSlop).toEqual({ left: Reach.close, right: Reach.close });
     expect(link.props.style).toMatchObject({ alignSelf: 'stretch', justifyContent: 'center' });
@@ -686,5 +686,29 @@ describe('DevotionalContent versed scripture (Greptile A8)', () => {
       }
     }
     act(() => tree!.unmount());
+  });
+
+  it('opens the passage into its chapter from where it stands, and into the sheet without the Bible on the phone', async () => {
+    const onUnfold = jest.fn();
+    const onScriptureTap = jest.fn();
+    jest.spyOn(View.prototype, 'measureInWindow').mockImplementation((tell) => tell(24, 300, 345, 90));
+    const show = async (found: boolean) => {
+      const passage = [{ verse: 16, text: 'The passage.' }];
+      mockFetchVerse.mockResolvedValue(null);
+      mockFetchVerseLocal.mockResolvedValue(found ? { reference: 'John 3:16', translation: 'BSB', text: 'The passage.', bookId: 43, bookName: 'John', chapter: 3, passage } : null);
+      let tree: renderer.ReactTestRenderer;
+      await act(async () => {
+        tree = renderer.create(<DevotionalContent day={day({})} fontSize="medium" onUnfold={onUnfold} onScriptureTap={onScriptureTap} />);
+        await Promise.resolve();
+      });
+      const link = tree!.root.findAll((node) => typeof node.props.onPress === 'function' && /in scripture view$/.test(String(node.props.accessibilityLabel)))[0];
+      act(() => link.props.onPress());
+    };
+    await show(true);
+    expect(onUnfold).toHaveBeenCalledWith(expect.objectContaining({ left: 24, top: 300, width: 345, height: 90 }));
+    expect(onScriptureTap).not.toHaveBeenCalled();
+    await show(false);
+    expect(onUnfold).toHaveBeenCalledTimes(1);
+    expect(onScriptureTap).toHaveBeenCalledWith('John 3:16');
   });
 });

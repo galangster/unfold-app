@@ -153,6 +153,11 @@ import { requestReviewAfterCompletion } from '@/lib/review-prompt';
 import type { ReviewCompletion } from '@/lib/review-prompt-policy';
 import { countReadDaysWithinBoundary } from '@/lib/series-path';
 import { beginQuestionAbout } from '@/lib/ask-companion';
+import { PassageUnfolds, type UnfoldFrom } from '@/components/reading/PassageUnfolds';
+import { useLeadsFrom, useReadingBehind, type Leads } from '@/lib/lamp-leads';
+import { fetchVerseLocal } from '@/lib/bible-api';
+import { parseCitationSpans } from '@/lib/bible-constants';
+import type { BibleTranslation } from '@/lib/bible-db';
 import { ScriptureTapSheet, type SavedScripturePassage } from '@/components/ScriptureTapSheet';
 import { findBookmarkByIdentity } from '@/lib/bookmark-identity';
 import { DevotionalReaderPreferencesSheet } from '@/components/reading/DevotionalReaderPreferencesSheet';
@@ -911,6 +916,35 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     });
   }, [isViewingActiveSeries, effectiveDevotionalId, currentDevotional, currentDayData?.title, setResumeContext, router, hostTab, viewingDay]);
 
+  const [unfolded, setUnfolded] = useState<UnfoldFrom | null>(null);
+  const closeUnfolded = useCallback(() => setUnfolded(null), []);
+  // It belongs to the day it was opened on.
+  useEffect(() => setUnfolded(null), [effectiveDevotionalId, viewingDay]);
+  const dayReference = currentDayData?.scriptureReference ?? '';
+  const daySpan = useMemo(() => parseCitationSpans(dayReference)?.[0], [dayReference]);
+  const openPassageSheet = useCallback(() => setScriptureSheetRef({ reference: dayReference }), [dayReference]);
+  const openPassage = useCallback(() => {
+    if (!daySpan) return;
+    setUnfolded(null);
+    const { bookId, chapter, verse = 1 } = daySpan;
+    if (effectiveDevotionalId) useReadingBehind.setState({ reading: { devotionalId: effectiveDevotionalId, dayNumber: viewingDay, tab: readingTab, bookId, chapter } });
+    router.navigate({ pathname: '/(tabs)/(bible)/reader', params: { bookId: String(bookId), chapter: String(chapter), verse: String(verse), visit: String(Date.now()) } });
+  }, [daySpan, effectiveDevotionalId, readingTab, router, viewingDay]);
+  // The lamp leads on from the day's passage.
+  const readerTranslation = useUnfoldStore((s) => s.bibleReaderSettings.translation) as BibleTranslation;
+  const askAboutPassage = useCallback(async () => {
+    const found = await fetchVerseLocal(dayReference, readerTranslation).catch(() => null);
+    beginQuestionAbout({ reference: dayReference, text: found?.text ?? currentDayData?.scriptureText ?? '', translation: found ? readerTranslation : '' }, readingTab);
+    router.navigate('/(tabs)/(ask)');
+  }, [currentDayData?.scriptureText, dayReference, readerTranslation, readingTab, router]);
+  const leads = useMemo((): Leads => (daySpan ? {
+    '(bible)': { line: dayReference, go: openPassage },
+    '(ask)': { line: 'Ask about this', go: () => { void askAboutPassage(); } },
+    '(journal)': { line: 'Write about this', go: () => handleOpenJournal() },
+  } : {}), [askAboutPassage, dayReference, daySpan, handleOpenJournal, openPassage]);
+  useLeadsFrom(leads, isReadingFocused);
+  useEffect(() => { if (isReadingFocused) useReadingBehind.setState({ reading: null }); }, [isReadingFocused]);
+
   const openStay = useCallback((focus: 'prayer' | 'passage') => {
     if (!effectiveDevotionalId) return;
     router.push({
@@ -1357,7 +1391,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       // Reserve the leading edge for the native stack back gesture.
       .hitSlop({ left: -24 })
       .activeOffsetX([-20, 20])
-      .enabled(reflectionToolbar === null)
+      .enabled(reflectionToolbar === null && unfolded === null)
       .onStart(() => {
         runOnJS(dismissKeyboardForSwipe)();
       })
@@ -1391,7 +1425,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           translateX.value = withTiming(0, Move.arrive);
         }
       }),
-    [viewingDay, availableDays, reflectionToolbar, handlePrevious, handleNext, dismissKeyboardForSwipe, sayDayIsNotOpen]
+    [viewingDay, availableDays, reflectionToolbar, unfolded, handlePrevious, handleNext, dismissKeyboardForSwipe, sayDayIsNotOpen]
   );
 
   const handleShare = useCallback(() => {
@@ -2813,7 +2847,12 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             <FacingPanes
               panes={displayedPanes}
               first={
-            <View style={reflectionDeskRaised ? { flex: 1, overflow: 'hidden' } : { flex: 1 }}>
+            <>
+            <View
+              accessibilityElementsHidden={unfolded !== null}
+              importantForAccessibility={unfolded ? 'no-hide-descendants' : 'auto'}
+              style={reflectionDeskRaised ? { flex: 1, overflow: 'hidden' } : { flex: 1 }}
+            >
             {/* Header */}
             <View key={adaptiveLayout.fontScale} testID="reader-header" onLayout={handleReaderHeaderLayout} style={[adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth), { backgroundColor: colors.background }]}>
               {sideRail ? null : (
@@ -2878,6 +2917,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             {/* The scroll viewport's frame, for the selection bar (neither Reanimated ref can be measured). */}
             <View ref={readerViewportRef} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />
             <Animated.ScrollView
+              // The passage opens from where it stood when it was touched.
+              scrollEnabled={unfolded === null}
               ref={scrollViewRef}
               style={{ flex: 1 }}
               contentContainerStyle={{
@@ -2939,6 +2980,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 focusAct={params.focus === 'act'}
                 onActLocated={handleTargetHighlightLocated}
                 onActOutcome={handleActOutcome}
+                onUnfold={daySpan?.verse ? setUnfolded : undefined}
                 onScriptureTap={(ref, savedPassage) => {
                   setScriptureSheetRef({ reference: ref, savedPassage });
                 }}
@@ -3095,6 +3137,17 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             />
             </Animated.View>
             </View>
+            {unfolded ? (
+              <PassageUnfolds
+                from={unfolded}
+                readableWidth={readableWidth}
+                onClosed={closeUnfolded}
+                onOpenBible={openPassage}
+                onMore={openPassageSheet}
+                onFailed={() => { setUnfolded(null); openPassageSheet(); }}
+              />
+            ) : null}
+            </>
               }
               second={displayedPanes && effectiveDevotionalId ? (
                 <View style={{ flex: 1 }}>
