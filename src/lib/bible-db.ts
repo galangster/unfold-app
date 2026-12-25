@@ -542,6 +542,32 @@ export async function getVerseByReference(
   }
 }
 
+/**
+ * The verses at these places, in the order they are given. A place this
+ * translation leaves out is skipped.
+ */
+export async function getVersesAt(
+  places: readonly { bookId: number; chapter: number; verse: number }[],
+  translation: BibleTranslation = 'BSB',
+): Promise<BibleVerse[]> {
+  if (places.length === 0) return [];
+  const db = await openBibleDb();
+  if (!db) throw new Error('The Bible didn’t open');
+
+  const rows = await db.getAllAsync<{ id: number; book_id: number; chapter: number; verse: number; text: string }>(
+    `SELECT id, book_id, chapter, verse, text
+     FROM verses
+     WHERE translation = ? AND (book_id, chapter, verse) IN (VALUES ${places.map(() => '(?,?,?)').join(',')})`,
+    [translation, ...places.flatMap((place) => [place.bookId, place.chapter, place.verse])],
+  );
+  const found = new Map(rows.map((row) => [`${row.book_id}:${row.chapter}:${row.verse}`, row]));
+
+  return places.flatMap((place) => {
+    const row = found.get(`${place.bookId}:${place.chapter}:${place.verse}`);
+    return row ? [{ id: row.id, ...place, text: row.text, translation }] : [];
+  });
+}
+
 // ─── Query: FTS5 Search ──────────────────────────────────────────────────────
 
 /**

@@ -32,6 +32,29 @@ export const TRANSLATION_NOTICES: readonly TranslationNotice[] = [
   },
 ];
 
+export interface SourceNotice {
+  name: string;
+  notice: string;
+  link?: { label: string; url: string };
+}
+
+/** Where the reader's Study pages come from. The first one's license asks for this credit. */
+export const STUDY_NOTICES: readonly SourceNotice[] = [
+  {
+    name: 'Linked passages',
+    notice: 'From OpenBible.info, under a Creative Commons Attribution license. Unfold shows the ones its readers rate highest for each verse.',
+    link: { label: 'openbible.info', url: 'https://www.openbible.info/labs/cross-references/' },
+  },
+  {
+    name: 'Hebrew and Greek words',
+    notice: 'The word behind each English word comes from the Berean Standard Bible, and its meaning from James Strong’s dictionaries of 1890. Both are in the public domain. Unfold puts the most common words in plainer English.',
+  },
+  {
+    name: 'Translators’ notes',
+    notice: 'From the Berean Standard Bible, dedicated to the public domain.',
+  },
+];
+
 /**
  * A reference with the translation its words come from: "Psalm 23:1-4 BSB".
  * Pass the translation only when it is known. Words from anywhere else keep
