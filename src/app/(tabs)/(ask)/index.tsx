@@ -28,8 +28,6 @@ import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import {
   adaptiveFrameStyle,
   adaptiveSafeGutterStyle,
-  companionDrawerClosedTranslate,
-  companionDrawerWidth,
   resolveAdaptivePanes,
 } from '@/lib/adaptive-layout';
 import { FacingPanes } from '@/components/ui/FacingPanes';
@@ -42,7 +40,7 @@ import {
 } from '@/components/icons';
 import {
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -100,7 +98,7 @@ import type { EarlierChat } from '@/lib/companion-earlier-chats';
 import { usePassageAskedAbout } from '@/lib/ask-companion';
 import { companionDayLabel } from '@/lib/companion-day-label';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
-import { SpringConfig } from '@/constants/animations';
+import { Move } from '@/constants/animations';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 import { Touch } from '@/lib/haptics';
 
@@ -300,10 +298,9 @@ export default function CompanionScreen() {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const adaptiveLayout = useAdaptiveLayout();
   const askFrameStyle = adaptiveFrameStyle(adaptiveLayout.readableMaxWidth);
-  const drawerWidth = companionDrawerWidth(windowWidth);
   // A paired window docks the history as the first pane. The compact drawer
   // returns when the window narrows again.
   const dockedPanes = resolveAdaptivePanes(adaptiveLayout);
@@ -411,32 +408,27 @@ export default function CompanionScreen() {
 
   // Drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const drawerTranslateX = useSharedValue(companionDrawerClosedTranslate(drawerWidth));
+  /** How much of the history shows: 0 to 1. A finger from the edge moves it too. */
+  const drawerShown = useSharedValue(0);
 
   // Docking replaces the overlay, so an open drawer closes. It stays closed
   // when the window narrows again.
   if (docked && drawerOpen) setDrawerOpen(false);
 
   useEffect(() => {
-    if (!drawerOpen) {
-      drawerTranslateX.value = companionDrawerClosedTranslate(drawerWidth);
-    }
-  }, [drawerOpen, drawerWidth, drawerTranslateX]);
+    if (docked) drawerShown.value = 0;
+  }, [docked, drawerShown]);
 
   const handleDrawerOpen = useCallback(() => {
     Keyboard.dismiss();
     setDrawerOpen(true);
-    drawerTranslateX.value = reducedMotion
-      ? 0
-      : withSpring(0, SpringConfig.standard);
-  }, [drawerTranslateX, reducedMotion]);
+    drawerShown.value = reducedMotion ? 1 : withTiming(1, Move.settle);
+  }, [drawerShown, reducedMotion]);
 
   const handleDrawerClose = useCallback(() => {
     setDrawerOpen(false);
-    drawerTranslateX.value = reducedMotion
-      ? companionDrawerClosedTranslate(drawerWidth)
-      : withSpring(companionDrawerClosedTranslate(drawerWidth), SpringConfig.standard);
-  }, [drawerTranslateX, drawerWidth, reducedMotion]);
+    drawerShown.value = reducedMotion ? 0 : withTiming(0, Move.arrive);
+  }, [drawerShown, reducedMotion]);
 
   // P0-5: leaving the current conversation (new chat or drawer switch) stops
   // its in-flight stream — a reply to a conversation the user abandoned
@@ -451,7 +443,7 @@ export default function CompanionScreen() {
   // activeOffsetX/failOffsetY inside useDrawerGesture keep this from
   // stealing the transcript's vertical scroll — it only claims a touch once
   // it reads as a deliberate horizontal drag.
-  const drawerPanGesture = useDrawerGesture(drawerTranslateX, drawerOpen, handleDrawerOpen, handleDrawerClose, !docked);
+  const drawerPanGesture = useDrawerGesture(drawerShown, drawerOpen, handleDrawerOpen, handleDrawerClose, !docked);
 
   // Scripture tap sheet state
   const [verseSheetRef, setVerseSheetRef] = useState<string | null>(null);
@@ -1091,7 +1083,7 @@ export default function CompanionScreen() {
               ) : (
                 <CompanionDrawer
                   docked
-                  translateX={drawerTranslateX}
+                  shown={drawerShown}
                   isOpen={false}
                   onOpen={handleDrawerOpen}
                   onClose={handleDrawerClose}
@@ -1124,7 +1116,7 @@ export default function CompanionScreen() {
       {/* Companion Drawer — compact windows only; paired windows dock it */}
       {dockedPanes ? null : (
         <CompanionDrawer
-          translateX={drawerTranslateX}
+          shown={drawerShown}
           isOpen={drawerOpen}
           onOpen={handleDrawerOpen}
           onClose={handleDrawerClose}

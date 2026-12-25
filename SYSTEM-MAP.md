@@ -85,7 +85,7 @@ Checkbox = covered by a completed walkthrough pass (all unchecked at synthesis t
 | 71 | ScriptureSearchSheet (notebook) | notebook | idle/searching(500ms debounce)/found/not-found/error; quick-tap pills | [ ] |
 | 72 | CreateFolderSheet | notebook | Name input, 6 colors, parent-folder context | [ ] |
 | 73 | MoveFolderSheet | notebook | Picker w/ Unfiled; drag-reorder; per-row delete (twin path); subfolder nav | [ ] |
-| 74 | CompanionDrawer | companion | Closed/open; empty; Starred/Today/This Week/Earlier sections; long-press ActionSheetIOS (iOS-only); rename Alert.prompt; delete; selection archives current | [ ] |
+| 74 | CompanionDrawer | companion | Closed/open as a full page on a thread of light (`ChatThreadList`), docked in a paired window; new chat first; Starred/Today/This week/month sections; search; options sheet with star, rename and delete; undo; selection archives current | [ ] |
 | 75 | NoteDraftDock (global pill, (tabs)/_layout) | notebook | Hidden/visible; restore → note-detail startEditing; in-memory only (lost on kill); shifts with tab bar | [ ] |
 | 76 | AudioPlayerOverlay (global, root layout) | audio-tts | **Gap CLOSED — mapped by audio-tts.md.** Tier router hidden/sheet/pill; pill suppressed on (ask) + while keyboard up (tier preserved); tab-switch collapse sheet→pill; persisted tier pinned 'hidden' on restart (resume never offered). **DARK-LAUNCHED: no user path can start playback in 218** (play button hidden, prefetch commented out) | [ ] |
 | 77 | UndoToast (journal hub) | notebook | Note-delete 3s / folder-delete 4s; single slot overwrite | [ ] |

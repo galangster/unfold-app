@@ -16,7 +16,7 @@ function extractBlock(source: string, startNeedle: string, endNeedle: string): s
 describe('Phase 9 accessibility source contracts', () => {
   it('keeps the closed CompanionDrawer out of touch and accessibility traversal', () => {
     const source = readSource('src/components/companion/CompanionDrawer.tsx');
-    const drawerPanel = extractBlock(source, '{/* Drawer panel */}', '</Animated.View>\n    </>');
+    const drawerPanel = extractBlock(source, 'testID="companion-history-page"', '</Animated.View>');
 
     expect(drawerPanel).toContain("pointerEvents={isOpen ? 'auto' : 'none'}");
     expect(drawerPanel).toContain('accessibilityElementsHidden={!isOpen}');
@@ -36,7 +36,7 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(source).not.toContain('Alert.prompt');
     expect(source).toContain('Search');
     expect(source).toContain('No matches');
-    expect(source).toContain('accessibilityLabel="Close history"');
+    expect(source).toContain('backLabel="Close history"');
     expect(source).toContain('accessibilityLabel="Close options"');
     expect(source).toContain('accessibilityRole="header"');
     expect(source).toContain('Chats');
@@ -47,7 +47,7 @@ describe('Phase 9 accessibility source contracts', () => {
     expect(source).toContain('height: Size.touch');
     expect(source).toContain('accessibilityElementsHidden={activeActionConversation != null}');
     expect(source).toContain("importantForAccessibility={activeActionConversation ? 'no-hide-descendants' : 'auto'}");
-    expect(source).toContain('keyboardShouldPersistTaps="handled"');
+    expect(readSource('src/components/companion/ChatThreadList.tsx')).toContain('keyboardShouldPersistTaps="handled"');
     expect(actionPanel).toContain('<Sheet visible onClose={onClose}');
     expect(source).toContain('Keyboard.dismiss');
     expect(source).toContain('handleDrawerNewChat');

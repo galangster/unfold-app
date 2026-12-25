@@ -243,7 +243,7 @@ Source: `src/constants/radius.ts`.
 
 ## Depth
 
-Source: `src/constants/shadows.ts`. Each shadow is black. Only `drawer` has an x offset (4).
+Source: `src/constants/shadows.ts`. Each shadow is black and falls straight down.
 
 | Tier | Offset y | Opacity | Radius | Android elevation |
 | --- | --- | --- | --- | --- |
@@ -251,7 +251,6 @@ Source: `src/constants/shadows.ts`. Each shadow is black. Only `drawer` has an x
 | `md` | 2 | 0.08 | 10 | 3 |
 | `lg` | 4 | 0.12 | 16 | 6 |
 | `sheet` | -4 | 0.12 | 20 | 24 |
-| `drawer` | 0 | 0.18 | 12 | 12 |
 
 Screens never use `Shadow` directly. `elevated(tier, isDark)` gives the shadow in light mode and a thin
 light edge in dark mode, where a shadow cannot be seen. The lint rule rejects the rest.
@@ -309,6 +308,8 @@ How they move:
 - Under Reduce Motion the lines hold still where they look best (`Flow.still`) and the light is already there.
 
 Where they fit: an ending, a wait, a way to study, a page with one thing on it. Where stillness is better: Scripture and a reading being read, a page someone is writing on, a list, settings, prices, and anything over a picture that already moves. One field to a screen.
+
+The thread through the chats (`ChatThread`) keeps that rule: light comes down it once as the page opens, and then it holds still. Each chat is a light on it, the open one has a ring, and a new chat is the small sun they all hang from. It lies in the scrolled page in pieces, so here one field is the few small canvases near the page. They are drawn again only while the light comes in, a finger presses, or rows glide to new places. `lib/chat-thread.ts` places the lights and the rows.
 
 The music player (`MusicLine`) is where a song is shown and moved through: seven strings with the shape of the song itself, measured from its file (`lib/ambient-loudness`), close where it is quiet and open where it is loud. What has been heard is lit, the light at its front lifts them as loud as the music is there, and a finger takes the light along. Another song's strings are not put in place of these: these turn into them. It has a clock of its own, because it moves only while music plays. A field that lies on a sheet and not on the page is told so with `ground`.
 

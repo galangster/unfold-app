@@ -1,6 +1,6 @@
 /* eslint-disable import/first */
 import React from 'react';
-import { Keyboard, Linking } from 'react-native';
+import { Keyboard, Linking, StyleSheet } from 'react-native';
 
 const renderer = require('react-test-renderer');
 const { act } = renderer;
@@ -28,7 +28,7 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@/components/icons', () => ({
   DotsThreeIcon: () => null,
   MagnifyingGlassIcon: () => null,
-  PlusCircle: () => null,
+  CaretLeftIcon: () => null,
   XIcon: () => null,
 }));
 jest.mock('@/components/ui/Sheet', () => ({
@@ -67,26 +67,33 @@ jest.mock('@/lib/theme', () => ({
     },
   }),
 }));
+const mockInsets = { top: 24, right: 0, bottom: 20, left: 0 };
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 20, left: 0 }),
+  useSafeAreaInsets: () => mockInsets,
 }));
-jest.mock('react-native-gesture-handler', () => ({ Gesture: {}, TouchableOpacity: require('react-native').TouchableOpacity }));
+const mockPan: Record<string, any> = {};
+jest.mock('react-native-gesture-handler', () => ({
+  Gesture: { Pan: () => new Proxy({}, { get: (_, name: string) => function (this: unknown, ...given: unknown[]) { mockPan[name] = given[0]; return this; } }) },
+  TouchableOpacity: require('react-native').TouchableOpacity,
+}));
+const mockReactions: (() => void)[] = [];
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   return {
     __esModule: true,
     default: { View },
     Easing: { bezier: () => (value: number) => value, out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
-    interpolate: () => 0,
     runOnJS: (fn: unknown) => fn,
+    useAnimatedReaction: (watch: () => unknown, act: (now: unknown, before: unknown) => void) => { mockReactions.push(() => act(watch(), undefined)); },
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useReducedMotion: () => true,
     useSharedValue: (value: unknown) => ({ value }),
-    withSpring: (value: unknown) => value,
+    withTiming: (value: unknown) => value,
   };
 });
 
-import { CompanionDrawer } from '../CompanionDrawer';
+import { CompanionDrawer, useDrawerGesture } from '../CompanionDrawer';
+import { ChatThreadList } from '../ChatThreadList';
 import { readCompanionDraft, writeCompanionDraft } from '@/lib/companion-drafts';
 import { useUnfoldStore } from '@/lib/store';
 import { useCompanionChatStore, type Conversation } from '@/lib/companion-chat-store';
@@ -118,7 +125,7 @@ function renderDrawer(props: Partial<DrawerProps> = {}) {
   let tree: any;
   act(() => {
     tree = renderer.create(
-      <CompanionDrawer translateX={{ value: -320 } as never} isOpen={false} {...handlers} {...props} />,
+      <CompanionDrawer shown={{ value: 0 } as never} isOpen={false} {...handlers} {...props} />,
     );
   });
   mounted.push(tree);
@@ -154,11 +161,11 @@ describe('CompanionDrawer docked mode', () => {
     jest.restoreAllMocks();
   });
 
-  it('renders the history list without the scrim, close control, or modal flag', () => {
+  it('renders the history list without the page, close control, or modal flag', () => {
     const { tree } = renderDrawer({ docked: true });
 
     expect(byTestId(tree, 'companion-history-docked')).toHaveLength(1);
-    expect(byTestId(tree, 'companion-drawer-scrim')).toHaveLength(0);
+    expect(byTestId(tree, 'companion-history-page')).toHaveLength(0);
     expect(hasText(tree, 'Morning psalm')).toBe(true);
     expect(hasText(tree, 'Anxious week')).toBe(true);
     expect(hasControl(tree, 'Close history')).toBe(false);
@@ -167,11 +174,11 @@ describe('CompanionDrawer docked mode', () => {
     expect(tree.root.findAll((node: any) => node.props.accessibilityElementsHidden === true)).toHaveLength(0);
   });
 
-  it('keeps the compact overlay drawer with its scrim and modal flag', () => {
+  it('covers the conversation in a compact window, with its close control and modal flag', () => {
     const { tree } = renderDrawer({ isOpen: true });
 
     expect(byTestId(tree, 'companion-history-docked')).toHaveLength(0);
-    expect(byTestId(tree, 'companion-drawer-scrim')).toHaveLength(1);
+    expect(byTestId(tree, 'companion-history-page')).toHaveLength(1);
     expect(hasControl(tree, 'Close history')).toBe(true);
     expect(tree.root.findAll((node: any) => node.props.accessibilityViewIsModal === true).length).toBeGreaterThan(0);
   });
@@ -331,11 +338,74 @@ describe('CompanionDrawer docked mode', () => {
 
     act(() => {
       tree.update(
-        <CompanionDrawer translateX={{ value: -320 } as never} isOpen={false} {...handlers} />,
+        <CompanionDrawer shown={{ value: 0 } as never} isOpen={false} {...handlers} />,
       );
     });
 
     expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps clear of what lies beside a folded phone’s page', () => {
+    mockInsets.right = 84;
+    const { tree } = renderDrawer({ isOpen: true });
+    mockInsets.right = 0;
+    expect(StyleSheet.flatten(byTestId(tree, 'companion-history-page')[0].props.style)).toMatchObject({ paddingLeft: 0, paddingRight: 84 });
+  });
+
+  it('draws the thread while a finger is still bringing the page in, and not once it is gone', () => {
+    const shown = { value: 0 };
+    const { tree } = renderDrawer({ shown: shown as never });
+    const lit = () => tree.root.findByType(ChatThreadList).props.lit;
+    const move = (to: number) => act(() => { shown.value = to; mockReactions[mockReactions.length - 1](); });
+    expect(lit()).toBe(false);
+    move(0.3);
+    expect(lit()).toBe(true);
+    move(0);
+    expect(lit()).toBe(false);
+  });
+
+  it('has covered the chat before its own words begin to show', () => {
+    const looks = (at: number) => {
+      const { tree } = renderDrawer({ shown: { value: at } as never });
+      const page = byTestId(tree, 'companion-history-page')[0];
+      return [page, page.children[0] as typeof page].map((part) => StyleSheet.flatten(part.props.style).opacity);
+    };
+    expect([0, 0.25, 0.5, 0.75, 1].map(looks)).toEqual([[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1]]);
+  });
+
+  it('keeps the list while a search finds nothing, so its light does not run again', () => {
+    const { tree } = renderDrawer({ docked: true, initialSearchQuery: 'nothing like this' });
+    expect(hasText(tree, 'No matches')).toBe(true);
+    expect(tree.root.findAllByType(ChatThreadList)).toHaveLength(1);
+  });
+
+  it('comes in under a finger from the left edge only, and rests where the finger let go of it', () => {
+    const shown = { value: 0 };
+    const onOpen = jest.fn();
+    const onClose = jest.fn();
+    const Hand = ({ isOpen }: { isOpen: boolean }) => { useDrawerGesture(shown as never, isOpen, onOpen, onClose); return null; };
+    let hand: any;
+    act(() => { hand = renderer.create(<Hand isOpen={false} />); });
+    mounted.push(hand);
+    mockPan.onStart({ absoluteX: 200 });
+    mockPan.onUpdate({ translationX: 200 });
+    expect(shown.value).toBe(0);
+
+    mockPan.onStart({ absoluteX: 10 });
+    mockPan.onUpdate({ translationX: 100 });
+    expect(shown.value).toBeGreaterThan(0.2);
+    expect(shown.value).toBeLessThan(0.5);
+    mockPan.onUpdate({ translationX: 900 });
+    expect(shown.value).toBe(1);
+    mockPan.onEnd({ velocityX: 0 });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    act(() => hand.update(<Hand isOpen />));
+    mockPan.onStart({ absoluteX: 300 });
+    mockPan.onUpdate({ translationX: -250 });
+    mockPan.onEnd({ velocityX: -50 });
+    expect(shown.value).toBe(0);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('starts from the search the screen kept and reports each edit', () => {
