@@ -107,6 +107,12 @@ const reminderTime: Rule[2] = (_match, whole): ActionArgs => {
   return time ? { time } : {};
 };
 
+/** The groups of Settings, by the words people use for them. */
+const SETTINGS_GROUPS: Record<string, string> = {
+  reading: 'readings', readings: 'readings', companion: 'companion', reminder: 'reminders', reminders: 'reminders', notification: 'reminders', notifications: 'reminders', appearance: 'appearance',
+  display: 'appearance', premium: 'premium', subscription: 'premium', support: 'support', data: 'data', privacy: 'data',
+};
+
 // First match wins, so the narrower request stands before the wider one.
 const RULES: Rule[] = [
   // The chat itself
@@ -260,10 +266,19 @@ const RULES: Rule[] = [
   [re(`(?:be|talk|sound|act)(?: to me)?(?: a (?:bit|little))?(?: more)? (gentle|gently|softer|soft|thoughtful|curious|encouraging|uplifting|positive)(?: with me)?`), 'companion.manner', (match) => ({ value: /gent|soft/i.test(match[1]) ? 'gentle' : /thought|curious/i.test(match[1]) ? 'thoughtful' : 'encouraging' })],
   [re('(?:change|set|adjust) (?:how you talk|your (?:personality|tone|voice|manner))(?: (?:to|with) me)?'), 'companion.manner'],
 
+  // What it remembers
+  [re('(?:what|how much) do you (?:already )?(?:remember|know)(?: and know)? about me|what do you remember|(?:open|show|show me|see|let me see) (?:everything |all )?(?:what |that |the things )?(?:you|you[\'’]ve) (?:remember|know|kept|remembered)(?: about me)?|(?:open|show|show me|see|let me see) your memor(?:y|ies)(?: of me)?'), 'memory.open'],
+  [re('(?:stop|quit) (?:remembering (?:things|anything|stuff)(?: about me)?|keeping (?:things|anything|notes|stuff) about me)|(?:do not|don[\'’]?t) (?:remember|keep) (?:things|anything|notes) about me|(?:turn off|switch off|disable) (?:your )?(?:memory|remembering)|(?:turn|switch) (?:your )?(?:memory|remembering) off'), 'memory.keep', flag(false)],
+  [re('(?:start |please )?(?:remember|remembering|keep|keeping) (?:things|notes) about me(?: again)?|(?:turn on|switch on|enable) (?:your )?(?:memory|remembering)|(?:turn|switch) (?:your )?(?:memory|remembering) (?:back )?on'), 'memory.keep', flag(true)],
+  [re('forget (?:something|one of the things|a thing) (?:that )?you (?:remember|know)(?: about me)?'), 'memory.forget'],
+  [re('forget (?:everything|all)(?: (?:that )?you (?:know|remember))? about me|forget (?:everything|all) (?:that )?you (?:know|remember)|forget what you (?:know|remember) about me|(?:clear|erase|wipe|delete) (?:all (?:of )?)?(?:your memory(?: of me)?|(?:everything|all|what) you (?:know|remember)(?: about me)?)'), 'memory.forget', () => ({ all: true })],
+  [re('forget that (my .+|i(?:[\'’]m| am| have| work| live| like| love) .+)|forget what you (?:know|remember) about (my .+)'), 'memory.forget', (match, whole): ActionArgs | null => (/[,;.!?]/.test(whole) ? null : { text: (match[1] ?? match[2]).trim() })],
+
   // Help
   [re('(?:share|recommend|send|tell (?:a friend|someone|people) about) (?:this |the )?(?:app|unfold)(?: (?:with|to) .+)?'), 'app.share'],
   [re('(?:report|file|send) (?:a |an )?(?:bug|problem|issue|feedback|bug report)|(?:contact|talk to|email) (?:support|the team|help)|give feedback|the app (?:is|keeps) (?:broken|crashing|not working)'), 'support.open'],
   [re('(?:how does (?:unfold|this app|the app|this) work|explain (?:unfold|this app|the app)|how (?:do i use|to use) (?:unfold|this app|the app|this))'), 'how.open'],
+  [re(`(?:${OPEN}|change|adjust) (?:my |the )?(?:app )?(companion|readings?|reminders?|notifications?|appearance|display|premium|subscription|support|data|privacy) (?:settings|preferences)`), 'settings.open', (match): ActionArgs => ({ section: SETTINGS_GROUPS[match[1].toLowerCase()] })],
   [re(`(?:${OPEN}|change) ${MY}(?:app )?(?:settings|preferences)`), 'settings.open'],
   [re(`(?:${OPEN}|go|take me|back)(?: back)?(?: to)? ?(?:the )?(?:today|home screen|home page|home tab|today tab|today page|today screen)`), 'today.open'],
 
@@ -384,6 +399,8 @@ export function hearAction(text: string, companionName?: string | null): HeardAc
       if (candidate.length > LONGEST_COMMAND && !KEEPS_WORDS.has(id)) continue;
       const match = candidate.match(pattern);
       if (!match) continue;
+      // "Help me forget that my husband left" is a person talking.
+      if ((wished || how) && id === 'memory.forget') continue;
       if (wished && WISH_NEEDS[id] && !WISH_NEEDS[id].test(candidate)) continue;
       const args = read ? read(match, candidate) : {};
       if (args === null) continue;

@@ -53,6 +53,7 @@ export function buildUserProfileSyncData(user: UserProfile): Record<string, unkn
     selectedType: user.selectedType,
     selectedStudySubject: user.selectedStudySubject,
     companionPersonality: resolveCompanionPersonality(user.companionPersonality),
+    companionMemory: user.companionMemory,
   });
 
   return withoutUndefined({

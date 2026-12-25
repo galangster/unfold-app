@@ -20,6 +20,15 @@ describe('what the companion is told', () => {
     ]);
   });
 
+  it('tells what is remembered while that is on, except what a new try at a reply may keep again', () => {
+    const notes = [{ id: 'a', text: 'You work nights.', at: 1 }, { id: 'b', text: 'Your son is Max.', at: 2 }];
+    const withMemory = (on: boolean) => state({ user: { ...user, companionMemory: { on, notes } } });
+    expect(companionKnows(withMemory(true), [], false, NOW, ['b']).remembered).toEqual(['You work nights.']);
+    const off = companionKnows(withMemory(false), [], false, NOW);
+    expect(off.remembered).toEqual([]);
+    expect(off.appState).toContain('Remembering things about them: off');
+  });
+
   it('says how the app is set and where today’s reading stands', () => {
     const { appState } = companionKnows(state(), [], true, NOW);
     expect(appState).toEqual(expect.arrayContaining([
@@ -35,6 +44,12 @@ describe('what the companion is told', () => {
     ]);
   });
 
+  it('never repeats a note through the card that kept or forgot it', () => {
+    const about = (id: string) => ({ ...card('done', 'Remembered again', 'Your mom has surgery.'), action: { ...card('done', 'Remembered again', 'Your mom has surgery.').action!, id } });
+    const { recentActions } = companionKnows(state(), ['memory.keep', 'memory.forget', 'memory.restore'].map(about), false, NOW);
+    expect(recentActions).toEqual(['done: Remembering things about them', 'done: Something you remembered', 'done: Something you remembered']);
+  });
+
   it('says turned down only of what was offered', () => {
     const refused = { ...card('dismissed', 'Prayer request') };
     refused.action!.options = [{ label: 'Do it', call: { id: 'prayer.add' } }];
@@ -46,6 +61,6 @@ describe('what the companion is told', () => {
   });
 
   it('is empty before there is a reader', () => {
-    expect(companionKnows(state({ user: null }), [], false, NOW)).toEqual({ aboutReader: [], appState: [], recentActions: [] });
+    expect(companionKnows(state({ user: null }), [], false, NOW)).toEqual({ aboutReader: [], remembered: [], appState: [], recentActions: [] });
   });
 });

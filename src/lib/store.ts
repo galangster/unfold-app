@@ -8,6 +8,7 @@ import { InterFontFamily, SourceSerifFontFamily, FontSize } from '@/constants/fo
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { ThemeCategory, DevotionalType } from '../constants/devotional-types';
+import type { CompanionMemory } from './companion-notes';
 import type { CompanionPersonality } from './companion-personality';
 import { logBugError, logBugEvent } from './bug-logger';
 import { logger } from './logger';
@@ -253,6 +254,8 @@ export interface UserProfile {
   obstacles?: string[];
   companionName?: string;
   companionPersonality?: CompanionPersonality;
+  /** What the companion remembers about them. Nothing stored means on, with no notes yet. */
+  companionMemory?: CompanionMemory;
   // Onboarding personalization inputs (mirror-back v2, diagnostic round, key people, upcoming event)
   keyPeople?: { name: string; relationship: string }[];
   upcomingEvent?: { label: string; date: string };

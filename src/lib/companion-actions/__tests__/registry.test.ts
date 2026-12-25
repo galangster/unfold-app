@@ -18,6 +18,7 @@ const shown = COMPANION_ACTIONS.filter((action) => !action.internal);
 const SCREENS: Record<string, string | null> = {
   '(tabs)/(ask)/index': 'chat.new',
   '(tabs)/(bible)/index': 'bible.open',
+  'companion-memory': 'memory.open',
   '(tabs)/(bible)/reader': 'bible.open',
   '(tabs)/(bible)/search': 'bible.search',
   '(tabs)/(journal)/index': 'journal.open',
