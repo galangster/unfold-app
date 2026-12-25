@@ -45,7 +45,7 @@ appId: com.unfoldapp.ios
 - assertVisible:
     id: "bible-verse-1"
 
-# Verse tap opens the context bar (the colors, then Explain / Study / Note / Copy / Share).
+# Verse tap opens the context bar (the colors and Copy, then Explain / Study / Note / Share).
 - tapOn:
     id: "bible-verse-1"
 - assertVisible:

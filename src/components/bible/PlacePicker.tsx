@@ -427,6 +427,10 @@ export const PlacePicker = memo(function PlacePicker({ bookId, chapter, translat
   const title = stage.kind === 'books' ? BOOK_BY_ID[over + 1]?.name ?? 'Books'
     : stage.kind === 'chapters' ? (over < 0 ? openBook : pickPlace(stage.bookId, over + 1))
       : over < 0 ? `${pickPlace(stage.bookId, stage.chapter)}, which verse?` : `${pickPlace(stage.bookId, stage.chapter)}:${over + 1}`;
+  // The flows in .maestro find these by name, and their check reads a testID only as plain text.
+  const corner = isFirst
+    ? { testID: 'bible-navigator-find', label: 'Search the Bible', Icon: MagnifyingGlassIcon, onPress: () => { Touch.tap(); setSearching(true); } }
+    : { testID: 'bible-navigator-back', label: stage.kind === 'verses' ? 'All chapters' : 'All books', Icon: CaretLeftIcon, onPress: back };
   const halo = width / 2;
 
   const pillBottom = Math.max(insets.bottom, Spacing['2']) + LAMP_RISE - PILL / 2;
@@ -538,15 +542,13 @@ export const PlacePicker = memo(function PlacePicker({ bookId, chapter, translat
               </>
             )}
             <PressScale
-              onPress={isFirst ? () => { Touch.tap(); setSearching(true); } : back}
-              testID={isFirst ? 'bible-navigator-find' : 'bible-navigator-back'}
+              onPress={corner.onPress}
+              testID={corner.testID}
               accessibilityRole="button"
-              accessibilityLabel={isFirst ? 'Search the Bible' : stage.kind === 'verses' ? 'All chapters' : 'All books'}
+              accessibilityLabel={corner.label}
               style={[styles.button, styles.start]}
             >
-              {isFirst
-                ? <MagnifyingGlassIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-                : <CaretLeftIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
+              <corner.Icon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
             </PressScale>
             <CloseButton onPress={close} accessibilityLabel="Close books and chapters" style={[styles.button, styles.end]} />
           </Animated.View>
