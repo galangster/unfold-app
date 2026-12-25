@@ -378,6 +378,7 @@ export function StudyMethodSheet({ methodId, visible, onClose }: StudyMethodShee
         {/* Backdrop */}
         <Animated.View style={[smStyles.backdrop, backdropStyle]}>
           <PressFade
+            surface
             style={StyleSheet.absoluteFill}
             activeOpacity={PressOpacity.none}
             onPress={handleClose}

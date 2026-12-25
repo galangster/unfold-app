@@ -16,6 +16,7 @@ import { BookOpenIcon, BooksIcon, CaretLeftIcon, CaretRightIcon, DotsThreeIcon, 
 import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
 import { LightPass } from '@/components/light/LightPass';
 import { SeriesBookShareSheet } from '@/components/bookshelf/SeriesBookShareSheet';
+import { ADAPTIVE_GALLERY_MEASURE, adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
 import { keptPagesLine } from '@/lib/kept-journal-pages';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
@@ -132,7 +133,12 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   // Follow the viewport during a drag, before the selected book settles.
   const bookCount = books.length;
   const windowCenter = Math.min(viewportIndex, Math.max(0, bookCount - 1));
-  const width = Math.min(windowWidth - insets.left - insets.right, 600);
+  const clearWidth = windowWidth - insets.left - insets.right;
+  const width = Math.min(clearWidth, 600);
+  // The grid gains covers with the window. A phone keeps two.
+  const gridWidth = Math.min(clearWidth, ADAPTIVE_GALLERY_MEASURE);
+  const gridColumns = Math.max(2, Math.floor(gridWidth / COVER_ROOM));
+  const gridCover = (gridWidth - Spacing[5] * 2 - gridColumns * Spacing[4]) / gridColumns;
   // A tall enough page keeps room for a line under the book, whichever is in front,
   // so the covers never change size from one to the next.
   const roomForLine = areaHeight >= LINE_FROM * fontScale;
@@ -295,8 +301,9 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const optionsButton = showOptions ? <PressFade onPress={() => options(selected)} accessibilityRole="button" accessibilityLabel="Book options" style={styles.icon}><DotsThreeIcon size={IconSize['2xl']} color={quietColor} /></PressFade> : null;
   return <View style={{ flex: 1, backgroundColor: background }}>
     <SafeAreaView key={fontScale} edges={['top', 'left', 'right']} style={{ flex: 1, paddingBottom: Math.max(insets.bottom, Spacing[2]) + (sideRail ? 0 : Spacing['14']) }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: Measure.page, alignSelf: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: grid ? ADAPTIVE_GALLERY_MEASURE : Measure.page, alignSelf: 'center' }}>
         <ScreenHeader
+          spansPages
           title="Your library"
           onBack={handleBack}
           color={textColor}
@@ -308,7 +315,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           </> : undefined}
         />
         {devotionals.length > 0 && showFilter && <SegmentTabs tabs={FILTERS} value={filter} onChange={setFilter} testID="shelf-filter" style={styles.filter} />}
-        {searchVisible && <Input
+        {searchVisible && <View style={styles.searchPage}><Input
           ref={searchInput}
           autoFocus
           value={query}
@@ -323,7 +330,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           returnKeyType="search"
           onSubmitEditing={Keyboard.dismiss}
           wrapperStyle={styles.search}
-        />}
+        /></View>}
         {books.length === 0 ? <View style={styles.empty}>
           <EmptyState
             icon={BookOpenIcon}
@@ -332,8 +339,8 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
             actionLabel={devotionals.length ? 'Show all series' : 'Go to Today'}
             onAction={() => { if (!devotionals.length) router.navigate('/(tabs)/(today)'); else { searchInput.current?.clear(); setQuery(''); setFilter('all'); } }}
           />
-        </View> : grid ? <FlashList key="grid" numColumns={2} data={books} keyExtractor={book => book.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }} renderItem={({ item, index: bookIndex }) => <PressFade activeOpacity={PressOpacity.soft} accessibilityRole="button" accessibilityLabel={[`View ${item.title} on shelf`, firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(', ')} onPress={() => { Keyboard.dismiss(); selectIndex(bookIndex, false); setGrid(false); }} onLongPress={() => options(item)} accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') options(item); }} style={{ padding: Spacing[2] }}>
-          <SeriesBookCover devotional={item} width={(width - 68) / 2} height={(width - 68) / 2 * 1.4} compact read={seriesReadShare(item)} />
+        </View> : grid ? <FlashList key="grid" numColumns={gridColumns} data={books} keyExtractor={book => book.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: Spacing[5], paddingBottom: Spacing[6] }} renderItem={({ item, index: bookIndex }) => <PressFade activeOpacity={PressOpacity.soft} accessibilityRole="button" accessibilityLabel={[`View ${item.title} on shelf`, firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(', ')} onPress={() => { Keyboard.dismiss(); selectIndex(bookIndex, false); setGrid(false); }} onLongPress={() => options(item)} accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') options(item); }} style={{ padding: Spacing[2] }}>
+          <SeriesBookCover devotional={item} width={gridCover} height={gridCover * 1.4} compact read={seriesReadShare(item)} />
           <Text style={[styles.meta, { color: quietColor, marginTop: Spacing[2] }]}>{[firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(' · ')}</Text>
         </PressFade>} /> : <View style={{ flex: 1 }} onLayout={event => setAreaHeight(event.nativeEvent.layout.height)}>
           <View ref={selectedCover} cssInterop={false} collapsable={false} style={{ height: coverHeight + 28, marginTop: Spacing[2], marginHorizontal: -rowBleed }}>
@@ -393,10 +400,14 @@ const UNDER_BOOK = 200;
 /** The same, with three lines of words, the day they are from, and the label of a first reading. */
 const UNDER_BOOK_WITH_LINE = 300;
 
+/** The least room for a cover in the grid, with the space around it. */
+const COVER_ROOM = 236;
+
 const styles = StyleSheet.create({
   icon: { minWidth: Size.touch, minHeight: Size.touch, alignItems: 'center', justifyContent: 'center' },
-  filter: { marginBottom: Spacing[3] },
+  filter: { ...adaptiveFrameStyle(Measure.page), marginBottom: Spacing[3] },
   meta: { ...Type.block.text.footnote },
+  searchPage: adaptiveFrameStyle(Measure.page),
   search: { marginHorizontal: Page.gutter, marginBottom: Spacing[2] },
   caption: { alignItems: 'center', paddingHorizontal: Page.gutter, flex: 1, paddingTop: Spacing[2] },
   board: { position: 'absolute', left: 0, top: 0 },

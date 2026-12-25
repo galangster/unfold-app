@@ -105,7 +105,7 @@ export function lightLayers(light: CardLight, verseY: number) {
 
 /** The largest 9:16 card that fits the space between the header and the controls. */
 export function fitShareCard(width: number, height: number): { width: number; height: number } {
-  const maxHeight = 620;
+  const maxHeight = 760;
   const cardHeight = Math.max(0, Math.min(height, maxHeight, (width * SHARE_CARD.height) / SHARE_CARD.width));
   return { width: (cardHeight * SHARE_CARD.width) / SHARE_CARD.height, height: cardHeight };
 }

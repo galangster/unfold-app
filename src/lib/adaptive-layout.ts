@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Spacing, Page, Size } from '@/constants/spacing';
 
 /**
@@ -16,6 +17,13 @@ export const READER_PAGE_PADDING = Page.gutter;
 export const PRIMARY_SAFE_AREA_EDGES = ['top', 'left', 'right'] as const;
 export const ADAPTIVE_CLUSTER_MEASURE = 720;
 export const ADAPTIVE_SPLIT_MEASURE = 980;
+/** Two pages grow with a large iPad up to here, so they never look lost in the window. */
+export const ADAPTIVE_SPLIT_MAX = 1200;
+const ADAPTIVE_SPLIT_SHARE = 0.86;
+/** A page of covers or pictures, which gains columns with the window instead of growing them. */
+export const ADAPTIVE_GALLERY_MEASURE = 1040;
+/** An open folding phone is narrower than this. In a wider window nothing bends, so a control may stand on the midline. */
+const FOLD_MAX_WIDTH = 1000;
 export const ADAPTIVE_SHEET_MEASURE = 520;
 export const COMPANION_REACH_MAX = 320;
 export const ADAPTIVE_COLUMN_GAP = Spacing['4'];
@@ -39,6 +47,16 @@ export const ADAPTIVE_FOLD_GUTTER = Spacing['10'];
  * Duo held upright reports a content area of about 669 x 703pt.
  */
 export const ADAPTIVE_STACKED_MIN_HEIGHT = ADAPTIVE_PANE_MIN * 2 + ADAPTIVE_FOLD_GUTTER;
+
+/** An iPad at any window size. Only for what the device decides, such as whether it folds or how it opens a sheet. The window decides how a page is laid out. */
+export function onIPad(): boolean {
+  return Platform.OS === 'ios' && Platform.isPad;
+}
+
+/** How wide two facing pages are together. */
+function splitMeasure(windowWidth: number): number {
+  return Math.round(Math.min(ADAPTIVE_SPLIT_MAX, Math.max(ADAPTIVE_SPLIT_MEASURE, windowWidth * ADAPTIVE_SPLIT_SHARE)));
+}
 
 export type AdaptiveColumnCount = 1 | 2;
 
@@ -120,7 +138,7 @@ export function resolveAdaptiveLayout(input: {
     gutter,
     readableMaxWidth: Math.min(availableWidth, ADAPTIVE_READABLE_MEASURE),
     clusterMaxWidth: Math.min(availableWidth, ADAPTIVE_CLUSTER_MEASURE),
-    splitMaxWidth: Math.min(availableWidth, ADAPTIVE_SPLIT_MEASURE),
+    splitMaxWidth: Math.min(availableWidth, splitMeasure(width)),
     sheetMaxWidth: Math.min(availableWidth, ADAPTIVE_SHEET_MEASURE),
     columnCount: usesSplit ? 2 : 1,
     columnGap: ADAPTIVE_COLUMN_GAP,
@@ -177,7 +195,7 @@ export function resolveAdaptivePanes(
   }
   if (layout.usesSplit) {
     const midline = layout.width / 2;
-    const half = ADAPTIVE_SPLIT_MEASURE / 2;
+    const half = splitMeasure(layout.width) / 2;
     const leadingRoom = Math.min(midline - layout.insetLeft, half);
     const trailingRoom = Math.min(midline - layout.insetRight, half);
     const first = leadingRoom - gutter / 2;
@@ -234,6 +252,20 @@ export function adaptivePaneLane(
   }
   const width = Math.max(0, Math.min(laneWidth - margin * 2, maxWidth));
   return { left: laneLeft + (laneWidth - width) / 2, width };
+}
+
+/**
+ * The lane for a control that floats over any page, such as the lamp: the
+ * middle of the window, and never the fold. An iPad never folds, at any window
+ * size. Elsewhere a paired window under FOLD_MAX_WIDTH may be an open folding
+ * phone, so there the control stands in the second page.
+ */
+export function adaptiveFloatLane(
+  layout: AdaptiveLayout,
+  options: { margin?: number; maxWidth?: number } = {},
+): { left: number; width: number } {
+  const mayFold = !onIPad() && layout.width < FOLD_MAX_WIDTH;
+  return adaptivePaneLane(layout, mayFold ? resolveAdaptivePanes(layout) : null, options);
 }
 
 export function adaptiveFrameStyle(maxWidth: number): AdaptiveFrameStyle {

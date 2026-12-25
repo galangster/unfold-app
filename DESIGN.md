@@ -204,7 +204,7 @@ Press feedback (`PressOpacity`): soft 0.85 for cards, default 0.7 for everything
 Stacking, widths and reach are named too, so two screens never disagree about them:
 
 - Stacking (`Layer`): base 0, above 1, over 2, lifted 5, bar 10, onBar 11, rail 20, tabs 40, menu 50, float 100, toast 200, cover 1000, shield 10000.
-- The widest a thing grows (`Measure`): pill 160, caption 280, note 320, action 360, panel 420, card 480, dialog 520, dock 528, page 600.
+- The widest a thing grows (`Measure`): pill 160, caption 280, note 320, action 360, panel 420, card 480, dialog 520, dock 528, page 600. Two facing pages, a grid of covers and other measures of a whole window are in `lib/adaptive-layout.ts`.
 - How far past its edges a small control answers (`Reach`): tight 6, close 8, base 10, far 12.
 
 ## Names by job
@@ -276,6 +276,7 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
 - The lamp (`src/components/navigation/Lamp.tsx`) is how people get around; there is no tab bar. Hold it and slide, flick, or tap it and then a name. Its light follows the finger along a road and answers as the finger lands, never on a timer. While someone reads it sinks to the foot of the page and its ring fills with the reading.
 - The lamp, its roads and the sign of each place are one drawing (`lamp-shader.ts`): strands under a point wide with light running along them, and every line ends by fading. A new place needs a sign made of the same strands, not a stroked icon. Its names are the display face in `accent`, and only the one the light has reached turns to `text`. While the light stays by a sign, it does one small thing of its own: the sun rises, a page turns, the companion looks up. Under Reduce Motion it only brightens.
+- The lamp, and whatever else floats over a page, stands where `adaptiveFloatLane` puts it: the middle of an iPad, and the second page of an open folding phone, never its fold.
 - On a closed folding phone the lamp's places stand in the strip beside the page (`SideRailTabs`, `PlaceSigns`): the same signs and names, one under another, with no card behind them. The place the reader is in is lit, and its sign does its small thing once as the light arrives. While someone reads they fold into one small light.
 - The lamp has its own soft sounds (`lamp-sounds.ts`). They follow "Sound effects" and the silent switch, and give way to anything else that uses sound.
 - Every land at the end of a day has its own sound (`finish-sounds.ts`), in step with its light. It fades with a tap to the end and as the reader goes on, and never cuts there. Under Reduce Motion nothing moves, so the short cue for a finished day plays instead. A new land needs a sound made for its own moments.
@@ -400,6 +401,7 @@ Source: `src/components/ui`.
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.
+Under a trackpad or mouse, what can be pressed lights up in its own shape, and the lamp warms. `PressScale`, `PressFade`, `GesturePressFade`, `OptionRow` and `SegmentTabs` do it by themselves; a new touchable part takes `pointerStyle` (`utils/pointer.ts`). A `PressFade` that fills a page or the space around a sheet takes `surface`, so nothing lights.
 Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` gives the shared components inside it dark colors, and `FixedTheme` gives them either theme.
 
 ## Enforcement

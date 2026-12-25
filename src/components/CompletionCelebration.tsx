@@ -9,6 +9,7 @@ import Animated, {
   withDelay,
   withSpring,
 } from 'react-native-reanimated';
+import { PAGE_FRAME } from '@/lib/adaptive-layout';
 import { useTheme } from '@/lib/theme';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
@@ -185,6 +186,7 @@ function SunFinish({
           paddingBottom: Math.max(insets.bottom, Spacing['8']),
         }}>
       <PressFade
+        surface
         activeOpacity={PressOpacity.none}
         style={{ flexGrow: 1 }}
         onPress={() => runAction(onDismiss)}
@@ -192,9 +194,10 @@ function SunFinish({
         accessibilityLabel={[copy.title, subtitle, detail, 'Continue'].filter(Boolean).join('. ')}
         accessibilityHint="Tap anywhere to continue"
       >
-          {/* Content — left aligned */}
+          {/* Left aligned, in a page that stays under the sun on a wide window. */}
           <View
             style={{
+              ...PAGE_FRAME,
               flexGrow: 1,
               justifyContent: 'center',
               alignItems: 'flex-start',

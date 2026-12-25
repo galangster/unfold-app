@@ -2,7 +2,7 @@ import { Arrive } from '@/lib/arrive';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View, Linking, ScrollView, Platform } from 'react-native';
-import { ADAPTIVE_READABLE_MEASURE } from '@/lib/adaptive-layout';
+import { ADAPTIVE_READABLE_MEASURE, onIPad, resolveAdaptiveLayout, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import { LEGAL_LINKS } from '@/lib/push-notification-helpers';
@@ -21,7 +21,7 @@ import { SheetHandle } from '@/components/ui/SheetHandle';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
 import { FontFamily } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Layer, Reach } from '@/constants/spacing';
+import { Page, Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Layer, Reach } from '@/constants/spacing';
 import { Delay, Duration, Ease, beat, stagger } from '@/constants/animations';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -134,9 +134,18 @@ export default function PaywallScreen() {
   const { colors } = useTheme();
   const { light, mode } = useLight();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth, fontScale } = useWindowDimensions();
-  // An open iPhone Duo or iPad keeps the offer in a centered column.
-  const columnGutter = Spacing['7'] + Math.max(0, (windowWidth - insets.left - insets.right - ADAPTIVE_READABLE_MEASURE) / 2);
+  const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
+  // A sheet can be narrower than the window behind it, so the page measures itself.
+  const [measured, setMeasured] = useState<{ width: number; height: number } | null>(null);
+  const page = measured ?? { width: windowWidth, height: windowHeight };
+  // A wide page tells what Premium is on the left and compares and offers it on the right.
+  const panes = resolveAdaptivePanes(resolveAdaptiveLayout({ ...page, fontScale, insetLeft: insets.left, insetRight: insets.right, insetTop: insets.top, insetBottom: insets.bottom }));
+  // Otherwise the offer is one centered column.
+  const columnGutter = Spacing['7'] + Math.max(0, (page.width - insets.left - insets.right - ADAPTIVE_READABLE_MEASURE) / 2);
+  // Two pages keep a margin where the window leaves none beside them.
+  const paneMargin = panes ? Math.max(0, Page.gutter - panes.lead) : 0;
+  const heroEdges = { paddingLeft: panes ? paneMargin : columnGutter + insets.left, paddingRight: panes ? 0 : columnGutter + insets.right };
+  const offerEdges = { paddingLeft: panes ? 0 : heroEdges.paddingLeft, paddingRight: panes ? paneMargin : heroEdges.paddingRight };
   const [selectedPlan, setSelectedPlan] = useState<PlanChoice>('yearly');
   const chapteredSeriesEnabled = useChapteredSeriesEnabled();
   const [showExclusiveOffer, setShowExclusiveOffer] = useState(false);
@@ -780,25 +789,93 @@ export default function PaywallScreen() {
     { label: 'Themes & fonts', free: '1 theme', premium: '7 themes + fonts' },
   ];
 
+  const comparisonTable = (
+    <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)} style={{ marginTop: panes ? 0 : Spacing['8'] }}>
+      {/* Column headers */}
+      <View style={{ flexDirection: 'row', marginBottom: Spacing['2.5'], paddingLeft: Spacing[1] }}>
+        <Text style={{ flex: 1, ...Type.line.text.xs, color: colors.textMuted }}>
+        </Text>
+        <Text style={{ width: FREE_COLUMN_WIDTH, ...Type.line.medium.micro, color: colors.textMuted, textAlign: 'center' }}>
+          Free
+        </Text>
+        <Text style={{ width: 100, ...Type.line.strong.micro, color: colors.accent, textAlign: 'center' }}>
+          Premium
+        </Text>
+      </View>
+
+      {/* Comparison rows */}
+      {comparison.map((row, i) => (
+        <View
+          key={row.label}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingVertical: Spacing['2.5'],
+            paddingLeft: Spacing[1],
+            borderTopWidth: i === 0 ? Stroke.line : 0,
+            borderBottomWidth: Stroke.line,
+            borderColor: colors.border,
+          }}
+        >
+          <Text style={{ flex: 1, ...Type.line.text.footnote, color: colors.text }}>
+            {row.label}
+          </Text>
+          <View
+            style={{ width: FREE_COLUMN_WIDTH, alignItems: 'center' }}
+            accessible={typeof row.free === 'boolean'}
+            accessibilityLabel={typeof row.free === 'boolean' ? (row.free ? 'Included in Free' : 'Not included in Free') : undefined}
+          >
+            {typeof row.free === 'boolean' ? (
+              row.free
+                ? <CheckIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.small} />
+                : <XCircleIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.base} />
+            ) : (
+              <Text style={{ ...Type.line.text.xs, color: colors.textMuted, textAlign: 'center' }}>
+                {row.free}
+              </Text>
+            )}
+          </View>
+          <View
+            style={{ width: 100, alignItems: 'center' }}
+            accessible={typeof row.premium === 'boolean'}
+            accessibilityLabel={typeof row.premium === 'boolean' ? 'Included in Premium' : undefined}
+          >
+            {typeof row.premium === 'boolean' ? (
+              <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
+            ) : (
+              <Text style={{ ...Type.line.medium.xs, color: colors.accent, textAlign: 'center' }}>
+                {row.premium}
+              </Text>
+            )}
+          </View>
+        </View>
+      ))}
+    </Animated.View>
+  );
+
+  // A sheet starts below the status bar, so only the full screen of an iPad adds its inset.
+  const topInset = onIPad() ? insets.top : 0;
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }} onLayout={({ nativeEvent: { layout } }) => setMeasured({ width: layout.width, height: layout.height })}>
       <PageLight at={{ x: 0.5, y: 0.02 }} rises />
 
-      <SheetHandle
-        pointerEvents="none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: Layer.bar }}
-      />
+      {/* On an iPad the page fills the screen, so there is nothing to pull down. */}
+      {onIPad() ? null : (
+        <SheetHandle
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: Layer.bar }}
+        />
+      )}
 
       {/* Close (X) — sticky at the sheet's true top-right corner, OUTSIDE the
-          scroll + fade mask so it never scrolls, fades, or sits below the
-          status-bar inset. Previously it lived inside the scroll header padded
-          by insets.top, which floated it ~80pt below the sheet's top edge. */}
+          scroll + fade mask so it never scrolls or fades. */}
       <CloseButton
         on="page"
         onPress={handleClose}
         disabled={exitDisabled}
         accessibilityLabel="Close"
-        style={{ position: 'absolute', top: Spacing['3'], right: Spacing['5'] + insets.right, zIndex: Layer.onBar }}
+        style={{ position: 'absolute', top: Spacing['3'] + topInset, right: Spacing['5'] + insets.right, zIndex: Layer.onBar }}
       />
 
       {/* ─── Scrollable content ─── */}
@@ -808,8 +885,9 @@ export default function PaywallScreen() {
           gradient applied to the alpha of the ScrollView; because the mask only
           uses opacity, it is theme-agnostic and reads identically on the dark
           and light routes (porting the light route's mask to dark). */}
+      <View style={{ flex: 1, flexDirection: panes ? 'row' : 'column', paddingLeft: panes ? panes.lead + insets.left : 0 }}>
       <MaskedView
-        style={{ flex: 1 }}
+        style={panes ? { width: panes.first } : { flex: 1 }}
         maskElement={
           <LinearGradient
             style={{ flex: 1 }}
@@ -827,10 +905,10 @@ export default function PaywallScreen() {
       >
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: Spacing['6'], paddingTop: Spacing[5] }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: panes ? 'center' : undefined, paddingBottom: Spacing['6'], paddingTop: Spacing[5] }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ paddingLeft: columnGutter + insets.left, paddingRight: columnGutter + insets.right, paddingTop: Spacing['6'] }}>
+        <View style={{ ...heroEdges, paddingTop: Spacing['6'] }}>
           {/* Hero — the mark with the morning behind it, then the promise */}
           <Animated.View entering={reducedMotion ? undefined : Arrive.tell()} style={{ alignItems: 'center', marginBottom: Spacing['5'] }}>
             <View style={{ width: HERO_MARK, height: HERO_MARK }}>
@@ -971,80 +1049,24 @@ export default function PaywallScreen() {
             })}
           </View>
 
-          {/* ─── Free vs Premium comparison ─── */}
-          <Animated.View entering={reducedMotion ? undefined : Arrive.rise(Delay.sm)} style={{ marginTop: Spacing['8'] }}>
-            {/* Column headers */}
-            <View style={{ flexDirection: 'row', marginBottom: Spacing['2.5'], paddingLeft: Spacing[1] }}>
-              <Text style={{ flex: 1, ...Type.line.text.xs, color: colors.textMuted }}>
-              </Text>
-              <Text style={{ width: FREE_COLUMN_WIDTH, ...Type.line.medium.micro, color: colors.textMuted, textAlign: 'center' }}>
-                Free
-              </Text>
-              <Text style={{ width: 100, ...Type.line.strong.micro, color: colors.accent, textAlign: 'center' }}>
-                Premium
-              </Text>
-            </View>
-
-            {/* Comparison rows */}
-            {comparison.map((row, i) => (
-              <View
-                key={row.label}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: Spacing['2.5'],
-                  paddingLeft: Spacing[1],
-                  borderTopWidth: i === 0 ? Stroke.line : 0,
-                  borderBottomWidth: Stroke.line,
-                  borderColor: colors.border,
-                }}
-              >
-                <Text style={{ flex: 1, ...Type.line.text.footnote, color: colors.text }}>
-                  {row.label}
-                </Text>
-                <View
-                  style={{ width: FREE_COLUMN_WIDTH, alignItems: 'center' }}
-                  accessible={typeof row.free === 'boolean'}
-                  accessibilityLabel={typeof row.free === 'boolean' ? (row.free ? 'Included in Free' : 'Not included in Free') : undefined}
-                >
-                  {typeof row.free === 'boolean' ? (
-                    row.free
-                      ? <CheckIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.small} />
-                      : <XCircleIcon size={IconSize.md} color={colors.textSubtle} weight={IconWeight.base} />
-                  ) : (
-                    <Text style={{ ...Type.line.text.xs, color: colors.textMuted, textAlign: 'center' }}>
-                      {row.free}
-                    </Text>
-                  )}
-                </View>
-                <View
-                  style={{ width: 100, alignItems: 'center' }}
-                  accessible={typeof row.premium === 'boolean'}
-                  accessibilityLabel={typeof row.premium === 'boolean' ? 'Included in Premium' : undefined}
-                >
-                  {typeof row.premium === 'boolean' ? (
-                    <CheckIcon size={IconSize.md} color={colors.accent} weight={IconWeight.small} />
-                  ) : (
-                    <Text style={{ ...Type.line.medium.xs, color: colors.accent, textAlign: 'center' }}>
-                      {row.premium}
-                    </Text>
-                  )}
-                </View>
-              </View>
-            ))}
-          </Animated.View>
+          {panes ? null : comparisonTable}
         </View>
       </ScrollView>
       </MaskedView>
 
+      <View style={panes ? { width: panes.second, marginLeft: panes.gutter, justifyContent: 'center' } : null}>
+      {panes ? (
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ ...offerEdges, paddingTop: topInset + Size.touch + Spacing['6'], paddingBottom: Spacing['5'] }} showsVerticalScrollIndicator={false}>
+          {comparisonTable}
+        </ScrollView>
+      ) : null}
       {/* ─── Sticky footer: plans + CTA + legal ─── */}
       <View
         style={{
-          paddingLeft: columnGutter + insets.left,
-          paddingRight: columnGutter + insets.right,
+          ...offerEdges,
           paddingTop: Spacing['3.5'],
           paddingBottom: Math.max(insets.bottom, Spacing['4']) + Spacing['1'],
-          backgroundColor: colors.background,
+          backgroundColor: panes ? undefined : colors.background,
         }}
       >
         {/* Plan selection — side by side, or stacked once the text is too large */}
@@ -1329,6 +1351,8 @@ export default function PaywallScreen() {
             </Text>
           </GesturePressFade>
         </View>
+      </View>
+      </View>
       </View>
 
       {/* Purchase loading overlay */}

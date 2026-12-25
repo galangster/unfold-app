@@ -49,6 +49,7 @@ import { createSplashGate } from '@/lib/splash-gate';
 import { AudioPlayerOverlay } from '@/components/AudioPlayerOverlay';
 import { AmbientSoundOverlay } from '@/components/ambient/AmbientSoundOverlay';
 import { PrivacyShield } from '@/components/PrivacyShield';
+import { onIPad } from '@/lib/adaptive-layout';
 import { isAlwaysDarkPath } from '@/lib/always-dark-paths';
 
 export const unstable_settings = {
@@ -241,7 +242,8 @@ function RootLayoutNav() {
         <Stack.Screen
           name="paywall"
           options={{
-            presentation: 'modal',
+            // An iPad opens a sheet as a narrow card in the middle, so there it takes the screen.
+            presentation: onIPad() ? 'fullScreenModal' : 'modal',
             animation: 'slide_from_bottom',
             // Opaque modal surface (like share-card) so the paywall can never
             // bleed through the transparent (tabs) background if it lingers on

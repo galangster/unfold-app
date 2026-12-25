@@ -99,11 +99,26 @@ describe('Your sky', () => {
     Dimensions.set({ window: { ...window, width: 466, height: 678 }, screen });
     mockInsets.right = 84;
     mockState = { devotionals: [skipped], currentDevotionalId: 'skipped' };
-    render(<YourSkyScreen />);
+    render(<YourSkyScreen />).unmount();
     mockInsets.right = 0;
     Dimensions.set({ window, screen });
     expect(mockSky.mock.calls.at(-1)![0].width).toBe(382);
     expect(mockStars.mock.calls.at(-1)![0].width).toBe(382);
+  });
+
+  it.each([[393, 852, 393, 2], [834, 1210, 834, 4], [1133, 744, 1040, 5], [1376, 1032, 1040, 5]])('fills a window of %i by %i', (width, height, skyWidth, columns) => {
+    const { window, screen } = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+    Dimensions.set({ window: { ...window, width, height, fontScale: 1 }, screen });
+    mockState = { devotionals: [late, early, skipped], currentDevotionalId: 'skipped' };
+    const view = render(<YourSkyScreen />);
+    expect(view.UNSAFE_getByType(jest.requireMock('@shopify/flash-list').FlashList).props.numColumns).toBe(columns);
+    view.unmount();
+    Dimensions.set({ window, screen });
+    const sky = mockSky.mock.calls.at(-1)![0];
+    const stars = mockStars.mock.calls.at(-1)![0];
+    expect(sky.width).toBe(skyWidth);
+    // A finger finds the stars where they are drawn.
+    expect([stars.width, stars.height]).toEqual([sky.width, sky.height]);
   });
 
   it('leads a reader with no series to Today', () => {

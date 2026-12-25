@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { CloseButton } from '@/components/ui/CloseButton';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { pointerStyle } from '@/components/ui/utils/pointer';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -192,7 +193,7 @@ function FeelingWord({ feeling, onPress }: { feeling: Feeling; onPress: () => vo
       accessibilityHint={`Shows a passage ${feeling.label.charAt(0).toLowerCase()}${feeling.label.slice(1)}`}
       onPress={onPress}
       {...touch}
-      style={[styles.word, { borderTopColor: colors.border }]}
+      style={[pointerStyle(), styles.word, { borderTopColor: colors.border }]}
     >
       {({ pressed }) => (
         <>

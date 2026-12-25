@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { pointerStyle } from './utils/pointer';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TravelingLine } from '@/components/light/TravelingLine';
 import { FontSize, Tracking } from '@/constants/fonts';
@@ -66,7 +67,7 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={`${tab.label} tab, ${tab.count === undefined ? '' : `${tab.count} ${tab.count === 1 ? 'item' : 'items'}, `}${index + 1} of ${tabs.length}`}
-            style={[styles.tab, stacked && styles.tabStacked, stacked && { borderBottomColor: selected ? colors.accent : 'transparent' }]}
+            style={[pointerStyle(), styles.tab, stacked && styles.tabStacked, stacked && { borderBottomColor: selected ? colors.accent : 'transparent' }]}
           >
             <Text numberOfLines={2} style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>
               {tab.label}

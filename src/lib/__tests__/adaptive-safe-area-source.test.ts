@@ -30,9 +30,14 @@ describe('primary screens apply left and right safe-area edges', () => {
 
   it('keeps the lamp inside the safe area without replacing the Tabs navigator', () => {
     const layout = src('app/(tabs)/_layout.tsx');
-    expect(layout).toContain('adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout))');
+    expect(layout).toContain('lane={adaptiveFloatLane(adaptiveLayout)}');
     expect(layout).toContain('<Tabs');
     expect(layout).toContain('tabBar={(props: any) => (');
+  });
+
+  it('gives Premium the whole screen of an iPad', () => {
+    // An iPad shows a modal page as a card much narrower than its window.
+    expect(src('app/_layout.tsx')).toMatch(/name="paywall"[\s\S]{0,220}presentation: onIPad\(\) \? 'fullScreenModal' : 'modal'/);
   });
 
   it('swipes Bible chapters and keeps the words inside the reading width', () => {
