@@ -68,14 +68,10 @@ describe('Study tab route group', () => {
 });
 
 describe('Study tab bar registration', () => {
-  it('gives Study its own icon instead of a second house', () => {
-    const studyCase = tabBar.indexOf("case '(study)':");
-    const houseDefault = tabBar.search(/default:\s+return <HouseIcon/);
-    expect(tabBar).toContain('name="(study)"');
-    expect(studyCase).toBeGreaterThan(-1);
-    expect(houseDefault).toBeGreaterThan(-1);
-    expect(studyCase).toBeLessThan(houseDefault);
-    expect(tabBar.slice(studyCase, houseDefault)).toContain('<StepsIcon {...iconProps} />');
+  it('keeps the places in the order their signs are drawn in', () => {
+    // `sign_of` in lamp-shader.ts knows a place by its number alone.
+    const places = [...tabBar.matchAll(/<Tabs\.Screen\s+name="\((\w+)\)"/g)].map(([, name]) => name).filter((name) => name !== 'you');
+    expect(places).toEqual(['today', 'study', 'bible', 'ask', 'journal']);
   });
 
   it('labels the Study group Devotional and places it after Today', () => {

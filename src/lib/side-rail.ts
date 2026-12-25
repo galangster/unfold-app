@@ -18,9 +18,9 @@ export const SIDE_RAIL_TOP = 168;
 export const SIDE_RAIL_WIDTH = 72;
 /** The clock is centered 48pt from the screen edge. The rail lines up with it. */
 export const SIDE_RAIL_CENTER_FROM_EDGE = 48;
-export const SIDE_RAIL_TAB_HEIGHT = 52;
+export const SIDE_RAIL_TAB_HEIGHT = 60;
 /** Five tabs, two tools and the space between them. */
-export const SIDE_RAIL_MIN_HEIGHT = 384;
+export const SIDE_RAIL_MIN_HEIGHT = 424;
 
 /** Room the lamp takes above the home indicator (`LAMP_RISE` to its middle, and its light above that). */
 export const TAB_BAR_CONTENT_HEIGHT = 72;

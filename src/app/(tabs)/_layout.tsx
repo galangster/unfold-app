@@ -13,7 +13,7 @@ import { SideRailTabs } from '@/components/SideRailTabs';
 import { Lamp } from '@/components/navigation/Lamp';
 import { useLampRoom, useLampStand } from '@/hooks/useLampStand';
 import { foldsSideRail } from '@/lib/side-rail';
-import { HouseIcon, BookBookmarkIcon, BookOpenIcon, ChatCircleIcon, StepsIcon } from '@/components/icons';
+import { BookOpenIcon } from '@/components/icons';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
@@ -192,50 +192,25 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
       });
     };
 
-    const renderIcon = () => {
-      const iconProps = {
-        size: 22,
-        color: isLit ? colors.accent : colors.textMuted,
-        weight: isLit ? IconWeight.on : IconWeight.base,
-      };
-
-      switch (route.name) {
-        case '(today)':
-          return <HouseIcon {...iconProps} />;
-        case '(bible)':
-          return <BookBookmarkIcon {...iconProps} />;
-        case '(ask)':
-          return <ChatCircleIcon {...iconProps} />;
-        case '(journal)':
-          return <BookOpenIcon {...iconProps} />;
-        case '(study)':
-          return <StepsIcon {...iconProps} />;
-        default:
-          return <HouseIcon {...iconProps} />;
-      }
-    };
-
     return {
       options,
       label,
       isLit,
       onPress,
       onLongPress,
-      renderIcon,
     };
   };
 
   const places = state.routes.flatMap((route, index) => {
     // You has no place of its own. The reader's picture on each page opens it.
     if (route.name === '(you)') return [];
-    const { options, label, isLit, onPress, onLongPress, renderIcon } = describeTab(route, index);
+    const { options, label, isLit, onPress, onLongPress } = describeTab(route, index);
     return [{
       key: route.key,
       label,
       accessibilityLabel: `${options.tabBarAccessibilityLabel ?? label} tab`,
       testID: `bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`,
       lit: isLit,
-      renderIcon,
       onPress,
       onLongPress,
     }];

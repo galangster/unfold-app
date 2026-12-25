@@ -66,8 +66,6 @@ export const Corner = {
   badge: Radius.tag,
 
   sheet: Radius['2xl'],
-  /** The side bar on the front screen of a folding phone. */
-  rail: Radius['2xl'],
   menu: Radius.md,
   toast: Radius.xl,
   toastSmall: Radius.card,
