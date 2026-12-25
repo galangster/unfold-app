@@ -1,8 +1,8 @@
 /** @jsxImportSource react */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { showDialog } from '@/lib/dialog';
 import {
   AccessibilityInfo,
-  Alert,
   findNodeHandle,
   Modal,
   PanResponder,
@@ -93,7 +93,7 @@ export function useAmbientSoundActions() {
   return useCallback(
     (id?: AmbientTrackId) => {
       if (!canStartAmbientPlayback()) {
-        Alert.alert(
+        showDialog(
           'Recording in progress',
           'Finish your recording before playing a sound.',
         );

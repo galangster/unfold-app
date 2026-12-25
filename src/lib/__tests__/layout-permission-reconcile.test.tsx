@@ -158,6 +158,7 @@ jest.mock('@/components/onboarding/LaterEntryNotifySheet', () => ({
   LaterEntryNotifySheet: () => null,
 }));
 jest.mock('@/components/AudioPlayerOverlay', () => ({ AudioPlayerOverlay: () => null }));
+jest.mock('@/components/ui/DialogHost', () => ({ DialogHost: () => null }));
 jest.mock('@/components/PrivacyShield', () => ({ PrivacyShield: () => null }));
 jest.mock('@/components/ErrorBoundary', () => ({
   ErrorBoundary: ({ children }: { children: unknown }) => children,

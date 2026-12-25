@@ -192,7 +192,6 @@ export const Fixed = {
   scrimStrong: 'rgba(0, 0, 0, 0.7)',
   /** Floating toolbars and toasts on dark pages. */
   toolbarDark: 'rgba(30, 30, 30, 0.95)',
-  toolbarDarkRaised: 'rgba(60, 60, 60, 0.95)',
 } as const;
 
 // Default export for backwards compatibility - will be overridden by theme context

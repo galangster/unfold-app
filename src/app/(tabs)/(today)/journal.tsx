@@ -1,4 +1,5 @@
 import { Arrive } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { PressFade } from '@/components/ui/PressFade';
 import { WritingField } from '@/components/ui/WritingField';
@@ -27,7 +28,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import {
-  XIcon,
   CheckIcon,
   SparkleIcon,
   LockIcon,
@@ -1155,16 +1155,11 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
           {/* Header */}
           <View style={clusterFrameStyle}>
           <View style={jStyles.headerRow}>
-            <PressScale
+            <CloseButton
+              on="page"
               onPress={handleSkip}
-              hitSlop={Reach.base}
-              activeOpacity={PressOpacity.default}
-              accessibilityRole="button"
               accessibilityLabel="Close journal"
-              style={jStyles.headerButton}
-            >
-              <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-            </PressScale>
+            />
 
             {/* In the header, so the keyboard and the lamp never cover it. */}
             <AnimatedText
@@ -1414,9 +1409,6 @@ const jStyles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
-  },
-  headerButton: {
-    padding: Spacing['2'],
   },
   doneButton: { minHeight: Size.touch, minWidth: Size.touch, paddingHorizontal: Spacing['2'], alignItems: 'center', justifyContent: 'center' },
   saveStatus: { flex: 1, textAlign: 'center', ...Type.line.text.footnote },

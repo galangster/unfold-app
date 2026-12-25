@@ -1,5 +1,8 @@
 import React from 'react';
 import { Alert, Share, Linking } from 'react-native';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { BugReportSheet } from '../BugReportSheet';
 import { SupportSection } from '../SupportSection';
 import { exportBugReportBundleToFile } from '@/lib/bug-logger';
 import { getAuthHeaders } from '@/lib/api-config';
@@ -15,6 +18,10 @@ const mockSupport = {
   copy: jest.fn(async (_value: string) => true),
 };
 
+// The sheet's own motion has its own tests: here it is open or closed.
+jest.mock('@/components/ui/Sheet', () => ({
+  Sheet: ({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: (dismiss: () => void) => React.ReactNode }) => (visible ? children(onClose) : null),
+}));
 jest.mock('@/components/AppFeedbackSheet', () => ({ AppFeedbackSheet: () => null }));
 jest.mock('react-native-gesture-handler', () => {
   const { TouchableOpacity } = jest.requireActual('react-native');
@@ -172,7 +179,6 @@ describe('SupportSection Support ID', () => {
 
     expect(mockSupport.copy).toHaveBeenCalledWith('anon_11111111-1111-4111-8111-111111111111');
     expect(alertSpy).not.toHaveBeenCalled();
-    expect(tree.root.findAllByProps({ testID: 'support-id-copied-toast' }).length).toBeGreaterThan(0);
     expect(sectionText(tree.root.findByProps({ testID: 'support-id-row' }))).toContain('Copied');
   });
 
@@ -183,7 +189,7 @@ describe('SupportSection Support ID', () => {
     expect(rowText).toContain('Support ID');
     expect(rowText).toContain('anon_11111…111111');
     expect(rowText).not.toContain('anon_11111111-1111-4111-8111-111111111111');
-    expect(tree.root.findAllByProps({ testID: 'support-id-copied-toast' })).toHaveLength(0);
+    expect(sectionText(tree.root.findByProps({ testID: 'support-id-row' }))).not.toContain('Copied');
   });
 
   it('shows the Support ID when the account verifies after Settings opens', () => {
@@ -231,7 +237,7 @@ describe('SupportSection Support ID', () => {
     });
 
     expect(alertSpy).toHaveBeenCalledWith('That didn’t copy', 'Try again.');
-    expect(tree.root.findAllByProps({ testID: 'support-id-copied-toast' })).toHaveLength(0);
+    expect(sectionText(tree.root.findByProps({ testID: 'support-id-row' }))).not.toContain('Copied');
   });
 });
 
@@ -246,36 +252,21 @@ describe('SupportSection bug report request', () => {
     spies.splice(0).forEach((spy) => spy.mockRestore());
   });
 
-  function sendWithoutNote() {
-    const cancelPrompt: typeof Alert.prompt = (_title, _message, callbackOrButtons) => {
-      if (Array.isArray(callbackOrButtons)) {
-        callbackOrButtons.find((button) => button.text === 'Send')?.onPress?.();
-      }
-    };
-    spies.push(
-      jest.spyOn(Alert, 'prompt').mockImplementation(cancelPrompt),
-      jest.spyOn(Alert, 'alert').mockImplementation((title, _message, buttons) => {
-        if (title === 'Report a bug?' && Array.isArray(buttons)) {
-          buttons.find((button) => button.text === 'Continue')?.onPress?.();
-        }
-      }),
-    );
+  /** Opens the sheet from its row and answers it. The answer runs once the sheet is gone. */
+  async function report(tree: ReturnType<typeof createSection>, answer: 'Send' | 'Not now', note?: string) {
+    jest.useFakeTimers();
+    const row = pressableAncestor(tree.root.findByProps({ children: 'Report a bug' }));
+    act(() => row.props.onPress());
+    const sheet = tree.root.findByType(BugReportSheet);
+    if (note !== undefined) act(() => sheet.findByType(Input).props.onChangeText(note));
+    act(() => sheet.findAll((node: { type: unknown; props: { label?: string } }) => node.type === Button && node.props.label === answer)[0].props.onPress());
+    await act(async () => { await jest.advanceTimersByTimeAsync(1000); });
+    jest.useRealTimers();
   }
 
-  it('does not create or send diagnostics when the note prompt is cancelled', async () => {
-    spies.push(
-      jest.spyOn(Alert, 'prompt').mockImplementation((_title, _message, buttons) => {
-        if (Array.isArray(buttons)) {
-          buttons.find((button) => button.style === 'cancel')?.onPress?.();
-        }
-      }),
-    );
-
+  it('does not create or send diagnostics when the reader backs out', async () => {
     const tree = createSection();
-    const row = pressableAncestor(tree.root.findByProps({ children: 'Report a bug' }));
-    await act(async () => {
-      await row.props.onPress();
-    });
+    await report(tree, 'Not now');
 
     expect(exportBugReportBundleToFile).not.toHaveBeenCalled();
     expect(authenticatedFetch).not.toHaveBeenCalled();
@@ -289,13 +280,10 @@ describe('SupportSection bug report request', () => {
       triageSummary: { headline: 'ok' },
     });
     global.fetch = jest.fn().mockResolvedValue({ ok: true }) as unknown as typeof fetch;
-    sendWithoutNote();
-
     const tree = createSection();
-    const row = pressableAncestor(tree.root.findByProps({ children: 'Report a bug' }));
-    await act(async () => {
-      await row.props.onPress();
-    });
+    await report(tree, 'Send', '  The page went blank ');
+
+    expect(exportBugReportBundleToFile).toHaveBeenCalledWith(expect.objectContaining({ note: 'The page went blank' }));
 
     expect(authenticatedFetch).toHaveBeenCalledWith(
       'https://api.example.test/api/bug-report/email',

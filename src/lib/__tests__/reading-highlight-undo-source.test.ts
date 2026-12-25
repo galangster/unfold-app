@@ -13,7 +13,7 @@ describe('reading highlight undo source contract', () => {
   it('ends the highlight toast when the series or day changes', () => {
     expect(readingSource).toContain("const highlightPage = `${effectiveDevotionalId ?? ''}:${viewingDay}`;");
     expect(readingSource).toMatch(
-      /useLayoutEffect\(\(\) => \{\s*highlightPageRef\.current = highlightPage;\s*setHighlightToast\(null\);\s*\}, \[highlightPage\]\);/,
+      /useLayoutEffect\(\(\) => \{\s*highlightPageRef\.current = highlightPage;\s*setNotices\(\{ notice: null, undo: null \}\);\s*\}, \[highlightPage\]\);/,
     );
   });
 
@@ -21,7 +21,7 @@ describe('reading highlight undo source contract', () => {
     const toastBlock = readingSource.match(/const page = highlightPageRef\.current;[\s\S]{0,500}?\n {4}\}\);/)?.[0] ?? '';
     // The toast closes after the guard, so a dropped Undo still dismisses it.
     expect(toastBlock).toMatch(
-      /if \(highlightPageRef\.current === page\) \{\s*highlightCommandRef\.current\?\.applyInverse\(\{[^}]*\}\);\s*\}\s*setHighlightToast\(null\);/,
+      /if \(highlightPageRef\.current === page\) \{\s*highlightCommandRef\.current\?\.applyInverse\(\{[^}]*\}\);\s*\}\s*hideUndo\(\);/,
     );
   });
 });

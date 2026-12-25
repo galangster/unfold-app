@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptiveSafeGutterStyle } from '@/lib/adaptive-layout';
 import { BreathPrayerGuide } from '@/components/motion/BreathPrayerGuide';
-import { BookOpenIcon, CaretLeftIcon, XIcon } from '@/components/icons';
+import { BookOpenIcon, CaretLeftIcon } from '@/components/icons';
 import { shouldShowBreathGuide } from '@/lib/meaningful-motion';
 import { Corner } from '@/constants/radius';
 import { selectedAccentSurface } from '@/constants/contrast';
@@ -315,15 +316,11 @@ export function ScripturePracticeSheet({
           <Text accessibilityRole="header" style={[styles.headerTitle, { color: colors.text }]} testID="scripture-practice-title">
             {practice?.title ?? 'Begin with Scripture'}
           </Text>
-          <PressScale
+          <CloseButton
             onPress={onClose}
-            accessibilityRole="button"
             accessibilityLabel="Close practice and return to the reading"
             testID="scripture-practice-close"
-            style={styles.iconButton}
-          >
-            <XIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-          </PressScale>
+          />
         </View>
 
         <ScrollView

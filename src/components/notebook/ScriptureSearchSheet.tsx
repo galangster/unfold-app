@@ -16,6 +16,7 @@
  */
 
 import { Arrive, Leave } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
@@ -45,12 +46,11 @@ import {
   MagnifyingGlassIcon,
   ArrowRightIcon,
   WarningCircleIcon,
-  XIcon,
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Delay } from '@/constants/animations';
 import { Corner } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Stroke, Page, Size, Reach } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { SheetFrame } from '@/components/ui/SheetFrame';
@@ -63,7 +63,6 @@ import { useLatestRequest } from '@/hooks/useLatestRequest';
 import { Button } from '@/components/ui/Button';
 import { useSheetDrag, useSheetMotion } from '@/components/ui/useSheetMotion';
 import { Input } from '@/components/ui/Input';
-import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
 import { labelReference } from '@/lib/bible-translations';
 
@@ -294,15 +293,11 @@ export function ScriptureSearchSheet({
           <Text accessibilityRole="header" style={[sheetStyles.headerTitle, { color: colors.text }]}>
             Insert Scripture
           </Text>
-          <PressScale
+          <CloseButton
             onPress={dismissSheet}
-            accessibilityRole="button"
             accessibilityLabel="Close scripture search"
-            hitSlop={Reach.close}
             style={sheetStyles.closeButton}
-          >
-            <XIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} />
-          </PressScale>
+          />
         </View>
       </View>
 
@@ -444,12 +439,7 @@ const sheetStyles = StyleSheet.create({
     minWidth: 0,
     flex: 1,
   },
-  closeButton: {
-    width: Size.compact,
-    height: Size.compact,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  closeButton: { marginVertical: -Spacing['1'], marginRight: -Spacing['3'] },
   inputContainer: { marginBottom: Spacing[3] },
   pillSection: {
     marginBottom: Spacing['3'],

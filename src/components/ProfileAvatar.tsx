@@ -1,4 +1,5 @@
-import { View, Alert } from 'react-native';
+import { View } from 'react-native';
+import { showDialog } from '@/lib/dialog';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -136,7 +137,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
       setResolvedProfilePicture(destPath);
       Touch.success();
     } catch {
-      Alert.alert('That didn’t work', 'Try another photo.');
+      showDialog('That didn’t work', 'Try another photo.');
     }
   }, [profilePicture, updateUser]);
 
@@ -156,7 +157,7 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
         await savePhoto(result.assets[0].uri);
       }
     } catch {
-      Alert.alert('That didn’t work', 'Try another photo.');
+      showDialog('That didn’t work', 'Try another photo.');
     } finally {
       picking.current = false;
     }

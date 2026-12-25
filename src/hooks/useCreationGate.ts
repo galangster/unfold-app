@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert, AccessibilityInfo } from 'react-native';
+import { showDialog } from '@/lib/dialog';
+import { AccessibilityInfo } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { ExclusiveOfferDismissInfo } from '@/components/ExclusiveOfferSheet';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -31,7 +32,7 @@ export function useCreationGate() {
     AccessibilityInfo.announceForAccessibility(
       'Checking your subscription',
     );
-    Alert.alert(
+    showDialog(
       'One moment',
       "Checking your subscription",
     );

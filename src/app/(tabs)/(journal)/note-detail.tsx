@@ -1,4 +1,5 @@
 import { Arrive, Leave } from '@/lib/arrive';
+import { Menu } from '@/components/ui/Menu';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   AppState,
@@ -54,7 +55,7 @@ import {
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Layer, Reach } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
@@ -111,8 +112,6 @@ import {
   type AutosaveController,
 } from '@/lib/autosave-controller';
 import { reflectionBodyPx, type ReflectionFontSize } from '@/lib/reflection-typography';
-import { Fixed } from '@/constants/colors';
-import { elevated } from '@/constants/shadows';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -1160,8 +1159,12 @@ export default function NoteDetailScreen() {
     setShowMoreMenu(false);
     // What is on the page now, which the saved note may not have yet.
     const content = await getCurrentEditorHtml();
+    // An empty note gets an answer in the middle of the screen, which the
+    // editor's own keyboard would cover.
+    if (IS_NATIVE_EDITOR) await Promise.resolve(editorRef.current?.blur()).catch(() => {});
+    else editor.blur();
     await shareNote({ title: latestTitleRef.current, content });
-  }, [getCurrentEditorHtml]);
+  }, [editor, getCurrentEditorHtml]);
 
   const handleDelete = useCallback(() => {
     if (!noteId) {
@@ -1859,99 +1862,53 @@ export default function NoteDetailScreen() {
       </SafeAreaView>
 
       {showMoreMenu && (
-        <View style={styles.menuOverlay} pointerEvents="box-none" testID="note-more-menu-overlay">
-          <PressFade
-            style={styles.backdrop}
-            activeOpacity={PressOpacity.none}
-            onPress={dismissMoreMenu}
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss more options"
-            testID="note-more-menu-backdrop"
-          />
-          <Animated.View
-            entering={reducedMotion ? undefined : Arrive.quick()}
-            pointerEvents="auto"
-            style={[
-              styles.moreMenu, elevated('lg', isDark),
-              moreMenuPlacement,
-              {
-                backgroundColor: colors.backgroundElevated,
-                shadowColor: Fixed.black,
-              },
-            ]}
-          >
-            <PressFade
-              onPress={handleShare}
-              style={styles.menuItem}
-              accessible
-              testID="note-more-share"
-              accessibilityRole="button"
-              accessibilityLabel="Share note"
-              accessibilityHint="Opens the share sheet for this note"
-            >
-              <ArrowUpRightIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-              <Text style={[styles.menuItemText, { color: colors.text }]}>
-                Share
-              </Text>
-            </PressFade>
-
-            <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
-
-            <PressFade
-              onPress={handleToggleFavorite}
-              style={styles.menuItem}
-              accessible
-              testID="note-more-toggle-favorite"
-              accessibilityRole="button"
-              accessibilityLabel={isFavorite ? 'Remove favorite' : 'Add to favorites'}
-              accessibilityHint={isFavorite ? 'Removes this note from favorites' : 'Marks this note as a favorite'}
-              accessibilityState={{ selected: isFavorite }}
-            >
-              <StarIcon
-                size={IconSize.md}
-                color={isFavorite ? colors.accent : colors.textMuted}
-                weight={isFavorite ? IconWeight.on : IconWeight.base}
-              />
-              <Text style={[styles.menuItemText, { color: colors.text }]}>
-                {isFavorite ? 'Remove favorite' : 'Favorite'}
-              </Text>
-            </PressFade>
-
-            <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
-
-            <PressFade
-              onPress={handleMoveToFolder}
-              style={styles.menuItem}
-              accessible
-              testID="note-more-move-to-folder"
-              accessibilityRole="button"
-              accessibilityLabel={currentFolder ? `Move note from ${currentFolder.name}` : 'Move to folder'}
-              accessibilityHint="Opens the folder picker for this note"
-            >
-              <FolderSimpleIcon size={IconSize.md} color={colors.textMuted} weight={IconWeight.base} />
-              <Text style={[styles.menuItemText, { color: colors.text }]}>
-                {currentFolder ? `Folder: ${currentFolder.name}` : 'Move'}
-              </Text>
-            </PressFade>
-
-            <View style={[styles.menuDivider, { backgroundColor: colors.border }]} />
-
-            <PressFade
-              onPress={handleDelete}
-              style={styles.menuItem}
-              accessible
-              testID="note-more-delete"
-              accessibilityRole="button"
-              accessibilityLabel={deleteConfirm ? 'Confirm delete note' : noteId ? 'Delete note' : 'Discard note'}
-              accessibilityHint={deleteConfirm ? 'Deletes this note. Tap outside the menu to cancel.' : 'Shows a confirmation before deleting'}
-            >
-              <TrashIcon size={IconSize.md} color={colors.error} weight={IconWeight.base} />
-              <Text style={[styles.menuItemText, { color: colors.error }]}>
-                {deleteConfirm ? 'Tap again to delete' : noteId ? 'Delete note' : 'Discard note'}
-              </Text>
-            </PressFade>
-          </Animated.View>
-        </View>
+        <Menu
+          testID="note-more-menu-overlay"
+          backdropTestID="note-more-menu-backdrop"
+          closeLabel="Dismiss more options"
+          onClose={dismissMoreMenu}
+          place={moreMenuPlacement}
+          items={[
+            {
+              key: 'share',
+              label: 'Share',
+              icon: <ArrowUpRightIcon />,
+              onPress: handleShare,
+              testID: 'note-more-share',
+              accessibilityLabel: 'Share note',
+              accessibilityHint: 'Opens the share sheet for this note',
+            },
+            {
+              key: 'favorite',
+              label: isFavorite ? 'Remove favorite' : 'Favorite',
+              icon: <StarIcon />,
+              selected: isFavorite,
+              onPress: handleToggleFavorite,
+              testID: 'note-more-toggle-favorite',
+              accessibilityLabel: isFavorite ? 'Remove favorite' : 'Add to favorites',
+              accessibilityHint: isFavorite ? 'Removes this note from favorites' : 'Marks this note as a favorite',
+            },
+            {
+              key: 'move',
+              label: currentFolder ? `Folder: ${currentFolder.name}` : 'Move',
+              icon: <FolderSimpleIcon />,
+              onPress: handleMoveToFolder,
+              testID: 'note-more-move-to-folder',
+              accessibilityLabel: currentFolder ? `Move note from ${currentFolder.name}` : 'Move to folder',
+              accessibilityHint: 'Opens the folder picker for this note',
+            },
+            {
+              key: 'delete',
+              label: deleteConfirm ? 'Tap again to delete' : noteId ? 'Delete note' : 'Discard note',
+              icon: <TrashIcon />,
+              destructive: true,
+              onPress: handleDelete,
+              testID: 'note-more-delete',
+              accessibilityLabel: deleteConfirm ? 'Confirm delete note' : noteId ? 'Delete note' : 'Discard note',
+              accessibilityHint: deleteConfirm ? 'Deletes this note. Tap outside the menu to cancel.' : 'Shows a confirmation before deleting',
+            },
+          ]}
+        />
       )}
 
       {/* Scripture search bottom sheet */}
@@ -2071,36 +2028,6 @@ const styles = StyleSheet.create({
   },
   actionText: {
     ...Type.line.medium.base,
-  },
-  moreMenu: {
-    position: 'absolute',
-    width: 240,
-    borderRadius: Corner.menu,
-    borderWidth: Stroke.line,
-    paddingVertical: Spacing['1.5'],
-    zIndex: Layer.above,
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['2.5'],
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-  },
-  menuItemText: {
-    ...Type.line.text.sm,
-  },
-  menuDivider: {
-    height: Stroke.hair,
-    marginHorizontal: Spacing['4'],
-    marginVertical: Spacing['1'],
-  },
-  menuOverlay: {
-    ...StyleSheet.absoluteFill,
-    zIndex: Layer.toast,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
   },
   metadataRow: {
     flexDirection: 'row',

@@ -12,8 +12,15 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { MusicNotesIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
+import { MusicNotesIcon, PauseIcon, PlayIcon } from '@/components/icons';
+import { LightPool } from '@/components/light/LightPool';
 import { SoundBars } from '@/components/light/SoundBars';
+import { useLight } from '@/components/light/useLight';
+import { CloseButton } from '@/components/ui/CloseButton';
+import { FloatingSurface } from '@/components/ui/FloatingSurface';
+import { alpha } from '@/components/ui/utils/alpha';
+import { Glowing } from '@/constants/light';
+import { Tint } from '@/constants/tint';
 import { useTheme } from '@/lib/theme';
 import { getAmbientTrack } from '@/lib/ambient-audio-catalog';
 import { useAmbientAudioState } from '@/lib/ambient-audio-state';
@@ -21,7 +28,7 @@ import { AmbientText } from './AmbientText';
 import { ambientStatusText, useAmbientSoundActions } from './AmbientSoundControls';
 import { Spring, Move } from '@/constants/animations';
 import { IconSize, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
-import { Corner, Radius } from '@/constants/radius';
+import { Radius } from '@/constants/radius';
 import { Type } from '@/constants/typography';
 
 type PlayerDisplay = {
@@ -43,6 +50,7 @@ export function AmbientSoundPlayer({
   onFocusReturn?: () => void;
 }) {
   const { colors } = useTheme();
+  const { light, mode } = useLight();
   const reducedMotion = useReducedMotion();
   const selectedTrackId = useAmbientAudioState((state) => state.selectedTrackId);
   const status = useAmbientAudioState((state) => state.status);
@@ -147,77 +155,71 @@ export function AmbientSoundPlayer({
           dockWidth.value = event.nativeEvent.layout.width;
         }}
         accessibilityRole="none"
-        style={[
-          styles.dock,
-          {
-            backgroundColor: colors.backgroundElevated,
-            borderColor: colors.borderFocused,
-          },
-          motionStyle,
-        ]}
+        style={motionStyle}
       >
-        <PressFade
-          onPress={onOpen}
-          accessibilityRole="button"
-          accessibilityLabel={`Change background sound. ${track.title}. ${ambientStatusText(displayState)}`}
-          style={styles.detail}
-        >
-          <View style={[styles.mark, { borderColor: colors.border }]}>
+        <FloatingSurface style={styles.dock}>
+          <PressFade
+            onPress={onOpen}
+            accessibilityRole="button"
+            accessibilityLabel={`Change background sound. ${track.title}. ${ambientStatusText(displayState)}`}
+            style={styles.detail}
+          >
+            <View style={styles.mark}>
+              {playing ? (
+                <>
+                  {/* The song gives the bar its light. */}
+                  <View pointerEvents="none" style={styles.glow}>
+                    <LightPool width={GLOW} color={light} strength={Glowing.mark[mode]} />
+                  </View>
+                  <SoundBars playing color={colors.accent} size={IconSize.lg} />
+                </>
+              ) : (
+                <MusicNotesIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.base} />
+              )}
+            </View>
+            <View style={styles.copy}>
+              <AmbientText style={[styles.title, { color: colors.text }]}>
+                {track.title}
+              </AmbientText>
+              <AmbientText style={[styles.subtitle, { color: colors.textMuted }]}>
+                {ambientStatusText(displayState)}
+              </AmbientText>
+            </View>
+          </PressFade>
+          <PressScale
+            onPress={() => toggle()}
+            accessibilityRole="button"
+            accessibilityLabel={
+              playing
+                ? 'Pause sound'
+                : displayState.status === 'loading'
+                  ? 'Cancel loading sound'
+                  : displayState.status === 'error'
+                    ? 'Retry sound'
+                    : 'Play sound'
+            }
+            style={[styles.play, { backgroundColor: alpha(colors.accent, Tint.fill), borderColor: alpha(colors.accent, Tint.ring) }]}
+          >
             {playing ? (
-              <SoundBars playing color={colors.accent} />
+              <PauseIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.on} />
             ) : (
-              <MusicNotesIcon size={IconSize.xl} color={colors.textMuted} weight={IconWeight.base} />
+              <PlayIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.on} />
             )}
-          </View>
-          <View style={styles.copy}>
-            <AmbientText style={[styles.title, { color: colors.text }]}>
-              {track.title}
-            </AmbientText>
-            <AmbientText style={[styles.subtitle, { color: colors.textMuted }]}>
-              {ambientStatusText(displayState)}
-            </AmbientText>
-          </View>
-        </PressFade>
-        <PressScale
-          onPress={() => toggle()}
-          accessibilityRole="button"
-          accessibilityLabel={
-            playing
-              ? 'Pause sound'
-              : displayState.status === 'loading'
-                ? 'Cancel loading sound'
-                : displayState.status === 'error'
-                  ? 'Retry sound'
-                  : 'Play sound'
-          }
-          style={styles.iconButton}
-        >
-          {playing ? (
-            <PauseIcon size={IconSize.xl} color={colors.accent} />
-          ) : (
-            <PlayIcon size={IconSize.xl} color={colors.accent} />
-          )}
-        </PressScale>
-        <PressScale
-          onPress={close}
-          accessibilityRole="button"
-          accessibilityLabel="Stop and dismiss music"
-          style={styles.iconButton}
-        >
-          <XIcon size={IconSize.lg} color={colors.textMuted} />
-        </PressScale>
+          </PressScale>
+          <CloseButton onPress={close} accessibilityLabel="Stop and dismiss music" />
+        </FloatingSurface>
       </Animated.View>
     </GestureDetector>
   );
 }
+
+const GLOW = 96;
 
 const styles = StyleSheet.create({
   dock: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: Size.rowTall,
-    borderWidth: Stroke.line,
-    borderRadius: Corner.cardPanel,
     paddingRight: Spacing[1],
   },
   detail: {
@@ -225,24 +227,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing[3],
-    minHeight: 66,
-    paddingHorizontal: Spacing[3],
+    minHeight: Size.rowLarge,
+    paddingLeft: Spacing[4],
+    paddingRight: Spacing[3],
     paddingVertical: Spacing['2.5'],
   },
-  mark: {
-    width: 35,
-    height: 35,
+  mark: { width: Size.small, height: Size.small, alignItems: 'center', justifyContent: 'center' },
+  glow: { position: 'absolute', top: (Size.small - GLOW) / 2, left: (Size.small - GLOW) / 2 },
+  copy: { flex: 1 },
+  title: { ...Type.line.medium.sm },
+  subtitle: { ...Type.line.text.xs, marginTop: Spacing['0.5'] },
+  play: {
+    width: Size.touch,
+    height: Size.touch,
     borderRadius: Radius.full,
     borderWidth: Stroke.line,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  copy: { flex: 1 },
-  title: { ...Type.line.medium.footnote },
-  subtitle: { ...Type.line.text.xs, marginTop: Spacing[1] },
-  iconButton: {
-    minWidth: Size.touch,
-    minHeight: Size.touch,
     alignItems: 'center',
     justifyContent: 'center',
   },

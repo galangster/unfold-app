@@ -18,17 +18,18 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, useReducedMotio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
+import { FloatingSurface } from '@/components/ui/FloatingSurface';
 import { PressScale } from '@/components/ui/PressScale';
-import { elevated } from '@/constants/shadows';
 import { Move } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Layer } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Layer } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
+import { useStandsAtFoot } from '@/lib/floating-floor';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
 import { isVisibleTabGroup, titleForVisibleTab } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
-import { Corner, Radius } from '@/constants/radius';
+import { Radius } from '@/constants/radius';
 import { Tint } from '@/constants/tint';
 import { Type } from '@/constants/typography';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
@@ -41,7 +42,7 @@ type TabBarProps = {
 
 function NoteDraftDock() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const adaptiveLayout = useAdaptiveLayout();
   const reducedMotion = useReducedMotion();
@@ -52,6 +53,7 @@ function NoteDraftDock() {
     safeAreaBottom: insets.bottom,
     lampRoom: useLampRoom(),
   });
+  const onDockLayout = useStandsAtFoot('note', draft !== null);
   const dockTranslateY = useSharedValue(dockOffset.translateY);
 
   useEffect(() => {
@@ -84,6 +86,7 @@ function NoteDraftDock() {
       entering={reducedMotion ? undefined : Arrive.rise()}
       exiting={reducedMotion ? undefined : Leave.drop()}
       pointerEvents="box-none"
+      onLayout={onDockLayout}
       style={[
         styles.draftDockWrap,
         { bottom: dockOffset.bottom, ...lane },
@@ -96,27 +99,21 @@ function NoteDraftDock() {
         accessibilityRole="button"
         accessibilityLabel="Restore minimized note"
         accessibilityHint="Opens the minimized note in edit mode"
-        style={[
-          styles.draftDock,
-            {
-            backgroundColor: colors.backgroundElevated,
-          },
-            // elevated() last: its dark ring must win the style merge (review #1)
-            elevated('lg', isDark),
-        ]}
       >
-        <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>
-          <BookOpenIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
-        </View>
-        <View style={styles.draftDockCopy}>
-          <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
-            {draft.title}
-          </Text>
-          <Text style={[styles.draftDockPreview, { color: colors.textMuted }]} numberOfLines={1}>
-            {draft.preview}
-          </Text>
-        </View>
-        <Text style={[styles.draftDockAction, { color: colors.accent }]}>Restore</Text>
+        <FloatingSurface style={styles.draftDock}>
+          <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>
+            <BookOpenIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
+          </View>
+          <View style={styles.draftDockCopy}>
+            <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
+              {draft.title}
+            </Text>
+            <Text style={[styles.draftDockPreview, { color: colors.textMuted }]} numberOfLines={1}>
+              {draft.preview}
+            </Text>
+          </View>
+          <Text style={[styles.draftDockAction, { color: colors.accent }]}>Restore</Text>
+        </FloatingSurface>
       </PressScale>
     </Animated.View>
   );
@@ -317,14 +314,11 @@ const styles = StyleSheet.create({
   },
   draftDock: {
     minHeight: Size.action,
-    borderRadius: Corner.cardLead,
-    borderWidth: Stroke.hair,
     paddingHorizontal: Spacing['4'],
     paddingVertical: Spacing['3'],
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing['3'],
-    // Shadow comes from elevated('lg', isDark) at the call site.
   },
   draftDockIcon: {
     width: Size.compact,

@@ -68,7 +68,6 @@ export const Corner = {
   sheet: Radius['2xl'],
   menu: Radius.md,
   toast: Radius.xl,
-  toastSmall: Radius.card,
   /** The reader's own message, and the corner that points at them. */
   bubble: Radius.xl,
   bubbleTail: Radius.sm,

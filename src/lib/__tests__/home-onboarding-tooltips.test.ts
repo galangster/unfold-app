@@ -11,6 +11,7 @@ describe('home onboarding tooltips', () => {
     path.join(__dirname, '../../components/HomeOnboardingTooltips.tsx'),
     'utf-8',
   );
+  const tipSource = fs.readFileSync(path.join(__dirname, '../../components/ui/Tip.tsx'), 'utf-8');
   const todaySource = fs.readFileSync(
     path.join(__dirname, '../../app/(tabs)/(today)/index.tsx'),
     'utf-8',
@@ -48,10 +49,9 @@ describe('home onboarding tooltips', () => {
     expect(tooltipSource).toContain('const STEP_VISUAL_TUNING');
     expect(tooltipSource).toContain('tooltipGap: 16');
     expect(tooltipSource).toContain('tooltipGap: 12');
-    expect(tooltipSource).toContain('buildBubblePath({');
-    expect(tooltipSource).toContain('TOOLTIP_ARROW_HEIGHT');
-    expect(tooltipSource).toContain("edge: arrowDirection === 'up' ? 'top' : 'bottom'");
-    expect(tooltipSource).toContain('stroke={tooltipBorder}');
+    expect(tooltipSource).toContain('<Tip');
+    expect(tipSource).toContain('buildBubblePath({');
+    expect(tipSource).toContain('stroke={colors.border}');
     expect(tooltipSource).not.toContain('Polygon');
     expect(tooltipSource).not.toContain('strokeColor={spotlightStroke}');
   });

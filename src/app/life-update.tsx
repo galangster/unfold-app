@@ -1,18 +1,18 @@
 import { useRef, useState } from 'react';
-import { Alert, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { CloseButton } from '@/components/ui/CloseButton';
+import { showDialog } from '@/lib/dialog';
+import { Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Redirect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LifeContextInput } from '@/components/LifeContextInput';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
-import { XIcon } from '@/components/icons';
 import { CompanionAvatar } from '@/components/companion/CompanionAvatar';
 import { Kindled } from '@/components/light/Kindled';
 import { PageLight } from '@/components/light/PageLight';
 import { Unveil } from '@/components/light/Unveil';
 import { Button } from '@/components/ui';
-import { PressScale } from '@/components/ui/PressScale';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useCreationGate } from '@/hooks/useCreationGate';
@@ -23,7 +23,7 @@ import { useTheme } from '@/lib/theme';
 import { canSaveLifeContext, hasLifeContextAnswer, LIFE_CONTEXT_PROMISE, LIFE_CONTEXT_QUESTION, lifeContextExcerpt } from '@/lib/life-context';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
 import { Veil } from '@/constants/tint';
-import { IconSize, PressOpacity, Spacing, IconWeight, Size, Page, Gap, Measure } from '@/constants/spacing';
+import { Spacing, Page, Gap, Measure } from '@/constants/spacing';
 
 /** Below this the text field would start under the main button. */
 const SHORT_SCREEN_HEIGHT = 740;
@@ -108,9 +108,7 @@ function LifeUpdateForm() {
         {/* The small line shares the close button's row, which brings the writing box higher. */}
         <View style={styles.header}>
           {newSeries ? <Text style={[styles.eyebrow, { color: colors.textMuted }]}>Before your next series</Text> : <View />}
-          <PressScale activeOpacity={PressOpacity.default} onPress={close} style={styles.close} accessibilityRole="button" accessibilityLabel="Close life update">
-            <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-          </PressScale>
+          <CloseButton on="page" onPress={close} accessibilityLabel="Close life update" />
         </View>
         <KeyboardAwareScrollView style={styles.screen} bottomOffset={footerHeight + Spacing[3]} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           {saved ? (
@@ -134,7 +132,7 @@ function LifeUpdateForm() {
                 }} />
                 {readDraft() !== null && (
                   <Button variant="ghost" quiet label="Discard unfinished edits" onPress={() => {
-                    Alert.alert('Discard changes?', 'Your saved life context will stay unchanged.', [
+                    showDialog('Discard changes?', 'Your saved life context will stay unchanged.', [
                       { text: 'Keep editing', style: 'cancel' },
                       { text: 'Discard', style: 'destructive', onPress: () => {
                         writeDraft(null);
@@ -192,7 +190,6 @@ const KEPT_LIGHT = { x: 0.5, y: 0.36 };
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: Measure.page, alignSelf: 'center', paddingLeft: Spacing[6], paddingRight: Spacing[3] },
-  close: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   footer: { width: '100%', maxWidth: Measure.page, alignSelf: 'center', paddingHorizontal: Page.gutter, paddingVertical: Spacing[3], gap: Spacing[1] },
   content: { flexGrow: 1, width: '100%', maxWidth: Measure.page, alignSelf: 'center', paddingHorizontal: Page.gutter, paddingTop: Spacing[3], paddingBottom: Spacing[3], gap: Gap.between },
   eyebrow: { flexShrink: 1, ...Type.block.text.footnote },

@@ -1,14 +1,15 @@
 import { Arrive } from '@/lib/arrive';
+import { showDialog } from '@/lib/dialog';
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
 import { triggerUserDataPull, triggerUserDataPullAfterInFlight } from '@/lib/full-sync-pull';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
-import { View, StyleSheet, Alert, AppState, useWindowDimensions, type ScrollView } from 'react-native';
+import { View, StyleSheet, AppState, useWindowDimensions, type ScrollView } from 'react-native';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useRouter, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
+import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import { IconSize, Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { logger } from '@/lib/logger';
@@ -1290,7 +1291,7 @@ export default function HomeScreen() {
     // was removed, and the reset closes the sheet when it finishes.
     if (!opened || !isSyncSessionCurrent(opened.session)) {
       setShowCheckInSheet(false);
-      Alert.alert(CHECKIN_NOT_SAVED_TITLE, CHECKIN_NOT_SAVED_REASON);
+      showDialog(CHECKIN_NOT_SAVED_TITLE, CHECKIN_NOT_SAVED_REASON);
       return false;
     }
     // Save nothing when a sync deleted the opened series while the sheet was

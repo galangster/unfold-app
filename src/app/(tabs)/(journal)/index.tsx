@@ -50,7 +50,7 @@ import { SwipeableNoteCard } from '@/components/notebook/SwipeableNoteCard';
 import { FolderChips, type FolderChipAction } from '@/components/notebook/FolderChips';
 import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
-import { UndoToast } from '@/components/UndoToast';
+import { Toast } from '@/components/ui/Toast';
 import { SavedSegment, useSavedUndo } from '@/components/saved/SavedSegment';
 import { shareNote } from '@/lib/share-note';
 import { hasMeaningfulNoteContent, noteText, plainNoteWords } from '@/lib/note-html';
@@ -1605,29 +1605,28 @@ export default function JournalHubScreen() {
           />
         )}
 
-        {/* Undo toast for note/folder deletion */}
-        <UndoToast
-          visible={undoActions.length > 0}
-          message={
-            undoActions.length > 1
-              ? `${undoActions.length} items deleted`
-              : undoActions[0]?.type === 'folder'
-              ? `${(undoActions[0] as typeof undoActions[0] & { type: 'folder'; folder: { name: string } }).folder.name} deleted`
-              : 'Note deleted'
-          }
-          onUndo={handleUndoAction}
-          onDismiss={handleUndoDismiss}
-          duration={JOURNAL_UNDO_MS}
-        />
-
-        {/* Undo toast for Saved removals (highlights, Bible notes, bookmarks) */}
-        <UndoToast
-          visible={savedUndo.visible && undoActions.length === 0}
-          message={savedUndo.message}
-          onUndo={savedUndo.undo}
-          onDismiss={savedUndo.dismiss}
-          duration={savedUndo.duration}
-        />
+        {/* Notes and folders that were deleted come first; both can wait at once. */}
+        {undoActions.length > 0 ? (
+          <Toast
+            message={
+              undoActions.length > 1
+                ? `${undoActions.length} items deleted`
+                : undoActions[0].type === 'folder'
+                ? `${(undoActions[0] as typeof undoActions[0] & { type: 'folder'; folder: { name: string } }).folder.name} deleted`
+                : 'Note deleted'
+            }
+            action={{ label: 'Undo', onPress: handleUndoAction }}
+            onHide={handleUndoDismiss}
+            duration={JOURNAL_UNDO_MS}
+          />
+        ) : (
+          <Toast
+            message={savedUndo.visible ? savedUndo.message : null}
+            action={{ label: 'Undo', onPress: savedUndo.undo }}
+            onHide={savedUndo.dismiss}
+            duration={savedUndo.duration}
+          />
+        )}
 
         {/* Folder long-press actions sheet (#12 — branded, replaces OS Alert) */}
         <FolderActionsSheet

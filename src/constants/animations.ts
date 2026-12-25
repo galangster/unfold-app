@@ -59,6 +59,8 @@ export const Hold = {
   milestone: 2200,
   /** A break in writing, long enough to be one. */
   pause: 2600,
+  /** A word that something is done, such as "Copied". */
+  notice: 2500,
   /** Time to undo a delete. */
   undo: 5000,
 } as const;

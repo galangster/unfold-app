@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, Alert, Platform, Share, StyleSheet, View } from 'react-native';
+import { showDialog } from '@/lib/dialog';
+import { AccessibilityInfo, Platform, Share, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -276,11 +277,11 @@ export default function GiftsScreen() {
       message: gift.environment === 'SANDBOX'
         ? `Test gift code ${gift.code}. Open Unfold to try claiming it. Sandbox gifts do not unlock Premium.`
         : `A year of Premium is yours. Open Unfold and enter gift code ${gift.code}. Your year begins when you claim it.`,
-    }).catch(() => Alert.alert('That didn’t share', 'Try again.'));
+    }).catch(() => showDialog('That didn’t share', 'Try again.'));
   };
 
   const confirmDeleteAccount = () => {
-    Alert.alert(
+    showDialog(
       'Delete gift account?',
       'You lose your gift history, any code you haven’t shared, and any gift you claimed. Gifts others claimed keep working. This can’t be undone.',
       [

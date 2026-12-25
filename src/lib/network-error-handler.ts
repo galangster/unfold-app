@@ -1,5 +1,5 @@
-import { Alert } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
+import { showDialog } from '@/lib/dialog';
 import { externalFetch } from './external-fetch';
 
 export type NetworkErrorType = 
@@ -132,7 +132,7 @@ export function showNetworkErrorAlert(
 ): void {
   const analyzed = analyzeNetworkError(error);
   
-  Alert.alert(
+  showDialog(
     'No connection',
     analyzed.userFriendlyMessage,
     [

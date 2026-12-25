@@ -8,8 +8,7 @@ import { TapAway } from '@/components/ui/TapAway';
 import { PressScale } from '@/components/ui/PressScale';
 import { PlaceSigns } from '@/components/navigation/PlaceSigns';
 import { Duration, Ease } from '@/constants/animations';
-import { Corner } from '@/constants/radius';
-import { elevated } from '@/constants/shadows';
+import { FloatingSurface } from '@/components/ui/FloatingSurface';
 import { PressOpacity, Spacing, Size } from '@/constants/spacing';
 import { SIDE_RAIL_TAB_HEIGHT, type SideRail as SideRailFrame } from '@/lib/side-rail';
 import { useTheme } from '@/lib/theme';
@@ -58,7 +57,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
   /** Where the tabs sit on screen, for the first-run tour. */
   onRowRect: (view: View | null) => void;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const rowRef = useRef<View>(null);
@@ -102,10 +101,10 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
           onAccessibilityEscape={closeMenu}
           style={[
             styles.menu,
-            { right: menuRight, maxWidth: windowWidth - menuRight - Spacing['4'], bottom: rail.bottom, backgroundColor: colors.backgroundElevated },
-            elevated('lg', isDark),
+            { right: menuRight, maxWidth: windowWidth - menuRight - Spacing['4'], bottom: rail.bottom },
           ]}
         >
+          <FloatingSurface shape="dialog" style={styles.menuSurface}>
           <View pointerEvents="none" style={styles.menuSigns}>
             <PlaceSigns lit={lit} width={Size.large} height={Size.large * count} row={Size.large} x={Size.large / 2} y={Size.large / 2} />
           </View>
@@ -126,6 +125,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={NAME_MIN_SCALE} maxFontSizeMultiplier={TextCap.control} style={[styles.menuLabel, { color: tab.selected ? colors.text : colors.accent }]}>{tab.label}</Text>
             </PressScale>
           ))}
+          </FloatingSurface>
         </Animated.View>
       ) : null}
 
@@ -216,10 +216,9 @@ const styles = StyleSheet.create({
   menu: {
     position: 'absolute',
     minWidth: 208, // Grows with large text and long names, up to the far edge of the window.
-    borderRadius: Corner.cardLead,
-    padding: Spacing['1.5'],
     transformOrigin: 'bottom right',
   },
+  menuSurface: { padding: Spacing['1.5'] },
   menuRow: {
     height: Size.large,
     flexDirection: 'row',

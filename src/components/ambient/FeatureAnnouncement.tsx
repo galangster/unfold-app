@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import {
   AccessibilityInfo,
   findNodeHandle,
@@ -15,7 +16,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompanionOrb } from '@/components/CompanionOrb';
-import { BooksIcon, PauseIcon, PlayIcon, XIcon } from '@/components/icons';
+import { BooksIcon, PauseIcon, PlayIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { MUSIC_ANNOUNCEMENT } from '@/lib/music-announcement';
 import {
@@ -304,14 +305,11 @@ export function FeatureAnnouncement({
       <GestureDetector gesture={dragGesture}>
         <SheetHandle style={styles.handle} />
       </GestureDetector>
-      <PressFade
-        accessibilityRole="button"
+      <CloseButton
         accessibilityLabel="Close announcement"
         onPress={close}
         style={styles.close}
-      >
-        <XIcon size={IconSize.xl} color={colors.textMuted} />
-      </PressFade>
+      />
       {pages.length > 0 ? (
         <AmbientText
           accessibilityRole="text"
@@ -436,16 +434,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Page.gutter,
   },
   handle: { paddingBottom: Spacing[5] },
-  close: {
-    position: 'absolute',
-    zIndex: Layer.above,
-    right: 12,
-    top: 16,
-    minWidth: Size.touch,
-    minHeight: Size.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  close: { position: 'absolute', zIndex: Layer.above, right: Spacing['3'], top: Spacing['4'] },
   count: {
     paddingRight: Spacing[12],
     ...Type.line.text.xs,

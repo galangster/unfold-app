@@ -4,7 +4,7 @@
  * header, live waveform, playback card and error state live here once.
  */
 
-import type { ReactNode } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, type PanGesture } from 'react-native-gesture-handler';
 import {
@@ -15,7 +15,6 @@ import {
   StopCircleIcon,
   TrashIcon,
   WarningCircleIcon,
-  XIcon,
 } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
@@ -29,34 +28,6 @@ import { IconSize, Spacing, IconWeight, Size, Stroke, Page, Measure } from '@/co
 import { Type, Typography } from '@/constants/typography';
 import { VOICE_WAVEFORM_BARS, formatRecordingTime } from '@/lib/voice-recording';
 import { Tint } from '@/constants/tint';
-
-function RoundIconButton({
-  label,
-  hint,
-  onPress,
-  color,
-  backgroundColor,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  onPress: () => void;
-  color: string;
-  backgroundColor: string;
-  children: ReactNode;
-}) {
-  return (
-    <PressFade
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      onPress={onPress}
-      style={[voiceSheetStyles.roundButton, { backgroundColor, borderColor: alpha(color, Tint.line) }]}
-    >
-      {children}
-    </PressFade>
-  );
-}
 
 export function VoiceSheetHeader({
   dragGesture,
@@ -87,15 +58,7 @@ export function VoiceSheetHeader({
             <Text style={[voiceSheetStyles.demoLabel, { color: colors.accent }]}>Demo · microphone off</Text>
           ) : null}
         </View>
-        <RoundIconButton
-          label={closeLabel}
-          hint={closeHint}
-          onPress={onClose}
-          color={colors.text}
-          backgroundColor={alpha(colors.text, Tint.faint)}
-        >
-          <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.firm} />
-        </RoundIconButton>
+        <CloseButton onPress={onClose} accessibilityLabel={closeLabel} accessibilityHint={closeHint} style={voiceSheetStyles.close} />
       </View>
       </View>
     </GestureDetector>
@@ -308,16 +271,9 @@ export const voiceSheetStyles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetScroll: { flexShrink: 1 },
   sheetScrollContent: { paddingBottom: Spacing['1'] },
+  close: { marginRight: -Spacing['3'] },
   sheetEyebrow: { ...Type.line.strong.sm },
   demoLabel: { ...Type.line.medium.xs, marginTop: Spacing[1] },
-  roundButton: {
-    width: Size.touch,
-    height: Size.touch,
-    borderRadius: Radius.full,
-    borderWidth: Stroke.hair,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   stateContent: { alignItems: 'center', paddingTop: Spacing['3'], gap: Spacing['3'] },
   micWell: {
     width: 64,

@@ -77,6 +77,7 @@ jest.mock('react-native-gesture-handler', () => ({
   TouchableOpacity: require('react-native').TouchableOpacity,
 }));
 const mockReactions: (() => void)[] = [];
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   return {

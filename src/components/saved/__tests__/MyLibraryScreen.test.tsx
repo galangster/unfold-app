@@ -35,9 +35,9 @@ jest.mock('@/hooks/useCrossTabBack', () => ({ useCrossTabBack: () => ({ handleBa
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: jest.requireActual('@/constants/colors').Colors, isDark: true }),
 }));
-jest.mock('@/components/UndoToast', () => {
+jest.mock('@/components/ui/Toast', () => {
   const { Text } = jest.requireActual('react-native');
-  return { UndoToast: ({ visible, message }: { visible: boolean; message: string }) => (visible ? <Text>{message}</Text> : null) };
+  return { Toast: ({ message }: { message: string | null }) => (message === null ? null : <Text>{message}</Text>) };
 });
 jest.mock('../SavedRows', () => ({
   BookmarkRow: () => null,

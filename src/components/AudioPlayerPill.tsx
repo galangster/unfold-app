@@ -16,6 +16,8 @@
  */
 
 import { Arrive, Leave } from '@/lib/arrive';
+import { useStandsAtFoot } from '@/lib/floating-floor';
+import { FloatingSurface } from '@/components/ui/FloatingSurface';
 import React, { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -38,16 +40,13 @@ import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useGlobalAudioPlayer } from '@/hooks/useGlobalAudioPlayer';
 import { Radius } from '@/constants/radius';
-import { Spacing, PressOpacity, IconWeight, Stroke, Layer, Measure, Reach, IconSize } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconWeight, Layer, Measure, Reach, IconSize } from '@/constants/spacing';
 import { Duration, Ease, Loop, Move } from '@/constants/animations';
-import { elevated } from '@/constants/shadows';
-import { alpha } from '@/components/ui';
 import { PressFade } from '@/components/ui/PressFade';
 import { useLampRoom } from '@/hooks/useLampStand';
 import { shouldSwipeAway } from '@/components/ui/swipe-motion';
 import { PressScale } from '@/components/ui/PressScale';
 import { Touch } from '@/lib/haptics';
-import { Tint, Veil } from '@/constants/tint';
 import { Type } from '@/constants/typography';
 
 // ---------------------------------------------------------------------------
@@ -69,7 +68,7 @@ type AudioPlayerPillProps = {
 };
 
 export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { togglePlayPause, stopAudio } = useGlobalAudioPlayer();
@@ -160,6 +159,8 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
   const adaptiveLayout = useAdaptiveLayout();
   const lane = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { pane });
 
+  const onPillLayout = useStandsAtFoot('narration');
+
   // -- Accessibility actions --
   const onAccessibilityAction = useCallback(
     (event: { nativeEvent: { actionName: string } }) => {
@@ -184,19 +185,12 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
     <Animated.View
       entering={reducedMotion ? undefined : Arrive.rise()}
       exiting={reducedMotion ? undefined : Leave.drop()}
+      onLayout={onPillLayout}
       style={[styles.wrapper, lane, bottomStyle]}
     >
       <GestureDetector gesture={panGesture}>
         <Animated.View
-          style={[
-            styles.pill,
-            elevated('lg', isDark),
-            {
-              backgroundColor: alpha(colors.backgroundElevated, Veil.nearly),
-              borderColor: alpha(colors.border, Tint.line),
-            },
-            swipeAnimatedStyle,
-          ]}
+          style={swipeAnimatedStyle}
           accessibilityRole="button"
           accessibilityLabel={`Audio: ${title ?? 'unknown'}. ${isPlaying ? 'Playing' : 'Paused'}. Tap title to expand. Swipe to stop.`}
           accessibilityActions={[
@@ -206,54 +200,56 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
           ]}
           onAccessibilityAction={onAccessibilityAction}
         >
-          {/* Body — tap to expand to sheet */}
-          <PressFade
-            onPress={handleExpand}
-            style={styles.bodyTouchable}
-            accessible={false}
-          >
-            {/* Pulsing dot — hidden when completed */}
-            {!isCompleted && (
-              <Animated.View
-                style={[
-                  styles.dot,
-                  { backgroundColor: colors.accent },
-                  dotAnimatedStyle,
-                ]}
-              />
-            )}
-
-            {/* Title */}
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.title,
-                {
-                  color: isCompleted ? colors.textMuted : colors.text,
-                  maxWidth: Measure.pill,
-                },
-              ]}
-            >
-              {displayTitle}
-            </Text>
-          </PressFade>
-
-          {/* Play / Pause — separate tap target */}
-          {!isCompleted && (
-            <PressScale
-              activeOpacity={PressOpacity.default}
-              onPress={handleToggle}
-              hitSlop={Reach.close}
-              style={styles.iconTouchable}
+          <FloatingSurface style={styles.pill}>
+            {/* Body — tap to expand to sheet */}
+            <PressFade
+              onPress={handleExpand}
+              style={styles.bodyTouchable}
               accessible={false}
             >
-              {isPlaying ? (
-                <PauseIcon size={ICON_SIZE} color={colors.accent} weight={IconWeight.on} />
-              ) : (
-                <PlayIcon size={ICON_SIZE} color={colors.accent} weight={IconWeight.on} />
+              {/* Pulsing dot — hidden when completed */}
+              {!isCompleted && (
+                <Animated.View
+                  style={[
+                    styles.dot,
+                    { backgroundColor: colors.accent },
+                    dotAnimatedStyle,
+                  ]}
+                />
               )}
-            </PressScale>
-          )}
+
+              {/* Title */}
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.title,
+                  {
+                    color: isCompleted ? colors.textMuted : colors.text,
+                    maxWidth: Measure.pill,
+                  },
+                ]}
+              >
+                {displayTitle}
+              </Text>
+            </PressFade>
+
+            {/* Play / Pause — separate tap target */}
+            {!isCompleted && (
+              <PressScale
+                activeOpacity={PressOpacity.default}
+                onPress={handleToggle}
+                hitSlop={Reach.close}
+                style={styles.iconTouchable}
+                accessible={false}
+              >
+                {isPlaying ? (
+                  <PauseIcon size={ICON_SIZE} color={colors.accent} weight={IconWeight.on} />
+                ) : (
+                  <PlayIcon size={ICON_SIZE} color={colors.accent} weight={IconWeight.on} />
+                )}
+              </PressScale>
+            )}
+          </FloatingSurface>
         </Animated.View>
       </GestureDetector>
     </Animated.View>
@@ -276,8 +272,6 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing['4'],
     paddingRight: Spacing['2'],
     paddingVertical: Spacing['2'],
-    borderRadius: Radius.full,
-    borderWidth: Stroke.hair,
   },
   bodyTouchable: {
     flexDirection: 'row',

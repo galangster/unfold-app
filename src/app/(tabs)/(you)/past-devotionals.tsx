@@ -1,5 +1,6 @@
 import { forwardRef, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
+import { showDialog } from '@/lib/dialog';
+import { Keyboard, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { Spinner } from '@/components/ui/Spinner';
@@ -235,7 +236,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
         journalEntries: state.journalEntries.filter(j => j.devotionalId === book.id).map(j => ({ dayNumber: j.dayNumber, content: j.content, questionResponses: j.questionResponses })),
         checkIns: state.checkIns.filter(c => c.devotionalId === book.id).map(c => ({ dayNumber: c.dayNumber, mood: c.mood, moodLabel: c.moodLabel })),
       });
-    } catch { Alert.alert('That didn’t export', 'Try again.'); }
+    } catch { showDialog('That didn’t export', 'Try again.'); }
     finally { exporting.current = false; setExportingId(null); }
   }, [colors.accent, premiumPolicy, router]);
   const deleteBook = useCallback((book: Devotional) => {
@@ -244,7 +245,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
       'Its readings, check-ins, highlights, and bookmarks will be removed. This cannot be undone.',
       keptPagesLine(useUnfoldStore.getState().journalEntries, book.id),
     ].filter(Boolean).join(' ');
-    Alert.alert('Delete this series?', message, [
+    showDialog('Delete this series?', message, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => removeDevotional(book.id) },
     ]);

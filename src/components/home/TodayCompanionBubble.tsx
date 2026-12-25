@@ -1,4 +1,5 @@
 import React from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { useIsFocused } from 'expo-router';
 import {
   Platform,
@@ -10,13 +11,12 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import Svg, { Path } from 'react-native-svg';
-import { ArrowRightIcon, XIcon } from '@/components/icons';
-import { Spacing, PressOpacity, IconSize, IconWeight, Page, Size, Stroke, Layer, Reach } from '@/constants/spacing';
+import { ArrowRightIcon } from '@/components/icons';
+import { Spacing, IconSize, IconWeight, Page, Stroke, Layer } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { alpha } from '@/components/ui/utils/alpha';
-import { PressScale } from '@/components/ui/PressScale';
 import { animateCardDismiss } from '@/lib/card-dismiss-animation';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
@@ -96,17 +96,13 @@ export function TodayCompanionBubble({
   }, [onDismiss]);
 
   const dismissButton = onDismiss ? (
-    <PressScale
-      activeOpacity={PressOpacity.default}
+    <CloseButton
+      on="card"
       onPress={handleDismiss}
-      hitSlop={Reach.far}
-      accessibilityRole="button"
       accessibilityLabel={dismissAccessibilityLabel ?? 'Dismiss Companion card'}
       accessibilityHint={dismissAccessibilityHint ?? 'Hides this optional Companion card'}
       style={styles.dismissButton}
-    >
-      <XIcon size={IconSize.sm} color={colors.textSubtle} weight={IconWeight.firm} />
-    </PressScale>
+    />
   ) : null;
 
   const bubbleContent = (
@@ -215,16 +211,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: Spacing['2.5'],
   },
-  dismissButton: {
-    alignItems: 'center',
-    height: Size.small,
-    justifyContent: 'center',
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    width: Size.small,
-    zIndex: Layer.lifted,
-  },
+  dismissButton: { position: 'absolute', top: -Spacing['1'], right: -Spacing['1'], zIndex: Layer.lifted },
   orbWrap: {
     marginTop: Spacing['2'],
   },

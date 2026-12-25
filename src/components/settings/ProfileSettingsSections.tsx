@@ -1,6 +1,7 @@
 import { SoundEffectsRow } from './SoundEffectsSection';
+import { showDialog } from '@/lib/dialog';
 import { useCallback, useState } from 'react';
-import { View, Alert, Linking, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, Linking, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import type { SettingsSection } from '@/components/settings/settings-section-scroll';
 import { useRouter } from 'expo-router';
@@ -61,13 +62,13 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
       setTimeout(() => router.replace('/'), 50);
       if (!serverErase.ok) {
         setTimeout(() => {
-          Alert.alert(SERVER_ERASE_NOT_CONFIRMED_TITLE, SERVER_ERASE_NOT_CONFIRMED_MESSAGE);
+          showDialog(SERVER_ERASE_NOT_CONFIRMED_TITLE, SERVER_ERASE_NOT_CONFIRMED_MESSAGE);
         }, 600);
       }
     } catch (error) {
       logger.warn('[settings] Erase did not finish', error);
       Touch.error();
-      Alert.alert('That didn’t finish', 'Try again.');
+      showDialog('That didn’t finish', 'Try again.');
     } finally {
       setIsErasing(false);
     }
@@ -76,7 +77,7 @@ export function ProfileSettingsSections({ onSectionLayout }: ProfileSettingsSect
   // The sheet has said what goes and what stays. This is the last step back.
   const askOnceMore = useCallback(() => {
     Touch.warning();
-    Alert.alert('This can’t be undone', undefined, [
+    showDialog('This can’t be undone', undefined, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Erase everything', style: 'destructive', onPress: () => { void eraseEverything(); } },
     ]);

@@ -26,7 +26,7 @@ import { ChatThreadList } from '@/components/companion/ChatThreadList';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { THREAD_WORDS, type ThreadItem, type ThreadRow } from '@/lib/chat-thread';
 import { resolveCompanionDisplayName } from '@/lib/support-clarity';
-import { UndoToast } from '@/components/UndoToast';
+import { Toast } from '@/components/ui/Toast';
 import { PressScale } from '@/components/ui/PressScale';
 import { Sheet } from '@/components/ui/Sheet';
 import { CompanionHelpSheet } from '@/components/companion/CompanionHelpSheet';
@@ -750,13 +750,12 @@ export const CompanionDrawer = memo(function CompanionDrawer({
         />
 
         {/* Between the list and the row below it, so it covers neither. */}
-        <UndoToast
+        <Toast
           // Each delete starts the time to undo again.
-          key={`undo-${deleted.length}`}
-          visible={deleted.length > 0}
-          message={deleted.length > 1 ? `${deleted.length} chats deleted` : 'Chat deleted'}
-          onUndo={handleUndoDelete}
-          onDismiss={forgetDeleted}
+          offer={deleted.length}
+          message={deleted.length === 0 ? null : deleted.length > 1 ? `${deleted.length} chats deleted` : 'Chat deleted'}
+          action={{ label: 'Undo', onPress: handleUndoDelete }}
+          onHide={forgetDeleted}
           duration={UNDO_MS}
           inline
         />

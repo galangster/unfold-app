@@ -110,7 +110,7 @@ jest.mock('@/components/notebook/SwipeableNoteCard', () => ({ SwipeableNoteCard:
 jest.mock('@/components/notebook/FolderChips', () => ({ FolderChips: (props: Record<string, unknown>) => { mockShown.FolderChips = props; return null; } }));
 jest.mock('@/components/notebook/CreateFolderSheet', () => ({ CreateFolderSheet: (props: Record<string, unknown>) => { mockShown.CreateFolderSheet = props; return null; } }));
 jest.mock('@/components/notebook/MoveFolderSheet', () => ({ MoveFolderSheet: (props: Record<string, unknown>) => { mockShown.MoveFolderSheet = props; return null; } }));
-jest.mock('@/components/UndoToast', () => ({ UndoToast: () => null }));
+jest.mock('@/components/ui/Toast', () => ({ Toast: () => null }));
 jest.mock('@/components/saved/SavedSegment', () => ({
   SavedSegment: () => null,
   useSavedUndo: () => ({ visible: false, message: '', duration: 3000, remove: jest.fn(), undo: jest.fn(), dismiss: jest.fn() }),

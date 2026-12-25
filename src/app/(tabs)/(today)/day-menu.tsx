@@ -1,8 +1,8 @@
 import { Arrive } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { MissingContent } from '@/components/MissingContent';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { PressFade } from '@/components/ui/PressFade';
-import { PressScale } from '@/components/ui/PressScale';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -19,11 +19,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { stagger, Move } from '@/constants/animations';
 import { Road } from '@/constants/light';
-import { XIcon } from '@/components/icons';
 import type { RoadDay } from '@/components/light/DayRoad';
 import { DayRoadPage } from '@/components/reading/DayRoadPage';
 import { alpha } from '@/components/ui/utils/alpha';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size } from '@/constants/spacing';
+import { Spacing, PressOpacity } from '@/constants/spacing';
 import { TextCap, Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
@@ -195,15 +194,11 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             Day {here} of {dayCount}
           </Text>
         </View>
-        <PressScale
-          activeOpacity={PressOpacity.default}
+        <CloseButton
+          on="page"
           onPress={() => dismissOr(router, tabRootFromSegments([hostTab]))}
-          style={{ width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' }}
-          accessibilityRole="button"
           accessibilityLabel="Close day list"
-        >
-          <XIcon size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
-        </PressScale>
+        />
       </Animated.View>
 
       <View

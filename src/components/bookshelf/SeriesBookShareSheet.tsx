@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Alert, Modal, PixelRatio, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { CloseButton } from '@/components/ui/CloseButton';
+import { showDialog } from '@/lib/dialog';
+import { Modal, PixelRatio, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
-import { PressFade } from '@/components/ui/PressFade';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { captureRef } from 'react-native-view-shot';
-import { ExportIcon, XIcon } from '@/components/icons';
+import { ExportIcon } from '@/components/icons';
 import { SeriesBookCover, type SeriesBookCoverProps } from './SeriesBookCover';
 import { useTheme } from '@/lib/theme';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { shareBookCover } from '@/lib/share-book-cover';
 import { mmkvStorage } from '@/lib/mmkv-storage';
-import { IconSize, Spacing, Size, Stroke, Page, Measure } from '@/constants/spacing';
+import { Spacing, Size, Stroke, Page, Measure } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { COVER_CARD } from '@/constants/palettes';
 import { Button } from '@/components/ui/Button';
@@ -105,10 +106,10 @@ function ShareContent({ book, read, onClose, busy, background, onBackgroundChang
       const result = await shareBookCover(book.title, () => captureRef(canvas, {
         format: 'png', result: 'tmpfile', width: 1080 / scale, height: 1350 / scale,
       }));
-      if (result === 'unavailable') Alert.alert('Sharing is unavailable', 'This device cannot open the share sheet.');
+      if (result === 'unavailable') showDialog('Sharing is unavailable', 'This device cannot open the share sheet.');
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
-      if (!/cancel|dismiss/i.test(message)) Alert.alert('That didn’t share', 'Try again.');
+      if (!/cancel|dismiss/i.test(message)) showDialog('That didn’t share', 'Try again.');
     } finally {
       busy.current = false;
       setSharing(false);
@@ -118,7 +119,7 @@ function ShareContent({ book, read, onClose, busy, background, onBackgroundChang
   return <SafeAreaView onAccessibilityEscape={() => { if (!busy.current) onClose(); }} style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Share your book</Text>
-        <PressFade onPress={onClose} disabled={sharing} accessibilityRole="button" accessibilityLabel="Close share preview" accessibilityState={{ disabled: sharing }} style={[styles.close, { opacity: sharing ? DISABLED_OPACITY : 1 }]}><XIcon size={IconSize['2xl']} color={colors.textMuted} /></PressFade>
+        <CloseButton on="page" onPress={onClose} disabled={sharing} accessibilityLabel="Close share preview" />
       </View>
       <ScrollView style={styles.viewport} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessible style={styles.artwork} accessibilityRole="image" accessibilityLabel={`Share image: ${book.title}. Book cover on a ${background.name.toLowerCase()} gradient.`}>
@@ -166,7 +167,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', paddingLeft: Page.gutter, paddingRight: Spacing[3], paddingTop: Spacing[2], paddingBottom: Spacing[4] },
   title: { ...Type.line.title.headline, flex: 1 },
-  close: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
   viewport: { flex: 1 },
   artwork: { flexShrink: 0 },
   content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Page.gutter, paddingBottom: CONTENT_BOTTOM_PADDING },

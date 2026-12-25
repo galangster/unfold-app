@@ -26,6 +26,7 @@
  */
 
 import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
+import { CloseButton } from '@/components/ui/CloseButton';
 import {
   View,
   ScrollView,
@@ -45,7 +46,6 @@ import {
   DotsSixVerticalIcon,
   CaretRightIcon,
   CaretLeftIcon,
-  XIcon,
 } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Page, Stroke, Layer, Reach } from '@/constants/spacing';
@@ -234,15 +234,11 @@ export function MoveFolderSheet({
               <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
                 {title}
               </Text>
-              <PressScale
-                activeOpacity={PressOpacity.default}
+              <CloseButton
                 onPress={dismissSheet}
-                accessibilityRole="button"
                 accessibilityLabel="Close"
                 style={styles.closeButton}
-              >
-                <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
-              </PressScale>
+              />
             </View>
 
             {/* Breadcrumb navigation when drilled into a subfolder */}
@@ -631,13 +627,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing['2'],
   },
   // The icon lines up with the edge of the content below it.
-  closeButton: {
-    width: Size.touch,
-    height: Size.touch,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: -Spacing['3'],
-  },
+  closeButton: { marginRight: -Spacing['3'] },
   list: {
     flexGrow: 0,
   },

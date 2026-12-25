@@ -1,4 +1,5 @@
 import { Arrive } from '@/lib/arrive';
+import { CloseButton } from '@/components/ui/CloseButton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet,
@@ -7,11 +8,11 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import { Spinner } from '@/components/ui/Spinner';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { WarningCircleIcon, XIcon } from '@/components/icons';
+import { WarningCircleIcon } from '@/components/icons';
 
 import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { alpha } from '@/components/ui';
 import { Sheet } from '@/components/ui/Sheet';
 import { Button } from '@/components/ui/Button';
@@ -29,7 +30,6 @@ import {
   type ScriptureExplainSource,
   type ScriptureExplanationResponse,
 } from '@/lib/scripture-explain-api';
-import { PressScale } from '@/components/ui/PressScale';
 import { Tint } from '@/constants/tint';
 
 interface ScriptureExplainSheetProps {
@@ -232,15 +232,11 @@ export function ScriptureExplainSheet({
           </View>
         </View>
 
-        <PressScale
-          activeOpacity={PressOpacity.default}
+        <CloseButton
           onPress={dismiss}
           style={styles.iconButton}
           accessibilityLabel="Close scripture explanation"
-          accessibilityRole="button"
-        >
-          <XIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
-        </PressScale>
+        />
       </View>
 
       <View style={styles.content}>
@@ -349,16 +345,7 @@ const styles = StyleSheet.create({
     ...Type.line.medium.xs,
     letterSpacing: 0,
   },
-  iconButton: {
-    width: Size.touch,
-    height: Size.touch,
-    borderRadius: Corner.iconButton,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: Spacing['3'],
-    // The cross lines up with the text margin, not the edge of its touch area.
-    marginRight: -Spacing['3'],
-  },
+  iconButton: { marginLeft: Spacing['3'], marginRight: -Spacing['3'] },
   content: {
     gap: Spacing['6'],
   },

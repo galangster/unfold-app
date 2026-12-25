@@ -6,7 +6,7 @@
  * Callers still leave these out under reduced motion.
  */
 
-import { FadeIn, FadeInDown, FadeOut, FadeOutDown, SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import { FadeIn, FadeInDown, FadeOut, FadeOutDown } from 'react-native-reanimated';
 import { Duration, Ease, Narrative } from '@/constants/animations';
 
 export const Arrive = {
@@ -22,8 +22,6 @@ export const Arrive = {
   tell: (delay?: number) => paced(FadeIn.duration(Narrative.reveal).easing(Ease.out), delay),
   /** The slowest: the last line of a story. */
   linger: (delay?: number) => paced(FadeIn.duration(Narrative.linger).easing(Ease.out), delay),
-  /** A notice from the bottom edge. */
-  notice: (delay?: number) => paced(SlideInDown.duration(Duration.slow).easing(Ease.out), delay),
 } as const;
 
 export const Leave = {
@@ -31,7 +29,6 @@ export const Leave = {
   quick: () => FadeOut.duration(Duration.fast).easing(Ease.out),
   /** Back down to where it came from. */
   drop: () => FadeOutDown.duration(Duration.fast).easing(Ease.out),
-  notice: () => SlideOutDown.duration(Duration.fast).easing(Ease.out),
 } as const;
 
 function paced<T extends { delay: (ms: number) => T }>(entrance: T, delay?: number) {

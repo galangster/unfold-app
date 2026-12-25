@@ -77,11 +77,6 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/app/(tabs)/(bible)/index.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/components/CheckInSheet.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Modal","Animated.Text"]}]}",
       "skips": "list 1",
@@ -114,6 +109,11 @@ src/components/companion/CompanionAvatar.tsx",
     {
       "files": "src/components/companion/CompanionInput.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["TextInput"]}]}",
+      "skips": "list 1",
+    },
+    {
+      "files": "src/lib/dialog.ts",
+      "rules": "{"unfold/shared-parts":["error",{"allow":["Alert"]}]}",
       "skips": "list 1",
     },
     {

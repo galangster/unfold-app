@@ -17,14 +17,14 @@ describe('notebook accessibility source contract', () => {
     const source = readSource('src/app/(tabs)/(journal)/note-detail.tsx');
 
     expect(source).toContain('testID="note-more-menu-overlay"');
-    expect(source).toContain('testID="note-more-menu-backdrop"');
+    expect(source).toContain('backdropTestID="note-more-menu-backdrop"');
     expect(source).not.toContain('headerAnchor: {\n    position: \'relative\',\n    zIndex: 200,');
-    expect(source).toContain('testID="note-more-toggle-favorite"');
-    expect(source).toContain("accessibilityLabel={isFavorite ? 'Remove favorite' : 'Add to favorites'}");
-    expect(source).toContain('testID="note-more-move-to-folder"');
-    expect(source).toContain("accessibilityLabel={currentFolder ? `Move note from ${currentFolder.name}` : 'Move to folder'}");
-    expect(source).toContain('testID="note-more-delete"');
-    expect(source).toContain("accessibilityLabel={deleteConfirm ? 'Confirm delete note' : noteId ? 'Delete note' : 'Discard note'}");
+    expect(source).toContain("testID: 'note-more-toggle-favorite'");
+    expect(source).toContain("accessibilityLabel: isFavorite ? 'Remove favorite' : 'Add to favorites'");
+    expect(source).toContain("testID: 'note-more-move-to-folder'");
+    expect(source).toContain("accessibilityLabel: currentFolder ? `Move note from ${currentFolder.name}` : 'Move to folder'");
+    expect(source).toContain("testID: 'note-more-delete'");
+    expect(source).toContain("accessibilityLabel: deleteConfirm ? 'Confirm delete note' : noteId ? 'Delete note' : 'Discard note'");
   });
 
   it('uses the shared create-folder sheet for move-sheet folder creation', () => {

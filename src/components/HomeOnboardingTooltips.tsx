@@ -1,8 +1,6 @@
-import { Arrive, Leave } from '@/lib/arrive';
+import { Arrive } from '@/lib/arrive';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Modal, View, useWindowDimensions, StyleSheet } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
-import { PressFade } from '@/components/ui/PressFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   runOnJS,
@@ -12,22 +10,17 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Delay, Move } from '@/constants/animations';
-import Svg, { Defs, Rect, Mask, Path } from 'react-native-svg';
-import { Tracking } from '@/constants/fonts';
-import { Type } from '@/constants/typography';
+import Svg, { Defs, Rect, Mask } from 'react-native-svg';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
 import { settleAnnouncementsForNewReader } from '@/lib/feature-announcements';
 import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { useUIState, type TabBarRowRect } from '@/lib/ui-state';
 
-import { buildBubblePath } from '@/lib/bubble-path';
-import { Corner, Radius } from '@/constants/radius';
-import { elevated } from '@/constants/shadows';
-import { Spacing, Layer, Reach } from '@/constants/spacing';
+import { Layer } from '@/constants/spacing';
 import { VISIBLE_TAB_GROUPS } from '@/lib/visible-tabs';
 import { Fixed } from '@/constants/colors';
-import { Button } from '@/components/ui/Button';
+import { Tip } from '@/components/ui/Tip';
 import { alpha } from '@/components/ui/utils/alpha';
 import { Touch } from '@/lib/haptics';
 import { Tint, Veil } from '@/constants/tint';
@@ -135,14 +128,6 @@ const STEP_VISUAL_TUNING: Record<TargetKey, StepVisualTuning> = {
     cornerRadius: 20,
   },
 };
-
-// ---------------------------------------------------------------------------
-// Bubble shape tuning
-// ---------------------------------------------------------------------------
-
-const TOOLTIP_ARROW_HEIGHT = 12;
-const TOOLTIP_ARROW_WIDTH = 28;
-const TOOLTIP_STROKE_WIDTH = 1;
 
 // ---------------------------------------------------------------------------
 // Main component
@@ -310,10 +295,6 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const targetRect = measuredRects[step.targetKey] ?? null;
   if (!targetRect) return null;
 
-  const isLastStep = stepIndex === availableSteps.length - 1;
-  const tooltipBg = colors.backgroundElevated;
-  const tooltipBodyColor = colors.textMuted;
-  const tooltipBorder = colors.border;
   const spotlightStroke = alpha(colors.accent, isDark ? Veil.muted : Tint.ring);
   const spotlightHalo = alpha(colors.accent, isDark ? Tint.wash : Tint.fill);
   const stepTuning = STEP_VISUAL_TUNING[step.targetKey];
@@ -323,20 +304,17 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
   const TOOLTIP_MARGIN_H = 24;
 
   let tooltipTop: number;
-  let arrowDirection: 'up' | 'down';
   const activeHeight = tooltipHeight > 0 ? tooltipHeight : TOOLTIP_ESTIMATED_HEIGHT;
 
   const bottomGuard = visibleBottom;
   const belowFits = targetRect.y + targetRect.height + stepTuning.spotlightPadding + GAP + activeHeight <= bottomGuard;
-  const shouldPlaceBelow = step.placement === 'below' || (step.placement === 'auto' && belowFits);
+  const pointsUp = step.placement === 'below' || (step.placement === 'auto' && belowFits);
 
-  if (shouldPlaceBelow) {
+  if (pointsUp) {
     const spotlightBottom = targetRect.y + targetRect.height + stepTuning.spotlightPadding;
     tooltipTop = spotlightBottom + GAP;
-    arrowDirection = 'up';
   } else {
     tooltipTop = targetRect.y - stepTuning.spotlightPadding - GAP - activeHeight;
-    arrowDirection = 'down';
   }
 
   const minTooltipTop = visibleTop;
@@ -354,27 +332,6 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
       minTooltipLeft + availableTooltipWidth - tooltipWidth,
     ),
   );
-  const arrowCenterX = Math.max(
-    Corner.card + TOOLTIP_ARROW_WIDTH / 2 + 2,
-    Math.min(
-      targetRect.x + targetRect.width / 2 - tooltipLeft,
-      tooltipWidth - Corner.card - TOOLTIP_ARROW_WIDTH / 2 - 2,
-    ),
-  );
-  const tooltipBubblePath = buildBubblePath({
-    width: tooltipWidth,
-    height: activeHeight,
-    radius: Corner.card,
-    tail: {
-      edge: arrowDirection === 'up' ? 'top' : 'bottom',
-      centerX: arrowCenterX,
-      width: TOOLTIP_ARROW_WIDTH,
-      height: TOOLTIP_ARROW_HEIGHT,
-    },
-    strokeWidth: TOOLTIP_STROKE_WIDTH,
-  });
-  const tooltipSvgHeight = activeHeight + TOOLTIP_ARROW_HEIGHT + TOOLTIP_STROKE_WIDTH;
-
   // Build rectangular spotlight
   const spotX = targetRect.x - stepTuning.spotlightPadding;
   const spotY = targetRect.y - stepTuning.spotlightPadding;
@@ -465,118 +422,25 @@ export function HomeOnboardingTooltips({ layoutRects, onRevealTarget, onFinish }
         </Svg>
       </View>
 
-      {/* Tooltip card */}
-      <Animated.View
+      <Tip
         testID="home-tooltip-card"
         key={`tooltip-${currentStep}`}
-        entering={reducedMotion ? undefined : Arrive.soft(currentStep === 0 ? Delay.sm : 0)}
-        exiting={reducedMotion ? undefined : Leave.quick()}
+        delay={currentStep === 0 ? Delay.sm : 0}
         onLayout={(e) => {
           const h = e.nativeEvent.layout.height;
           if (h > 0 && Math.abs(h - tooltipHeight) > 2) setTooltipHeight(h);
         }}
-        style={[
-          styles.tooltipCard,
-          // The drawn outline is the dark edge; a border here would be square.
-          !isDark && elevated('lg', false),
-          {
-            top: tooltipTop,
-            left: tooltipLeft,
-            width: tooltipWidth,
-          },
-        ]}
-        pointerEvents="box-none"
-      >
-        {/* Single-path card + arrow outline. The notch is not a separate shape. */}
-        <Svg
-          width={tooltipWidth}
-          height={tooltipSvgHeight}
-          viewBox={`0 0 ${tooltipWidth} ${tooltipSvgHeight}`}
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: arrowDirection === 'up' ? -TOOLTIP_ARROW_HEIGHT : 0,
-            overflow: 'visible',
-          }}
-          pointerEvents="none"
-        >
-          <Path
-            d={tooltipBubblePath}
-            fill={tooltipBg}
-            stroke={tooltipBorder}
-            strokeWidth={TOOLTIP_STROKE_WIDTH}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-        </Svg>
-        <Text
-          style={{
-            ...Type.line.strong.subhead,
-            color: colors.text,
-            letterSpacing: Tracking.snug,
-            marginBottom: Spacing[1],
-          }}
-        >
-          {step.title}
-        </Text>
-        <Text
-          style={{
-            ...Type.block.text.footnote,
-            color: tooltipBodyColor,
-            marginBottom: Spacing['3.5'],
-          }}
-        >
-          {step.message}
-        </Text>
-
-        <View style={styles.bottomRow}>
-          <View style={styles.dotsRow}>
-            {availableSteps.map((_, index) => (
-              <View
-                key={index}
-                style={[
-                  styles.dot,
-                  {
-                    backgroundColor:
-                      index === stepIndex
-                        ? colors.accent
-                        : colors.buttonBackgroundPressed,
-                    width: index === stepIndex ? 14 : 5,
-                  },
-                ]}
-              />
-            ))}
-          </View>
-
-          <View style={styles.actionsRow}>
-            {!isLastStep && (
-              <PressFade
-                onPress={dismiss}
-                accessibilityRole="button"
-                accessibilityLabel="Skip"
-                hitSlop={{ top: Reach.base, bottom: Reach.base, left: Reach.close }}
-                style={styles.skipButton}
-              >
-                <Text
-                  style={{
-                    ...Type.line.text.footnote,
-                    color: colors.textMuted,
-                  }}
-                >
-                  Skip
-                </Text>
-              </PressFade>
-            )}
-            <Button
-              size="sm"
-              haptic={false}
-              label={isLastStep ? 'Got it' : 'Next'}
-              onPress={handleNext}
-              hitSlop={Reach.close}
-            />
-          </View>
-        </View>
-      </Animated.View>
+        left={tooltipLeft}
+        top={tooltipTop}
+        width={tooltipWidth}
+        height={activeHeight}
+        pointer={{ edge: pointsUp ? 'top' : 'bottom', at: targetRect.x + targetRect.width / 2 - tooltipLeft }}
+        title={step.title}
+        message={step.message}
+        step={{ index: stepIndex, count: availableSteps.length }}
+        onNext={handleNext}
+        onSkip={dismiss}
+      />
     </Animated.View>
   );
 
@@ -604,35 +468,5 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
     zIndex: Layer.cover,
-  },
-  tooltipCard: {
-    position: 'absolute',
-    overflow: 'visible',
-    paddingHorizontal: Spacing[5],
-    paddingTop: Spacing['4'],
-    paddingBottom: Spacing['3.5'],
-  },
-  bottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['1.5'],
-  },
-  dot: {
-    height: 5,
-    borderRadius: Radius.full,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['3'],
-  },
-  skipButton: {
-    paddingVertical: Spacing['1.5'],
-    paddingHorizontal: Spacing['2'],
   },
 });
