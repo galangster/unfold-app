@@ -33,14 +33,14 @@ const DRAWER_FLICK_VELOCITY = 500;
 const DRAWER_VELOCITY_PROJECTION = 0.05;
 
 /**
- * Whether the history drawer rests open after the finger lifts. A flick
- * decides by its direction, however short it was. Otherwise the nearer edge
- * wins. `translateX` runs from `-width` (closed) to 0 (open).
+ * Whether the history rests open after the finger lifts. A flick decides by its
+ * direction, however short it was. Otherwise the nearer end wins. `shown` runs
+ * from 0 (closed) to 1 (open), and `reach` is how far a finger moves for all of it.
  */
-export function drawerOpensOnRelease(translateX: number, velocityX: number, width: number): boolean {
+export function drawerOpensOnRelease(shown: number, velocityX: number, reach: number): boolean {
   'worklet';
   if (Math.abs(velocityX) > DRAWER_FLICK_VELOCITY) return velocityX > 0;
-  return translateX + DRAWER_VELOCITY_PROJECTION * velocityX > -width / 2;
+  return shown * reach + DRAWER_VELOCITY_PROJECTION * velocityX > reach / 2;
 }
 
 export function startOfLocalDay(timestamp: number): number {

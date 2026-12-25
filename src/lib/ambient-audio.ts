@@ -560,6 +560,9 @@ export function playAmbientSound(trackId?: AmbientTrackId, userInitiated = true)
     pauseReason: null,
     error: null,
     hasUsed: true,
+    // Nothing of the last song's place is true of this one.
+    currentTime: 0,
+    duration: 0,
   });
   armWatchdog(generation);
   void startNewPlayback(generation);
@@ -574,6 +577,8 @@ function readablePauseReason(reason: string): string {
 export function pauseAmbientSound(reason = 'user'): void {
   if (!isAmbientAudioEnabled() && !player) return;
   const generation = ++startGeneration;
+  // Stopped while the next song is on its way: the last one's player has nothing left to do, and must not answer the lock screen.
+  if (player && playerTrackId !== store().selectedTrackId) destroyPlayer();
   if (reason === 'user' && player) attachStatusListener(player, generation);
   if (reason !== 'user') {
     releaseSession();
@@ -678,22 +683,27 @@ export function setAmbientTimer(minutes: number): void {
 
 export async function seekAmbientSound(seconds: number): Promise<void> {
   const current = player;
-  if (!current?.isLoaded || !Number.isFinite(seconds)) return;
+  const trackId = playerTrackId;
+  /** The player is still in this song, and it is still the chosen one. */
+  const isStill = () => player === current && playerTrackId === trackId && trackId === store().selectedTrackId;
+  if (!current?.isLoaded || !isStill() || !Number.isFinite(seconds)) return;
   const position = Math.min(store().duration, Math.max(0, seconds));
   try {
     await current.seekTo(position);
-    if (player === current) store().patch({ currentTime: position });
+    if (isStill()) store().patch({ currentTime: position });
   } catch (error) {
     logger.warn('[AmbientAudio] seek failed', error);
   }
 }
 
 export function skipAmbientSound(direction: 'next' | 'previous'): void {
-  if (!player || !canStartPlayback()) return;
-  if (player[direction]) {
+  if (store().status === 'off' || !canStartPlayback()) return;
+  // The player's own list goes on from the song it is in, so it is asked only when that is the chosen one.
+  if (player?.[direction] && playerTrackId === store().selectedTrackId) {
     player[direction]();
     return;
   }
+  retryAudioAfterInterruption();
   if (direction === 'previous') {
     const index = AMBIENT_TRACK_IDS.indexOf(store().selectedTrackId);
     playAmbientSound(AMBIENT_TRACK_IDS[(index - 1 + AMBIENT_TRACK_IDS.length) % AMBIENT_TRACK_IDS.length]);

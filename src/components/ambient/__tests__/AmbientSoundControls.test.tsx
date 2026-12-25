@@ -26,7 +26,16 @@ import {
   setAmbientVolume,
 } from '@/lib/ambient-audio';
 
-jest.mock('../AmbientPlaybackControls', () => ({ AmbientPlaybackControls: () => null }));
+const mockPlayerCame = jest.fn();
+jest.mock('../AmbientPlaybackControls', () => ({
+  AmbientPlaybackControls: () => {
+    jest.requireActual<typeof import('react')>('react').useEffect(() => { mockPlayerCame(); }, []);
+    return null;
+  },
+}));
+
+// The real one looks for its native half as soon as it is imported.
+jest.mock('react-native-gesture-handler', () => ({ GestureHandlerRootView: 'GestureRoot' }));
 
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 
@@ -162,6 +171,18 @@ describe('native sound controls', () => {
     expect(playAmbientSound).not.toHaveBeenCalled();
     fireEvent.press(screen.getByLabelText('Open music and timer'));
     expect(playAmbientSound).not.toHaveBeenCalled();
+  });
+
+  it('keeps the same player from one song to the next, so its strings can turn into the new ones', () => {
+    useAmbientAudioState.setState({ status: 'playing' });
+    render(<AmbientSoundSheet visible onClose={jest.fn()} />);
+    act(() => useAmbientAudioState.setState({ selectedTrackId: 'silent-warmth' }));
+    expect(mockPlayerCame).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])('has a root for its gestures, in a window of its own or not (contained: %s)', (contained) => {
+    render(<AmbientSoundSheet visible contained={contained} onClose={jest.fn()} />);
+    expect(screen.UNSAFE_getAllByType('GestureRoot' as never)).toHaveLength(1);
   });
 
   it('stops narration before a deliberate sound choice', () => {

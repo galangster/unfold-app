@@ -38,17 +38,6 @@ export const Shadow = {
     android: { elevation: 6 },
     default: {},
   }),
-  /** Panels that slide in from the leading edge. */
-  drawer: Platform.select({
-    ios: {
-      shadowColor: '#000',
-      shadowOffset: { width: 4, height: 0 },
-      shadowOpacity: 0.18,
-      shadowRadius: 12,
-    },
-    android: { elevation: 12 },
-    default: {},
-  }),
   sheet: Platform.select({
     ios: {
       shadowColor: '#000',
@@ -100,16 +89,12 @@ const DARK_RING_STRONG = { borderWidth: 1, borderColor: ring(0.14) } as const;
 /** A sheet meets the screen's edges, so only its top needs one. */
 const DARK_SHEET_EDGE = { borderTopWidth: 1, borderColor: ring(0.14) } as const;
 
-/** The drawer comes from the left, so its right side is the free one. */
-const DARK_DRAWER_EDGE = { borderRightWidth: 1, borderColor: ring(0.14) } as const;
-
 /**
  * Depth treatment for a raised surface in the current theme.
  * Spread the result into the element's style.
  */
-export function elevated(tier: 'sm' | 'md' | 'lg' | 'sheet' | 'drawer', isDark: boolean) {
+export function elevated(tier: 'sm' | 'md' | 'lg' | 'sheet', isDark: boolean) {
   if (!isDark) return Shadow[tier];
   if (tier === 'sheet') return DARK_SHEET_EDGE;
-  if (tier === 'drawer') return DARK_DRAWER_EDGE;
   return tier === 'lg' ? DARK_RING_STRONG : DARK_RING;
 }

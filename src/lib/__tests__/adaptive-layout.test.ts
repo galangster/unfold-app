@@ -18,8 +18,7 @@ import {
   keyboardAdjustedSheetMaxHeight,
   keyboardAdjustedSheetPaddingBottom,
   chapterSwipeMetrics,
-  companionDrawerClosedTranslate,
-  companionDrawerWidth,
+  companionDrawerReach,
   resolveAdaptiveLayout,
   swipeDismissTranslate,
 } from '../adaptive-layout';
@@ -98,10 +97,10 @@ describe('adaptive helpers', () => {
     });
   });
 
-  it('sizes the companion drawer from current width, never past 320', () => {
-    expect(companionDrawerWidth(390)).toBe(312);
-    expect(companionDrawerWidth(1024)).toBe(320);
-    expect(companionDrawerWidth(320)).toBe(256);
+  it('brings the chats in over most of the current width, never past 320', () => {
+    expect(companionDrawerReach(390)).toBe(312);
+    expect(companionDrawerReach(1024)).toBe(320);
+    expect(companionDrawerReach(320)).toBe(256);
   });
 
   it('turns a Bible page after a fifth of its width', () => {
@@ -110,7 +109,7 @@ describe('adaptive helpers', () => {
     expect(chapterSwipeMetrics(Number.NaN).distanceThreshold).toBeCloseTo(78);
   });
 
-  it('centers a sheet inside asymmetric safe areas and keeps a closed drawer offscreen after resize', () => {
+  it('centers a sheet inside asymmetric safe areas', () => {
     const layout = resolveAdaptiveLayout({
       width: 1024,
       height: 768,
@@ -123,9 +122,6 @@ describe('adaptive helpers', () => {
     expect(placement.width).toBe(ADAPTIVE_SHEET_MEASURE);
     expect(placement.left).toBe(80 + (layout.availableWidth - ADAPTIVE_SHEET_MEASURE) / 2);
     expect(placement.left).toBeGreaterThan(80);
-
-    expect(companionDrawerClosedTranslate(312)).toBe(-312);
-    expect(companionDrawerClosedTranslate(320)).toBe(-320);
   });
 
   it('dismisses a sheet off the live window and caps height to the viewport', () => {

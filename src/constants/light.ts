@@ -89,6 +89,8 @@ export const LightMove = {
   travel: { duration: 900, easing: Ease.glide },
   /** A band passing over a surface. */
   pass: { duration: 1400, easing: Ease.glide },
+  /** One drawing turning into another, such as a song's strings into the next one's. */
+  turn: { duration: 2400, easing: Ease.glide },
   /** The sun coming up on a finished day. */
   rise: { duration: 1900, easing: Easing.bezier(0.16, 1, 0.3, 1) },
   /** The sun going down at the end of the evening. */
@@ -110,6 +112,17 @@ export const LightStep = {
   /** Lines of ink: the pen lifts, comes back and starts the next one. */
   ink: 300,
 } as const;
+
+/** One second, for what is told once a second and moves on in between (ms). */
+export const SECOND = 1000;
+
+/** The bars beside a song that is playing: how low and high each goes and how long that takes (ms). No two agree, so they never march. */
+export const SoundBeat = [
+  { low: 0.28, high: 0.78, duration: 1240 },
+  { low: 0.4, high: 1, duration: 1660 },
+  { low: 0.24, high: 0.66, duration: 1420 },
+  { low: 0.32, high: 0.88, duration: 1880 },
+] as const;
 
 /** When each part of a finished day falls (ms from its start). */
 export const Beats = {

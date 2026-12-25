@@ -369,13 +369,13 @@ One light at the foot of the page leads to 5 places: **Today**, **Devotional**, 
 - [ ] Tap the Companion tab — verify chat interface renders
 - [ ] Verify CompanionEmptyState shows if no messages
 
-### Companion Drawer
-- [ ] Look for the drawer/menu icon
-- [ ] Tap it — verify CompanionDrawer opens (left drawer, ChatGPT/Claude-style)
+### Companion Chats Page
+- [ ] Look for the menu icon
+- [ ] Tap it — verify a full page fades in, with every chat on a thread of light
 - [ ] Verify conversation list displays
 - [ ] Tap a conversation — verify it loads
 - [ ] Start a new conversation — verify new chat begins
-- [ ] Swipe to dismiss drawer — verify clean dismissal
+- [ ] Swipe left on the page — verify it fades out cleanly
 
 ### Companion Input
 - [ ] Tap the input area (CompanionInput)

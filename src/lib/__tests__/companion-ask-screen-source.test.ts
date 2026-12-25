@@ -170,7 +170,7 @@ describe('drawer edge-swipe gesture wired at the screen root', () => {
   it('imports and calls useDrawerGesture with the screen\'s own drawer state', () => {
     expect(source).toContain('useDrawerGesture');
     expect(source).toMatch(
-      /useDrawerGesture\(drawerTranslateX, drawerOpen, handleDrawerOpen, handleDrawerClose, !docked\)/,
+      /useDrawerGesture\(drawerShown, drawerOpen, handleDrawerOpen, handleDrawerClose, !docked\)/,
     );
   });
 
@@ -189,16 +189,11 @@ describe('errors live on the bubble, not a banner', () => {
   });
 });
 
-describe('asymmetric safe areas and drawer resize', () => {
+describe('asymmetric safe areas', () => {
   it('pads the header and composer with live left and right insets', () => {
     // One wrapper owns the safe areas in every layout, so the conversation
     // column never needs its own insets.
     expect(source).toMatch(/paddingTop: insets\.top \}, adaptiveSafeGutterStyle\(insets\.left, insets\.right\)\]\}>\s*<FacingPanes/);
-  });
-
-  it('rewrites the closed drawer translation when drawer width changes', () => {
-    expect(source).toContain('companionDrawerClosedTranslate(drawerWidth)');
-    expect(source).toMatch(/if \(!drawerOpen\) \{\s*drawerTranslateX\.value = companionDrawerClosedTranslate\(drawerWidth\);/);
   });
 });
 
@@ -206,7 +201,7 @@ describe('drawer edge-swipe gesture wired at the screen root', () => {
   it('imports and calls useDrawerGesture with the screen\'s own drawer state', () => {
     expect(source).toContain('useDrawerGesture');
     expect(source).toMatch(
-      /useDrawerGesture\(drawerTranslateX, drawerOpen, handleDrawerOpen, handleDrawerClose, !docked\)/,
+      /useDrawerGesture\(drawerShown, drawerOpen, handleDrawerOpen, handleDrawerClose, !docked\)/,
     );
   });
 

@@ -182,7 +182,7 @@ export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
   '/generating', // transitional screen, meaningful only mid-flow
   '/day-menu', // in-reader sheet that needs reader context
   '/qa-method-readings', // QA sample library; in-app only behind the practice gate
-  '/method', // a study method over the reading it belongs to; test builds only
+  '/method', // a study method over the reading it belongs to
   '/qa-ambient-sound', // Future sound QA; explicit in-app entry only
   // Onboarding is gated by its in-app callers (Today's New Series runs the
   // creation gate and the end-series confirm first). A finished reader skips

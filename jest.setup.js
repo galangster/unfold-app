@@ -91,8 +91,8 @@ jest.mock('@/components/ui/PressScale', () => {
 // uses, so the light is left out here. Its own tests in components/light load
 // the real pieces with jest.requireActual.
 for (const piece of [
-  'Breathing', 'Caught', 'FirstLight', 'Flood', 'FocusLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightPass',
-  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'Sheen', 'SheetLight', 'SkyPicture', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TravelingLine', 'WeekThread',
+  'Breathing', 'Caught', 'ChatThread', 'FirstLight', 'Flood', 'FocusLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightPass',
+  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'Sheen', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'WeekThread',
 ]) {
   jest.doMock(`@/components/light/${piece}`, () => ({ [piece]: () => null }));
 }

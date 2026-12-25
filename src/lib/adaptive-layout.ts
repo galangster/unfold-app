@@ -17,7 +17,7 @@ export const PRIMARY_SAFE_AREA_EDGES = ['top', 'left', 'right'] as const;
 export const ADAPTIVE_CLUSTER_MEASURE = 720;
 export const ADAPTIVE_SPLIT_MEASURE = 980;
 export const ADAPTIVE_SHEET_MEASURE = 520;
-export const ADAPTIVE_DRAWER_MAX_WIDTH = 320;
+export const COMPANION_REACH_MAX = 320;
 export const ADAPTIVE_COLUMN_GAP = Spacing['4'];
 /**
  * A window wider than it is tall pairs its content from this available
@@ -269,12 +269,9 @@ export function adaptiveSheetPlacement(layout: Pick<AdaptiveLayout, 'availableWi
   };
 }
 
-export function companionDrawerWidth(windowWidth: number): number {
-  return Math.min(finitePositive(windowWidth, 390) * 0.8, ADAPTIVE_DRAWER_MAX_WIDTH);
-}
-
-export function companionDrawerClosedTranslate(drawerWidth: number): number {
-  return -finitePositive(drawerWidth, ADAPTIVE_DRAWER_MAX_WIDTH);
+/** How far a finger moves to bring the chats all the way in. */
+export function companionDrawerReach(windowWidth: number): number {
+  return Math.min(finitePositive(windowWidth, 390) * 0.8, COMPANION_REACH_MAX);
 }
 
 /** How far a Bible page has to be dragged before letting go turns it. */
