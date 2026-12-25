@@ -1,5 +1,10 @@
-import type { LandName } from '@/lib/day-lands';
+import type { LandName, PlaceName, PromiseName, SignName, WonderName } from '@/lib/day-lands';
 import { LINE_KIT, TOUCH_KIT, lineEffect } from './light-lines';
+import { LAND_KIT } from './lands/land-kit';
+import { PLACES } from './lands/places';
+import { PROMISES } from './lands/promises';
+import { SIGNS } from './lands/signs';
+import { WONDERS } from './lands/wonders';
 
 /**
  * The lands a day's sun comes up over, drawn by the graphics chip. Every line is
@@ -41,7 +46,11 @@ float airy(float hand, float2 p) {
 float over(float2 p, float2 touch) { return length((p - touch) * float2(1.0, 3.1)); }
 `;
 
-const LANDS: Record<LandName, string> = {
+type KitName = PlaceName | SignName | WonderName | PromiseName;
+/** Drawn with the land kit, which the lands below do without. */
+const KIT_LANDS: Record<KitName, string> = { ...PLACES, ...SIGNS, ...WONDERS, ...PROMISES };
+
+const LANDS: Record<Exclude<LandName, KitName>, string> = {
   hills: `
 // Slopes one behind another, lightest along their crests.
 // How high each stands, and how steep it is there.
@@ -717,7 +726,8 @@ half4 main(float2 p) {
 `,
 };
 
-export const landSource = (name: LandName) => COMMON + LANDS[name];
+const usesKit = (name: LandName): name is KitName => name in KIT_LANDS;
+export const landSource = (name: LandName) => COMMON + (usesKit(name) ? LAND_KIT + KIT_LANDS[name] : LANDS[name]);
 
 /** Null where the phone can't make it: the sun then comes up over the plain horizon. */
 export const landEffect = (name: LandName) => lineEffect(name, landSource(name));

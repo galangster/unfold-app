@@ -1,4 +1,4 @@
-import type { CanvasKit, CanvasKitInitOptions } from 'canvaskit-wasm';
+import type { CanvasKit, CanvasKitInitOptions, Path } from 'canvaskit-wasm';
 import { LANDS, answersTouch, landAfter, landFor, type LandName } from '@/lib/day-lands';
 import { drawStone, isStone } from '@/lib/land-stone';
 import { SKY_FIGURES, planSky, skyGeometry } from '@/lib/sky-figures';
@@ -28,7 +28,6 @@ const skies = new Map(PAGES.map((page) => {
 const starsOn = (page: typeof PAGES[number]) => skies.get(page)!;
 /** Small enough to be quick, large enough to tell a slope from the sky over it. */
 const SCALE = 0.2;
-
 describe('landFor', () => {
   it('shows every land once before any comes back', () => {
     const lap = Array.from({ length: LANDS.length }, (_, i) => landFor('a-series', i + 1));
@@ -64,12 +63,12 @@ function effectOf(name: LandName) {
   return effects.get(name)!;
 }
 /** What one land looks like on one page, `told` of the way through its story. */
-function draw(name: LandName, page: { width: number; height: number }, told: number, at = SCALE, touch: readonly number[] = GONE, hush = 0) {
+function draw(name: LandName, page: { width: number; height: number }, told: number, at = SCALE, touch: readonly number[] = GONE, hush = 0, only?: Path, seconds = 7.5) {
   const { width, horizon, deep, clear } = space(page);
   const effect = effectOf(name);
   const door = isStone(name) ? drawStone(name, { width, horizon, deep, clear }).door : [0, 0, 1];
   const given: Record<string, readonly number[]> = {
-    u_size: [width, horizon + deep], u_horizon: [horizon], u_deep: [deep], u_sun: [width / 2, horizon - 60], u_t: [7.5], u_px: [1 / at],
+    u_size: [width, horizon + deep], u_horizon: [horizon], u_deep: [deep], u_sun: [width / 2, horizon - 60], u_t: [seconds], u_px: [1 / at],
     u_lit: [0.6], u_sky: [0.3], u_tall: [Math.min(1, clear / 90)], u_told: [told], u_door: door, u_light: [1, 1, 1, 1], u_page: [0, 0, 0, 1],
     u_touch0: touch, u_touch1: GONE, u_touch2: GONE, u_touch3: GONE, u_hush: [hush],
   };
@@ -85,7 +84,10 @@ function draw(name: LandName, page: { width: number; height: number }, told: num
   canvas.scale(at, at);
   const paint = new kit.Paint();
   paint.setShader(effect.makeShader(uniforms));
-  canvas.drawPaint(paint);
+  // Hard edges, so a pixel is wholly drawn or not at all.
+  paint.setAntiAlias(false);
+  if (only) canvas.drawPath(only, paint);
+  else canvas.drawPaint(paint);
   surface.flush();
   const pixels = canvas.readPixels(0, 0, { width: wide, height: tall, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB })!;
   paint.delete();
@@ -109,11 +111,21 @@ it.each(LANDS)('draws %s without a smoothstep that runs backwards', (name) => {
   }
 });
 
+const cells = new Map<typeof PAGES[number], Path>();
+/** The pixels that hold a star. Nothing else has to be drawn to see whether one is hidden. */
+function cellsOf(page: typeof PAGES[number]) {
+  if (!cells.has(page)) {
+    const each = new Set(starsOn(page).map(({ x, y }) => `M${Math.floor(x * SCALE) / SCALE} ${Math.floor(y * SCALE) / SCALE}h${1 / SCALE}v${1 / SCALE}h-${1 / SCALE}z`));
+    cells.set(page, kit.Path.MakeFromSVGString([...each].join(''))!);
+  }
+  return cells.get(page)!;
+}
+
 describe.each(LANDS)('%s', (name) => {
   it('can be made, and hides no star of any series while it opens or once it is there', () => {
     const hidden = new Set<string>();
-    for (const told of [0, 0.3, 1]) for (const page of PAGES) {
-      const { pixels, wide } = draw(name, page, told);
+    for (const page of PAGES) for (const told of [0, 0.3, 1]) {
+      const { pixels, wide } = draw(name, page, told, SCALE, GONE, 0, cellsOf(page));
       for (const { key, x, y } of starsOn(page)) {
         if (pixels[(Math.floor(y * SCALE) * wide + Math.floor(x * SCALE)) * 4 + 3] > 170) hidden.add(`${key}, ${page.width} by ${page.height}, ${told} told`);
       }
@@ -154,12 +166,23 @@ it('asks nothing of a finger where the land does not answer one', () => {
 });
 
 // A phone may draw nothing at all for a power of a number under zero, which is one whole side of these.
-it.each(['ladder', 'pillar', 'wings', 'sea', 'hills'] as const)('%s is as bright on the left as on the right', (name) => {
+it.each(['ladder', 'pillar', 'wings', 'sea', 'hills', 'bow', 'lampstand', 'cup', 'spring'] as const)('%s is as bright on the left as on the right', (name) => {
   const { pixels, wide, tall } = draw(name, { width: 393, height: 358 }, 1, 1);
   const sides = [0, 0];
   for (let y = 0; y < tall; y += 1) for (let x = 0; x < wide; x += 1) sides[x * 2 < wide ? 0 : 1] += pixels[(y * wide + x) * 4];
   expect(sides[0] / sides[1]).toBeGreaterThan(0.75);
   expect(sides[0] / sides[1]).toBeLessThan(1.33);
+});
+
+/** When something in each of these starts over: a ring, a drop, a flake of light, a fish that turns round. */
+const STARTS_OVER: [LandName, number][] = [
+  ['falls', 1 / 0.055], ['cup', 1 / 0.06], ['steps', 14], ['harp', 12], ['net', Math.PI / 0.09], ['cloud', 1 / 0.16], ['spring', 1 / 0.13], ['fish', 20],
+];
+it.each(STARTS_OVER)('%s shows no jump where a part of it starts over', (name, seconds) => {
+  const [before, after] = [-0.004, 0.004].map((off) => draw(name, { width: 393, height: 358 }, 1, 1, GONE, 0, undefined, seconds + off).pixels);
+  let most = 0;
+  for (let i = 0; i < before.length; i += 4) most = Math.max(most, Math.abs(before[i] - after[i]));
+  expect(most).toBeLessThan(20);
 });
 
 describe.each(LANDS.filter(isStone))('the stone of %s', (name) => {
