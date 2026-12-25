@@ -103,8 +103,6 @@ export default function BibleHomeScreen() {
   );
   const { isReady, isDownloading, progress, download, error } = useBibleDb();
   const lastPosition = useUnfoldStore((s) => s.bibleReadingHistory[0] ?? null);
-  // The bar at the foot of the tab already leads back to the reading it came from.
-  const practiceReturn = useUnfoldStore((s) => s.scripturePracticeReturn);
   const chaptersRead = useUnfoldStore((s) => s.bibleChaptersRead);
   const read = useMemo(() => chaptersReadByBook(chaptersRead), [chaptersRead]);
   const bibleReaderSettings = useUnfoldStore((s) => s.bibleReaderSettings);
@@ -325,7 +323,7 @@ export default function BibleHomeScreen() {
       >
         {isSearchFocused ? <SearchPrompt onlyRecent onPick={search.setQuery} /> : null}
         <View style={styles.scrollContent}>
-        {practiceReturn ? null : <WayBackRow style={styles.wayBack} />}
+        <WayBackRow style={styles.wayBack} />
         {lastPosition && (
           <Animated.View entering={reducedMotion ? undefined : Arrive.rise()}>
             <ContinueReading

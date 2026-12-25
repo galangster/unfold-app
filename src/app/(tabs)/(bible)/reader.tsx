@@ -1,5 +1,4 @@
 /** @jsxImportSource react */
-import { useDevotionalReturnShown } from '@/components/bible/DevotionalReturnBar';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { Toast } from '@/components/ui/Toast';
 import { View, StyleSheet, TextInput, Platform, Keyboard, type ViewStyle } from 'react-native';
@@ -120,7 +119,6 @@ export default function BibleReaderScreen() {
   const [trayHeight, setTrayHeight] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [showNavigator, setShowNavigator] = useState(false);
-  const returnShown = useDevotionalReturnShown();
   const [toast, setToast] = useState<{ message: string; made: number } | null>(null);
   /** The verses a note is being written to. They stay these, whatever is tapped or opened meanwhile. */
   const [noteOn, setNoteOn] = useState<NotedVerses | null>(null);
@@ -514,8 +512,7 @@ export default function BibleReaderScreen() {
   // ─── The way back from a linked passage ───────────────────────────────────
 
   const wayBack = lastLeft(trail, number);
-  // With a devotional's own way back there too, a notice takes its place for a moment.
-  const showsWayBack = wayBack !== null && !showActions && !showNavigator && !(returnShown && toast !== null);
+  const showsWayBack = wayBack !== null && !showActions && !showNavigator;
   // A chapter reached some other way ends it for good, also if the reader returns here later.
   useEffect(() => setTrail((before) => endUnlessAt(before, number)), [number]);
 
@@ -741,7 +738,6 @@ export default function BibleReaderScreen() {
             reference={passageReference({ start: verseId(wayBack), end: verseId(wayBack) })}
             away={away}
             isAway={isAway}
-            raised={returnShown}
             inPage={studiesBeside}
             onBack={handleWayBack}
             onClose={() => { Touch.tap(); setTrail(NO_TRAIL); }}
@@ -798,7 +794,7 @@ export default function BibleReaderScreen() {
         onClose={() => setShowNavigator(false)}
       />
 
-      <Toast message={toast?.message ?? null} offer={toast?.made} raised={returnShown || showsWayBack} onHide={hideToast} />
+      <Toast message={toast?.message ?? null} offer={toast?.made} raised={showsWayBack} onHide={hideToast} />
       {/* Premium upsell sheet for highlight colors */}
       <PremiumFeatureSheet
         visible={showHighlightPremiumSheet}

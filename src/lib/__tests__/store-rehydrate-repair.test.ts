@@ -132,28 +132,13 @@ describe('repairRehydratedState', () => {
     expect(state.user).toBeNull();
   });
 
-  it('repairs invalid scripture practice slices without touching valid neighbors', () => {
+  it('clears away what the removed scripture practice pages kept', () => {
     const state = makeValidState();
-    const journalRef = [{ id: 'j1' }];
-    state.journalEntries = journalRef;
-    state.scripturePracticeSessions = {
-      'dev-1:2:lectio_divina': { step: 1, answers: { first: 'kept' }, completed: false, readingMode: 'physical' },
-      bad: 'nope',
-    };
-    state.scripturePracticeReturn = 'stale';
+    state.scripturePracticeSessions = { 'dev-1:2:lectio_divina': { step: 1 } };
+    state.scripturePracticeReturn = null;
 
-    const { repairedKeys } = repairRehydratedState(state, {
-      ...initialState,
-      scripturePracticeSessions: {},
-      scripturePracticeReturn: null,
-    });
-
-    expect(state.scripturePracticeSessions).toEqual({
-      'dev-1:2:lectio_divina': { step: 1, answers: { first: 'kept' }, completed: false, readingMode: 'physical' },
-    });
-    expect(state.scripturePracticeReturn).toBeNull();
-    expect(state.journalEntries).toBe(journalRef);
-    expect(repairedKeys).toEqual(expect.arrayContaining(['scripturePracticeSessions', 'scripturePracticeReturn']));
+    expect(repairRehydratedState(state, initialState).repairedKeys).toEqual([]);
+    expect(Object.keys(state).filter((key) => key.startsWith('scripturePractice'))).toEqual([]);
   });
 
   it('invalid generationSession resets only generationSession', () => {

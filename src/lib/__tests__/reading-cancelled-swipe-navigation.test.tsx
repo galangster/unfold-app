@@ -311,10 +311,6 @@ jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
 }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
-jest.mock('@/components/reading/ScripturePracticeSheet', () => ({
-  ScripturePracticeSheet: () => null,
-  buildPracticeBibleHref: () => '',
-}));
 const mockWebViewProps: { current: { commandRef?: { current: unknown }; day?: { id: string; dayNumber: number; bodyText: string } } | null } = { current: null };
 jest.mock('@/components/reading/DevotionalWebView', () => ({
   DevotionalWebView: (props: { commandRef?: { current: unknown }; day?: { id: string; dayNumber: number; bodyText: string } }) => {
@@ -357,9 +353,6 @@ jest.mock('@/lib/widget-bridge', () => ({
 jest.mock('@/lib/day-completion-cue', () => ({ emitDayCompletionCueAfterSave: jest.fn() }));
 jest.mock('@/lib/ambient-audio-feature', () => ({
   isAmbientAudioEnabled: () => false,
-}));
-jest.mock('@/lib/scripture-practice-feature', () => ({
-  isScripturePracticeEnabled: () => false,
 }));
 jest.mock('@/lib/qa-tools', () => ({
   isQaToolsEnabled: () => false,

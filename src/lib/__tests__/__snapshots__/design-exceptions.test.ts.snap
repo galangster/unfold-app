@@ -35,11 +35,6 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/app/(tabs)/(today)/reading.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/components/CompletionCelebration.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Modal"]}]}",
       "skips": "list 1",
@@ -111,11 +106,6 @@ src/components/companion/CompanionAvatar.tsx",
     },
     {
       "files": "src/app/feelings.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/motion/BreathPrayerGuide.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Pressable"]}]}",
       "skips": "list 1",
     },
