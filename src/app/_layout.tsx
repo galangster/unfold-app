@@ -241,7 +241,9 @@ function RootLayoutNav() {
         {/* Full screen with its own Close: a swipe-down dismiss would compete
             with "All feelings", which steps back inside the screen. */}
         <Stack.Screen name="feelings" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="generating" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
+        {/* One land goes on through these two, so nothing moves between them. */}
+        <Stack.Screen name="new-series" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
+        <Stack.Screen name="generating" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen
           name="share-card"

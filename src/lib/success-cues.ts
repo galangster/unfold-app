@@ -96,8 +96,6 @@ function claimsFor(event: SuccessCueEvent, identity: string): string[] {
         `${prefix}:series:${id}`,
         dayReveal,
       ];
-    case "new-series-revealed":
-      return [`${prefix}:series:${id}`, dayReveal];
     case "day-completed":
       return [`${prefix}:day-complete:${id}:${event.dayNumber}`];
   }

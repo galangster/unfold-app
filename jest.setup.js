@@ -120,6 +120,14 @@ for (const [piece, isOn, testID] of [
 jest.doMock('@/lib/lamp-read', () => ({ lampRead: { value: 0 }, useLampRead: () => {} }));
 // There is no graphics chip here to make a land for.
 jest.doMock('@/components/light/land-shaders', () => ({ landEffect: jest.fn(() => ({})) }));
+// The land a new series is made in, with the light always where it was asked to be.
+jest.doMock('@/components/light/PathLand', () => ({ PathLand: () => null }));
+jest.doMock('@/components/light/usePathLand', () => ({
+  giveLasts: () => 0,
+  usePathLand: ({ goals }) => ({
+    now: { value: { at: goals } }, seconds: { value: 0 }, uniforms: { value: {} }, carry: () => {}, letGo: () => {}, ring: () => {}, give: () => {},
+  }),
+}));
 // A breath to follow. Its clock needs all of Reanimated.
 jest.doMock('@/components/light/BreathRing', () => ({ BreathRing: () => null }));
 jest.doMock('@/components/light/useBreath', () => ({

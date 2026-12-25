@@ -187,8 +187,8 @@ export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
   '/meditate',
   '/method', // a study method over the reading it belongs to
   '/qa-ambient-sound', // Future sound QA; explicit in-app entry only
-  // Onboarding is gated by its in-app callers (Today's New Series runs the
-  // creation gate and the end-series confirm first). A finished reader skips
+  '/new-series', // Today's New Series runs the creation gate and the end-series confirm first
+  // Onboarding is gated by its in-app callers. A finished reader skips
   // its paywall step, and ?startAt= can pass it. `/` sends a finished reader to
   // Today and shows a new one the welcome screen that leads into onboarding.
   '/onboarding',

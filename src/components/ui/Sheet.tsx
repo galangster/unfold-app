@@ -6,7 +6,7 @@
  *
  * Motion comes from `useSheetMotion`. A sheet closes by sliding away and then
  * calling `onClose`. Content with its own Close or Cancel button takes `dismiss`
- * from the function form of `children`, so that button closes the same way.
+ * from the function form of `children` or `footer`, so that button closes the same way.
  */
 
 import React, { useEffect, useRef, useCallback } from 'react';
@@ -38,7 +38,7 @@ interface SheetProps {
   /** Extra bottom padding beyond safe area. Default: 200 (for keyboard clearance) */
   bottomPadding?: number;
   /** Stays below the scrolling content, for an action that must always be in reach. */
-  footer?: React.ReactNode;
+  footer?: React.ReactNode | ((dismiss: () => void) => React.ReactNode);
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +95,7 @@ export function Sheet({
       </ScrollView>
       {footer ? (
         <View style={[styles.footer, { borderTopColor: colors.border, paddingHorizontal: contentPadding }]}>
-          {footer}
+          {typeof footer === 'function' ? footer(dismissSheet) : footer}
         </View>
       ) : null}
     </SheetFrame>

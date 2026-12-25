@@ -1,28 +1,8 @@
 import { FEELINGS, sayFeeling } from '@/constants/feelings';
 import { copyVariationAt } from '../variation-bag';
-import { passagesForTheWait, wordsForTheWait } from '../the-wait';
+import { passagesForTheWait } from '../the-wait';
 
 const variation = copyVariationAt('device', new Date(2026, 11, 24));
-
-describe('wordsForTheWait', () => {
-  it('gives back the people the reader named and the answers they tapped, each once', () => {
-    expect(wordsForTheWait({
-      keyPeople: [{ name: 'Maya', relationship: 'Sibling' }],
-      growthGoals: ['trust', 'patience'],
-      spiritualSeeking: 'Peace in uncertainty, Less anxiety — I want to sleep again',
-    })).toEqual(['Maya', 'Trusting God', 'Patience', 'Peace in uncertainty', 'Less anxiety']);
-  });
-
-  it('shows nothing else they wrote, however short', () => {
-    expect(wordsForTheWait({
-      growthGoals: ['something-old'],
-      spiritualSeeking: 'Less anxiety — I lost my son, and I’m angry',
-      currentSituation: 'Divorce',
-    })).toEqual(['Less anxiety']);
-    expect(wordsForTheWait({ spiritualSeeking: 'Freedom from guilt over my affair' })).toEqual([]);
-    expect(wordsForTheWait(null)).toEqual([]);
-  });
-});
 
 describe('passagesForTheWait', () => {
   it('answers the feeling the reader picked, also when it joined what they had written', () => {

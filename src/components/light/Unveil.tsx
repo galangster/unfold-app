@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Ease, Travel } from '@/constants/animations';
 import { LightMove, LightStep } from '@/constants/light';
@@ -12,11 +12,12 @@ const MOST_STEPS = 5;
 /** A title longer than this is plain text, which can be cut at a line. */
 const LONGEST = 60;
 
-function Word({ word, order, count, clock, style, maxFontSizeMultiplier }: {
+function Word({ word, order, count, clock, stands, style, maxFontSizeMultiplier }: {
   word: string;
   order: number;
   count: number;
   clock: SharedValue<number>;
+  stands: boolean;
   style: StyleProp<TextStyle>;
   maxFontSizeMultiplier?: number;
 }) {
@@ -27,7 +28,7 @@ function Word({ word, order, count, clock, style, maxFontSizeMultiplier }: {
   const arriving = useAnimatedStyle(() => {
     const at = interpolate(clock.value, [from, to], [0, 1], 'clamp');
     const eased = 1 - (1 - at) ** 4;
-    return { opacity: eased, transform: [{ translateY: (1 - eased) * Travel.rise }] };
+    return { opacity: eased, transform: [{ translateY: stands ? 0 : (1 - eased) * Travel.rise }] };
   });
   return (
     <Animated.View style={arriving}>
@@ -42,6 +43,10 @@ interface UnveilProps {
   containerStyle?: StyleProp<ViewStyle>;
   /** Already lit when it is first seen, with the same line breaks as one that arrives. */
   lit?: boolean;
+  /** Something else comes first (ms). */
+  after?: number;
+  /** Every word is in its place from the start, and only the light comes to it. */
+  stands?: boolean;
   /** A new key plays it again. */
   playKey?: string;
   maxFontSizeMultiplier?: number;
@@ -55,7 +60,7 @@ interface UnveilProps {
  * title a screen opens on. VoiceOver reads it whole from the first moment. A
  * long title is plain text, and so is every title under Reduce Motion.
  */
-export function Unveil({ text, style, containerStyle, playKey = text, maxFontSizeMultiplier = TextCap.app, numberOfLines, lit, testID }: UnveilProps) {
+export function Unveil({ text, style, containerStyle, playKey = text, maxFontSizeMultiplier = TextCap.app, numberOfLines, lit, after, stands, testID }: UnveilProps) {
   const { reducedMotion } = useAccessibleAnimation();
   // Loose words can't be cut at a line, so a title that runs past its lines goes back to plain text.
   const [tooTall, setTooTall] = useState<string | null>(null);
@@ -73,10 +78,10 @@ export function Unveil({ text, style, containerStyle, playKey = text, maxFontSiz
     );
   }
   // A new title starts from its own first frame, not from the last one's end.
-  return <Arriving key={playKey} text={text} style={style} containerStyle={containerStyle} maxFontSizeMultiplier={maxFontSizeMultiplier} numberOfLines={numberOfLines} lit={lit} onTooTall={() => setTooTall(text)} testID={testID} />;
+  return <Arriving key={playKey} text={text} style={style} containerStyle={containerStyle} maxFontSizeMultiplier={maxFontSizeMultiplier} numberOfLines={numberOfLines} lit={lit} after={after} stands={stands} onTooTall={() => setTooTall(text)} testID={testID} />;
 }
 
-function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOfLines, lit = false, onTooTall, testID }: UnveilProps & { onTooTall: () => void }) {
+function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOfLines, lit = false, after = 0, stands = false, onTooTall, testID }: UnveilProps & { onTooTall: () => void }) {
   const { fontScale } = useWindowDimensions();
   const clock = useSharedValue(lit ? 1 : 0);
   const lines = text.split('\n').map((line) => line.split(' ').filter(Boolean));
@@ -85,12 +90,12 @@ function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOf
 
   useEffect(() => {
     if (lit) return;
-    clock.value = withTiming(1, {
+    clock.value = withDelay(after, withTiming(1, {
       duration: LightMove.kindle.duration + Math.min(count - 1, MOST_STEPS) * LightStep.word,
       easing: Ease.steady,
-    });
+    }));
     return () => cancelAnimation(clock);
-  }, [clock, count, lit]);
+  }, [after, clock, count, lit]);
 
   const flat = StyleSheet.flatten(style) ?? {};
   // A space in the title's own size, so lines break where plain text would.
@@ -115,6 +120,7 @@ function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOf
               order={before(line) + index}
               count={count}
               clock={clock}
+              stands={stands}
               style={style}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
             />

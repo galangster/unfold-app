@@ -64,6 +64,42 @@ it('brings in more of the chord as the light comes, and plays along with what is
   expect([of('quiet')!.volume, of('full')!.volume].map((loud) => Math.round(loud))).toEqual([0, 1]);
 });
 
+it('lets a loop that has gone quiet stand still, and brings it back when it is wanted', async () => {
+  const sound = await start();
+  jest.advanceTimersByTime(1000);
+  sound.follow(1);
+  jest.advanceTimersByTime(3000);
+  expect(of('quiet')!.pause).toHaveBeenCalledTimes(1);
+  expect(of('full')!.pause).not.toHaveBeenCalled();
+  of('quiet')!.play.mockClear();
+  sound.follow(0.5);
+  expect(of('quiet')!.play).toHaveBeenCalledTimes(1);
+});
+
+it('plays only the loop that is wanted', async () => {
+  await start();
+  expect(of('quiet')!.play).toHaveBeenCalledTimes(1);
+  expect(of('full')!.play).not.toHaveBeenCalled();
+});
+
+it('does not start behind another app', async () => {
+  const front = AppState.currentState;
+  AppState.currentState = 'background';
+  await start();
+  AppState.currentState = front;
+  expect(mockAcquire).not.toHaveBeenCalled();
+  expect(mockPlayers).toHaveLength(0);
+});
+
+it('stays silent once it was stopped, whatever is asked of it', async () => {
+  const sound = await start();
+  listeners.screenReaderChanged(true as never);
+  for (const player of mockPlayers) player.play.mockClear();
+  sound.follow(0.5);
+  jest.advanceTimersByTime(1000);
+  for (const player of mockPlayers) expect(player.play).not.toHaveBeenCalled();
+});
+
 it('strikes the notes of the way, from the start each time', async () => {
   const sound = await start();
   sound.play('step', 2);
