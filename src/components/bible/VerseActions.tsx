@@ -92,7 +92,6 @@ export function VerseActions({
     { label: 'Explain', Icon: BookOpenIcon, onPress: onExplain },
     ...(onStudy ? [{ label: 'Study', Icon: BooksIcon, onPress: onStudy, testID: 'bible-verse-action-study' }] : []),
     { label: 'Note', Icon: NotePencilIcon, onPress: onNote, testID: 'bible-verse-action-note' },
-    { label: 'Copy', Icon: CopyIcon, onPress: onCopy, testID: 'bible-verse-action-copy' },
     { label: 'Share', Icon: UploadSimpleIcon, onPress: onShare },
   ];
 
@@ -154,6 +153,18 @@ export function VerseActions({
                   </PressScale>
                 );
               })}
+              <Button
+                size="sm"
+                variant="secondary"
+                label="Copy"
+                shape="pill"
+                icon={<CopyIcon size={IconSize.md} color={colors.text} weight={IconWeight.base} />}
+                haptic={false}
+                onPress={onCopy}
+                testID="bible-verse-action-copy"
+                hitSlop={Reach.close}
+                style={styles.copy}
+              />
             </View>
             <View style={[styles.actions, { borderTopColor: colors.border }]}>
               {actions.map(({ label, Icon, onPress, testID }) => (
@@ -167,8 +178,8 @@ export function VerseActions({
                   accessibilityShowsLargeContentViewer
                   accessibilityLargeContentTitle={label}
                 >
-                  <Icon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />
-                  {/* Five labels share one row, so they grow little. Holding one shows it large. */}
+                  <Icon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
+                  {/* The labels share one row, so they grow little. Holding one shows it large. */}
                   <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.display} style={[styles.label, { color: colors.textMuted }]}>{label}</Text>
                 </PressFade>
               ))}
@@ -195,13 +206,14 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing['3'] },
   reference: { ...Type.line.title.xl, flexShrink: 1 },
   close: { marginRight: -Spacing['3'] },
-  colors: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: Spacing['2'] },
+  colors: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginLeft: -Spacing['1.5'], paddingBottom: Spacing['1'] },
+  copy: { marginLeft: Spacing['2'] },
   color: { minWidth: Size.touch, minHeight: Size.large, alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: Stroke.ring, borderRadius: Radius.full, padding: Spacing['1'] },
   dot: { width: Size.small, height: Size.small, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', borderTopWidth: Stroke.hair, paddingTop: Spacing['2'], marginHorizontal: -Spacing['3'] },
-  action: { flex: 1, minHeight: Size.action, alignItems: 'center', justifyContent: 'center', gap: Spacing['1'] },
-  label: { ...Type.line.medium.xs },
+  actions: { flexDirection: 'row', borderTopWidth: Stroke.hair, marginHorizontal: -Spacing['3'] },
+  action: { flexGrow: 1, flexDirection: 'row', minHeight: Size.large, alignItems: 'center', justifyContent: 'center', gap: Spacing['1.5'] },
+  label: { ...Type.line.medium.sm },
   note: { gap: Spacing['2.5'], paddingBottom: Spacing['2'] },
   noteInput: { minHeight: Size.touch, maxHeight: 100 },
   noteButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing['2.5'] },

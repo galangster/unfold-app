@@ -15,7 +15,7 @@ import { LockSimpleIcon, XIcon } from '@/components/icons';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
-import { HIGHLIGHT_COLORS, SELECTED_VERSE_TEXT, highlightInk, highlighterFlatBand } from '@/constants/bible-highlight-colors';
+import { HIGHLIGHT_COLORS, SELECTED_VERSE_TEXT, WORDS_ON_INK, highlightInk, highlighterFlatBand } from '@/constants/bible-highlight-colors';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Reach } from '@/constants/spacing';
 import type { VersePassage } from '@/lib/bible-api';
 import { toSuperscript } from '@/lib/superscript';
@@ -124,13 +124,13 @@ export function ScriptureVerseBlock({ passage, textStyle, mutedColor, isDark }: 
           const isSelected = selected.has(v.verse);
           const hl = colorMap[v.verse];
           // Nested Text spans take one flat colour, so this is the stroke's
-          // body ink in both themes; text keeps its own colour.
+          // body ink in both themes.
           const backgroundColor = isSelected
             ? selectionBg
             : hl
               ? highlighterFlatBand(highlightInk(hl, isDark))
               : undefined;
-          const color = isSelected ? selectedText : textColor;
+          const color = isSelected ? selectedText : hl ? WORDS_ON_INK[isDark ? 'dark' : 'light'].text : textColor;
           const last = i === passage.verses.length - 1;
           return (
             <Text

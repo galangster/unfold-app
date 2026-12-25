@@ -143,7 +143,7 @@ export const CATEGORY_LABELS: Record<BibleCategory, string> = {
 };
 
 // Category grouping and labels stay here. The hub palette lives in
-// bible-hub-category-palette.ts. BookChapterNavigator stays single-accent.
+// bible-hub-category-palette.ts. PlacePicker stays single-accent.
 
 // ─── Derived collections ─────────────────────────────────────────────────────
 

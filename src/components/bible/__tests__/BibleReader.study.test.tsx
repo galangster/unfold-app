@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import BibleReaderScreen from '../../../app/(tabs)/(bible)/reader';
 import { ChapterPage } from '../ChapterPage';
 import { ChapterPager } from '../ChapterPager';
+import { PlacePicker } from '../PlacePicker';
 import { Study } from '../study/StudySheet';
 import { VerseActions } from '../VerseActions';
 import { WayBack } from '../WayBack';
@@ -17,6 +18,7 @@ const mockRouter = {
 };
 const mockState = {
   bibleReaderSettings: { translation: 'BSB', fontSize: 20, lineHeightMultiplier: 1.8, showVerseNumbers: true },
+  addBibleHighlight: jest.fn(),
   bibleHighlights: [], notes: [], bibleReadingHistory: [], getNotesForScripture: () => [], recordBibleReading: () => {},
 };
 const mockChapter = { verses: [{ verse: 16, text: 'For God so loved the world.' }] };
@@ -69,7 +71,7 @@ jest.mock('@/components/SideRail', () => ({ SideRailButton: () => null, SideRail
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/ScriptureExplainSheet', () => ({ ScriptureExplainSheet: () => null }));
 jest.mock('@/components/bible/BibleNoteSheet', () => ({ BibleNoteSheet: () => null }));
-jest.mock('@/components/bible/BookChapterNavigator', () => ({ BookChapterNavigator: () => null }));
+jest.mock('@/components/bible/PlacePicker', () => ({ PlacePicker: () => null }));
 jest.mock('@/components/bible/ChapterPage', () => ({ ChapterPage: () => null }));
 jest.mock('@/components/bible/ChapterPager', () => ({
   ChapterPager: ({ number, renderPage }: ComponentProps<typeof ChapterPager>) =>
@@ -83,6 +85,7 @@ jest.mock('@/components/bible/WayBack', () => ({ WayBack: () => null }));
 jest.mock('@/components/bible/study/StudySheet', () => ({ Study: () => null }));
 
 let tree: ReactTestRenderer;
+const picker = () => tree.root.findByType(PlacePicker).props;
 const study = () => tree.root.findByType(Study).props;
 const page = () => tree.root.findByType(ChapterPage).props;
 const pager = () => tree.root.findByType(ChapterPager).props;
@@ -146,4 +149,82 @@ it('opens over the page where there is room for one, and moves beside it as the 
   expect(tray().onStudy).toBeDefined();
   turnWindow(1194, 834);
   expect(study()).toMatchObject({ visible: true, beside: { width: 597 }, passage: { reference: 'John 3:16' } });
+});
+
+it('hands every page the same verse handlers, so choosing a verse or turning a page draws no other verses again', () => {
+  const { onPressVerse, onHoldVerse } = page();
+  choose(16);
+  act(() => page().onHoldVerse(18, true));
+  expect([...page().chosen]).toEqual([16, 17, 18]);
+  act(() => page().onHoldVerse(17, false));
+  expect([...page().chosen]).toEqual([16, 17]);
+  act(() => pager().onTurn(1001, 1000));
+  expect(page().onPressVerse).toBe(onPressVerse);
+  expect(page().onHoldVerse).toBe(onHoldVerse);
+  choose(2);
+  expect([...page().chosen]).toEqual([2]);
+});
+
+describe('with flicks faster than the route', () => {
+  /** Has the route show each turn only when it is told to. */
+  const holdRoute = () => {
+    const waiting: Record<string, string>[] = [];
+    const { setParams } = mockRouter;
+    mockRouter.setParams = (next) => { waiting.push(next); };
+    return {
+      next: () => act(() => { setParams(waiting.shift()!); }),
+      skip: () => { waiting.shift(); },
+      release: () => { mockRouter.setParams = setParams; },
+    };
+  };
+
+  it('keeps the way back and the same page stack through the chapter in between', () => {
+    openStudy();
+    act(() => study().onGo({ bookId: 45, chapter: 5, verse: 8 }));
+    const from: number = page().number;
+    const route = holdRoute();
+    act(() => { pager().onTurn(from + 1, from); pager().onTurn(from + 2, from + 1); });
+    route.next();
+    expect(page()).toMatchObject({ number: from + 1, target: null });
+    route.next();
+    expect(page()).toMatchObject({ number: from + 2, target: null });
+    route.release();
+    expect(wayBack().reference).toBe('John 3:16');
+  });
+
+  it('takes a place picked right after a flick on and back for a jump', () => {
+    const from: number = page().number;
+    const route = holdRoute();
+    act(() => { pager().onTurn(from + 1, from); pager().onTurn(from, from + 1); });
+    // The route shows neither turn, only where they ended.
+    route.skip();
+    route.next();
+    act(() => { pager().onTurn(from + 1, from); pager().onTurn(from, from + 1); });
+    act(() => picker().onGo(43, 4, 16));
+    route.skip();
+    route.skip();
+    route.next();
+    route.release();
+    expect(page()).toMatchObject({ number: from + 1, target: expect.objectContaining({ verse: 16, found: true }) });
+  });
+
+  it('leaves the picker as it is while pages turn', () => {
+    const { onGo, onOpen, onClose, onScrub } = picker();
+    const from: number = page().number;
+    act(() => pager().onTurn(from + 1, from));
+    expect(page().number).toBe(from + 1);
+    const now = picker();
+    expect([now.onGo, now.onOpen, now.onClose, now.onScrub]).toEqual([onGo, onOpen, onClose, onScrub]);
+    expect(now.onGo).toBe(onGo);
+  });
+
+  it('writes an open note once', () => {
+    choose(16);
+    act(() => tray().onNote());
+    act(() => tray().onChangeNote('So loved'));
+    const from: number = page().number;
+    act(() => { pager().onTurn(from + 1, from); pager().onTurn(from + 2, from + 1); });
+    expect(mockState.addBibleHighlight).toHaveBeenCalledTimes(1);
+    expect(mockState.addBibleHighlight).toHaveBeenCalledWith(expect.objectContaining({ verseStart: 16, note: 'So loved' }));
+  });
 });

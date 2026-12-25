@@ -4,7 +4,6 @@ import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayo
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -39,8 +38,9 @@ import { smartQuotes } from '@/lib/smart-quotes';
 import { type HighlightKey } from '@/lib/highlight-palette';
 import { balanceHeadline } from '@/lib/balance-headline';
 import { Type, Typography, TextCap } from '@/constants/typography';
-import { HIGHLIGHT_INK, highlighterStrokeGradientFor, strokeFitFor } from '@/constants/bible-highlight-colors';
-import { getBibleHighlightStrokeStyle, type BibleTextLine } from '@/lib/bible-reader-visuals';
+import { MarkerInk } from '@/components/light/MarkerInk';
+import { HIGHLIGHT_INK, WORDS_ON_INK, strokeFitFor } from '@/constants/bible-highlight-colors';
+import type { BibleTextLine } from '@/lib/bible-reader-visuals';
 import type { BibleHighlightColor } from '@/lib/store';
 import { Tint } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
@@ -141,7 +141,6 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
 
   const quoteColor = card.bodyQuote?.color;
   const quoteStrokeKey: BibleHighlightColor = quoteColor && quoteColor in HIGHLIGHT_INK ? quoteColor : 'yellow';
-  const quoteStroke = highlighterStrokeGradientFor(quoteStrokeKey, isDark);
   const quoteFontSize = FontSize.base;
   const quoteStrokeFit = strokeFitFor(FontFamily.body);
 
@@ -160,19 +159,19 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
       {card.bodyQuote ? (
         <View style={{ position: 'relative' }}>
           {quoteLines.map((line, index) => (
-            <LinearGradient
+            <MarkerInk
               key={index}
-              colors={quoteStroke.colors}
-              locations={quoteStroke.locations}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0.18 }}
-              pointerEvents="none"
+              line={line}
+              fontSize={quoteFontSize}
+              fit={quoteStrokeFit}
+              color={quoteStrokeKey}
+              isDark={isDark}
+              seed={index}
               testID="today-quote-stroke-line"
-              style={getBibleHighlightStrokeStyle(line, quoteFontSize, quoteStrokeFit)}
             />
           ))}
           <Text
-            style={[styles.body, styles.bodyQuote, { color: colors.text }]}
+            style={[styles.body, styles.bodyQuote, { color: quoteLines.length > 0 ? WORDS_ON_INK[isDark ? 'dark' : 'light'].text : colors.text }]}
             maxFontSizeMultiplier={TextCap.body}
             numberOfLines={card.bodyNumberOfLines}
             onTextLayout={handleQuoteTextLayout}

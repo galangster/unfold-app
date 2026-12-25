@@ -17,11 +17,13 @@ export interface ReaderPlace {
   jumps: number;
   moves: number;
   target: VerseTarget | null;
-  /** The chapter a page turn is on its way to. */
-  turningTo: number | null;
+  /** The chapters that page turns are on their way to, in order. Quick flicks run ahead of the route. */
+  turning: readonly number[];
 }
 
-export const NOWHERE: ReaderPlace = { number: 0, routeVerse: undefined, jumps: 0, moves: 0, target: null, turningTo: null };
+const NO_TURNS: readonly number[] = [];
+
+export const NOWHERE: ReaderPlace = { number: 0, routeVerse: undefined, jumps: 0, moves: 0, target: null, turning: NO_TURNS };
 
 const goTo = (place: ReaderPlace, verse: number, found: boolean): ReaderPlace => {
   const moves = place.moves + 1;
@@ -42,8 +44,11 @@ export function followRoute(before: ReaderPlace, route: {
 }): ReaderPlace {
   const { number, routeVerse } = route;
   const isNewChapter = before.number !== number;
-  const place: ReaderPlace = { ...before, number, routeVerse, turningTo: null };
-  if (isNewChapter && before.turningTo === number) return { ...place, target: null };
+  const place: ReaderPlace = { ...before, number, routeVerse, turning: NO_TURNS };
+  const turn = before.turning.indexOf(number);
+  if (isNewChapter && turn >= 0) return { ...place, target: null, turning: before.turning.slice(turn + 1) };
+  // On and straight back again, seen as one change: the page never left.
+  if (!isNewChapter && turn >= 0) return { ...place, target: before.target };
   if (isNewChapter) place.jumps += 1;
   const verse = route.verse ?? (isNewChapter ? route.savedVerse() : null);
   if (verse === null) return isNewChapter ? { ...place, target: null } : place;
@@ -64,3 +69,9 @@ export function nearestVerse(verses: readonly { verse: number }[], wanted: numbe
   for (const { verse } of verses) if (verse <= wanted && verse > nearest) nearest = verse;
   return nearest;
 }
+
+/** The reader turned a page. The route comes after. */
+export const turnsTo = (before: ReaderPlace, number: number): ReaderPlace => ({ ...before, turning: [...before.turning, number] });
+
+/** Turns the route never showed one by one are over, so a later visit isn't taken for them. */
+export const turnsOver = (before: ReaderPlace): ReaderPlace => (before.turning.length === 0 ? before : { ...before, turning: NO_TURNS });

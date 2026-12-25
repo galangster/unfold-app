@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
+import type { StrokeFit } from '@/constants/bible-highlight-colors';
 import { VERSE_SELECTION } from '@/constants/palettes';
-import { Corner } from '@/constants/radius';
 
 export type BibleTextLine = {
   x: number;
@@ -40,28 +40,25 @@ export function getBibleTextOverlayStyle(line: BibleTextLine, variant: BibleOver
   };
 }
 
-/** Horizontal overhang of the highlighter stroke past the glyphs, in px. */
-export const HIGHLIGHT_STROKE_INSET = 3;
+/** How far the highlighter runs past the words. The slanted end needs more room than the start. */
+const HIGHLIGHT_OVERHANG = { start: 5, snug: 2, end: 6 } as const;
 
-/** Frame for one line of a saved highlight: the felt-tip band fitted to the
- *  letters (see HIGHLIGHT_STROKE_FIT), not to the line box, so it does not
- *  float high on tall line heights. `fit` is in em of `fontSize`; the band is
- *  centred on the glyphs' vertical midpoint inside the measured line. */
+/** Frame for one line of a saved highlight: the marker's stroke fitted to the
+ *  letters, not to the line box. `fit` is in em of `fontSize`, from the middle
+ *  of the measured line. `snug` keeps it off a verse number that stands right
+ *  before the words. */
 export function getBibleHighlightStrokeStyle(
   line: BibleTextLine,
   fontSize: number,
-  fit: { top: number; height: number },
-): ViewStyle {
-  // RN centres the em box inside the line box; the fit offsets are from the
-  // em box top to the tallest ascender.
-  const emBoxTop = (line.height - fontSize) / 2;
+  fit: StrokeFit,
+  snug = false,
+): { left: number; top: number; width: number; height: number } {
+  const start = snug ? HIGHLIGHT_OVERHANG.snug : HIGHLIGHT_OVERHANG.start;
   return {
-    position: 'absolute',
-    left: line.x - HIGHLIGHT_STROKE_INSET,
-    top: Math.round(line.y + emBoxTop + fit.top * fontSize),
-    width: line.width + HIGHLIGHT_STROKE_INSET * 2,
+    left: line.x - start,
+    top: Math.round(line.y + line.height / 2 - fit.rise * fontSize),
+    width: line.width + start + HIGHLIGHT_OVERHANG.end,
     height: Math.round(fit.height * fontSize),
-    borderRadius: Corner.track,
   };
 }
 

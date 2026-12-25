@@ -10,18 +10,20 @@ import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 
 /** The other books that are being read, each opening where it was left. */
-export function AlsoReading({ openBookId, onOpen }: {
+export function AlsoReading({ openBookId, onOpen, row = false }: {
   /** The book that the page already leads to. */
   openBookId: number;
   onOpen: (bookId: number, chapter: number, verse?: number) => void;
+  /** Only the places, on one row, where the page has no room to name them. */
+  row?: boolean;
 }) {
   const { colors } = useTheme();
   const history = useUnfoldStore((state) => state.bibleReadingHistory);
   const places = useMemo(() => placesInOtherBooks(history, openBookId), [history, openBookId]);
   if (places.length === 0) return null;
   return (
-    <View style={styles.box}>
-      <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.heading, { color: colors.textMuted }]}>Also reading</Text>
+    <View style={row ? null : styles.box}>
+      {row ? null : <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.heading, { color: colors.textMuted }]}>Also reading</Text>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chips}>
         {places.map(({ bookId, bookName, chapter, verse }) => {
           const label = `${citationBookName(bookName)} ${chapter}`;

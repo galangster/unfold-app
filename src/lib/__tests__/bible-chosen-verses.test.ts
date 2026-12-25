@@ -1,4 +1,4 @@
-import { clearOfFoot, firstInView } from '../bible-chosen-verses';
+import { clearOfFoot, edgeSpeed, firstInView, holdsFrom, versesBetween } from '../bible-chosen-verses';
 
 // Ten verses of 100 points on a page 600 high, with 60 for the header and 200 covered at the foot.
 const verses = (...chosen: number[]) => chosen.map((verse) => ({ verse, top: (verse - 1) * 100, bottom: verse * 100 }));
@@ -39,5 +39,27 @@ describe('clearOfFoot', () => {
   it('never goes to a verse below the screen, or one that only the header brings there', () => {
     expect(clearOfFoot(verses(8), at(0), 200)).toBe(0);
     expect(clearOfFoot(verses(6), { ...at(0), height: 540 }, 200)).toBe(0);
+  });
+});
+
+describe('holding a verse and going on', () => {
+  it('takes every verse between, in either direction', () => {
+    expect([...versesBetween(3, 6)]).toEqual([3, 4, 5, 6]);
+    expect([...versesBetween(6, 3)]).toEqual([3, 4, 5, 6]);
+    expect([...versesBetween(4, 4)]).toEqual([4]);
+  });
+
+  it('reaches from the far end of the verses chosen already', () => {
+    expect(holdsFrom(new Set(), 7)).toBe(7);
+    expect(holdsFrom(new Set([4, 5]), 9)).toBe(4);
+    expect(holdsFrom(new Set([4, 5]), 2)).toBe(5);
+  });
+
+  it('has the page go along only near the edges, faster the nearer', () => {
+    expect(edgeSpeed(400, 100, 700)).toBe(0);
+    expect(edgeSpeed(650, 100, 700)).toBeGreaterThan(0);
+    expect(edgeSpeed(690, 100, 700)).toBeGreaterThan(edgeSpeed(650, 100, 700));
+    expect(edgeSpeed(900, 100, 700)).toBe(720);
+    expect(edgeSpeed(120, 100, 700)).toBeLessThan(0);
   });
 });

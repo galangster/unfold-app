@@ -1,14 +1,15 @@
 /** @jsxImportSource react */
 import { DEVICE_WORD } from '@/lib/device-word';
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { StyleSheet, UIManager, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type ViewStyle } from 'react-native';
 import { GestureDetector, type NativeGesture } from 'react-native-gesture-handler';
 import Animated, {
-  runOnJS, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
+  runOnJS, scrollTo, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, type SharedValue,
 } from 'react-native-reanimated';
 import { ChapterEnd } from '@/components/bible/ChapterEnd';
 import { ChapterOpening } from '@/components/bible/ChapterOpening';
-import { ReaderBlock, type ReaderInks, type ReaderPageType, type VersePlace } from '@/components/bible/ReaderBlock';
+import { ReaderBlock, type BlockPlace, type ReaderInks, type ReaderPageType, type VersePlace } from '@/components/bible/ReaderBlock';
+import { useVerseHold } from '@/components/bible/useVerseHold';
 import { VerseLight } from '@/components/bible/VerseLight';
 import { LinesToCome, type LineToCome } from '@/components/light/LinesToCome';
 import { Button } from '@/components/ui';
@@ -68,7 +69,13 @@ export interface ReaderChrome {
   onHidden: (hidden: boolean) => void;
 }
 
+export interface ChapterPageHandle {
+  /** Goes along with a finger on the line of verses. `rests` once it has let go there. */
+  follow: (verse: number, rests: boolean) => void;
+}
+
 interface ChapterPageProps extends ReaderPageType {
+  ref?: Ref<ChapterPageHandle>;
   number: number;
   active: boolean;
   /** Its page turn is over. */
@@ -80,6 +87,8 @@ interface ChapterPageProps extends ReaderPageType {
   inks: ReaderInks;
   layoutKey: string;
   width: number;
+  /** The margin beside the words. */
+  side: number;
   frameStyle: ViewStyle;
   contentStyle: ViewStyle;
   chosen: ReadonlySet<number>;
@@ -89,7 +98,8 @@ interface ChapterPageProps extends ReaderPageType {
   chrome: ReaderChrome;
   scrollGesture: NativeGesture;
   onPressVerse: (verse: number) => void;
-  onHoldVerse: (verse: number) => void;
+  /** A held finger is on a verse. `starts` for the first one it is on. */
+  onHoldVerse: (verse: number, starts: boolean) => void;
   /** The verse at the top of the page, once a scroll comes to rest. */
   onReadTo: (number: number, verse: number) => void;
   onNext: () => void;
@@ -109,7 +119,8 @@ function ChapterToCome() {
 
 /** One chapter, with its own scroll. The pager keeps the ones beside it ready. */
 export const ChapterPage = React.memo(function ChapterPage({
-  number, active, settled, translation, pageLayout, showNumbers, redLetters, inks, layoutKey, width, frameStyle, contentStyle,
+  ref,
+  number, active, settled, translation, pageLayout, showNumbers, redLetters, inks, layoutKey, width, side, frameStyle, contentStyle,
   chosen, coveredBelow, target, chrome, scrollGesture, onPressVerse, onHoldVerse, onReadTo, onNext, onOpenNavigator,
   fontSize, lineHeight, fontFamily, fontScale,
 }: ChapterPageProps) {
@@ -153,6 +164,7 @@ export const ChapterPage = React.memo(function ChapterPage({
   const viewHeightRef = useRef(0);
   const topsRef = useRef<Record<number, number>>({});
   const bottomsRef = useRef<Record<number, number>>({});
+  const blocksRef = useRef(new Map<string, BlockPlace>());
   const draggingRef = useRef(false);
   /** How far the page had gone up when it last came to rest. */
   const restedAtRef = useRef(0);
@@ -223,13 +235,16 @@ export const ChapterPage = React.memo(function ChapterPage({
     if (!wantRef.current) wantRef.current = { verse, found: false, glides: false };
     topsRef.current = {};
     bottomsRef.current = {};
+    blocksRef.current.clear();
     setKeysRef.current = { contentKey, layoutKey };
   }
 
+  const guided = useAnimatedRef<Animated.ScrollView>();
   const setScrollViewRef = useCallback((node: ScrollView | null) => {
     scrollRef.current = node;
+    if (node) guided(node as unknown as Animated.ScrollView);
     if (node === null) scrollNativeTargetRef.current = null;
-  }, []);
+  }, [guided]);
   const scrollPageTo = useCallback((y: number, animated: boolean) => {
     draggingRef.current = false;
     restedAtRef.current = y;
@@ -266,6 +281,40 @@ export const ChapterPage = React.memo(function ChapterPage({
       }
     }, PLACES_SETTLE_MS);
   }, [reducedMotion, scrollPageTo, verses]);
+  // Along the line of verses the page is drawn after the finger on the UI thread.
+  const guide = useSharedValue(-1);
+  useAnimatedReaction(() => guide.value, (y, before) => {
+    if (y >= 0 && before !== null && y !== before) scrollTo(guided, 0, y, false);
+  }, [guided]);
+  useImperativeHandle(ref, () => ({
+    follow: (wanted, rests) => {
+      const verse = nearestVerse(verses, wanted);
+      const top = topsRef.current[verse];
+      if (top === undefined) {
+        // Not built this far yet.
+        wantRef.current = { verse, found: rests, glides: false };
+        setShown(layout.length);
+      } else {
+        const range = Math.max(0, contentHeightRef.current - viewHeightRef.current);
+        const y = verse === 1 ? 0 : Math.min(range, Math.max(0, top - ROOM_ABOVE_FOUND));
+        wantRef.current = null;
+        draggingRef.current = false;
+        restedAtRef.current = y;
+        anchorRef.current = verse;
+        bySelf.value = true;
+        if (timersRef.current.rest) clearTimeout(timersRef.current.rest);
+        timersRef.current.rest = setTimeout(() => { bySelf.value = false; }, OWN_GLIDE_MS);
+        guide.value = offset.value;
+        guide.value = reducedMotion ? y : withTiming(y, Move.arrive);
+      }
+      if (!rests) return;
+      onReadTo(number, verse);
+      if (top === undefined) return;
+      setFoundVerse(verse);
+      if (timersRef.current.found) clearTimeout(timersRef.current.found);
+      timersRef.current.found = setTimeout(() => setFoundVerse(null), FOUND_LIGHT_MS);
+    },
+  }), [bySelf, guide, layout.length, number, offset, onReadTo, reducedMotion, verses]);
   const handleScrollViewLayout = useCallback((event: LayoutChangeEvent) => {
     const { height } = event.nativeEvent.layout;
     // A window that turns can keep the width of its words and still lose height.
@@ -301,13 +350,14 @@ export const ChapterPage = React.memo(function ChapterPage({
   const [litPlaces, setLitPlaces] = useState(0);
   const activeKeysRef = useRef({ contentKey, layoutKey });
   activeKeysRef.current = { contentKey, layoutKey };
-  const handlePlace = useCallback((reportContentKey: string, reportLayoutKey: string, places: VersePlace[]) => {
+  const handlePlace = useCallback((reportContentKey: string, reportLayoutKey: string, places: VersePlace[], stands: BlockPlace) => {
     if (!isCurrentBibleLayoutReport({
       reportContentKey,
       reportLayoutKey,
       activeContentKey: activeKeysRef.current.contentKey,
       activeLayoutKey: activeKeysRef.current.layoutKey,
     })) return;
+    blocksRef.current.set(stands.id, stands);
     for (const { verse, opens, top, bottom } of places) {
       if (opens) {
         topsRef.current[verse] = top;
@@ -466,11 +516,46 @@ export const ChapterPage = React.memo(function ChapterPage({
   }, [anyChosen, chosen, foundVerse, litPlaces]);
   useEffect(() => { litRef.current = anyChosen ? [...chosen] : foundVerse !== null ? [foundVerse] : []; }, [anyChosen, chosen, foundVerse]);
 
-  // A verse chosen low on the page is lifted clear of the tray.
+  // A verse chosen low on the page is lifted clear of the tray, once no finger is on it.
+  const clearTray = useCallback((from: number) => {
+    const y = trayRef.current.clear(from);
+    if (y > from) scrollPageTo(y, !reducedMotion);
+  }, [reducedMotion, scrollPageTo]);
+  /** Where the words begin in the column. A hold belongs to them, and not to the title or the card for the next chapter. */
+  const wordsRef = useRef({ x: 0, y: 0 });
+  const handleWordsLayout = useCallback((event: LayoutChangeEvent) => {
+    const { x, y } = event.nativeEvent.layout;
+    wordsRef.current = { x, y };
+  }, []);
+  const verseHold = useVerseHold({
+    scroll: guided,
+    offset,
+    verseUnder: (fingerX, fingerY) => {
+      const x = fingerX + wordsRef.current.x;
+      const y = fingerY + wordsRef.current.y;
+      let nearest: BlockPlace | null = null;
+      let away = Infinity;
+      for (const block of blocksRef.current.values()) {
+        const distance = Math.max(block.top - y, y - block.bottom, 0);
+        if (distance < away) [nearest, away] = [block, distance];
+      }
+      return nearest?.verseUnder(x, y) ?? null;
+    },
+    room: () => ({
+      top: paddingTop,
+      bottom: viewHeightRef.current - coveredBelow,
+      range: Math.max(0, contentHeightRef.current - viewHeightRef.current),
+    }),
+    onHold: onHoldVerse,
+    onLetGo: (y) => {
+      restedAtRef.current = y;
+      clearTray(y);
+    },
+  });
+  const { heldRef } = verseHold;
   useEffect(() => {
-    const y = trayRef.current.clear(offset.value);
-    if (y > offset.value) scrollPageTo(y, !reducedMotion);
-  }, [anyChosen, chosen, contentStyle.paddingTop, coveredBelow, offset, reducedMotion, scrollPageTo]);
+    if (!heldRef.current) clearTray(offset.value);
+  }, [anyChosen, chosen, clearTray, contentStyle.paddingTop, coveredBelow, heldRef, offset]);
 
   const seen = useSharedValue(placed ? 1 : 0);
   useEffect(() => {
@@ -515,7 +600,7 @@ export const ChapterPage = React.memo(function ChapterPage({
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={arriving}>
-          <View ref={rootRef} collapsable={false} style={[frameStyle, styles.column]}>
+          <View ref={rootRef} collapsable={false} style={[frameStyle, { paddingHorizontal: side }]}>
             <VerseLight place={lightPlace} width={width} />
             <ChapterOpening
               key={`opening-${fontScale}`}
@@ -538,30 +623,34 @@ export const ChapterPage = React.memo(function ChapterPage({
             ) : null}
             {/* PERF: no inline closures here, and strings where a list is needed, so
                 choosing a verse renders only the blocks it touches. */}
-            {layout.slice(0, count).map((block) => (
-              <ReaderBlock
-                key={`${contentKey}:${block.id}`}
-                block={block}
-                inks={inks}
-                verseByVerse={pageLayout === 'verses'}
-                showNumbers={showNumbers}
-                chosen={anyChosen ? listOf(block.pieces, (verse) => chosen.has(verse)) : ''}
-                marked={listOf(block.pieces, (verse) => Boolean(colorsByVerse[verse]))
-                  .split(',').filter(Boolean).map((verse) => `${verse}:${colorsByVerse[Number(verse)]}`).join(',')}
-                noted={listOf(block.pieces, (verse) => notedVerses.has(verse))}
-                dim={dim}
-                contentKey={contentKey}
-                layoutKey={layoutKey}
-                rootRef={rootRef}
-                onPress={onPressVerse}
-                onHold={onHoldVerse}
-                onPlace={handlePlace}
-                fontSize={fontSize}
-                lineHeight={lineHeight}
-                fontFamily={fontFamily}
-                fontScale={fontScale}
-              />
-            ))}
+            <GestureDetector gesture={verseHold.gesture}>
+              <View collapsable={false} onLayout={handleWordsLayout}>
+                {layout.slice(0, count).map((block) => (
+                  <ReaderBlock
+                    key={`${contentKey}:${block.id}`}
+                    block={block}
+                    inks={inks}
+                    verseByVerse={pageLayout === 'verses'}
+                    showNumbers={showNumbers}
+                    chosen={anyChosen ? listOf(block.pieces, (verse) => chosen.has(verse)) : ''}
+                    marked={listOf(block.pieces, (verse) => Boolean(colorsByVerse[verse]))
+                      .split(',').filter(Boolean).map((verse) => `${verse}:${colorsByVerse[Number(verse)]}`).join(',')}
+                    noted={listOf(block.pieces, (verse) => notedVerses.has(verse))}
+                    dim={dim}
+                    contentKey={contentKey}
+                    layoutKey={layoutKey}
+                    side={side}
+                    rootRef={rootRef}
+                    onPress={onPressVerse}
+                    onPlace={handlePlace}
+                    fontSize={fontSize}
+                    lineHeight={lineHeight}
+                    fontFamily={fontFamily}
+                    fontScale={fontScale}
+                  />
+                ))}
+              </View>
+            </GestureDetector>
             {complete && layout.length > 0 ? (
               <ChapterEnd key={`end-${fontScale}`} finished={finished} bookDone={bookDone} next={next} onNext={onNext} />
             ) : null}
@@ -574,7 +663,6 @@ export const ChapterPage = React.memo(function ChapterPage({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  column: { paddingHorizontal: Spacing['8'] },
   toCome: { paddingTop: Spacing['6'] },
   failed: { alignItems: 'center', gap: Spacing['5'], paddingTop: Spacing['10'] },
   failedText: { ...Type.read.text.base, textAlign: 'center' },

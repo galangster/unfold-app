@@ -15,7 +15,7 @@ import { RANGY_BUNDLE } from './rangy-bundle';
 import { alpha } from '@/components/ui/utils/alpha';
 import { DarkColors, Fixed, LightColors } from '@/constants/colors';
 import { FontSize as TypeSize, Leading, Tracking, WebFontStack } from '@/constants/fonts';
-import { HIGHLIGHT_COLORS, highlightInk, highlighterStroke, HIGHLIGHT_STROKE_FIT, webFontNameFor } from '@/constants/bible-highlight-colors';
+import { HIGHLIGHT_COLORS, WORDS_ON_INK, highlightInk, highlighterStroke, HIGHLIGHT_STROKE_FIT, webFontNameFor } from '@/constants/bible-highlight-colors';
 import { parseWebViewLayoutGeneration, parseWebViewParagraphYs, WEBVIEW_COLLECT_PARAGRAPH_YS_JS } from '@/lib/reader-scroll-anchor';
 import { useDevotionalWebFont } from '@/lib/devotional-web-fonts';
 import {
@@ -1334,12 +1334,10 @@ function buildThemeVars(fontSize: FontSize, accentColor: string, isDark: boolean
     '--toolbar-fg': theme.text,
     '--scripture-underline': `${accentColor}60`,
   };
-  // Stroke in both themes; text keeps its own color. `currentColor`
-  // rather than `inherit` — CSS-wide keywords are not valid custom-property
-  // values, and `color: currentColor` behaves exactly like `color: inherit`.
+  // The stroke lies behind the words in both themes, and at night they turn brighter on it.
   HIGHLIGHT_COLOR_NAMES.forEach((color) => {
     vars[`--hl-${color}-bg`] = highlighterStroke(highlightInk(color, isDark));
-    vars[`--hl-${color}-color`] = 'currentColor';
+    vars[`--hl-${color}-color`] = WORDS_ON_INK[isDark ? 'dark' : 'light'].text;
   });
   return {
     declarations: Object.entries(vars).map(([name, value]) => `${name}: ${value};`).join(' '),
@@ -2071,13 +2069,12 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
        0.75em and descenders end 0.24em below, so the band starts 0.24em
        down and runs 1.09em: ~0.05em of ink above ascenders and below
        descenders, centred on the letters instead of floating high.
-       Uneven corners and cloned box-decoration make a wrapped highlight read
-       as one felt-tip sweep with rounded ends on every line. */
+       The gradient's clear ends cut the stroke at a slant, and cloned
+       box-decoration gives every line of a wrapped highlight its own. */
     mark {
       color: inherit;
-      padding: 0 0.14em;
-      margin: 0 -0.14em;
-      border-radius: 0.55em 0.3em 0.5em 0.35em;
+      padding: 0 0.24em;
+      margin: 0 -0.24em;
       -webkit-box-decoration-break: clone;
       box-decoration-break: clone;
       background-color: transparent;

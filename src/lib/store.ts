@@ -7,6 +7,7 @@ import { AppState } from 'react-native';
 import { InterFontFamily, SourceSerifFontFamily, FontSize } from '@/constants/fonts';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { ReadingMargin } from './reading-margins';
 import type { ThemeCategory, DevotionalType } from '../constants/devotional-types';
 import type { CompanionMemory } from './companion-notes';
 import type { CompanionPersonality } from './companion-personality';
@@ -193,6 +194,8 @@ export interface BibleReaderSettings {
   translation: 'BSB' | 'KJV';
   /** How the chapter is set. Paragraphs, unless the reader chose otherwise. */
   pageLayout?: 'paragraphs' | 'verses';
+  /** The space beside the words. Medium, unless the reader chose otherwise. */
+  margin?: ReadingMargin;
   /** The words of Jesus in red. On, unless the reader turned it off. */
   redLetters?: boolean;
 }
