@@ -56,39 +56,54 @@ export interface ColorTheme {
   error: string;
 }
 
+/** A color at a strength, written as `rgba()`. `alpha()` does this for a color of the theme. */
+function tint(hex: string, strength: number): string {
+  const value = parseInt(hex.slice(1), 16);
+  return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, ${strength})`;
+}
+
+// What each theme is mixed from. Its quiet words, fills and lines are strengths of
+// one ink, so changing the ink here changes them all.
+const NIGHT = '#0A0A0A';
+const CREAM = '#F5F0EB';
+const PAPER = '#FAF7F2';
+const INK = '#1C1710';
+/** The ink in fills on paper. It is browner than the words, which would lie on it as gray. */
+const SEPIA = '#60481C';
+
 // Dark theme (default)
 export const DarkColors: ColorTheme = {
   // Primary backgrounds
-  background: '#0A0A0A',
+  background: NIGHT,
   backgroundPure: '#000000',
   backgroundElevated: '#141210',
 
   // Text hierarchy
-  text: '#F5F0EB',
-  textMuted: 'rgba(245, 240, 235, 0.6)',
-  textSubtle: 'rgba(245, 240, 235, 0.4)',
-  textHint: 'rgba(245, 240, 235, 0.25)',
+  text: CREAM,
+  textMuted: tint(CREAM, 0.6),
+  textSubtle: tint(CREAM, 0.4),
+  textHint: tint(CREAM, 0.25),
 
   // Interactive elements
-  fillSubtle: 'rgba(245, 240, 235, 0.055)',
-  fillSelected: 'rgba(245, 240, 235, 0.16)',
-  inputBackground: 'rgba(245, 240, 235, 0.05)',
-  inputBackgroundFocused: 'rgba(245, 240, 235, 0.08)',
-  buttonBackground: 'rgba(245, 240, 235, 0.08)',
-  buttonBackgroundPressed: 'rgba(245, 240, 235, 0.14)',
+  fillSubtle: tint(CREAM, 0.055),
+  fillSelected: tint(CREAM, 0.16),
+  inputBackground: tint(CREAM, 0.05),
+  inputBackgroundFocused: tint(CREAM, 0.08),
+  buttonBackground: tint(CREAM, 0.08),
+  buttonBackgroundPressed: tint(CREAM, 0.14),
 
   // Borders
-  border: 'rgba(245, 240, 235, 0.08)',
-  borderFocused: 'rgba(245, 240, 235, 0.18)',
-  borderStrong: 'rgba(245, 240, 235, 0.28)',
+  border: tint(CREAM, 0.08),
+  borderFocused: tint(CREAM, 0.18),
+  borderStrong: tint(CREAM, 0.28),
 
   // Glass effect (for liquid glass menu)
-  glassBackground: 'rgba(245, 240, 235, 0.12)',
-  glassBorder: 'rgba(245, 240, 235, 0.18)',
+  glassBackground: tint(CREAM, 0.12),
+  glassBorder: tint(CREAM, 0.18),
 
   // Accent - warm gold (the signature)
   accent: '#C8A55C',
-  contrastText: '#0A0A0A',
+  contrastText: NIGHT,
 
   // Status
   success: 'rgba(74, 222, 128, 0.9)',
@@ -98,38 +113,37 @@ export const DarkColors: ColorTheme = {
 // Light theme - warm, paper-like aesthetic
 export const LightColors: ColorTheme = {
   // Primary backgrounds - warm cream/paper tones
-  background: '#FAF7F2',
+  background: PAPER,
   backgroundPure: '#FFFFFF',
   backgroundElevated: '#FFFFFF',
 
   // Text hierarchy - warm dark tones
-  text: '#1C1710',
-  textMuted: 'rgba(28, 23, 16, 0.68)',
-  textSubtle: 'rgba(28, 23, 16, 0.55)',
-  textHint: 'rgba(28, 23, 16, 0.40)',
+  text: INK,
+  textMuted: tint(INK, 0.68),
+  textSubtle: tint(INK, 0.55),
+  textHint: tint(INK, 0.4),
 
   // Interactive elements
-  fillSubtle: 'rgba(28, 23, 16, 0.045)',
-  fillSelected: 'rgba(28, 23, 16, 0.10)',
-  // Fills on cream. The ink in them is browner than the words, which would lie on it as gray.
-  inputBackground: 'rgba(96, 72, 28, 0.08)',
-  inputBackgroundFocused: 'rgba(96, 72, 28, 0.12)',
-  buttonBackground: 'rgba(96, 72, 28, 0.13)',
-  buttonBackgroundPressed: 'rgba(96, 72, 28, 0.18)',
+  fillSubtle: tint(INK, 0.045),
+  fillSelected: tint(INK, 0.1),
+  inputBackground: tint(SEPIA, 0.08),
+  inputBackgroundFocused: tint(SEPIA, 0.12),
+  buttonBackground: tint(SEPIA, 0.13),
+  buttonBackgroundPressed: tint(SEPIA, 0.18),
 
   // Borders
-  border: 'rgba(28, 23, 16, 0.10)',
-  borderFocused: 'rgba(28, 23, 16, 0.18)',
-  borderStrong: 'rgba(28, 23, 16, 0.25)',
+  border: tint(INK, 0.1),
+  borderFocused: tint(INK, 0.18),
+  borderStrong: tint(INK, 0.25),
 
   // Glass effect
   glassBackground: 'rgba(255, 255, 255, 0.9)',
-  glassBorder: 'rgba(28, 23, 16, 0.08)',
+  glassBorder: tint(INK, 0.08),
 
   // Accent - deep warm gold for light mode. 5.60:1 on cream and 4.5:1 on a
   // 15% wash of itself, which is how selected chips and callouts use it.
   accent: '#78602B',
-  contrastText: '#FAF7F2',
+  contrastText: PAPER,
 
   // Status
   success: 'rgba(34, 197, 94, 0.9)',

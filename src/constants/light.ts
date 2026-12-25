@@ -36,7 +36,7 @@ export const Glowing = {
   mark: { dark: 0.42, light: 0.6 },
   /** The sun of a finished day. */
   sun: { dark: 0.5, light: 0.85 },
-  /** Beneath the one thing to do now. */
+  /** Beneath the first line of the journal's open page. */
   action: { dark: 0.34, light: 0.42 },
   /** Under the lit tab. */
   tab: { dark: 0.26, light: 0.4 },
@@ -56,6 +56,23 @@ export const Sheen = {
   touchQuiet: { dark: 0.2, light: 0.34 },
   /** A band of light passing over. */
   pass: { dark: 0.3, light: 0.08 },
+} as const;
+
+/**
+ * The main button's sunrise (`FirstLight`), as shares of the strength it is drawn
+ * at. On paper its words are the pale part, so there the light is held back
+ * behind them until they keep 4.5 to 1, and shines below them; first-light.test.ts
+ * measures it for every accent.
+ */
+export const Sunlit = {
+  /** The sun behind the words. */
+  soft: { dark: 1, light: 0.2 },
+  /** The rings. */
+  thin: { dark: 1, light: 0.45 },
+  /** What it gives the page around it. */
+  halo: { rest: 1, lit: 1.5 },
+  /** White light on gold. On paper it is the accent's own light color. */
+  warm: '#FFF6E0',
 } as const;
 
 /** How light moves (ms and curve), by what happened. */

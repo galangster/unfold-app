@@ -2902,7 +2902,7 @@ function OnboardingFlow() {
                 color: colors.text,
                 textAlignVertical: 'top',
                 paddingTop: 0,
-                minHeight: 60,
+                minHeight: Size.row,
               }}
               multiline
               maxLength={INPUT_LIMITS.LONG_TEXT.max}
@@ -3385,7 +3385,7 @@ function OnboardingFlow() {
                       color: colors.text,
                       textAlignVertical: 'top',
                       paddingTop: 0,
-                      minHeight: 60,
+                      minHeight: Size.row,
                     }}
                     multiline
                     maxLength={500}

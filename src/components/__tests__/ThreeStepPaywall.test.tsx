@@ -274,10 +274,9 @@ function findByLabel(tree: any, label: string) {
   );
 }
 
-// The primary CTA is the only pressable in the file with activeOpacity 0.7.
 function primaryCTA(tree: any) {
   const cta = tree.root.findAll(
-    (n: any) => n.props?.activeOpacity === 0.7 && typeof n.props?.onPress === 'function',
+    (n: any) => n.props?.testID === 'paywall-primary-cta' && typeof n.props?.onPress === 'function',
   )[0];
   if (!cta) throw new Error('primary CTA not found');
   return cta;

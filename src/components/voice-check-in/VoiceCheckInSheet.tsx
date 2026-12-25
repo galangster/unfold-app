@@ -970,7 +970,7 @@ const styles = StyleSheet.create({
   savedActions: { flexDirection: 'row', gap: Spacing['2'] },
   savedAction: { flex: 1 },
   retentionNote: { ...Type.read.text.xs },
-  transcriptInput: { minHeight: 64, maxHeight: 104, ...Type.read.text.sm },
+  transcriptInput: { minHeight: Size.rowLarge, maxHeight: 104, ...Type.read.text.sm },
   transcriptLink: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing['2'] },
   transcriptLinkText: { ...Type.line.medium.sm },
   sendButton: { flex: 1 },

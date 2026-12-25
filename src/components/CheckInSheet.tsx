@@ -16,6 +16,8 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
+import { FirstLight } from '@/components/light/FirstLight';
+import { useTouchLight } from '@/components/light/TouchLight';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -560,20 +562,27 @@ function NotSavedButton({
   const textStyle = primary
     ? [styles.doneButtonText, { color: colors.background }]
     : [styles.skipText, { color: colors.textMuted }];
+  const { answers, state, touch } = useTouchLight();
   // The width label holds the size, and the label in view is drawn over it.
   const overlaid = widthLabel !== label;
 
   return (
     <PressFade
       onPress={onPress}
+      onPressIn={touch.onPressIn}
+      onPressOut={touch.onPressOut}
+      activeOpacity={primary && answers ? PressOpacity.none : undefined}
       style={primary ? [styles.doneButton, { backgroundColor: colors.accent }] : styles.skipButton}
       hitSlop={{ top: Reach.close, bottom: Reach.close }}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <CheckInText style={[textStyle, overlaid && styles.widthLabel]}>
-        {widthLabel}
-      </CheckInText>
+      {primary ? <FirstLight fill={colors.accent} radius={Corner.buttonLarge} touch={state} /> : null}
+      <View pointerEvents="none">
+        <CheckInText style={[textStyle, overlaid && styles.widthLabel]}>
+          {widthLabel}
+        </CheckInText>
+      </View>
       {overlaid && (
         <View pointerEvents="none" style={styles.labelOverWidthLabel}>
           <CheckInText style={textStyle}>{label}</CheckInText>

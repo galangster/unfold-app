@@ -91,12 +91,22 @@ describe('the light in a button', () => {
   });
 
   it('draws no light for a finger until there has been one', () => {
-    const { tree } = draw(<Button label="Continue" onPress={() => {}} />);
+    const { tree } = draw(<Button variant="secondary" label="Not now" onPress={() => {}} />);
     const pools = () => tree.root.findAll((node) => (node.type as unknown) === 'Ellipse').length;
     expect(pools()).toBe(0);
     const touchable = tree.root.findAll((node) => typeof node.props.onPressIn === 'function')[0];
     act(() => touchable.props.onPressIn({ nativeEvent: { locationX: 20, locationY: 10 } }));
     expect(pools()).toBeGreaterThan(0);
+  });
+
+  it('is the sunrise on a gold button, and only while it can be used', () => {
+    const { FirstLight } = jest.requireMock('@/components/light/FirstLight') as { FirstLight: React.ComponentType };
+    const suns = (element: React.ReactElement) => draw(element).tree.root.findAllByType(FirstLight).length;
+    expect(suns(<Button label="Continue" onPress={() => {}} />)).toBe(1);
+    expect(suns(<Button label="Continue" loading onPress={() => {}} />)).toBe(1);
+    expect(suns(<Button label="Continue" disabled onPress={() => {}} />)).toBe(0);
+    expect(suns(<Button label="Delete" variant="destructive" onPress={() => {}} />)).toBe(0);
+    expect(suns(<Button label="Not now" variant="secondary" onPress={() => {}} />)).toBe(0);
   });
 });
 

@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   dock: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 68,
+    minHeight: Size.rowTall,
     borderWidth: Stroke.line,
     borderRadius: Corner.cardPanel,
     paddingRight: Spacing[1],

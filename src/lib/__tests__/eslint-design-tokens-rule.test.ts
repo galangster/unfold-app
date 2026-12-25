@@ -1,4 +1,5 @@
 import { Linter } from 'eslint';
+import { Size } from '@/constants/spacing';
 
 const RULE = 'unfold/design-tokens';
 const rule = jest.requireActual('../../../eslint-rules/design-tokens');
@@ -46,6 +47,7 @@ describe('unfold/design-tokens', () => {
     ['one side of a tint', 'export const s = (dark) => alpha(colors.accent, dark ? 0.2 : Tint.soft);'],
     ['a line thickness', 'export const s = { borderBottomWidth: 1 };'],
     ['a touch area', 'export const s = { minHeight: 44 };'],
+    ...[Size.row, Size.rowLarge, Size.rowTall].map((height) => [`a row of ${height}`, `export const s = { minHeight: ${height} };`]),
     ['an icon weight', 'export const s = <Gift weight="bold" />;'],
     ['a vibration', "import * as Haptics from 'expo-haptics';"],
     ['an icon size', 'export const s = <CaretIcon size={18} />;'],

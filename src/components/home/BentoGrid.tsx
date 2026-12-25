@@ -6,7 +6,7 @@ import { PressFade } from '@/components/ui/PressFade';
 import Animated from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { CaretRightIcon, PlusIcon } from '@/components/icons';
-import { Spacing, IconSize, IconWeight, Page } from '@/constants/spacing';
+import { Spacing, IconSize, IconWeight, Page, Size } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   },
   box: {
     flex: 1,
-    minHeight: 58,
+    minHeight: Size.row,
     paddingVertical: Spacing['3'],
     paddingHorizontal: Spacing['3'],
     flexDirection: 'row',

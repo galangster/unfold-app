@@ -97,7 +97,7 @@ const DashboardWidget = (
         glyphIdle: 'rgba(28,23,16,0.18)',
         accent: '#78602B',
         accentSoft: '#78602B',
-        accentFill: 'rgba(120, 96, 43,0.10)',
+        accentFill: 'rgba(120,96,43,0.1)',
       }
     : {
         bg: '#0A0A0A',

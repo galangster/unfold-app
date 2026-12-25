@@ -75,7 +75,7 @@ export const Glow = {
   card: { shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 24, elevation: 4 },
   /** The one lit action on an empty or finishing screen. */
   strong: { shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 8 },
-  /** Breathing halo behind the paywall action. */
+  /** Halo behind the picture a reader shares. */
   halo: { shadowOffset: { width: 0, height: 0 }, shadowOpacity: Platform.OS === 'ios' ? 1 : 0, shadowRadius: 34, elevation: 18 },
   /** Under a book on the shelf, whose cover sets the rest. */
   book: { shadowOpacity: 0.21 },
@@ -89,7 +89,7 @@ export const Glow = {
 // dark mode carry a single low-alpha warm-white ring instead (drawn as a
 // border — RN has no spread-only shadow). Light mode keeps the Shadow tier.
 // Use for depth (cards, sheets, toasts); deliberate accent GLOWS (e.g. the
-// home hero, paywall CTA) are a different tool and stay hand-tuned.
+// home hero) are a different tool and stay hand-tuned.
 // ---------------------------------------------------------------------------
 
 const ring = (opacity: number) => alpha(DarkColors.text, opacity);

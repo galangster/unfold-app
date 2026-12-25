@@ -528,7 +528,7 @@ export function DevotionalContent({
         {passage ? (
           <ScriptureVerseBlock passage={passage} textStyle={scriptureTextStyle} mutedColor={colors.textMuted} isDark={isDark} />
         ) : (
-          <Text style={[scriptureTextStyle, { textAlign: 'left', minHeight: displayScripture ? 'auto' : 60 }]}>
+          <Text style={[scriptureTextStyle, { textAlign: 'left', minHeight: displayScripture ? 'auto' : Size.row }]}>
             {displayScripture ? `\u201C${stripOuterQuotes(displayScripture)}\u201D` : `Scripture text not available for ${day.scriptureReference || 'this passage'}.`}
           </Text>
         )}

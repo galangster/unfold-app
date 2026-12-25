@@ -39,6 +39,14 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
     serif: 'SourceSerifPro-Regular',
   };
 
+  // Always dark: the banner pins its own background. `bun run sync:tokens` keeps this copy.
+  const c = {
+    bg: '#0A0A0A',
+    text: '#F5F0EB',
+    textMuted: 'rgba(245,240,235,0.6)',
+    accent: '#C8A55C',
+  };
+
   const title = props.devotionalTitle ?? 'Unfold';
   const dayTitle = props.dayTitle ?? 'Reading...';
   const day = props.dayNumber ?? 1;
@@ -59,7 +67,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         modifiers={[
           padding({ all: 14 }),
           frame({ maxWidth: Infinity }),
-          activityBackgroundTint('#0A0A0A'),
+          activityBackgroundTint(c.bg),
         ]}
       >
         <HStack>
@@ -67,7 +75,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
             <Text
               modifiers={[
                 font({ family: F.uiSemi, size: 11 }),
-                foregroundStyle('#C8A55C'),
+                foregroundStyle(c.accent),
               ]}
             >
               {title}
@@ -75,7 +83,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
             <Text
               modifiers={[
                 font({ family: F.display, size: 15 }),
-                foregroundStyle('#F5F0EB'),
+                foregroundStyle(c.text),
               ]}
             >
               {dayTitle}
@@ -83,7 +91,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
             <Text
               modifiers={[
                 font({ family: F.ui, size: 11 }),
-                foregroundStyle('rgba(245,240,235,0.6)'),
+                foregroundStyle(c.textMuted),
               ]}
             >
               Day {day} of {total}
@@ -96,12 +104,12 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
             <Image
               systemName={isListening ? 'waveform' : 'book.fill'}
               size={18}
-              color="#C8A55C"
+              color={c.accent}
             />
             <Text
               modifiers={[
                 font({ family: F.display, size: 20 }),
-                foregroundStyle('#F5F0EB'),
+                foregroundStyle(c.text),
               ]}
             >
               {elapsed}m
@@ -112,13 +120,13 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         {/* Progress indicator */}
         <ProgressView
           value={progressPercent / 100}
-          modifiers={[tint('#C8A55C'), padding({ top: 8 })]}
+          modifiers={[tint(c.accent), padding({ top: 8 })]}
         />
         <HStack modifiers={[padding({ top: 4 })]}>
           <Text
             modifiers={[
               font({ family: F.uiMedium, size: 11 }),
-              foregroundStyle('rgba(245,240,235,0.6)'),
+              foregroundStyle(c.textMuted),
             ]}
           >
             {progressPercent}%
@@ -128,12 +136,12 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
             <Image
               systemName="flame.fill"
               size={10}
-              color="#C8A55C"
+              color={c.accent}
             />
             <Text
               modifiers={[
                 font({ family: F.uiSemi, size: 11 }),
-                foregroundStyle('#C8A55C'),
+                foregroundStyle(c.accent),
               ]}
             >
               {streak}
@@ -148,7 +156,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
       <Image
         systemName={isListening ? 'waveform' : 'book.fill'}
         size={12}
-        color="#C8A55C"
+        color={c.accent}
       />
     ),
 
@@ -157,7 +165,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
       <Text
         modifiers={[
           font({ family: F.display, size: 12 }),
-          foregroundStyle('#F5F0EB'),
+          foregroundStyle(c.text),
         ]}
       >
         {elapsed}m
@@ -169,7 +177,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
       <Image
         systemName={isListening ? 'waveform' : 'book.fill'}
         size={10}
-        color="#C8A55C"
+        color={c.accent}
       />
     ),
 
@@ -179,7 +187,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         <Text
           modifiers={[
             font({ family: F.uiSemi, size: 13 }),
-            foregroundStyle('#F5F0EB'),
+            foregroundStyle(c.text),
           ]}
         >
           {dayTitle}
@@ -192,7 +200,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
       <Image
         systemName={isListening ? 'waveform' : 'book.fill'}
         size={22}
-        color="#C8A55C"
+        color={c.accent}
       />
     ),
 
@@ -202,7 +210,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         <Text
           modifiers={[
             font({ family: F.display, size: 18 }),
-            foregroundStyle('#F5F0EB'),
+            foregroundStyle(c.text),
           ]}
         >
           {elapsed}m
@@ -210,7 +218,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         <Text
           modifiers={[
             font({ family: F.ui, size: 11 }),
-            foregroundStyle('rgba(245,240,235,0.6)'),
+            foregroundStyle(c.textMuted),
           ]}
         >
           of {totalMin}m
@@ -224,7 +232,7 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
         <Text
           modifiers={[
             font({ family: F.ui, size: 11 }),
-            foregroundStyle('rgba(245,240,235,0.6)'),
+            foregroundStyle(c.textMuted),
           ]}
         >
           {title} — Day {day} of {total}
@@ -234,12 +242,12 @@ const ReadingSession = (props: ReadingSessionProps): LiveActivityLayout => {
           <Image
             systemName="flame.fill"
             size={10}
-            color="#C8A55C"
+            color={c.accent}
           />
           <Text
             modifiers={[
               font({ family: F.uiSemi, size: 11 }),
-              foregroundStyle('#C8A55C'),
+              foregroundStyle(c.accent),
             ]}
           >
             {streak}

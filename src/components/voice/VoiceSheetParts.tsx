@@ -357,7 +357,7 @@ export const voiceSheetStyles = StyleSheet.create({
   stopButton: { width: '100%' },
   playbackCard: {
     width: '100%',
-    minHeight: 68,
+    minHeight: Size.rowTall,
     borderRadius: Corner.cardPanel,
     borderWidth: Stroke.hair,
     flexDirection: 'row',

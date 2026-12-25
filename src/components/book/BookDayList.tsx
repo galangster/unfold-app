@@ -3,7 +3,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { FontFamily } from '@/constants/fonts';
 import { Type, Typography } from '@/constants/typography';
-import { Spacing, IconSize, Stroke } from '@/constants/spacing';
+import { Spacing, IconSize, Stroke, Size } from '@/constants/spacing';
 import { CaretRightIcon, CheckIcon } from '@/components/icons';
 import type { ColorTheme } from '@/constants/colors';
 import type { Devotional } from '@/lib/store';
@@ -86,7 +86,7 @@ export function BookDayList({ devotional, seriesPaused, now, colors, onOpenDay, 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], minHeight: 60, paddingVertical: Spacing['4'], borderBottomWidth: Stroke.hair },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing['3'], minHeight: Size.row, paddingVertical: Spacing['4'], borderBottomWidth: Stroke.hair },
   // Set apart from "Start a new series" above it, which it doesn't belong to.
   heading: { ...Typography.cardMeta, marginTop: Spacing['8'], marginBottom: Spacing['1'] },
   number: { ...Type.line.text.sm, minWidth: 24, fontVariant: ['tabular-nums'] },
