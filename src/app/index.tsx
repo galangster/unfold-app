@@ -31,8 +31,8 @@ import { reportAbandonedOnboarding } from '@/lib/onboarding-telemetry';
 import { getDeviceId } from '@/lib/mmkv-storage';
 import { useTheme } from '@/lib/theme';
 import { logger } from '@/lib/logger';
-import { hasPendingNotificationNavigation, hasSettledInitialNotificationHydration } from '@/lib/push-notifications';
-import { getCompletedUserRedirectDisposition } from '@/lib/push-notification-helpers';
+import { hasPendingNotificationNavigation, hasSettledInitialNotificationHydration, initialNotificationHydration } from '@/lib/push-notifications';
+import { getCompletedUserRedirectDisposition, HYDRATION_WAIT_MS } from '@/lib/push-notification-helpers';
 
 // The offer can replace the welcome's one button while a thumb is on its way to it.
 const SWAP_GUARD_MS = 600;
@@ -142,10 +142,11 @@ export default function WelcomeScreen() {
     if (!user?.hasCompletedOnboarding) return;
     let cancelled = false;
     const startedAt = Date.now();
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let giveUpTimer: ReturnType<typeof setTimeout> | null = null;
 
     const maybeRedirectCompletedUser = () => {
       if (cancelled) return;
+      if (giveUpTimer) clearTimeout(giveUpTimer);
 
       const disposition = getCompletedUserRedirectDisposition({
         hasPendingNotificationNavigation: hasPendingNotificationNavigation(),
@@ -160,8 +161,10 @@ export default function WelcomeScreen() {
         return;
       }
 
+      // The page is blank until then, so go on at once when it is known.
       if (disposition === 'wait') {
-        retryTimer = setTimeout(maybeRedirectCompletedUser, 150);
+        void initialNotificationHydration.then(maybeRedirectCompletedUser);
+        giveUpTimer = setTimeout(maybeRedirectCompletedUser, startedAt + HYDRATION_WAIT_MS - Date.now());
         return;
       }
 
@@ -171,8 +174,8 @@ export default function WelcomeScreen() {
     maybeRedirectCompletedUser();
     return () => {
       cancelled = true;
-      if (retryTimer) {
-        clearTimeout(retryTimer);
+      if (giveUpTimer) {
+        clearTimeout(giveUpTimer);
       }
     };
   }, [user?.hasCompletedOnboarding, focusedPath, router]);
