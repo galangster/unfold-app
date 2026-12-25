@@ -1,21 +1,20 @@
 import { Arrive } from '@/lib/arrive';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { sideRailGroupStyles } from '@/components/SideRail';
 import { AppText as Text } from '@/components/ui/AppText';
 import { TapAway } from '@/components/ui/TapAway';
 import { PressScale } from '@/components/ui/PressScale';
-import { alpha } from '@/components/ui/utils/alpha';
-import { ListIcon, XIcon } from '@/components/icons';
+import { PlaceSigns } from '@/components/navigation/PlaceSigns';
 import { Duration, Ease } from '@/constants/animations';
 import { Corner } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
-import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { PressOpacity, Spacing, Size } from '@/constants/spacing';
 import { SIDE_RAIL_TAB_HEIGHT, type SideRail as SideRailFrame } from '@/lib/side-rail';
 import { useTheme } from '@/lib/theme';
 import { Touch } from '@/lib/haptics';
-import { Tint } from '@/constants/tint';
+import { Tracking } from '@/constants/fonts';
 import { TextCap, Type } from '@/constants/typography';
 
 export type SideRailTab = {
@@ -24,13 +23,18 @@ export type SideRailTab = {
   accessibilityLabel: string;
   testID: string;
   selected: boolean;
-  renderIcon: () => ReactNode;
   onPress: () => void;
   onLongPress: () => void;
 };
 
-/** Padding plus hairline on each side of a group. */
-const GROUP_EDGE = Spacing['0.5'] + Stroke.hair;
+/** Padding on each side of a group. */
+const GROUP_EDGE = Spacing['0.5'];
+/** From the top of a row down to the middle of its sign. The name is under it. */
+const SIGN_MIDDLE = Spacing['6'];
+/** As large as the rail is wide, less some air. */
+const SIGN_SCALE = 1.15;
+/** A long name gets this much smaller, and then ends in dots. */
+const NAME_MIN_SCALE = 0.8;
 const MENU_ENTER_SCALE = 0.96;
 
 const fadeIn = Arrive.quick();
@@ -66,6 +70,10 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
 
   const closeMenu = () => setMenuOpen(false);
   const count = tabs.length;
+  const lit = tabs.findIndex((tab) => tab.selected);
+  const inner = rail.width - GROUP_EDGE * 2;
+  const { width: windowWidth } = useWindowDimensions();
+  const menuRight = rail.right + rail.width + Spacing['2'];
   const openness = useSharedValue(folded ? 0 : 1);
   useEffect(() => {
     openness.value = withTiming(folded ? 0 : 1, { duration: reducedMotion ? 0 : Duration.normal, easing: Ease.out });
@@ -94,10 +102,13 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
           onAccessibilityEscape={closeMenu}
           style={[
             styles.menu,
-            { right: rail.right + rail.width + Spacing['2'], bottom: rail.bottom, backgroundColor: colors.backgroundElevated },
+            { right: menuRight, maxWidth: windowWidth - menuRight - Spacing['4'], bottom: rail.bottom, backgroundColor: colors.backgroundElevated },
             elevated('lg', isDark),
           ]}
         >
+          <View pointerEvents="none" style={styles.menuSigns}>
+            <PlaceSigns lit={lit} width={Size.large} height={Size.large * count} row={Size.large} x={Size.large / 2} y={Size.large / 2} />
+          </View>
           {tabs.map((tab) => (
             <PressScale
               activeOpacity={PressOpacity.default}
@@ -112,8 +123,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
               accessibilityLabel={tab.accessibilityLabel}
               style={styles.menuRow}
             >
-              {tab.renderIcon()}
-              <Text style={[styles.menuLabel, { color: tab.selected ? colors.accent : colors.text }]}>{tab.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={NAME_MIN_SCALE} maxFontSizeMultiplier={TextCap.control} style={[styles.menuLabel, { color: tab.selected ? colors.text : colors.accent }]}>{tab.label}</Text>
             </PressScale>
           ))}
         </Animated.View>
@@ -125,12 +135,12 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
           sideRailGroupStyles.group,
           styles.tabs,
           { right: rail.right, bottom: rail.bottom, width: rail.width },
-          folded ? sideRailGroupStyles.quiet : { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
           fold,
         ]}
       >
         {folded ? (
           <Animated.View key="menu" entering={fadeIn} exiting={fadeOut} style={styles.layer}>
+            <PlaceSigns folded lit={showMenu ? 0 : -1} width={inner} height={SIDE_RAIL_TAB_HEIGHT} row={SIDE_RAIL_TAB_HEIGHT} x={inner / 2} y={SIGN_MIDDLE} />
             <PressScale
               activeOpacity={PressOpacity.default}
               onPress={() => {
@@ -146,14 +156,12 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
               accessibilityLargeContentTitle="Menu"
               style={styles.tab}
             >
-              {showMenu
-                ? <XIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />
-                : <ListIcon size={IconSize.xl} color={colors.text} weight={IconWeight.base} />}
-              <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.fixed} style={[styles.tabLabel, { color: colors.textMuted }]}>Menu</Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={TextCap.fixed} style={[styles.tabLabel, { color: colors.accent }]}>{showMenu ? 'Close' : 'Menu'}</Text>
             </PressScale>
           </Animated.View>
         ) : (
           <Animated.View key="tabs" entering={fadeIn} exiting={fadeOut} style={styles.layer}>
+            <PlaceSigns lit={lit} width={inner} height={SIDE_RAIL_TAB_HEIGHT * count} row={SIDE_RAIL_TAB_HEIGHT} scale={SIGN_SCALE} x={inner / 2} y={SIGN_MIDDLE} />
             <View ref={rowRef} onLayout={() => onRowRect(rowRef.current)} collapsable={false}>
               {tabs.map((tab) => (
                 <PressScale
@@ -168,13 +176,14 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
                   accessibilityHint={`Switches to the ${tab.label} tab`}
                   accessibilityShowsLargeContentViewer
                   accessibilityLargeContentTitle={tab.label}
-                  style={[styles.tab, tab.selected && { backgroundColor: alpha(colors.accent, Tint.firm) }]}
+                  style={styles.tab}
                 >
-                  {tab.renderIcon()}
                   <Text
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={NAME_MIN_SCALE}
                     maxFontSizeMultiplier={TextCap.fixed}
-                    style={[styles.tabLabel, { color: tab.selected ? colors.accent : colors.textMuted }]}
+                    style={[styles.tabLabel, { color: tab.selected ? colors.text : colors.accent }]}
                   >
                     {tab.label}
                   </Text>
@@ -196,29 +205,29 @@ const styles = StyleSheet.create({
   tab: {
     height: SIDE_RAIL_TAB_HEIGHT,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['0.5'],
-    borderRadius: Corner.iconButtonLarge,
+    justifyContent: 'flex-end',
   },
   tabLabel: {
     alignSelf: 'stretch',
-    ...Type.line.medium.micro,
-    letterSpacing: 0,
+    ...Type.line.title.xs,
+    letterSpacing: Tracking.wide,
     textAlign: 'center',
   },
   menu: {
     position: 'absolute',
-    minWidth: 208, // Grows with large text, so a long name never pushes into its icon.
+    minWidth: 208, // Grows with large text and long names, up to the far edge of the window.
     borderRadius: Corner.cardLead,
     padding: Spacing['1.5'],
     transformOrigin: 'bottom right',
   },
   menuRow: {
-    minHeight: Size.large,
+    height: Size.large,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing['3'],
-    paddingHorizontal: Spacing['3'],
+    // The signs stand in the space before the names.
+    paddingLeft: Size.large + Spacing['2'],
+    paddingRight: Spacing['3'],
   },
-  menuLabel: { flexShrink: 1, ...Type.line.medium.base },
+  menuSigns: { position: 'absolute', left: Spacing['1.5'], top: Spacing['1.5'], bottom: Spacing['1.5'], width: Size.large },
+  menuLabel: { flexShrink: 1, ...Type.line.title.lg, letterSpacing: Tracking.wide },
 });

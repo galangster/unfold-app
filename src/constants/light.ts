@@ -207,6 +207,8 @@ export const LampMove = {
   press: { stiffness: 1156, damping: 68, mass: 1 },
   /** Down to the foot of the page while someone reads, and back. */
   sink: { stiffness: 49, damping: 14, mass: 1 },
+  /** A sign in the side rail doing its one small thing (ms). It is over before the next page of the book would turn. */
+  sign: { duration: 4400, easing: Ease.steady },
   /** The light a place opens in. */
   bloom: { duration: 900, easing: Ease.steady },
   /** At rest its slow breath is redrawn this often (ms). It moves too little for more to be seen. */

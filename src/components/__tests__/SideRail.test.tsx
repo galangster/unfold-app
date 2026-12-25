@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SideRailTools } from '@/components/SideRail';
 import { SideRailTabs, type SideRailTab } from '@/components/SideRailTabs';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Size } from '@/constants/spacing';
+import { SIDE_RAIL_TAB_HEIGHT } from '@/lib/side-rail';
 
 const mockWindow = { width: 466, height: 678 };
 const mockInsets = { top: 0, bottom: 34, left: 0, right: 84 };
@@ -25,7 +27,8 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
 jest.mock('@/lib/ambient-audio-feature', () => ({ isAmbientAudioEnabled: () => false }));
-jest.mock('@/components/icons', () => ({ ListIcon: () => null, XIcon: () => null }));
+const mockSigns = jest.fn();
+jest.mock('@/components/navigation/PlaceSigns', () => ({ PlaceSigns: (props: object) => { mockSigns(props); return null; } }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: new Proxy({}, { get: () => '#222222' }), isDark: false }),
@@ -39,7 +42,6 @@ const tabs: SideRailTab[] = ['Today', 'Journal'].map((label, index) => ({
   accessibilityLabel: `${label} tab`,
   testID: `bottom-tab-${label.toLowerCase()}`,
   selected: index === 0,
-  renderIcon: () => null,
   onPress: () => openTab(label),
   onLongPress: jest.fn(),
 }));
@@ -48,6 +50,7 @@ const renderTabs = (props: { folded?: boolean; hidden?: boolean } = {}) => (
 );
 
 beforeEach(() => {
+  mockSigns.mockClear();
   openTab.mockClear();
   mockInsets.right = 84;
 });
@@ -58,6 +61,17 @@ it('shows every tab by name and opens one in a single tap', () => {
   fireEvent.press(screen.getByLabelText('Journal tab'));
   expect(openTab).toHaveBeenCalledWith('Journal');
   expect(screen.queryByTestId('side-rail-menu')).toBeNull();
+});
+
+it('lights the sign of the place the reader is in, and draws one small light while they read', () => {
+  const { rerender } = render(renderTabs());
+  expect(mockSigns).toHaveBeenLastCalledWith(expect.objectContaining({ lit: 0, row: SIDE_RAIL_TAB_HEIGHT, height: SIDE_RAIL_TAB_HEIGHT * 2 }));
+  rerender(renderTabs({ folded: true }));
+  expect(mockSigns).toHaveBeenLastCalledWith(expect.objectContaining({ folded: true, lit: -1 }));
+  fireEvent.press(screen.getByLabelText('Menu'));
+  expect(mockSigns).toHaveBeenCalledWith(expect.objectContaining({ folded: true, lit: 0 }));
+  expect(mockSigns).toHaveBeenCalledWith(expect.objectContaining({ lit: 0, row: Size.large, height: Size.large * 2 }));
+  expect(screen.getByText('Close', { includeHiddenElements: true })).toBeTruthy();
 });
 
 it('folds the tabs into a menu while reading, and closes it on a choice or a tap outside', () => {
@@ -71,6 +85,16 @@ it('folds the tabs into a menu while reading, and closes it on a choice or a tap
   fireEvent.press(screen.getByLabelText('Journal tab'));
   expect(openTab).toHaveBeenCalledWith('Journal');
   expect(screen.queryByText('Journal')).toBeNull();
+});
+
+it('keeps a long name on one line and the menu inside the window', () => {
+  render(renderTabs({ folded: true }));
+  fireEvent.press(screen.getByLabelText('Menu'));
+  expect(screen.getByText('Journal').props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.8 });
+  const menu = screen.UNSAFE_getAllByType(View).find((view) => view.props.accessibilityViewIsModal)!;
+  const { right, maxWidth } = StyleSheet.flatten(menu.props.style);
+  expect(maxWidth).toBeGreaterThan(208);
+  expect(mockWindow.width - right - maxWidth).toBe(16);
 });
 
 it('does not reopen the menu after a sheet hid the rail', () => {

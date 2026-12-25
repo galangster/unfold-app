@@ -96,14 +96,14 @@ describe('HomeOnboardingTooltips', () => {
   });
 
   it('spotlights every tab after Today when the tabs stack in the side rail', () => {
-    const rail = { x: 384, y: 382, width: 68, height: 260 };
+    const rail = { x: 384, y: 344, width: 68, height: 300 };
     useUIState.setState({ tabBarRowRect: rail });
     startTour(NO_RECTS);
 
     expect(screen.getByText('Read, ask & write')).toBeTruthy();
     const hole = screen.getByTestId('home-tooltip-spotlight').props;
-    expect(hole.y).toBeGreaterThan(rail.y + 26);
-    expect(hole.y).toBeLessThanOrEqual(rail.y + 52);
+    expect(hole.y).toBeGreaterThan(rail.y + 30);
+    expect(hole.y).toBeLessThanOrEqual(rail.y + 60);
     expect(hole.y + hole.height).toBeGreaterThanOrEqual(rail.y + rail.height);
     expect(hole.x).toBeGreaterThanOrEqual(rail.x - 8);
   });

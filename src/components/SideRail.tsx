@@ -2,22 +2,14 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { PressScale } from '@/components/ui/PressScale';
-import { Corner } from '@/constants/radius';
-import { PressOpacity, Spacing, Size, Stroke, Layer } from '@/constants/spacing';
+import { PressOpacity, Spacing, Size, Layer } from '@/constants/spacing';
 import { useSideRail } from '@/hooks/useSideRail';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
-import { useTheme } from '@/lib/theme';
 
-/** One rounded group of rail buttons. `quiet` drops the card, so only the icons sit beside a reading. */
-export function SideRailGroup({ children, quiet = false }: { children: ReactNode; quiet?: boolean }) {
-  const { colors } = useTheme();
+/** One group of rail buttons. It has no card: what is in it stands on the page's own ground, as the lamp does. */
+export function SideRailGroup({ children }: { children: ReactNode }) {
   return (
-    <View
-      style={[
-        sideRailGroupStyles.group,
-        quiet ? sideRailGroupStyles.quiet : { backgroundColor: colors.backgroundElevated, borderColor: colors.border },
-      ]}
-    >
+    <View style={sideRailGroupStyles.group}>
       {children}
     </View>
   );
@@ -78,11 +70,8 @@ export function SideRailButton({ icon, label, hint, testID, onPress }: {
 export const sideRailGroupStyles = StyleSheet.create({
   group: {
     alignSelf: 'stretch',
-    borderRadius: Corner.rail,
-    borderWidth: Stroke.hair,
     padding: Spacing['0.5'],
   },
-  quiet: { backgroundColor: 'transparent', borderColor: 'transparent' },
 });
 
 const styles = StyleSheet.create({

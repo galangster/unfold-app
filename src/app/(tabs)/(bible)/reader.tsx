@@ -809,7 +809,7 @@ export default function BibleReaderScreen() {
       {showNavigator || showActions ? null : (
         <SideRailTools>
           {params.fromSearch === 'true' ? (
-            <SideRailGroup quiet>
+            <SideRailGroup>
               <SideRailButton
                 icon={<CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />}
                 label="Back to search"
@@ -817,7 +817,7 @@ export default function BibleReaderScreen() {
               />
             </SideRailGroup>
           ) : null}
-          <SideRailGroup quiet>
+          <SideRailGroup>
             <SideRailButton
               icon={<ListBulletsIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />}
               label="Books and chapters"

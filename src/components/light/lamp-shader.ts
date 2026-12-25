@@ -1,23 +1,8 @@
 import { LAMP_REACH, ROAD_BEND } from '@/lib/lamp';
 import { FIELD_KIT, lineEffect } from './light-lines';
 
-/**
- * The lamp and its roads, over whatever page is open. Only what it draws is
- * solid; the rest of the page shows through.
- */
-export const LAMP_SOURCE = `${FIELD_KIT}
-uniform float2 u_at;        // the middle of the lamp
-uniform float u_open;       // how far the roads have opened
-uniform float u_press;      // a finger is on it
-uniform float u_quiet;      // it steps back while someone reads
-uniform float u_read;       // how much of the page has been read, round the lamp
-uniform float2 u_light_at;  // the light, from the lamp: right, up
-uniform float2 u_to[5];     // the places, from the lamp: right, up
-uniform float u_near[5];    // how lit each road is
-uniform float u_since[5];   // for how many seconds the light has been near each place; below 0 the signs hold still
-uniform float u_here;       // the place the reader is in, or -1
-uniform float3 u_bloom;     // where a chosen place opens, and how far it has
-
+/** The sign of each place, for the lamp's roads and for the side rail. Goes after `FIELD_KIT`. */
+export const PLACE_SIGNS = `
 float calm(float x) { x = clamp(x, 0.0, 1.0); return x * x * x * (x * (x * 6.0 - 15.0) + 10.0); }
 // One strand of a sign: thin, with the light that runs along the roads passing over it.
 float strand(float d, float s, float n) {
@@ -149,7 +134,26 @@ float sign_of(int k, float2 q, float live, float t, float2 look) {
   }
   return clamp(line, 0.0, 1.0);
 }
+`;
 
+/**
+ * The lamp and its roads, over whatever page is open. Only what it draws is
+ * solid; the rest of the page shows through.
+ */
+export const LAMP_SOURCE = `${FIELD_KIT}
+uniform float2 u_at;        // the middle of the lamp
+uniform float u_open;       // how far the roads have opened
+uniform float u_press;      // a finger is on it
+uniform float u_quiet;      // it steps back while someone reads
+uniform float u_read;       // how much of the page has been read, round the lamp
+uniform float2 u_light_at;  // the light, from the lamp: right, up
+uniform float2 u_to[5];     // the places, from the lamp: right, up
+uniform float u_near[5];    // how lit each road is
+uniform float u_since[5];   // for how many seconds the light has been near each place; below 0 the signs hold still
+uniform float u_here;       // the place the reader is in, or -1
+uniform float3 u_bloom;     // where a chosen place opens, and how far it has
+
+${PLACE_SIGNS}
 half4 main(float2 p) {
   float2 v = float2(p.x - u_at.x, u_at.y - p.y);
   float r = length(v);

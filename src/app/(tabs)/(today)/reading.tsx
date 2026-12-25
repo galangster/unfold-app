@@ -3271,14 +3271,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       </GestureDetector>
 
       <SideRailTools>
-        <SideRailGroup quiet>
+        <SideRailGroup>
           <SideRailButton
             icon={<CaretLeftIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />}
             label="Go back"
             onPress={handleReaderBack}
           />
         </SideRailGroup>
-        <SideRailGroup quiet>
+        <SideRailGroup>
           <SideRailButton
             icon={<BookOpenIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />}
             label="Contents and highlights"
@@ -3295,7 +3295,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           {isAmbientAudioEnabled() ? <AmbientMusicEntry placement="rail" /> : null}
         </SideRailGroup>
         {dayLabelGone ? (
-          <SideRailGroup quiet>
+          <SideRailGroup>
             <SideRailButton
               icon={<Text numberOfLines={1} maxFontSizeMultiplier={TextCap.fixed} style={{ ...Type.line.medium.sm, color: colors.textMuted }}>Day {viewingDay}</Text>}
               label={`Day ${viewingDay} of ${totalDays}`}
