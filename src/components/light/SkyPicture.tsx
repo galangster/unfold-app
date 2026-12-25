@@ -1,11 +1,11 @@
-import { memo, useEffect, useId } from 'react';
+import { memo, useEffect, useId, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withTiming, type WithTimingConfig } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Delay } from '@/constants/animations';
 import { FALLOFF, Glowing, LightMove, LightStep } from '@/constants/light';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { figureOutline, FIGURE, type SkyFigure } from '@/lib/sky-figures';
+import { figureOutline, pictureGeometry, PICTURE_BOX, planSky, type SkyFigure } from '@/lib/sky-figures';
 import { LightPool } from './LightPool';
 import { useLight } from './useLight';
 
@@ -13,8 +13,6 @@ import { useLight } from './useLight';
 const GROUPS = 5;
 /** The gap between two groups: twice that of days in a row, so the eye can follow them. */
 const GAP = LightStep.day * 2;
-/** Room around the figure for the light of its outer stars, in its own units. */
-const EDGE = 12;
 
 /** One layer of the picture, coming up at its turn. */
 function Layer({ turn, move, still, children }: { turn: number; move: WithTimingConfig; still: boolean; children: React.ReactNode }) {
@@ -28,11 +26,11 @@ function Layer({ turn, move, still, children }: { turn: number; move: WithTiming
 }
 
 /** Some of a figure's stars, each in its own light. */
-function Stars({ points, width, height, box }: { points: SkyFigure['points']; width: number; height: number; box: string }) {
+function Stars({ points, width, height }: { points: SkyFigure['points']; width: number; height: number }) {
   const { light, mode } = useLight();
   const glow = `picture-star-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <Svg width={width} height={height} viewBox={box}>
+    <Svg width={width} height={height} viewBox={PICTURE_BOX}>
       <Defs>
         <RadialGradient id={glow} cx="50%" cy="50%" r="50%">
           {FALLOFF.map(([offset, share]) => <Stop key={offset} offset={offset} stopColor={light} stopOpacity={share * Glowing.mark[mode]} />)}
@@ -50,33 +48,33 @@ function Stars({ points, width, height, box }: { points: SkyFigure['points']; wi
  * day, since the picture is a surprise until then, and for the first run, which
  * has a picture of its own.
  */
-export const SkyPicture = memo(function SkyPicture({ figure, width, still = false }: {
+export const SkyPicture = memo(function SkyPicture({ figure, width, days, still = false }: {
   figure: SkyFigure;
   width: number;
+  /** One star for each day of the series, in its order. Without it, the figure's own. */
+  days?: number;
   /** One of many on a page: it is there at once, and drawn in fewer layers. */
   still?: boolean;
 }) {
   const { light, mode } = useLight();
   const { reducedMotion } = useAccessibleAnimation();
-  const across = FIGURE.width + EDGE * 2;
-  const down = FIGURE.height + EDGE * 2;
-  const height = (width * down) / across;
-  const box = `${-EDGE} ${-EDGE} ${across} ${down}`;
+  const { height } = pictureGeometry(width);
+  const stars = useMemo(() => (days ? planSky(figure, days).stars.map(({ x, y }) => [x, y] as const) : figure.points), [days, figure]);
   const groups = still
-    ? [figure.points]
-    : Array.from({ length: GROUPS }, (_, group) => figure.points.filter((_point, at) => Math.floor((at * GROUPS) / figure.points.length) === group));
+    ? [stars]
+    : Array.from({ length: GROUPS }, (_, group) => stars.filter((_point, at) => Math.floor((at * GROUPS) / stars.length) === group));
 
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width, height }}>
       <Layer turn={GROUPS} move={LightMove.travel} still={still || reducedMotion}>
         <LightPool width={width} height={height} color={light} strength={Glowing.passage[mode]} />
-        <Svg width={width} height={height} viewBox={box} style={StyleSheet.absoluteFill}>
+        <Svg width={width} height={height} viewBox={PICTURE_BOX} style={StyleSheet.absoluteFill}>
           <Path d={figureOutline(figure)} fill="none" stroke={light} strokeWidth={0.7} strokeLinecap="round" />
         </Svg>
       </Layer>
       {groups.map((points, group) => (
         <Layer key={group} turn={group} move={LightMove.kindle} still={still || reducedMotion}>
-          <Stars points={points} width={width} height={height} box={box} />
+          <Stars points={points} width={width} height={height} />
         </Layer>
       ))}
     </View>

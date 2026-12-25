@@ -25,7 +25,7 @@ export function yourSky(devotionals: readonly Devotional[], currentDevotionalId:
   const drawn = devotionals
     .filter((series) => seriesReadingProgress(series).complete)
     .sort((a, b) => lastRead(b) - lastRead(a))
-    .map((series) => ({ series, figure: skyFigureFor(series.id) }));
+    .map((series) => ({ series, figure: skyFigureFor(series.id, series.createdAt) }));
   const current = getCurrentDevotional(devotionals, currentDevotionalId);
   const progress = current ? seriesReadingProgress(current) : null;
   const read = new Set(current?.days.filter((day) => day.isRead).map((day) => day.dayNumber));
@@ -35,7 +35,7 @@ export function yourSky(devotionals: readonly Devotional[], currentDevotionalId:
     drawing: current && progress && !progress.complete && progress.total > 0
       ? {
         series: current,
-        figure: skyFigureFor(current.id),
+        figure: skyFigureFor(current.id, current.createdAt),
         kept: Array.from({ length: progress.total }, (_, i) => read.has(i + 1)),
         read: progress.read,
       }

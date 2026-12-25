@@ -486,8 +486,17 @@ describe('Book of Seasons tab root', () => {
       expect(mockPush.mock.calls.at(-1)?.[0].params.dayNumber).toBe('1');
     });
 
+    it('opens the day of a star that is asked for, for reading again', () => {
+      const tree = open();
+      const stars = tree.root.findAll((n) => typeof n.props.dayOf === 'function')[0].props;
+      expect(stars.shown).toEqual([true, true]);
+      expect(stars.dayOf(2)).toMatchObject({ day: 2, line: 'Read again', canOpen: true });
+      act(() => { stars.onOpen(2); });
+      expect(mockPush.mock.calls.at(-1)?.[0].params).toMatchObject({ devotionalId: 'devo-1', dayNumber: '2', readOnly: '1' });
+    });
+
     it('names the picture its days drew, and opens the passage it is from', () => {
-      const { name, reference } = skyFigureFor('devo-1');
+      const { name, reference } = skyFigureFor('devo-1', finished.createdAt);
       const tree = open();
       expect(allRenderedText(tree)).toContain(`Your days drew ${name}.`);
       act(() => { tree.root.findAll((n) => n.props.accessibilityLabel === `Your days drew ${name}. ${reference}`)[0].props.onPress(); });

@@ -9,6 +9,7 @@ import { drawingLine, picturesLine, yourSky, yourSkyLabel } from '../your-sky';
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 const mockSky = jest.fn();
+const mockStars = jest.fn();
 let mockState: { devotionals: Devotional[]; currentDevotionalId: string | null } = { devotionals: [], currentDevotionalId: null };
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: mockNavigate }) }));
 jest.mock('@/hooks/useCrossTabBack', () => ({ useCrossTabBack: () => ({ handleBack: jest.fn() }) }));
@@ -17,6 +18,7 @@ jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react-n
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual('@/constants/colors').DarkColors, isDark: true }) }));
 jest.mock('@/components/light/DaySky', () => ({ DaySky: (props: object) => { mockSky(props); return null; } }));
+jest.mock('@/components/light/StarTouch', () => ({ StarTouch: (props: object) => { mockStars(props); return null; } }));
 jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => null }));
 jest.mock('@/components/ui/ScreenHeader', () => ({ ScreenHeader: () => null }));
 jest.mock('@/lib/store', () => ({ useUnfoldStore: (pick: (state: unknown) => unknown) => pick(mockState) }));
@@ -38,7 +40,7 @@ describe('what the reader’s days have drawn', () => {
   it('keeps every finished series, the last finished first, and the one being drawn apart', () => {
     const sky = yourSky([early, skipped, late], 'skipped');
     expect(sky.drawn.map((picture) => picture.series.id)).toEqual(['late', 'early']);
-    expect(sky.drawn[0].figure).toBe(skyFigureFor('late'));
+    expect(sky.drawn[0].figure).toBe(skyFigureFor('late', late.createdAt));
     expect(sky.drawing).toMatchObject({ kept: [true, false, true], read: 2 });
   });
 
@@ -47,8 +49,8 @@ describe('what the reader’s days have drawn', () => {
   });
 
   it('counts a picture that two series drew once', () => {
-    const { key } = skyFigureFor('early');
-    const twin = Array.from({ length: 200 }, (_, i) => `twin-${i}`).find((id) => skyFigureFor(id).key === key)!;
+    const { key } = skyFigureFor('early', early.createdAt);
+    const twin = Array.from({ length: 200 }, (_, i) => `twin-${i}`).find((id) => skyFigureFor(id, early.createdAt).key === key)!;
     expect(yourSky([early, { ...early, id: twin }], null)).toMatchObject({ drawn: { length: 2 }, different: 1 });
   });
 
@@ -80,8 +82,12 @@ describe('Your sky', () => {
     mockState = { devotionals: [late, skipped], currentDevotionalId: 'skipped' };
     const view = render(<Screen />);
     expect(mockSky).toHaveBeenCalledWith(expect.objectContaining({ kept: [true, false, true], next: 1 }));
-    expect(view.queryByText(new RegExp(`${skyFigureFor('skipped').name}$`, 'i'))).toBeNull();
-    const { name } = skyFigureFor('late');
+    expect(view.queryByText(new RegExp(`${skyFigureFor('skipped', skipped.createdAt).name}$`, 'i'))).toBeNull();
+    const stars = mockStars.mock.calls.at(-1)![0];
+    expect(stars.shown).toEqual([true, true, true]);
+    stars.onOpen(3);
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: `/(tabs)/${tab === '(you)' ? '(today)' : tab}/reading`, params: { devotionalId: 'skipped', dayNumber: '3' } });
+    const { name } = skyFigureFor('late', late.createdAt);
     fireEvent.press(view.getByLabelText(`${name[0].toUpperCase()}${name.slice(1)}, drawn by Series late`));
     expect(mockPush).toHaveBeenCalledWith({ pathname: `/(tabs)/${tab}/series-detail`, params: { id: 'late', inSky: '1' } });
   });

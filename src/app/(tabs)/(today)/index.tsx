@@ -21,6 +21,7 @@ import {
   useHasHydrated,
   type MoodLevel,
 } from '@/lib/store';
+import { starDay } from '@/lib/star-days';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { getFeedbackProgress, shouldOfferAppFeedback } from '@/lib/app-feedback-policy';
 import { useQuery } from '@tanstack/react-query';
@@ -960,6 +961,13 @@ export default function HomeScreen() {
     const total = getServerOwnedSeriesTotalDays(currentDevotional);
     return inReadingOrder(currentDevotional.days).filter((day) => day.dayNumber <= total).map((day) => day.dayNumber);
   }, [currentDevotional]);
+
+  const openStarDay = useCallback((day: number) => {
+    router.push({ pathname: '/(tabs)/(today)/reading', params: { ...(currentDevotionalId ? { devotionalId: currentDevotionalId } : {}), dayNumber: String(day) } });
+  }, [currentDevotionalId, router]);
+  const stars = useMemo(() => (currentDevotional
+    ? { begun: currentDevotional.createdAt, dayOf: (day: number) => starDay(currentDevotional, day, calendarNow), onOpenDay: openStarDay }
+    : undefined), [calendarNow, currentDevotional, openStarDay]);
 
   // The focus sync above runs before the focus pull lands, replaces or
   // restores a day, and the day watch below lands one while Today stays
@@ -2058,6 +2066,7 @@ export default function HomeScreen() {
                 readDays={readDays}
                 // A new series being written has no stars yet, whatever series came before it.
                 totalDays={isPreparingInflightSeries ? 0 : totalDays}
+                stars={stars}
                 pageHeight={pageHeight}
                 scrollY={scrollY}
                 isReturningUser={isReturningUser && !isQaPreparingLoadingPreview}

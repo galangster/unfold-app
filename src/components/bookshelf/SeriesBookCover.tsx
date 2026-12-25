@@ -463,8 +463,8 @@ function CoverFoil({ variant, gold }: { variant: number; gold: string }) {
 }
 
 /** The picture that every day of the series drew together, stamped above the title. */
-function PictureStamp({ seriesId, gold }: { seriesId: string; gold: string }) {
-  const figure = skyFigureFor(seriesId);
+function PictureStamp({ seriesId, begun, gold }: { seriesId: string; begun: string; gold: string }) {
+  const figure = skyFigureFor(seriesId, begun);
   return (
     <Svg testID="series-cover-picture" width="100%" height="100%" viewBox={`-3 -3 ${FIGURE.width + 6} ${FIGURE.height + 6}`}>
       <Path d={figureOutline(figure)} fill="none" stroke={gold} strokeWidth="1.3" strokeLinecap="round" opacity=".75" />
@@ -571,7 +571,7 @@ export function SeriesBookCover({
           <CoverFoil variant={cover.variant} gold={cover.gold} />
           {read === 1 && (
             <View style={[styles.picture, { top: frontHeight * 0.095, height: frontHeight * 0.13 }]}>
-              <PictureStamp seriesId={devotional.id} gold={cover.gold} />
+              <PictureStamp seriesId={devotional.id} begun={devotional.createdAt} gold={cover.gold} />
             </View>
           )}
           {showTitle && (
