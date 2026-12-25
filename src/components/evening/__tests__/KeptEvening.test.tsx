@@ -95,8 +95,13 @@ it('turns the sky after the last one, says the verse, and ends on a black page',
   // A second tap on the button doesn't end it before it is dark.
   fireEvent.press(page.getByTestId('kept-black'));
   expect(calls.onLeave).not.toHaveBeenCalled();
+  // The words fade with the layer they stand on. Taken out of a layer that stays, they would be gone at once under a sky that still shows.
+  let layer = page.getByTestId('kept-goodnight');
+  while (layer.parent && !layer.props.exiting) layer = layer.parent;
+  expect(layer.props.exiting).toBeTruthy();
   pass(KeptWords.night);
   expect(page.queryByTestId('kept-goodnight')).toBeNull();
+  expect(() => layer.props).toThrow('unmounted');
   fireEvent.press(page.getByTestId('kept-black'));
   expect(calls.onLeave).toHaveBeenCalledTimes(1);
 });

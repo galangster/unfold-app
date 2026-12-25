@@ -182,7 +182,7 @@ function Evening({ name, about, lights, verse, foot = 0, music, onTooLong, onBac
           {lights?.map((light, index) => (
             <Label key={index} index={index} name={nameUnder(light, page.label.width, fontScale)} page={page} sky={sky} gone={gone.includes(index)} onLift={() => sky.asks.send(index)} />
           ))}
-          <Words box={page.words} aside={page.aside} saying={saying} still={still}>
+          <Words box={page.words} aside={page.aside} saying={black ? 'nothing' : saying} still={still}>
             {saying === 'opening' ? (
               <>
                 <LightWords header text={name ? `The day is winding down, ${name}.` : 'The day is winding down.'} delay={KeptWords.opens} style={styles.opening} />
@@ -227,10 +227,10 @@ function Evening({ name, about, lights, verse, foot = 0, music, onTooLong, onBac
 }
 
 /** The words of the evening, one set at a time: the old ones go as the new ones come up in the light. */
-function Words({ box, aside, saying, still, children }: { box: Box; aside: boolean; saying: Saying; still: boolean; children: ReactNode }) {
+function Words({ box, aside, saying, still, children }: { box: Box; aside: boolean; saying: Saying | 'nothing'; still: boolean; children: ReactNode }) {
   return (
     <View pointerEvents="none" style={at(box)}>
-      <Animated.View key={String(saying)} exiting={still ? undefined : Leave.hush()} style={[StyleSheet.absoluteFill, styles.words, aside && styles.aside]}>
+      <Animated.View key={saying} exiting={still ? undefined : Leave.hush()} style={[StyleSheet.absoluteFill, styles.words, aside && styles.aside]}>
         {children}
       </Animated.View>
     </View>
