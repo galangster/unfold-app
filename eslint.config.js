@@ -145,9 +145,9 @@ const OWN_PARTS = [
     ],
     allow: ["Animated.Text"],
   },
-  // Frosted panels that cannot be a GlassSurface: a gesture or an arrival moves the outer view, or, for the tab bar, there is no card at all.
+  // Frosted panels that cannot be a GlassSurface: a gesture or an arrival moves the outer view.
   {
-    files: ["src/app/(tabs)/_layout.tsx", "src/components/PremiumNudgeCard.tsx", "src/components/home/ContextSlot.tsx", "src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
+    files: ["src/components/PremiumNudgeCard.tsx", "src/components/home/ContextSlot.tsx", "src/components/home/DevotionalCard.tsx", "src/components/home/TodayCardStack.tsx"],
     allow: ["BlurView"],
   },
 ];

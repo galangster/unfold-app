@@ -332,7 +332,7 @@ export default function CompanionScreen() {
       : 'Hide chat history';
   const listRef = useRef<any>(null);
 
-  // Full tab bar height including safe area (home indicator)
+  // Room for the lamp, including safe area (home indicator)
   const tabBarHeight = useTabBarContentHeight() + insets.bottom;
   const sideRail = useSideRail();
 
@@ -1109,7 +1109,7 @@ export default function CompanionScreen() {
         />
       </View>
 
-      {/* Bottom spacer: clears the absolutely-positioned custom tab bar.
+      {/* Bottom spacer: clears the lamp, which lies over the page.
           keyboardVerticalOffset negates this when the keyboard opens,
           so the input sits flush at the keyboard top. */}
       <View style={{ height: tabBarHeight }} />

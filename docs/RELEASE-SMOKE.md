@@ -125,7 +125,7 @@ before step 4. Add each new trap you hit.
 | A5 | Paywall | `unfold://paywall` shows both plans, their prices and the trial terms. |
 | B1 | Onboarding | Onboarding completes, and the first devotional generates. `src/app/onboarding.tsx` holds the step order. Type "QA Smoke" at the `name` step. Continue on the `aspiration` step starts the generation. The onboarding paywall comes after it. |
 | B2 | Reading | The first reading shows its title, scripture, body, reflection questions and completion area. |
-| B3 | Tabs | Today, Bible, Companion and Journal open. Send no Companion message. |
+| B3 | The lamp | From the light at the foot of the page, Today, Devotional, Bible, Companion and Journal open: by a slide, by a flick, and by a tap on the light and then a name. Send no Companion message. |
 | B4 | Profile | Settings has no "QA Tools" section. Inspect the Support ID control without activating it or collecting its value. |
 | B5 | Reader relaunch | After a cold relaunch, Today shows the QA Smoke reader's devotional. |
 | B6 | This release | One check for each user-visible change the simulator can reach. List the changes with `git log --oneline <previous release commit>..<release commit>`. The previous release commit is in its release receipt. |

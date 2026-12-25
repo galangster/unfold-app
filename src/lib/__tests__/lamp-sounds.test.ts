@@ -7,7 +7,7 @@ import { getSoundEffectsEnabled } from '../success-cues';
 jest.mock('../success-cues', () => ({ getSoundEffectsEnabled: jest.fn(() => true) }));
 jest.mock('../logger', () => ({ logger: { warn: jest.fn() } }));
 
-const made: { play: jest.Mock; seekTo: jest.Mock; remove: jest.Mock }[] = [];
+const made: { play: jest.Mock; seekTo: jest.Mock; remove: jest.Mock; pause: jest.Mock }[] = [];
 let unload: () => void;
 const settle = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve(); };
 const played = () => made.flatMap((player, index) => player.play.mock.calls.map(() => index));
@@ -18,7 +18,7 @@ beforeEach(async () => {
   jest.mocked(getSoundEffectsEnabled).mockReturnValue(true);
   jest.mocked(setAudioModeAsync).mockClear();
   jest.mocked(createAudioPlayer).mockImplementation((() => {
-    const player = { play: jest.fn(), seekTo: jest.fn(async () => undefined), remove: jest.fn() };
+    const player = { play: jest.fn(), seekTo: jest.fn(async () => undefined), remove: jest.fn(), pause: jest.fn() };
     made.push(player);
     return player;
   }) as never);
@@ -40,11 +40,21 @@ it('loads every sound first, then plays each from its start', async () => {
   expect(made[4].seekTo).toHaveBeenCalledWith(0);
 });
 
-it('leaves other apps playing, keeps to the silent switch and holds nothing', async () => {
+it('leaves other apps playing, keeps to the silent switch and gives way to anything that plays', async () => {
   LampSound.open();
   await settle();
   expect(setAudioModeAsync).toHaveBeenCalledWith(expect.objectContaining({ interruptionMode: 'mixWithOthers', playsInSilentMode: false }));
+  const lease = acquireAudioSession({ owner: 'ambient' });
+  expect(lease?.isActive()).toBe(true);
+  lease?.release();
+});
+
+it('holds no session once its lamp is gone', async () => {
+  LampSound.open();
+  await settle();
+  unload();
   expect(getAudioSessionSnapshot().owner).toBeNull();
+  unload = loadLampSounds();
 });
 
 it('is silent with sound effects off', async () => {
@@ -75,6 +85,41 @@ it('is silent once something else starts to play', async () => {
   await settle();
   expect(played()).toEqual([0]);
   lease?.release();
+});
+
+it('falls silent for a recording, and never closes the session under it', async () => {
+  LampSound.open();
+  await settle();
+  const lease = acquireAudioSession({ owner: 'voice-recording' });
+  expect(made[0].pause).toHaveBeenCalled();
+  expect(jest.mocked(createAudioPlayer).mock.calls.every(([, options]) => (
+    typeof options === 'object' && options.keepAudioSessionActive === true
+  ))).toBe(true);
+  expect(lease?.isActive()).toBe(true);
+  lease?.release();
+});
+
+it('still sounds for the lamp that is left when another one goes', async () => {
+  const unloadSecond = loadLampSounds();
+  await settle();
+  expect(made).toHaveLength(12);
+  unloadSecond();
+  LampSound.open();
+  await settle();
+  expect(played()).toEqual([0]);
+});
+
+it('loads nothing while sound effects are off, and all of it once they are on', async () => {
+  unload();
+  made.length = 0;
+  jest.mocked(getSoundEffectsEnabled).mockReturnValue(false);
+  unload = loadLampSounds();
+  await settle();
+  expect(made).toHaveLength(0);
+  jest.mocked(getSoundEffectsEnabled).mockReturnValue(true);
+  LampSound.open();
+  await settle();
+  expect(played()).toEqual([0]);
 });
 
 it('is silent under a screen reader', async () => {

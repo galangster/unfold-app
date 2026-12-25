@@ -46,7 +46,9 @@ const mockField = jest.fn();
 jest.mock('@shopify/react-native-skia', () => ({ Skia: {} }));
 jest.mock('@/components/light/LightField', () => ({ LightField: (props: unknown) => { mockField(props); return null; } }));
 jest.mock('@/components/light/lamp-shader', () => ({ lampEffect: () => ({}) }));
-jest.mock('@/components/light/useFlow', () => ({ inSteps: (at: number) => at, useFlow: () => ({ value: 0 }) }));
+jest.mock('@/components/light/useFlow', () => ({ inSteps: (at: number) => at }));
+const mockClock = { clock: { value: 0 }, wake: jest.fn(), rest: jest.fn() };
+jest.mock('../useLampClock', () => ({ useLampClock: () => mockClock }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: new Proxy({}, { get: () => '#222222' }) }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false }) }));
 jest.mock('@/lib/bug-logger', () => ({ logBugError: jest.fn() }));
@@ -69,11 +71,15 @@ const spot = (right: number, up: number, state?: number) => ({ absoluteX: AT.x +
 const down = () => act(() => mockGestures[0].onBegin(spot(0, 0)));
 const move = (right: number, up: number) => act(() => mockGestures[0].onUpdate(spot(right, up)));
 const lift = (right = 0, up = 0, state: number = State.END) => act(() => mockGestures[0].onFinalize(spot(right, up, state), state === State.END));
+const uniforms = () => mockField.mock.calls.at(-1)[0].uniforms.value;
 const isOpen = () => screen.getByTestId('lamp-light', { includeHiddenElements: true }).props.accessibilityState.expanded;
 
 beforeEach(() => {
   jest.useFakeTimers();
   went.mockClear();
+  mockClock.clock.value = 0;
+  mockClock.wake.mockClear();
+  mockClock.rest.mockClear();
   jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue(WINDOW);
 });
 afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
@@ -118,6 +124,36 @@ describe('Lamp', () => {
     expect(isOpen()).toBe(false);
   });
 
+  it('counts the end of a flick too quick to be told on its way', () => {
+    render(lamp());
+    down();
+    lift(2, 160);
+    expect(went.mock.calls).toEqual([['Bible']]);
+  });
+
+  it('leaves no light behind when a second finger comes', () => {
+    render(lamp());
+    down();
+    move(0, 140);
+    lift(0, 140, State.FAILED);
+    expect(went).not.toHaveBeenCalled();
+    expect(isOpen()).toBe(false);
+    expect(uniforms().u_light_at).toEqual([0, 0]);
+    expect(uniforms().u_near).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('does not follow a finger that is still down once something has closed it', () => {
+    const view = render(lamp());
+    down();
+    move(0, 140);
+    view.rerender(lamp({ gone: true }));
+    move(0, 160);
+    lift(0, 160);
+    expect(went).not.toHaveBeenCalled();
+    expect(uniforms().u_light_at).toEqual([0, 0]);
+    expect(uniforms().u_near).toEqual([0, 0, 0, 0, 0]);
+  });
+
   it('stays open after a tap, for a tap on a name', () => {
     render(lamp());
     down();
@@ -152,10 +188,10 @@ describe('Lamp', () => {
     render(lamp({ items: items(2) }));
     const light = screen.getByTestId('lamp-light');
     expect(light.props.accessibilityValue).toEqual({ text: 'Bible' });
-    expect(light.props.accessibilityActions.slice(1).map((action: { label: string }) => action.label)).toEqual(NAMES);
+    expect(light.props.accessibilityActions.map((action: { label: string }) => action.label)).toEqual(NAMES);
     fireEvent(light, 'accessibilityAction', { nativeEvent: { actionName: 'Journal' } });
     expect(went.mock.calls).toEqual([['Journal']]);
-    fireEvent(light, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    fireEvent(light, 'accessibilityTap');
     expect(screen.getByLabelText('Devotional tab')).toBeTruthy();
     expect(screen.getByLabelText('Bible tab').props.accessibilityState.selected).toBe(true);
   });
@@ -171,6 +207,28 @@ describe('Lamp', () => {
     view.rerender(lamp({ gone: true }));
     expect(isOpen()).toBe(false);
     expect(screen.queryByTestId('lamp-light')).toBeNull();
+  });
+
+  it('wakes its clock each time it opens, and times a sign from when the light came to it', () => {
+    render(lamp());
+    mockClock.clock.value = 900000;
+    down();
+    expect(mockClock.wake).toHaveBeenCalledTimes(1);
+    move(0, 140);
+    mockClock.clock.value = 901500;
+    expect(uniforms().u_since[2]).toBeCloseTo(1.5);
+    lift(0, 140, State.CANCELLED);
+    expect(mockClock.rest).toHaveBeenCalled();
+  });
+
+  it('gives its shader nothing new at rest, however long it stands, and holds still while it is gone', () => {
+    const view = render(lamp());
+    const before = uniforms();
+    mockClock.clock.value = 500000;
+    expect(uniforms()).toEqual(before);
+    expect(uniforms().u_since).toBe(before.u_since);
+    view.rerender(lamp({ gone: true }));
+    expect(mockField.mock.calls.at(-1)[0].seconds.value).toBe(0);
   });
 
   it('tells its shader all it asks for', () => {

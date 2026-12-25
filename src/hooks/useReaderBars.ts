@@ -8,7 +8,7 @@ import { useUIState } from '@/lib/ui-state';
 
 /**
  * The bars around a chapter. They leave as the reader goes on and return as they
- * turn back; the tab bar also makes way while verses are chosen. The scroll runs on
+ * turn back: the lamp sinks, and it is gone while verses are chosen. The scroll runs on
  * the UI thread and only crosses to JS when a bar leaves or returns.
  */
 export function useReaderBars({ choosing, hasSideRail, fixed }: {

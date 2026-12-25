@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { AutoTrialEntry, AutoTrialSurface } from '@/lib/auto-trial-exit';
 
-/** Where the tab bar row sits on screen, measured by the tab bar itself. */
+/** Where the lamp, or the side rail's row of places, sits on screen. Each tells its own. */
 export interface TabBarRowRect {
   x: number;
   y: number;
@@ -18,10 +18,10 @@ export interface PendingPaywallGrant {
 /** Ephemeral UI state — not persisted, used for cross-component animation coordination */
 export const useUIState = create<{
   tabBarHidden: boolean;
-  /** 'slide' for scroll-based, 'instant' for verse-selection (no animation, no flash) */
+  /** 'slide' while someone reads on: the lamp sinks and dims. 'instant' when something stands in its place: it is gone at once. */
   tabBarHideMode: 'slide' | 'instant';
   setTabBarHidden: (hidden: boolean, mode?: 'slide' | 'instant') => void;
-  /** The tab bar's measured row, so overlays can point at the real tabs. */
+  /** So the first-run tour can point at the lamp or the rail. */
   tabBarRowRect: TabBarRowRect | null;
   setTabBarRowRect: (rect: TabBarRowRect) => void;
   /** True while transitioning from reveal → reading. Home screen renders a ripple loader. */

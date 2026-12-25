@@ -1,7 +1,7 @@
 import { createAudioPlayer } from 'expo-audio';
 import type { AudioPlayer } from 'expo-audio/build/AudioModule.types';
 import { AccessibilityInfo, AppState } from 'react-native';
-import { acquireAudioSession, getAudioSessionSnapshot } from './audio-session-registry';
+import { acquireAudioSession, type AudioSessionLease } from './audio-session-registry';
 import { logger } from './logger';
 import { getSoundEffectsEnabled } from './success-cues';
 
@@ -31,36 +31,75 @@ const SOURCES = {
 type Sound = keyof typeof SOURCES;
 
 const players = new Map<Sound, AudioPlayer>();
-/** Whether this opening of the lamp may be heard. */
-let heard = false;
+/** How many lamps are on screen. A second set of tabs can lie over the first, and both use these players. */
+let lamps = 0;
 let screenReader = false;
+/** The lamp's hold on the audio session, and whether that session is set. Anything else that plays or records takes it. */
+let hold: AudioSessionLease | null = null;
+let ready = false;
 
-const free = () => getAudioSessionSnapshot().owner === null;
+const heard = () => ready && hold !== null && hold.isActive() && AppState.currentState === 'active';
 
-function play(sound: Sound) {
-  if (!heard || !free() || AppState.currentState !== 'active') return;
-  const player = players.get(sound);
-  if (!player) return;
-  // A sound that has played stands at its end, so it goes back to its start first.
-  void Promise.resolve(player.seekTo(0))
-    .then(() => { if (heard && free()) player.play(); })
-    .catch((error: unknown) => logger.warn('[LampSounds] skipped', error));
-}
-
-/** Loads the sounds, and lets them go again. Call it once the lamp is on screen. */
-export function loadLampSounds(): () => void {
+function load() {
+  if (players.size > 0) return;
   try {
     for (const sound of Object.keys(SOURCES) as Sound[]) {
-      if (!players.has(sound)) players.set(sound, createAudioPlayer(SOURCES[sound], { autoResumeOnInterruption: false }));
+      players.set(sound, createAudioPlayer(SOURCES[sound], {
+        autoResumeOnInterruption: false,
+        // Or the end of a note would close the session under a recording that has begun since.
+        keepAudioSessionActive: true,
+      }));
     }
   } catch (error) {
     logger.warn('[LampSounds] not loaded', error);
   }
-  AccessibilityInfo.isScreenReaderEnabled().then((on) => { screenReader = on; }).catch(() => undefined);
-  const reader = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => { screenReader = on; if (on) heard = false; });
+}
+
+function hush() {
+  ready = false;
+  players.forEach((player) => {
+    try {
+      player.pause();
+    } catch (error) {
+      logger.warn('[LampSounds] not paused', error);
+    }
+  });
+}
+
+function letGo() {
+  const held = hold;
+  hold = null;
+  ready = false;
+  held?.release();
+}
+
+function play(sound: Sound) {
+  const player = players.get(sound);
+  if (!player || !heard()) return;
+  // A sound that has played stands at its end, so it goes back to its start first.
+  void Promise.resolve(player.seekTo(0))
+    .then(() => { if (heard()) player.play(); })
+    .catch((error: unknown) => logger.warn('[LampSounds] skipped', error));
+}
+
+/** Loads the sounds, and lets them go again with the last lamp. Call it once the lamp is on screen. */
+export function loadLampSounds(): () => void {
+  lamps += 1;
+  AccessibilityInfo.isScreenReaderEnabled()
+    .then((on) => {
+      screenReader = on;
+      if (!on && lamps > 0 && getSoundEffectsEnabled()) load();
+    })
+    .catch(() => undefined);
+  const reader = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => {
+    screenReader = on;
+    if (on) hush();
+  });
   return () => {
-    heard = false;
     reader.remove();
+    lamps -= 1;
+    if (lamps > 0) return;
+    letGo();
     players.forEach((player) => player.remove());
     players.clear();
   };
@@ -69,10 +108,11 @@ export function loadLampSounds(): () => void {
 export const LampSound = {
   /** The lamp opens. This is where it is decided whether it may be heard at all. */
   open() {
-    heard = false;
-    if (screenReader || !free() || !getSoundEffectsEnabled()) return;
+    letGo();
+    if (screenReader || !getSoundEffectsEnabled()) return;
+    // Every other owner comes before the lamp, so this is null while one of them has the session.
     const lease = acquireAudioSession({
-      owner: 'success-cue',
+      owner: 'lamp',
       mode: {
         playsInSilentMode: false,
         shouldPlayInBackground: false,
@@ -80,12 +120,21 @@ export const LampSound = {
         shouldRouteThroughEarpiece: false,
         interruptionMode: 'mixWithOthers',
       },
+      onInvalidated: hush,
     });
     if (!lease) return;
-    // The session is set and handed straight back, so nothing ever waits for the lamp.
+    hold = lease;
+    load();
     lease.configure()
-      .then((ready) => { lease.release(); heard = ready; play('open'); })
-      .catch((error: unknown) => { lease.release(); logger.warn('[LampSounds] skipped', error); });
+      .then((set) => {
+        if (hold !== lease) return;
+        ready = set;
+        play('open');
+      })
+      .catch((error: unknown) => {
+        if (hold === lease) letGo();
+        logger.warn('[LampSounds] skipped', error);
+      });
   },
   close: () => play('close'),
   near: (index: number) => play(`near${index}` as Sound),

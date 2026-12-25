@@ -40,7 +40,7 @@ describe('getNoteDraftDockOffset', () => {
   it('moves the dock down when the lamp sinks or is gone without changing layout bottom', () => {
     expect(getNoteDraftDockOffset({ safeAreaBottom: 34, tabBarHidden: true })).toEqual({
       bottom: 114,
-      translateY: 68,
+      translateY: 40,
     });
   });
 });

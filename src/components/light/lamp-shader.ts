@@ -1,3 +1,4 @@
+import { ROAD_BEND } from '@/lib/lamp';
 import { FIELD_KIT, lineEffect } from './light-lines';
 
 /**
@@ -77,17 +78,26 @@ float sign_of(int k, float2 q, float live, float t, float2 look) {
       float slope = rise * 4.6 * (0.5 / sqrt(max(u, 0.02)) - 0.93 * sqrt(max(u, 0.0))) / 16.0;
       line += strand(off(q.y - y, slope), u * 0.5, m) * (1.0 - smoothstep(0.86, 1.0, u)) * (0.45 + m * 0.14);
     }
-    // A page lifts and turns, and later another.
-    float round_ = mod(t, 4.2);
-    float turn = calm((round_ - 0.1) / 1.9);
-    float angle = turn * 3.14159;
-    float wide = cos(angle); wide = (wide < 0.0 ? -1.0 : 1.0) * max(abs(wide), 0.05);
-    float pu = q.x / (16.0 * wide);
-    if (live > 0.01 && pu > 0.0 && pu < 1.0) {
-      float hump = 22.1 * sqrt(pu) * (1.0 - pu * 0.62);
-      float py = -4.4 + hump * (1.0 - 0.25 * sin(angle)) + sin(angle) * 7.0 * pu;
-      float ps = (22.1 * (0.5 / sqrt(max(pu, 0.02)) - 0.93 * sqrt(pu)) * (1.0 - 0.25 * sin(angle)) + sin(angle) * 7.0) / (16.0 * wide);
-      line += ink(abs(off(q.y - py, ps)), 0.8) * live * sin(angle) * (1.0 - smoothstep(0.88, 1.0, pu)) * 1.0;
+    // A page lifts from the right, bends as it goes over, and lies down on the left. Later another.
+    float over = clamp((mod(t, 4.4) - 0.15) / 2.1, 0.0, 1.0);
+    float turning = live * smoothstep(0.0, 0.10, over) * (1.0 - smoothstep(0.90, 1.0, over));
+    if (turning > 0.002) {
+      float angle = calm(over) * 3.14159;
+      float high = sin(angle);
+      float2 fold = float2(0.0, -4.4);
+      float2 body = float2(2.0 * cos(angle) - 3.2 * high, 11.0 - 2.0 * high);
+      float2 edge = float2(16.0 * cos(angle), 4.0 + 6.0 * high);
+      float gap = 1000.0; float where = 0.0; float2 from = fold;
+      for (int j = 1; j <= 14; j++) {
+        float e = float(j) / 14.0;
+        float2 next = fold * (1.0 - e) * (1.0 - e) + body * 2.0 * e * (1.0 - e) + edge * e * e;
+        float2 step_ = next - from;
+        float h = clamp(dot(q - from, step_) / dot(step_, step_), 0.0, 1.0);
+        float d = length(q - from - step_ * h);
+        if (d < gap) { gap = d; where = e - (1.0 - h) / 14.0; }
+        from = next;
+      }
+      line += ink(gap, 0.8) * turning * (1.0 - smoothstep(0.86, 1.0, where));
     }
   }
   if (k == 3) {
@@ -116,7 +126,7 @@ float sign_of(int k, float2 q, float live, float t, float2 look) {
     // Journal: a quill, its barbs sweeping up from the shaft. It writes a line.
     float w = calm((t - 0.1) / 2.0);
     float busy = live * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(1.7, 2.2, t));
-    float2 at = q - float2(live * (w * 9.0 - 4.0 * calm(t / 0.5)), busy * 0.5 * sin(t * 13.0));
+    float2 at = q - float2(live * (w * 9.0 - 4.0 * calm(t / 0.5)), busy * 0.4 * sin(t * 9.0));
     // It pivots at the nib.
     float2 nib = float2(-8.6, -12.3); float2 b = at - nib;
     float tilt = busy * 0.07 * sin(t * 6.5) - live * 0.05;
@@ -164,8 +174,8 @@ half4 main(float2 p) {
       glow += exp(-dot(q, q) / 260.0) * u_near[k] * u_open * 0.16;
       float s = v.y / to.y;
       if (s < 0.0 || s > 1.0) { continue; }
-      float bend = s * s * (1.6 - 0.6 * s);
-      float slope = to.x * s * (3.2 - 1.8 * s) / to.y;
+      float bend = s * s * (${ROAD_BEND.toFixed(2)} - ${(ROAD_BEND - 1).toFixed(2)} * s);
+      float slope = to.x * s * (${(2 * ROAD_BEND).toFixed(2)} - ${(3 * (ROAD_BEND - 1)).toFixed(2)} * s) / to.y;
       float d = (v.x - to.x * bend) / sqrt(1.0 + slope * slope);
       if (abs(d) > 40.0) { continue; }
       float near = u_near[k];

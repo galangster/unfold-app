@@ -139,7 +139,7 @@ Checkbox = covered by a completed walkthrough pass (all unchecked at synthesis t
 - NoteDraftDock (any tab) → `note-detail?noteId&startEditing=true`
 
 ### Companion tab
-- Inbound: tab bar only (no pushes/notifications/deep links into `(ask)`)
+- Inbound: the lamp only (no pushes/notifications/deep links into `(ask)`)
 - `DevotionalCard` chip → `(today)/reading` | `(today)/journal`; ScriptureTapSheet → `(bible)/reader`; creation gate → `/paywall`
 
 ### You tab
@@ -260,7 +260,7 @@ Reset to Beginning · Seed Real Devotional + Reveal · Seed Devotional + Notific
 - Session overrides in `useUIState` (not persisted): `qaPremiumOverride`, `debugForceTrialExpired`.
 
 ### Test surface inventory
-- testIDs: tab bar `bottom-tab-{today,bible,ask,journal}`; Today stack `today-stack-card-*`, `today-card-stack*`; bible `bible-reader-preferences-sheet`; notebook `note-more-*`, `create-folder-name-input`, `note-detail-save-indicator-*`. Only 4 testIDs in `src/app` routes — UI automation must use a11y labels/text.
+- testIDs: `lamp-light`, then `bottom-tab-{today,devotional,bible,companion,journal}`; Today stack `today-stack-card-*`, `today-card-stack*`; bible `bible-reader-preferences-sheet`; notebook `note-more-*`, `create-folder-name-input`, `note-detail-save-indicator-*`. Only 4 testIDs in `src/app` routes — UI automation must use a11y labels/text.
 - Maestro: `.maestro/onboarding.yml` and `.maestro/bible-reader-flow.yml` both **stale** (assert removed copy/ids); gap-fill found two more: `.maestro/reading-flow.yml` (references nonexistent `id: "back-button"`, masked by `optional:true` — reading-screen#16) and `.maestro/highlights-persist.yml` (create highlight → relaunch → assert). E2E remains effectively dead.
 - Jest seams: pure-function suites for compute-devotional-state, streak-helpers, devotional-day-access, sync metadata/pull/push, notifications scheduling/routing, paywall guardrails, premium policy, RC entitlement refresh, companion fallback/SSE; plus brittle **source-string** contract tests (dismissible-surfaces, ambient-art-canvas, debug-seed-route, notebook a11y contract).
 - Bug-report bundle (`exportBugReportBundleToFile`) = state-snapshot inspection without device logs.

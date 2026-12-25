@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
 import Animated, {
   interpolateColor,
@@ -14,7 +14,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LightField } from '@/components/light/LightField';
 import { lampEffect } from '@/components/light/lamp-shader';
-import { inSteps, useFlow } from '@/components/light/useFlow';
+import { inSteps } from '@/components/light/useFlow';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { TapAway } from '@/components/ui/TapAway';
@@ -29,6 +29,7 @@ import { fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SINK, LAMP_SLIDE, lampPlaces, l
 import { lampRead } from '@/lib/lamp-read';
 import { LampSound, loadLampSounds } from '@/lib/lamp-sounds';
 import { useTheme } from '@/lib/theme';
+import { useLampClock } from './useLampClock';
 
 export type LampItem = {
   key: string;
@@ -58,6 +59,8 @@ const felt = {
 };
 const AnimatedText = Animated.createAnimatedComponent(Text);
 const PLACES = [0, 1, 2, 3, 4] as const;
+/** The signs hold still. One list, so that nothing is drawn again for it. */
+const STILL = PLACES.map(() => -1);
 
 const nearest = (near: readonly SharedValue<number>[]) => {
   'worklet';
@@ -100,6 +103,8 @@ const Name = memo(function Name({ item, index, left, top, open, near, sent, reac
         accessibilityRole="button"
         accessibilityState={{ selected: item.lit }}
         accessibilityLabel={item.accessibilityLabel}
+        accessibilityShowsLargeContentViewer
+        accessibilityLargeContentTitle={item.label}
         testID={item.testID}
         onPressIn={() => onPoint(index)}
         onPress={() => onChoose(index)}
@@ -164,7 +169,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   const near = useMemo(() => [near0, near1, near2, near3, near4], [near0, near1, near2, near3, near4]);
   // When the light came to each place, on the clock of the moving lines.
   const came = useSharedValue([0, 0, 0, 0, 0]);
-  const flow = useFlow(reducedMotion);
+  const { clock, wake, rest } = useLampClock(reducedMotion);
   const cover = useSharedValue(0);
   const bloom = useSharedValue(1);
   const bloomX = useSharedValue(0);
@@ -210,7 +215,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       if (index === pick.value) return;
       pick.value = index;
       // A sign still settling goes on from where it is.
-      if (index >= 0 && near[index].value < 0.01) came.value = came.value.map((at, i) => (i === index ? flow.value : at));
+      if (index >= 0 && near[index].value < 0.01) came.value = came.value.map((at, i) => (i === index ? clock.value : at));
       for (let i = 0; i < near.length; i += 1) near[i].value = withSpring(i === index ? 1 : 0, i === index ? LampMove.near : LampMove.leave);
       if (index >= 0) runOnJS(felt.near)(index);
     };
@@ -225,6 +230,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       opened.value = true;
       sent.value = -1;
       pick.value = -1;
+      wake();
       open.value = withSpring(1, LampMove.open);
       runOnJS(setIsOpen)(true);
       runOnJS(felt.open)();
@@ -238,6 +244,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       open.value = withSpring(0, LampMove.close);
       runOnJS(setIsOpen)(false);
       runOnJS(felt.close)();
+      rest();
     };
     const choose = (index: number) => {
       'worklet';
@@ -262,12 +269,15 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
         up.value = 0;
         pick.value = -1;
         for (let i = 0; i < near.length; i += 1) near[i].value = withSpring(0, LampMove.near);
+        rest();
         runOnJS(arrive)(index);
       });
     };
     /** The finger, from the lamp: right, up. */
     const slide = (toX: number, toUp: number) => {
       'worklet';
+      // Something has closed it under the finger.
+      if (!opened.value) return;
       const index = placeUnder(toX, toUp, places, pick.value);
       aim(index);
       if (index < 0) return lead(toX * 0.7, Math.max(0, toUp) * 0.7);
@@ -280,10 +290,20 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       else letBe();
     };
     return { aim, light, letBe, choose, slide, settle };
-  }, [arrive, atX, atY, bloom, bloomX, bloomY, came, cover, fieldTop, flow, near, open, opened, pick, places, sent, up, x]);
+  }, [arrive, atX, atY, bloom, bloomX, bloomY, came, clock, cover, fieldTop, near, open, opened, pick, places, rest, sent, up, wake, x]);
 
   // Held: it answers as the finger lands, before anyone knows if this is a tap or a slide.
-  const held = useMemo(() => Gesture.Pan()
+  const held = useMemo(() => {
+    const follow = (atXNow: number, atYNow: number) => {
+      'worklet';
+      const goneX = atXNow - landedX.value;
+      const goneY = atYNow - landedUp.value;
+      if (!slid.value && goneX * goneX + goneY * goneY < LAMP_SLIDE * LAMP_SLIDE) return;
+      slid.value = true;
+      const finger = fingerFrom(atXNow - atX, atY - atYNow, landedX.value - atX, atY - landedUp.value);
+      moves.slide(finger.x, finger.up);
+    };
+    return Gesture.Pan()
     .minDistance(0)
     .maxPointers(1)
     .shouldCancelWhenOutside(false)
@@ -295,21 +315,17 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       press.value = withSpring(1, LampMove.press);
       moves.light();
     })
-    .onUpdate((event) => {
-      const goneX = event.absoluteX - landedX.value;
-      const goneY = event.absoluteY - landedUp.value;
-      if (!slid.value && goneX * goneX + goneY * goneY < LAMP_SLIDE * LAMP_SLIDE) return;
-      slid.value = true;
-      const finger = fingerFrom(event.absoluteX - atX, atY - event.absoluteY, landedX.value - atX, atY - landedUp.value);
-      moves.slide(finger.x, finger.up);
-    })
-    .onFinalize((event) => {
+    .onUpdate((event) => follow(event.absoluteX, event.absoluteY))
+    .onFinalize((event, done) => {
       press.value = withSpring(0, LampMove.press);
-      // The phone took the touch for something of its own.
-      if (event.state === State.CANCELLED) moves.letBe();
+      // The quickest flick is over before any of it was told, so its end counts too.
+      if (done) follow(event.absoluteX, event.absoluteY);
+      // The phone took the touch for something of its own, or a second finger came.
+      if (event.state === State.CANCELLED || (slid.value && !done)) moves.letBe();
       else if (slid.value) moves.settle();
       else if (wasOpen.value) moves.letBe();
-    }), [atX, atY, landedUp, landedX, moves, opened, press, slid, wasOpen]);
+    });
+  }, [atX, atY, landedUp, landedX, moves, opened, press, slid, wasOpen]);
 
   // Opened with a tap, a finger may also slide anywhere on the page.
   const across = useMemo(() => Gesture.Pan()
@@ -320,6 +336,7 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
     .onEnd((_event, done) => { if (done) moves.settle(); else moves.letBe(); }), [atX, atY, isOpen, moves]);
 
   const close = moves.letBe;
+  const toggle = () => { if (isOpen) close(); else moves.light(); };
   useEffect(() => { if (gone && isOpen) close(); }, [close, gone, isOpen]);
   useEffect(() => {
     if (!isOpen) return;
@@ -328,9 +345,14 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   }, [close, isOpen]);
 
   const seconds = useDerivedValue(() => {
+    if (gone) return 0;
     const resting = open.value < 0.002 && press.value < 0.002 && bloom.value >= 1;
-    return resting ? inSteps(flow.value * 1000, LampMove.rest) / 1000 : flow.value;
+    return (inSteps(clock.value, resting ? LampMove.rest : Flow.frame) / 1000) * Flow.pace;
   });
+  // For how long the light has been at each place. At rest this never changes, so the lamp is only drawn for its breath.
+  const since = useDerivedValue(() => (reducedMotion || open.value < 0.002 ? STILL
+    : came.value.map((at) => Math.max(0, clock.value - at) / 1000)));
+  const ends = useMemo(() => places.flatMap((place) => [place.x, place.up]), [places]);
   const uniforms = useDerivedValue(() => {
     const opening = Math.min(1, Math.max(0, open.value));
     const low = Math.max(0, sunk.value) * (1 - opening);
@@ -341,9 +363,9 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
       u_quiet: low,
       u_read: lampRead.value,
       u_light_at: [x.value, up.value],
-      u_to: places.flatMap((place) => [place.x, place.up]),
+      u_to: ends,
       u_near: near.map((one) => Math.max(0, one.value)),
-      u_since: came.value.map((at) => (reducedMotion ? -1 : Math.max(0, flow.value - at) / Flow.pace)),
+      u_since: since.value,
       u_here: lit,
       u_bloom: [bloomX.value, bloomY.value, bloom.value],
     };
@@ -407,10 +429,14 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
           accessibilityHint={isOpen ? undefined : 'Shows every place in Unfold'}
           accessibilityState={{ expanded: isOpen }}
           // Each place is also one action away, without opening the lamp.
-          accessibilityActions={[{ name: 'activate' }, ...items.map((item) => ({ name: item.key, label: item.label }))]}
+          accessibilityActions={[...(Platform.OS === 'android' ? [{ name: 'activate' }] : []), ...items.map((item) => ({ name: item.key, label: item.label }))]}
+          onAccessibilityTap={toggle}
+          accessibilityShowsLargeContentViewer
+          accessibilityLargeContentTitle={label}
           onAccessibilityAction={(event) => {
             const name = event.nativeEvent.actionName;
-            if (name === 'activate') return isOpen ? close() : moves.light();
+            if (name === 'activate') return toggle();
+            if (isOpen) close();
             items.find((item) => item.key === name)?.onPress();
           }}
           style={[styles.lamp, quiet && !isOpen

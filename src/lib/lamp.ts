@@ -1,7 +1,7 @@
 /**
  * The lamp: one light at the foot of the page, with a road from it to every
  * place in the app. This file is where the roads go, which one a finger means
- * and how the light follows it. `LampLines` draws it.
+ * and how the light follows it. `lamp-shader.ts` draws it.
  *
  * Lengths are in points. A place is given from the lamp: `x` to the right of
  * it, `up` above it.
@@ -41,10 +41,12 @@ export function lampPlaces(laneWidth: number, laneHeight: number, textScale = 1)
   return PLACES.map(({ share, up }) => ({ x: reach * share, up: up * tall }));
 }
 
+/** How soon a road opens out to the side. The shader draws with the same number, so the light stays on its road. */
+export const ROAD_BEND = 1.6;
 /** How far to the side a road has gone at `s` of its height. It leaves the lamp going straight up, then opens out. */
 export function roadBend(s: number): number {
   'worklet';
-  return s * s * (1.6 - 0.6 * s);
+  return s * s * (ROAD_BEND - (ROAD_BEND - 1) * s);
 }
 
 /** The place a finger means, by its direction from the lamp alone, so a short slide is enough. -1 is none. */

@@ -1,8 +1,11 @@
 import { create } from 'zustand';
+import { Spacing } from '@/constants/spacing';
 import { TAB_BAR_CONTENT_HEIGHT } from '@/lib/side-rail';
 
-const DOCK_VISIBLE_TAB_BAR_OFFSET = TAB_BAR_CONTENT_HEIGHT + 8;
-const DOCK_HIDDEN_TAB_BAR_GAP = 12;
+const DOCK_VISIBLE_TAB_BAR_OFFSET = TAB_BAR_CONTENT_HEIGHT + Spacing['2'];
+const DOCK_HIDDEN_TAB_BAR_GAP = Spacing['3'];
+/** Clear of the lamp where it has sunk to the foot of the page. */
+const DOCK_SUNK_LAMP_GAP = Spacing['10'];
 
 export function getNoteDraftDockOffset({
   safeAreaBottom,
@@ -20,7 +23,7 @@ export function getNoteDraftDockOffset({
   const bottom = Math.max(safeAreaBottom, 8) + DOCK_VISIBLE_TAB_BAR_OFFSET;
   return {
     bottom,
-    translateY: tabBarHidden ? DOCK_VISIBLE_TAB_BAR_OFFSET - DOCK_HIDDEN_TAB_BAR_GAP : 0,
+    translateY: tabBarHidden ? DOCK_VISIBLE_TAB_BAR_OFFSET - DOCK_SUNK_LAMP_GAP : 0,
   };
 }
 

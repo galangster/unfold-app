@@ -1550,7 +1550,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     });
   }, [currentDayData, currentDevotional, viewingDay, router]);
 
-  // Reading on hides the tab bar and scrolling back shows it, as in the Bible.
+  // Reading on sinks the lamp and scrolling back raises it, as in the Bible.
   // The side rail covers no text, so it stays.
   const tabBarScrollY = useSharedValue(0);
   const tabBarScrollHidden = useSharedValue(false);
