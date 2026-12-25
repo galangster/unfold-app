@@ -7,7 +7,7 @@ import { LightPool } from '@/components/light/LightPool';
 import { useLight } from '@/components/light/useLight';
 import { Glowing, LightMove, LightStep } from '@/constants/light';
 import { Radius } from '@/constants/radius';
-import { Stroke } from '@/constants/spacing';
+import { Page, Stroke } from '@/constants/spacing';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Tint } from '@/constants/tint';
 import { useTheme } from '@/lib/theme';
@@ -53,18 +53,25 @@ function Caret({ height }: { height: number }) {
  * rests where the writing goes. Its children sit on the rules. Without any, the
  * page is empty and a caret waits on its first line.
  */
-export function RuledPage({ line, lines, children }: {
+export function RuledPage({ line, lines, contained = false, children }: {
   /** The gap between rules: the line height of the words on them. */
   line: number;
   /** How many rules an empty page shows. */
   lines: number;
+  /**
+   * Set when something stands still beside or above the page. The light then fades
+   * out within its gutters and the lines over it, where it would be cut off otherwise.
+   */
+  contained?: boolean;
   children?: ReactNode;
 }) {
   const { light, mode } = useLight();
   const [page, setPage] = useState({ width: 0, height: 0 });
   const count = children ? Math.round(page.height / line) : lines;
-  const pool = page.width * 1.7;
-  const tall = children ? Math.max(page.height * 2.4, line * 8) : line * 10;
+  const pool = contained ? page.width + Page.gutter * 2 : page.width * 1.7;
+  const tall = contained
+    ? (children ? page.height + line * 3 : line * 8)
+    : children ? Math.max(page.height * 2.4, line * 8) : line * 10;
   return (
     <View
       pointerEvents="none"

@@ -30,6 +30,8 @@ interface OpenPageProps {
   words: string;
   /** Nothing older is shown under it. */
   alone?: boolean;
+  /** Other parts of the page stand still around it, so its light keeps inside. */
+  contained?: boolean;
   /** Opens the whole page for writing. */
   onWrite: () => void;
   writeLabel: string;
@@ -43,7 +45,7 @@ interface OpenPageProps {
  * The page the Journal opens on. Empty, it asks one thing and a caret waits
  * under it. Written, it shows the reader their own first lines.
  */
-export function OpenPage({ when, prompt, onAnswer, answerLabel, words, alone, onWrite, writeLabel, day, next }: OpenPageProps) {
+export function OpenPage({ when, prompt, onAnswer, answerLabel, words, alone, contained, onWrite, writeLabel, day, next }: OpenPageProps) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { state: touchState, touch } = useTouchLight();
@@ -67,7 +69,7 @@ export function OpenPage({ when, prompt, onAnswer, answerLabel, words, alone, on
         <View pointerEvents="none">
           <Text style={[styles.quiet, { color: colors.textMuted }]}>{when}</Text>
           {written ? (
-            <RuledPage line={line} lines={MOST_LINES}>
+            <RuledPage line={line} lines={MOST_LINES} contained={contained}>
               <Animated.View entering={reducedMotion ? undefined : Arrive.tell(Delay.md)}>
                 <Text style={[styles.large, { color: colors.text }]} numberOfLines={MOST_LINES} maxFontSizeMultiplier={TextCap.display}>
                   {words}
@@ -77,7 +79,7 @@ export function OpenPage({ when, prompt, onAnswer, answerLabel, words, alone, on
           ) : (
             <>
               <Unveil text={prompt} style={[styles.large, { color: colors.text }]} maxFontSizeMultiplier={TextCap.display} />
-              <RuledPage line={line} lines={alone ? LONG_PAGE : EMPTY_LINES} />
+              <RuledPage line={line} lines={alone ? LONG_PAGE : EMPTY_LINES} contained={contained} />
             </>
           )}
         </View>
