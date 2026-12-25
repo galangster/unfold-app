@@ -5,7 +5,8 @@ import { TextCap } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { Touch } from '@/lib/haptics';
-import { METHOD_NAMES, type MethodExperience, type Verse } from '@/lib/method-experience';
+import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
+import type { MethodExperience, Verse } from '@/lib/method-experience';
 import type { SoapResponses } from '@/lib/store';
 import { TooLong } from './kit/Stack';
 import { LectioScreen } from './LectioScreen';
@@ -45,7 +46,7 @@ export function MethodReader({ experience, reference, verses, onClose, onKeep }:
   const overflows = tooLongIn?.room === room && tooLongIn.experience === experience;
   const draft = useRef<readonly string[] | null>(null);
   const plain = overflows || (picked ? picked === 'plain' : screenReader || fontScale > (short ? TextCap.label : TextCap.control));
-  const title = METHOD_NAMES[experience.method].title;
+  const title = BIBLE_STUDY_METHODS[experience.method]?.name ?? '';
 
   useEffect(() => { setPicked(null); }, [experience]);
   const pick = (next: 'plain' | 'touch') => {

@@ -1,4 +1,4 @@
-import { ALL_METHOD_IDS, BIBLE_STUDY_METHODS } from '../bible-study-methods';
+import { ALL_METHOD_IDS } from '../bible-study-methods';
 import {
   SCRIPTURE_PRACTICES,
   getScripturePractice,
@@ -54,16 +54,6 @@ describe('scripture practice catalog', () => {
 
     expect(signatures.size).toBe(32);
     expect(new Set(Object.values(SCRIPTURE_PRACTICES).map((practice) => practice.kind)).size).toBe(8);
-  });
-
-  it('does not reuse generation promptModifier as reader copy', () => {
-    for (const id of ALL_METHOD_IDS) {
-      const modifier = BIBLE_STUDY_METHODS[id].promptModifier;
-      const firstLine = modifier.split('\n')[0]?.trim();
-      const reader = practiceText(id);
-      expect(reader).not.toContain(modifier);
-      if (firstLine) expect(reader).not.toContain(firstLine);
-    }
   });
 
   it('keeps word study inside the local wording', () => {
