@@ -8,6 +8,8 @@ import { LightPool } from './LightPool';
 /** How far the light reaches past the words, as shares of their width and height. */
 const WIDE = 1.3;
 const TALL = 1.9;
+/** It stays a pool of light behind a short verse on a wide page, and does not become a streak. */
+const ROUND = 0.45;
 /** How far it drifts while it is there, as a share of the width. */
 const DRIFT = 0.16;
 
@@ -42,6 +44,7 @@ export function LightOver({ playKey, color, strength, delay = 0 }: {
 
   const width = size?.width ?? 0;
   const height = size?.height ?? 0;
+  const pool = { width: width * WIDE, height: Math.max(height * TALL, width * WIDE * ROUND) };
   const passing = useAnimatedStyle(() => ({
     opacity: Math.sin(at.value * Math.PI) ** 2,
     transform: [{ translateX: (at.value - 0.5) * DRIFT * width }],
@@ -54,8 +57,8 @@ export function LightOver({ playKey, color, strength, delay = 0 }: {
       style={StyleSheet.absoluteFill}
     >
       {plays && size ? (
-        <Animated.View testID="light-over" style={[styles.light, { left: (width - width * WIDE) / 2, top: (height - height * TALL) / 2 }, passing]}>
-          <LightPool width={width * WIDE} height={height * TALL} color={color} strength={strength} />
+        <Animated.View testID="light-over" style={[styles.light, { left: (width - pool.width) / 2, top: (height - pool.height) / 2 }, passing]}>
+          <LightPool width={pool.width} height={pool.height} color={color} strength={strength} />
         </Animated.View>
       ) : null}
     </View>

@@ -1,0 +1,44 @@
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { StyleSheet } from 'react-native';
+import { SKY_FIGURES } from '@/lib/sky-figures';
+
+const mockHow = jest.fn();
+jest.mock('react-native-reanimated', () => {
+  const { useRef } = jest.requireActual<typeof import('react')>('react');
+  return {
+    __esModule: true,
+    default: { View: 'AnimatedView' },
+    Easing: { bezier: () => 0, inOut: () => 0, out: () => 0, sin: 0, linear: 0 },
+    ReduceMotion: { Never: 'never' },
+    cancelAnimation: () => undefined,
+    useAnimatedStyle: (work: () => object) => work(),
+    useSharedValue: (value: unknown) => useRef({ value }).current,
+    withTiming: (to: unknown, how: object) => { mockHow(how); return to; },
+  };
+});
+jest.mock('react-native-svg', () => ({
+  __esModule: true, default: 'Svg', Circle: 'Circle', Defs: 'Defs', Line: 'Line', LinearGradient: 'LinearGradient', Path: 'Path', RadialGradient: 'RadialGradient', Rect: 'Rect', Stop: 'Stop',
+}));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { accent: 'gold', text: 'white', background: 'black' } }) }));
+jest.mock('@/components/light/useLight', () => ({ useLight: () => ({ light: 'gold', mode: 'dark' }) }));
+jest.mock('@/components/light/LightPool', () => ({ LightPool: 'LightPool' }));
+const { DaySky } = jest.requireActual<typeof import('@/components/light/DaySky')>('@/components/light/DaySky');
+
+let tree: ReactTestRenderer;
+/** How much of the last light there is in the first frame. */
+const first = (open: boolean) => {
+  act(() => { tree = create(<DaySky width={390} height={300} figure={SKY_FIGURES[0]} kept={[true, false]} dawn="rests" open={open} />); });
+  const light = tree.root.find((node) => (node.type as unknown) === 'AnimatedView' && node.props.testID === 'last-light');
+  return (StyleSheet.flatten(light.props.style) as { opacity: number }).opacity;
+};
+afterEach(() => act(() => tree.unmount()));
+
+it('waits for the land that is to stand in front of it', () => {
+  expect(first(true)).toBe(0);
+  // Skipped under Reduce Motion, it would show before the land again.
+  expect(mockHow).toHaveBeenLastCalledWith(expect.objectContaining({ reduceMotion: 'never' }));
+});
+
+it('is there at once under a horizon of its own', () => {
+  expect(first(false)).toBe(1);
+});
