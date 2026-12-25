@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
-import { GreetingRow } from '../GreetingRow';
+import { greetByName, GreetingRow } from '../GreetingRow';
 import { todayGreeting } from '@/constants/daily-copy';
 import { dayIndexFor } from '@/lib/variation-bag';
 
@@ -79,4 +79,21 @@ it('gives a long greeting a second line at large text, and keeps the row from gr
   expect(greetingAt(1)).toEqual({ numberOfLines: 1, maxFontSizeMultiplier: 1.8 });
   expect(greetingAt(2)).toEqual({ numberOfLines: 2, maxFontSizeMultiplier: 1.8 });
   window.mockRestore();
+});
+
+it('puts the name inside a question, and after anything else', () => {
+  expect(greetByName('Up late?', 'Sam')).toBe('Up late, Sam?');
+  expect(greetByName('Good morning', 'Sam')).toBe('Good morning, Sam');
+  expect(greetByName('Up late?', 'Sam ')).toBe('Up late, Sam?');
+  expect(greetByName('Still awake?')).toBe('Still awake?');
+  expect(greetByName('Still awake?', '  ')).toBe('Still awake?');
+});
+
+it('shows a question with the name inside it late at night', () => {
+  const nights = Array.from({ length: 12 }, (_, day) => new Date(2026, 9, 1 + day, 1, 30));
+  const asked = nights.find((now) => todayGreeting(1, { seed: 'install-a', dayIndex: dayIndexFor(now) }).endsWith('?'))!;
+  let tree!: Tree;
+  act(() => { tree = renderer.create(<GreetingRow userName="Sam" now={asked} onAvatarPress={jest.fn()} />); });
+  expect(greetingOf(tree)).toMatch(/^[^?]+, Sam\?$/);
+  act(() => tree.unmount());
 });
