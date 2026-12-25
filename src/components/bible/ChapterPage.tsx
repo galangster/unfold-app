@@ -1,4 +1,5 @@
 /** @jsxImportSource react */
+import { DEVICE_WORD } from '@/lib/device-word';
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, UIManager, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView, type ViewStyle } from 'react-native';
 import { GestureDetector, type NativeGesture } from 'react-native-gesture-handler';
@@ -505,7 +506,7 @@ export const ChapterPage = React.memo(function ChapterPage({
             {!isLoading && layout.length === 0 ? (
               <View style={styles.failed}>
                 <Text maxFontSizeMultiplier={0} style={[styles.failedText, { color: colors.textMuted }]}>
-                  {isError ? 'This chapter didn’t open.' : 'This chapter isn’t on your phone yet.'}
+                  {isError ? 'This chapter didn’t open.' : `This chapter isn’t on your ${DEVICE_WORD} yet.`}
                 </Text>
                 <Button variant="secondary" label="Try again" onPress={() => { void refetch(); }} />
               </View>

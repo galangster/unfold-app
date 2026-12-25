@@ -1,4 +1,5 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
+import { DEVICE_WORD } from '@/lib/device-word';
 import { Appearance, StyleSheet, View, type ColorSchemeName } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { logBugError } from '@/lib/bug-logger';
@@ -262,15 +263,15 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <>
         <RecoveryMessage color={colors.textMuted}>
-          Something saved on this phone may be the cause.
+          {`Something saved on this ${DEVICE_WORD} may be the cause.`}
         </RecoveryMessage>
         {confirmingReset ? (
           <View style={styles.confirmBlock} testID="error-boundary-reset-confirm-block">
             <Text style={[styles.confirmTitle, { color: colors.text }]}>
-              Erase this phone’s copy?
+              Erase this {DEVICE_WORD}’s copy?
             </Text>
             <RecoveryMessage color={colors.textMuted}>
-              Your readings, journal, notes and settings leave this phone, and it can’t reach your synced copy again. This can’t be undone. Your subscription stays with Apple or Google; restore it after.
+              {`Your readings, journal, notes and settings leave this ${DEVICE_WORD}, and it can’t reach your synced copy again. This can’t be undone. Your subscription stays with Apple or Google; restore it after.`}
             </RecoveryMessage>
             {resetFailed && (
               <RecoveryMessage color={colors.error} testID="error-boundary-reset-failed">
@@ -303,7 +304,7 @@ export class ErrorBoundary extends Component<Props, State> {
               testID="error-boundary-recovery-retry"
             />
             <RecoveryButton
-              label="Erase this phone’s copy"
+              label={`Erase this ${DEVICE_WORD}’s copy`}
               onPress={this.handleAskReset}
               colors={colors}
               testID="error-boundary-reset"

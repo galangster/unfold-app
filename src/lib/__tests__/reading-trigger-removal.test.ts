@@ -82,7 +82,7 @@ describe('reading.tsx server-side generation migration', () => {
     // While hydrating, the reader shows the shape of the reading.
     // After hydration finishes empty, the fallback names the miss and how to leave.
     expect(readingSource).toContain('<ReadingToCome />');
-    expect(readingSource).toContain('This series isn’t on this phone');
+    expect(readingSource).toContain('This series isn’t on this ${DEVICE_WORD}');
     expect(readingSource).toContain('Today');
     expect(readingSource).toContain("router.navigate('/(tabs)/(today)')");
     expect(readingSource).not.toContain('No series yet');

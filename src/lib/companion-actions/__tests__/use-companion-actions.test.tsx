@@ -67,6 +67,13 @@ describe('asking the companion to do something', () => {
     expect(useUnfoldStore.getState().journalEntries).toEqual([]);
   });
 
+  it('takes an older card about erasing to the page that erases', async () => {
+    const hook = await setup();
+    reply({ action: { id: 'account.reset', state: 'opened', title: 'Your data', open: { label: 'Take me there', href: { pathname: '/(tabs)/(you)/settings', params: { section: 'support' } } } } });
+    act(() => { hook.current.open(last().id); });
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/(tabs)/(you)/settings', params: { section: 'data' } });
+  });
+
   it('deletes a chat on yes, and only the one it asked about', async () => {
     const hook = await setup();
     const asked = chat().activeConversationId;

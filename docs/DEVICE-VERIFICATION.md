@@ -410,7 +410,7 @@ Grant premium first or the note surfaces stay locked.
    (not You). From the reader's settings sheet → "All settings" → back must
    return to the **reader's** tab.
 7. **Back behavior + labels.** Reader back pops the stack (repeated back must not
-   stack Home on itself). The archive reads "Past Devotionals" everywhere.
+   stack Home on itself). Past readings are "Your library" everywhere.
 
 ### Companion
 

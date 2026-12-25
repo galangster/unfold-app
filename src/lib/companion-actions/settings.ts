@@ -1,4 +1,5 @@
 /** Reminders, how the app looks and reads, and the companion itself. */
+import { DEVICE_WORD } from '@/lib/device-word';
 import { ACCENT_THEMES, type AccentThemeId } from '@/constants/colors';
 import { COMPANION_HALOS, COMPANION_TONE_NAMES, useCompanionLook, type CompanionHalo, type CompanionTone } from '@/lib/companion-look';
 import { COMPANION_FORMS, type CompanionForm } from '@/lib/companion-forms';
@@ -89,7 +90,7 @@ function toClock(time: string): string {
 }
 
 const notificationsOff = (title: string): ActionOutcome => ({
-  state: 'failed', title, text: 'Notifications are off for Unfold on this phone. Turn them on in Settings and ask me again.',
+  state: 'failed', title, text: `Notifications are off for Unfold on this ${DEVICE_WORD}. Turn them on in Settings and ask me again.`,
   open: { label: 'Open Settings', href: { pathname: 'settings:' } },
 });
 
@@ -309,7 +310,7 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
     id: 'account.reset', group: 'you', icon: 'trash', title: 'Delete my data', example: 'Delete all my data',
     run: () => ({
       state: 'opened', text: 'That one is only yours to do, so I’ll take you to it. It explains what goes, and asks twice.',
-      title: 'Your data', open: { label: 'Take me there', href: SETTINGS('support') }, mood: 'tender',
+      title: 'Your data', open: { label: 'Take me there', href: SETTINGS('data') }, mood: 'tender',
     }),
   },
 ];

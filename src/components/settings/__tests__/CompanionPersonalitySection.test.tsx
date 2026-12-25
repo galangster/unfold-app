@@ -1,6 +1,8 @@
 import React from 'react';
 import { Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
+jest.mock('@/components/companion/CompanionLookOptions', () => ({ CompanionLookOptions: 'CompanionLookOptions' }));
+jest.mock('../CompanionNameField', () => ({ CompanionNameField: 'CompanionNameField' }));
 import { CompanionPersonalitySection } from '../CompanionPersonalitySection';
 
 const mockUpdateUser = jest.fn();
@@ -68,5 +70,22 @@ it('names the saved Companion in the description, and says your Companion when n
   act(() => { tree.update(<CompanionPersonalitySection />); });
   expect(description(tree)).toContain('Choose how Selah talks with you.');
   mockCompanionName = null;
+  act(() => { tree.unmount(); });
+});
+
+it('opens the name or the look, one at a time, and Done closes the name', () => {
+  let tree!: renderer.ReactTestRenderer;
+  act(() => { tree = renderer.create(<CompanionPersonalitySection />); });
+  const press = (label: RegExp) => act(() => {
+    tree.root.findAll((node) => label.test(String(node.props.accessibilityLabel ?? '')) && typeof node.props.onPress === 'function')[0].props.onPress();
+  });
+  const shown = (part: string) => tree.root.findAll((node) => String(node.type) === part).length;
+  press(/^Name/);
+  expect([shown('CompanionNameField'), shown('CompanionLookOptions')]).toEqual([1, 0]);
+  press(/ looks/);
+  expect([shown('CompanionNameField'), shown('CompanionLookOptions')]).toEqual([0, 1]);
+  press(/^Name/);
+  act(() => { tree.root.findAll((node) => String(node.type) === 'CompanionNameField')[0].props.onDone(); });
+  expect(shown('CompanionNameField')).toBe(0);
   act(() => { tree.unmount(); });
 });

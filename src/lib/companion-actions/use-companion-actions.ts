@@ -45,6 +45,7 @@ const SPOKEN_CHARS = 120;
 
 const NEW_ACTION = 'action:';
 const PHONE_SETTINGS = 'settings:';
+const ERASE_PAGE = { pathname: '/(tabs)/(you)/settings', params: { section: 'data' } };
 
 const activeMessages = () => selectActiveMessages(useCompanionChatStore.getState());
 
@@ -304,7 +305,9 @@ export function useCompanionActions({ newChat, stopReply, openChatHistory, reduc
   }, [goOn, run]);
 
   const open = useCallback((messageId: string) => {
-    const href = activeMessages().find(({ id }) => id === messageId)?.action?.open?.href;
+    const action = activeMessages().find(({ id }) => id === messageId)?.action;
+    // Cards from before each group had its own page still point at Support, where nothing can be erased.
+    const href = action?.id === 'account.reset' ? ERASE_PAGE : action?.open?.href;
     if (!href) return;
     if (href.pathname === PHONE_SETTINGS) void Linking.openSettings();
     else if (href.pathname.startsWith(NEW_ACTION)) void run({ id: href.pathname.slice(NEW_ACTION.length) });

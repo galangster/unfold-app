@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { StyleSheet, View } from 'react-native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
@@ -39,6 +40,7 @@ export default function YourSkyScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const router = useRouter();
   const { handleBack } = useCrossTabBack();
   const { colors } = useTheme();
+  const paddingBottom = useAmbientPlayerScrollPadding(100);
   // Beside the side rail the page is narrower than the window.
   const { availableWidth, availableHeight, isCompact } = useAdaptiveLayout();
   const width = Math.min(availableWidth, isCompact ? Measure.page : ADAPTIVE_GALLERY_MEASURE);
@@ -117,7 +119,7 @@ export default function YourSkyScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
             keyExtractor={({ series }) => series.id}
             renderItem={renderPicture}
             ListHeaderComponent={top}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={{ paddingBottom }}
             showsVerticalScrollIndicator={false}
           />
         </View>
@@ -141,7 +143,6 @@ const styles = StyleSheet.create({
   sky: { zIndex: Layer.above },
   screen: { flex: 1 },
   header: { width: '100%', alignSelf: 'center' },
-  content: { paddingBottom: Spacing['24'] },
   empty: { flex: 1, justifyContent: 'center' },
   words: { alignItems: 'center', gap: Spacing['2'], paddingHorizontal: Page.gutter },
   title: { ...Type.block.title['2xl'], textAlign: 'center' },

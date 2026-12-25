@@ -1,3 +1,4 @@
+import { DEVICE_WORD } from '@/lib/device-word';
 import type { GenerationSessionStatus, UserProfile } from '@/lib/store';
 import type { InflightGenerationJob } from '@/lib/inflight-generation-job';
 import { INPUT_LIMITS } from '@/lib/validation';
@@ -11,7 +12,7 @@ export const COMPANION_INTRO_BODY =
   "Your Companion is here to talk through Scripture, help you pray, and help you reflect. Choose the style that feels right for you.";
 
 export const COMPANION_NAME_LATER_HINT =
-  'You can change this name later in Profile.';
+  'You can change this name later in Settings.';
 
 export const GENERATING_CAN_CLOSE_COPY =
   'You can close Unfold and come back when you are ready.';
@@ -28,7 +29,7 @@ export const PERSONAL_CONTEXT_FUTURE_DAYS_COPY =
   "Changes shape days not yet written.";
 
 export const PERSONAL_CONTEXT_PENDING_SYNC_COPY =
-  "Saved on this phone";
+  `Saved on this ${DEVICE_WORD}`;
 
 export const PENDING_INITIAL_RESUME_TITLE = 'Day 1 is ready';
 
@@ -66,7 +67,6 @@ export type PersonalContextSaveResult =
   | { status: 'pending-sync'; message: string };
 
 export interface PersonalContextDraft {
-  companionName: string;
   aboutMe: string;
 }
 
@@ -95,54 +95,26 @@ export function resolveCompanionNameToPersist(input: string): string {
 }
 
 export function createPersonalContextDraft(
-  user: Pick<UserProfile, 'aboutMe' | 'companionName'> | null | undefined,
-  storeCompanionName?: string | null,
+  user: Pick<UserProfile, 'aboutMe'> | null | undefined,
 ): PersonalContextDraft {
-  return {
-    companionName:
-      resolveCompanionDisplayName(user?.companionName, storeCompanionName) ?? '',
-    aboutMe: user?.aboutMe ?? '',
-  };
+  return { aboutMe: user?.aboutMe ?? '' };
 }
 
 export function personalContextDraftHasChanges(
   draft: PersonalContextDraft,
   original: PersonalContextDraft,
 ): boolean {
-  return (
-    draft.companionName !== original.companionName ||
-    draft.aboutMe !== original.aboutMe
-  );
-}
-
-export function applyPersonalContextDraft(
-  draft: PersonalContextDraft,
-): PersonalContextDraft {
-  return {
-    companionName: resolveCompanionNameToPersist(draft.companionName),
-    aboutMe: draft.aboutMe,
-  };
-}
-
-export function commitPersonalContextDraft(args: {
-  draft: PersonalContextDraft;
-  updateUser: (updates: Pick<UserProfile, 'aboutMe' | 'companionName'>) => void;
-  setCompanionName: (name: string | null) => void;
-}): Pick<UserProfile, 'aboutMe' | 'companionName'> {
-  const updates = applyPersonalContextDraft(args.draft);
-  args.updateUser(updates);
-  args.setCompanionName(updates.companionName);
-  return updates;
+  return draft.aboutMe !== original.aboutMe;
 }
 
 export async function savePersonalContextDraft(args: {
   draft: PersonalContextDraft;
   currentUser: UserProfile;
   sync: (user: UserProfile) => Promise<void>;
-  updateUser: (updates: Pick<UserProfile, 'aboutMe' | 'companionName'>) => void;
-  setCompanionName: (name: string | null) => void;
+  updateUser: (updates: PersonalContextDraft) => void;
 }): Promise<PersonalContextSaveResult> {
-  const updates = commitPersonalContextDraft(args);
+  const updates = { aboutMe: args.draft.aboutMe };
+  args.updateUser(updates);
   try {
     await args.sync({ ...args.currentUser, ...updates });
     return { status: 'saved' };

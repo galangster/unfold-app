@@ -72,7 +72,7 @@ jest.mock('@/components/light/LinesToCome', () => ({ LinesToCome: () => null }))
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/lib/support-clarity', () => ({
   COMPANION_INTRO_BODY: 'Companion body',
-  COMPANION_NAME_LATER_HINT: 'You can change this name later in Profile.',
+  COMPANION_NAME_LATER_HINT: 'You can change this name later in Settings.',
   COMPANION_NAME_MAX_LENGTH: 30,
 }));
 jest.mock('@/lib/companion-personality', () => ({
