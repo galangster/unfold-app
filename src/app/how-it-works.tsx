@@ -17,7 +17,7 @@ import { Touch } from '@/lib/haptics';
 import { useUnfoldStore } from '@/lib/store';
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 
-/** The tour on its own, from Support, the companion, or a link from outside the app. Setting up shows the same pages with the companion between them. */
+/** The tour on its own, from Support, the companion, or a link from outside the app. */
 export default function HowItWorksScreen() {
   return (
     <AlwaysDarkTheme>

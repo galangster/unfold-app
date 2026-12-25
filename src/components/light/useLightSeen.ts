@@ -6,9 +6,10 @@ import { useLowPowerMode } from '@/hooks/useLowPowerMode';
 /**
  * Whether light that never stops moving is worth moving: its screen is in front,
  * the app is open and the phone is not saving power. Something outside every
- * screen, such as an overlay, counts as in front.
+ * screen, such as an overlay, counts as in front. Light that comes to rest by
+ * itself may finish its way while the phone saves power (`savingToo`).
  */
-export function useLightSeen(): boolean {
+export function useLightSeen(savingToo = false): boolean {
   const navigation = useContext(NavigationContext);
   const foregrounded = useAppForegrounded();
   const saving = useLowPowerMode();
@@ -23,5 +24,5 @@ export function useLightSeen(): boolean {
     return () => offs.forEach((off) => off());
   }, [navigation]);
 
-  return focused && foregrounded && saving !== true;
+  return focused && foregrounded && (savingToo || saving !== true);
 }

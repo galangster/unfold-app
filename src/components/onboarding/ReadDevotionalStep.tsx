@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Spinner } from '@/components/ui/Spinner';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +23,9 @@ import { useUnfoldStore } from '@/lib/store';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
 import type { ColorTheme } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { Arrive } from '@/lib/arrive';
+import { beat } from '@/constants/animations';
 import { Touch } from '@/lib/haptics';
 
 interface Props {
@@ -42,6 +46,7 @@ export function ReadDevotionalStep({
   onRetry,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const { reducedMotion } = useAccessibleAnimation();
   const markDayAsRead = useUnfoldStore((s) => s.markDayAsRead);
   const [showRecovery, setShowRecovery] = useState(false);
 
@@ -124,10 +129,11 @@ export function ReadDevotionalStep({
           />
         </View>
 
-        {/* Complete button — inline at end of content, not fixed */}
-        <View style={{ paddingHorizontal: Page.gutter, marginTop: Spacing['8'] }}>
+        {/* At the end of the content. It comes once the reading has taken its
+            full height, so it is never seen moving down the page. */}
+        <Animated.View entering={reducedMotion ? undefined : Arrive.tell(beat(6))} style={{ paddingHorizontal: Page.gutter, marginTop: Spacing['8'] }}>
           <Button size="lg" haptic={false} label="I’ve finished reading" onPress={handleComplete} />
-        </View>
+        </Animated.View>
       </ScrollView>
     </View>
   );

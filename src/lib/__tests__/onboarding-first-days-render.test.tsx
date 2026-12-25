@@ -24,6 +24,8 @@ let mockSwitchedOn = true;
 let mockPaywall: Record<string, unknown> = {};
 let mockOnboardingSearchParams: Record<string, string> = { startAt: 'readDevotional' };
 
+let mockReduced = true;
+jest.mock('@/hooks/useAccessibility', () => ({ ...jest.requireActual('@/hooks/useAccessibility'), useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
 jest.mock('@/components/onboarding/ReturningReaderSheet', () => ({ ReturningReaderSheet: () => null }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text: RNText } = require('react-native');
@@ -195,15 +197,15 @@ jest.mock('@/lib/generation-session', () => ({
   SyncSessionInvalidatedError: class SyncSessionInvalidatedError extends Error {},
 }));
 // Headlines finish typing at once unless a test holds one mid-reveal.
-let mockTypewriterFinishes = true;
-jest.mock('@/components/TypewriterText', () => {
+let mockWordsArrive = true;
+jest.mock('@/components/light/LightWords', () => {
   const ReactActual = require('react');
   const { Text } = require('react-native');
   return {
-    TypewriterText: ({ text, onComplete }: { text: string; onComplete?: () => void }) => {
+    LightWords: ({ text, onArrive }: { text: string; onArrive?: () => void }) => {
       ReactActual.useEffect(() => {
-        if (mockTypewriterFinishes) onComplete?.();
-      }, [onComplete]);
+        if (mockWordsArrive) onArrive?.();
+      }, [onArrive]);
       return ReactActual.createElement(Text, null, text);
     },
   };
@@ -214,18 +216,13 @@ jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({
 jest.mock('@/components/companion/CompanionAvatar', () => ({ CompanionAvatar: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));
-jest.mock('@/components/Current', () => ({ Current: () => null }));
-jest.mock('@/components/ScatterTitle', () => ({ ScatterTitle: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (c: string) => c }));
 jest.mock('@/components/onboarding/OnboardingVoiceAnswerSheet', () => ({ OnboardingVoiceAnswerSheet: () => null }));
 jest.mock('@/components/onboarding/VoiceAnswerButton', () => ({ VoiceAnswerButton: () => null }));
-jest.mock('@/components/onboarding/ShockStat', () => ({ ShockStat: () => null }));
-jest.mock('@/components/onboarding/GrowthGraph', () => ({ GrowthGraph: () => null }));
 jest.mock('@/components/onboarding/MultiSelectPills', () => ({ MultiSelectPills: () => null }));
-jest.mock('@/components/onboarding/VulnerabilityValidation', () => ({ VulnerabilityValidation: () => null }));
-jest.mock('@/components/onboarding/FeatureSummaryCarousel', () => ({ FeatureSummaryCarousel: () => null }));
+jest.mock('@/components/onboarding/MeetCompanion', () => ({ MeetCompanion: () => null }));
 jest.mock('@/components/onboarding/DevotionalSegue', () => ({ DevotionalSegue: () => null }));
 jest.mock('@/components/onboarding/ReadDevotionalStep', () => ({
   ReadDevotionalStep: ({ onComplete }: { onComplete: () => void }) => {
@@ -242,6 +239,7 @@ jest.mock('@/components/onboarding/WelcomeBackStep', () => ({ WelcomeBackStep: (
 jest.mock('@/lib/onboarding-first-reading', () => ({ persistOnboardingFirstReading: jest.fn(() => true) }));
 
 import OnboardingScreen from '@/app/onboarding';
+import { VerseLights } from '@/components/light/VerseLights';
 
 function findByLabel(tree: { root: { findAll: Function } }, label: string) {
   return tree.root.findAll(
@@ -266,6 +264,7 @@ describe('setup with three free days', () => {
     writeFirstDays({ status: 'refused', requestId: '', readingId: '', askedAt: 0, failures: 0 });
     mockMmkvStore.delete(FIRST_DAYS_KEY);
     mockSwitchedOn = true;
+    mockReduced = true;
     mockPaywall = {};
     mockReplace.mockClear();
     mockRun.mockReset();
@@ -345,6 +344,84 @@ describe('setup with three free days', () => {
     });
     expect(mockReplace.mock.calls).toEqual([['/(tabs)/(today)']]);
     expect(mockStoreState.setUser).toHaveBeenCalledWith(expect.objectContaining({ hasCompletedOnboarding: true, reminderTime: '8:00 AM' }));
+  });
+
+  it('lets the road of the three days go down before the question, once for two taps', async () => {
+    mockReduced = false;
+    await open();
+    await press('I’ve finished reading');
+    await act(async () => record('writing'));
+    await press('See my three days');
+    const [goOn] = findByLabel(tree, 'Continue');
+    await act(async () => {
+      goOn.props.onPress();
+      await jest.advanceTimersByTimeAsync(200);
+    });
+    expect(shows('Your three days')).toBe(true);
+    await press('Continue');
+    expect(findByLabel(tree, 'Bring me day two')).not.toHaveLength(0);
+  });
+
+  it('keeps its field while the last light gathers, though setup is saved as done by then', async () => {
+    mockStoreState.setUser.mockImplementationOnce((user: Record<string, unknown>) => { mockStoreState.user = user; });
+    await open();
+    await press('I’ve finished reading');
+    await act(async () => record('writing'));
+    await press('See my three days');
+    await press('Continue');
+    await press('Bring me day two');
+    const field = () => tree.root.findAll((n: { type?: unknown }) => n.type === VerseLights);
+    const [before] = field();
+    await act(async () => {
+      (mockPaywall.onDecideLater as () => void)();
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    expect(mockStoreState.user).toMatchObject({ hasCompletedOnboarding: true });
+    expect(field()).toHaveLength(1);
+    expect(field()[0]).toBe(before);
+    expect(field()[0].props.page).toBe('leaving');
+  });
+
+  it('opens Today when the last light has gathered, unless they are somewhere else by then', async () => {
+    mockReduced = false;
+    record('writing');
+    const decideLater = async () => {
+      await open('threeStepPaywall');
+      await act(async () => {
+        (mockPaywall.onDecideLater as () => void)();
+        await jest.advanceTimersByTimeAsync(1000);
+      });
+      expect(mockReplace).not.toHaveBeenCalled();
+    };
+    await decideLater();
+    await act(async () => { await jest.advanceTimersByTimeAsync(2000); });
+    expect(mockReplace.mock.calls).toEqual([['/(tabs)/(today)']]);
+    await act(async () => tree.unmount());
+
+    mockReplace.mockClear();
+    mockStoreState.user = null;
+    await decideLater();
+    await act(async () => tree.unmount());
+    await act(async () => { await jest.advanceTimersByTimeAsync(4000); });
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('leaves nobody on the last light when their setup could not be saved', async () => {
+    mockStoreState.setUser.mockImplementationOnce(() => { throw new Error('full'); });
+    record('writing');
+    await open('threeStepPaywall');
+    await act(async () => {
+      (mockPaywall.onDecideLater as () => void)();
+      await jest.advanceTimersByTimeAsync(400);
+    });
+    expect(mockReplace.mock.calls).toEqual([['/']]);
+  });
+
+  it('gives the plans their own page, with no field behind it, when no days were promised', async () => {
+    record('refused');
+    await open('threeStepPaywall');
+    expect(mockPaywall.keepsFirstDays).toBe(false);
+    expect(tree.root.findAll((n: { type?: unknown }) => n.type === VerseLights)).toHaveLength(0);
   });
 
   it('names the series and its days as soon as they are planned', async () => {

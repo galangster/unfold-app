@@ -152,6 +152,7 @@ jest.mock('expo-notifications', () => ({
   getPermissionsAsync: (...args: unknown[]) => mockGetPermissions(...args),
 }));
 
+jest.mock('@/constants/animations', () => ({ ScreenChange: { fade: { animation: 'fade' } } }));
 jest.mock('@/components/onboarding/LaterEntryNotifySheet', () => ({
   LaterEntryNotifySheet: () => null,
 }));

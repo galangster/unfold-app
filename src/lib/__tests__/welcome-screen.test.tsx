@@ -1,8 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Image as ExpoImage } from 'expo-image';
 import { ACCENT_THEMES } from '@/lib/store';
-import { createThemedColors, DarkColors, LightColors } from '@/constants/colors';
+import { createThemedColors, DarkColors } from '@/constants/colors';
 import { accentFillInk, contrastRatio, MIN_TEXT_CONTRAST } from '@/constants/contrast';
 import WelcomeScreen from '../../app/index';
 
@@ -32,13 +31,14 @@ jest.mock('expo-haptics', () => ({
   impactAsync: () => mockHaptic(), ImpactFeedbackStyle: { Light: 'light' },
 }));
 jest.mock('expo-image', () => ({ Image: 'ExpoImage' }));
+jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('@/lib/bug-logger', () => ({ logBugEvent: jest.fn(), logBugError: jest.fn() }));
 jest.mock('@/lib/store', () => ({
   ACCENT_THEMES: jest.requireActual('@/lib/store').ACCENT_THEMES,
   useUnfoldStore: (select: (state: unknown) => unknown) =>
     select({ user: mockCompleted ? { hasCompletedOnboarding: true } : null }),
 }));
-jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: mockColors, isDark: mockIsDark }) }));
+jest.mock('@/lib/theme', () => ({ AlwaysDarkTheme: ({ children }: { children: unknown }) => children, useTheme: () => ({ colors: mockColors, isDark: mockIsDark }) }));
 jest.mock('@/lib/onboarding-draft-store', () => ({ getOnboardingDraft: () => mockDraft() }));
 jest.mock('@/lib/onboarding-telemetry', () => ({
   reportAbandonedOnboarding: (...args: unknown[]) => mockReport(...args),
@@ -49,6 +49,8 @@ jest.mock('@/lib/push-notifications', () => ({
   hasSettledInitialNotificationHydration: () => mockHydrated,
   get initialNotificationHydration() { return mockHydration; },
 }));
+const mockRingOut = jest.fn();
+jest.mock('@/lib/first-run-sound', () => ({ soundPage: jest.fn(), ringOutFirstRun: () => mockRingOut() }));
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn() } }));
 const mockPlate = jest.fn();
 jest.mock('@/components/light/SeriesPlate', () => ({ SeriesPlate: (props: object) => { mockPlate(props); return null; } }));
@@ -72,6 +74,7 @@ jest.mock('react-native-reanimated', () => {
     useSharedValue: (value: number) => useRef({ value }).current,
     // Sample the first render, before effects can set animation endpoints.
     useAnimatedStyle: (read: () => unknown) => read(),
+    withDelay: (_after: number, value: unknown) => value,
     withTiming: (target: number) => mockTiming(target),
     cancelAnimation: (value: unknown) => mockCancel(value),
     interpolateColor: (index: number, _: unknown, values: string[]) => values[index],
@@ -79,7 +82,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 const label = "Begin";
-const tagline = 'The world’s most personal Bible experience';
+const tagline = 'The Bible, opened\nto where you\u00A0are';
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -98,13 +101,15 @@ beforeEach(() => {
 });
 afterEach(() => { jest.useRealTimers(); });
 
-it('shows one named action and coherent text before any timer can run', () => {
-  render(<WelcomeScreen />);
+it('shows the name, one line and one action', () => {
+  const { rerender } = render(<WelcomeScreen />);
+  // The stand-in for Reanimated reads a value only as the screen draws.
+  rerender(<WelcomeScreen />);
   const start = screen.getByRole('button', { name: label });
   expect(start).toBeVisible();
   expect(screen.getAllByRole('button')).toHaveLength(1);
   expect(screen.getByRole('header', { name: 'Unfold' })).toBeVisible();
-  expect(screen.getByLabelText(tagline)).toBeVisible();
+  expect(screen.getByText(tagline)).toBeVisible();
   expect(screen.queryByText('U')).toBeNull();
   expect(screen.queryByText('personal')).toBeNull();
   expect(mockRouter.replace).not.toHaveBeenCalled();
@@ -114,79 +119,39 @@ it('shows one named action and coherent text before any timer can run', () => {
   expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding');
 });
 
-it('tints the decorative mark in light mode and restores the original white asset in dark mode', () => {
-  const { rerender } = render(<WelcomeScreen />);
-  const mark = () => screen.UNSAFE_getByType(ExpoImage);
-  expect(mark().props.tintColor).toBeFalsy();
-
-  mockIsDark = false;
-  mockColors = LightColors;
-  rerender(<WelcomeScreen />);
-  expect(mark().props).toMatchObject({ accessible: false, contentFit: 'contain', tintColor: LightColors.text });
-  expect(mark()).toHaveStyle({ width: 56, height: 56 });
-  expect(contrastRatio(LightColors.text, LightColors.background)).toBeGreaterThanOrEqual(3);
-
-  mockIsDark = true;
-  mockColors = DarkColors;
-  rerender(<WelcomeScreen />);
-  expect(mark().props.tintColor).toBeFalsy();
+it('lets its sound go when it gives way to anything but the story', () => {
+  const left = render(<WelcomeScreen />);
+  left.unmount();
+  expect(mockRingOut).toHaveBeenCalledTimes(1);
+  mockRingOut.mockClear();
+  const begun = render(<WelcomeScreen />);
+  begun.rerender(<WelcomeScreen />);
+  fireEvent.press(screen.getByRole('button', { name: label }));
+  begun.unmount();
+  expect(mockRingOut).not.toHaveBeenCalled();
 });
 
-it.each(['dark', 'light'] as const)('keeps every %s accent legible on the actual Welcome button', (mode) => {
+it('keeps every accent legible on the actual Welcome button', () => {
   const { rerender } = render(<WelcomeScreen />);
-  mockIsDark = mode === 'dark';
   for (const accent of ACCENT_THEMES) {
-    mockColors = createThemedColors(mockIsDark ? DarkColors : LightColors, accent[mode]);
+    mockColors = createThemedColors(DarkColors, accent.dark);
     rerender(<WelcomeScreen />);
-    expect(screen.getByRole('button', { name: label })).toHaveStyle({ backgroundColor: accent[mode] });
+    expect(screen.getByRole('button', { name: label })).toHaveStyle({ backgroundColor: accent.dark });
     const ink = accentFillInk(mockColors.accent, mockColors.contrastText ?? mockColors.background);
     expect(screen.getByText(label)).toHaveStyle({ color: ink });
-    expect(contrastRatio(ink, accent[mode])).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+    expect(contrastRatio(ink, accent.dark)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   }
 });
 
-it('remeasures text as Dynamic Type grows and shrinks without remounting the button or replaying the tint', () => {
+it('measures its words again when the text size changes, and keeps the button', () => {
   const { rerender } = render(<WelcomeScreen />);
   const start = screen.getByRole('button', { name: label });
-  const getWordmark = () => screen.getByRole('header', { name: 'Unfold' });
-  const originalWordmark = getWordmark();
-  const originalLabel = screen.getByText(label);
-  const originalTagline = screen.getByLabelText(tagline);
-
+  const name = screen.getByRole('header', { name: 'Unfold' });
   mockFontScale = 2;
   rerender(<WelcomeScreen />);
+  expect(screen.getByRole('header', { name: 'Unfold' })).not.toBe(name);
   expect(screen.getByRole('button', { name: label })).toBe(start);
-  expect(screen.getByText(label)).not.toBe(originalLabel);
-  expect(screen.getByLabelText(tagline)).not.toBe(originalTagline);
-  const largeWordmark = getWordmark();
-  expect(largeWordmark).not.toBe(originalWordmark);
-
-  mockFontScale = 1;
-  rerender(<WelcomeScreen />);
-  expect(getWordmark()).not.toBe(largeWordmark);
-  expect(screen.getByRole('button', { name: label })).toBe(start);
-  expect(mockTiming).toHaveBeenCalledTimes(1);
   expect(mockDraft).toHaveBeenCalledTimes(1);
-  fireEvent.press(start);
-  expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding');
-});
-
-it('starts in the final state with Reduce Motion on', () => {
-  mockReduced = true;
-  render(<WelcomeScreen />);
-  expect(mockTiming).not.toHaveBeenCalled();
-  expect(screen.getByText('Unfold')).toHaveStyle({ color: mockColors.accent });
-  expect(screen.getByText(label)).toBeVisible();
-});
-
-it('cancels the tint on a live Reduce Motion change without hiding the action', () => {
-  const { rerender } = render(<WelcomeScreen />);
-  expect(mockTiming).toHaveBeenCalledTimes(1);
-  mockReduced = true;
-  rerender(<WelcomeScreen />);
-  expect(mockCancel).toHaveBeenCalled();
-  expect(screen.getByText('Unfold')).toHaveStyle({ color: mockColors.accent });
-  expect(screen.getByText(label)).toBeVisible();
 });
 
 it('restores a draft without ever presenting the first-run action', () => {

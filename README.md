@@ -89,7 +89,6 @@ src/
 │       ├── stats.tsx         # Streak tracking & stats (premium)
 │       └── settings.tsx
 ├── components/
-│   ├── TypewriterText.tsx # Sacred typewriter animation
 │   ├── GlassMenu.tsx      # iOS liquid glass bottom sheet
 │   ├── ShareDevotionalModal.tsx # Share devotional as image/text
 │   ├── CompletionCelebration.tsx # Day/series completion animation

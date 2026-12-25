@@ -134,10 +134,7 @@ const OWN_PARTS = [
   {
     files: [
       "src/components/CheckInSheet.tsx",
-      "src/components/ScatterTitle.tsx",
-      "src/components/TypewriterText.tsx",
       "src/components/home/DevotionalCard.tsx",
-      "src/components/onboarding/ShockStat.tsx",
     ],
     allow: ["Animated.Text"],
   },

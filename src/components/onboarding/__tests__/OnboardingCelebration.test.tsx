@@ -10,7 +10,7 @@ jest.mock('@/components/CompletionCelebration', () => ({ CompletionCelebration: 
 jest.mock('@/lib/store', () => ({ flushUnfoldStorePersistAsync: jest.fn() }));
 jest.mock('@/lib/onboarding-first-reading', () => ({
   persistOnboardingFirstReading: jest.fn(),
-  ONBOARDING_FIRST_READING_SAVED_MESSAGE: 'Saved to your bookshelf. Come back to this reading anytime.',
+  ONBOARDING_FIRST_READING_SAVED_MESSAGE: 'Saved to your library. Come back to this reading anytime.',
   ONBOARDING_FIRST_READING_COMPLETE_MESSAGE: 'Your first devotional, complete.',
 }));
 jest.mock('@/lib/logger', () => ({ logger: { warn: jest.fn() } }));
