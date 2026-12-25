@@ -16,8 +16,6 @@ import { InfinityIcon, CircleNotchIcon, CheckIcon, XCircleIcon, BellIcon, Credit
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/lib/theme';
-import { EmberSystem } from '@/components/EmberSystem';
-import type { ExclusionZone } from '@/lib/ember-system';
 import { alpha } from '@/components/ui';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { ALL_METHOD_IDS } from '@/constants/bible-study-methods';
@@ -103,12 +101,6 @@ const PLAN_MIN_WIDTH = 136;
 
 // Wide enough to keep the Companion limit on two lines.
 const FREE_COLUMN_WIDTH = 72;
-
-// Embers fall only around the mark at the top. Over words, and above all over
-// prices and terms, one reads as dust on the glass (normalized screen rect).
-const PAYWALL_TEXT_EXCLUSION: ReadonlyArray<ExclusionZone> = [
-  { x: 0, y: 0.14, width: 1, height: 0.86 },
-];
 
 // Height of the soft fade band at each scroll boundary, as a fraction of the
 // scroll viewport. Content fades over the top ~6% and bottom ~6% so rows never
@@ -791,14 +783,6 @@ export default function PaywallScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <PageLight at={{ x: 0.5, y: 0.02 }} rises />
-      {/* Falling embers — native down-drift, quiet near the price/disclosure copy */}
-      <EmberSystem
-        variant="ambient"
-        direction="down"
-        count={14}
-        intensity={0.6}
-        exclusionZones={PAYWALL_TEXT_EXCLUSION}
-      />
 
       <SheetHandle
         pointerEvents="none"

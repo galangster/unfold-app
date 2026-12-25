@@ -14,6 +14,7 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
   Keyboard,
+  useWindowDimensions,
 } from 'react-native';
 import { CrisisHelp } from '@/components/journal/CrisisHelp';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -75,8 +76,8 @@ import {
 import type { PurchasesPackage } from 'react-native-purchases';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { alpha } from '@/components/ui';
-import { EmberSystem } from '@/components/EmberSystem';
-import type { ExclusionZone } from '@/lib/ember-system';
+import { AppearsWhen } from '@/components/onboarding/AppearsWhen';
+import { Unfolding, type WordsPlace } from '@/components/light/Unfolding';
 import { Current } from '@/components/Current';
 import { ScatterTitle } from '@/components/ScatterTitle';
 import { ReturningReaderSheet } from '@/components/onboarding/ReturningReaderSheet';
@@ -191,19 +192,6 @@ import { easeLayout } from '@/lib/ease-layout';
 import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
-
-// Ember exclusion zones (normalized to the ember layer's container) — keep
-// the quiet layers legible: welcome letter copy + "Tap anywhere", and the
-// mirror-back scripture reveal.
-const ONBOARDING_WELCOME_TEXT_EXCLUSION: ReadonlyArray<ExclusionZone> = [
-  { x: 0.06, y: 0.32, width: 0.88, height: 0.4 },
-];
-const ONBOARDING_MIRROR_LOADING_EXCLUSION: ReadonlyArray<ExclusionZone> = [
-  { x: 0.15, y: 0.4, width: 0.7, height: 0.2 },
-];
-const ONBOARDING_MIRROR_VERSE_EXCLUSION: ReadonlyArray<ExclusionZone> = [
-  { x: 0, y: 0.3, width: 1, height: 0.4 },
-];
 
 /** Lowest fade that keeps the text above 4.5:1 on the dark page. */
 const PULSE_TEXT_FLOOR = 0.8;
@@ -603,6 +591,18 @@ function OnboardingFlow() {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const continueBarInset = Math.max(insets.bottom, Spacing['4']);
+  // Where the welcome to Premium has its words and its button, on the whole page.
+  const { height: windowHeight } = useWindowDimensions();
+  const thanksWords = useRef<View>(null);
+  const thanksButton = useRef<View>(null);
+  const [thanksPlace, setThanksPlace] = useState<{ button: number; words: WordsPlace } | null>(null);
+  const placeThanks = () => {
+    thanksWords.current?.measureInWindow((_x, top, width, height) => {
+      thanksButton.current?.measureInWindow((_left, buttonTop) => {
+        setThanksPlace({ button: buttonTop, words: { width, bottom: top + height } });
+      });
+    });
+  };
 
   const iconMap = useMemo(() => getIconMap(colors.accent), [colors.accent]);
 
@@ -2084,9 +2084,9 @@ function OnboardingFlow() {
               </View>
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
-              <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
+              <AppearsWhen ready={screenReady} style={{ marginTop: Spacing['4'] }}>
                 <TapPrompt color={colors.text} />
-              </View>
+              </AppearsWhen>
             </View>
 
             {/* Bottom spacer */}
@@ -2137,9 +2137,9 @@ function OnboardingFlow() {
               />
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
-              <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
+              <AppearsWhen ready={screenReady} style={{ marginTop: Spacing['4'] }}>
                 <TapPrompt color={colors.text} />
-              </View>
+              </AppearsWhen>
             </View>
 
           </PressFade>
@@ -2174,9 +2174,9 @@ function OnboardingFlow() {
               />
 
               {/* Tap anywhere — always rendered to reserve space, opacity controlled */}
-              <View style={{ marginTop: Spacing['4'], opacity: screenReady ? 1 : 0 }}>
+              <AppearsWhen ready={screenReady} style={{ marginTop: Spacing['4'] }}>
                 <TapPrompt color={colors.text} />
-              </View>
+              </AppearsWhen>
             </View>
 
           </PressFade>
@@ -2189,43 +2189,42 @@ function OnboardingFlow() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <View style={{ flexGrow: 1, paddingHorizontal: Page.gutter, paddingTop: Spacing['4'], paddingBottom: continueBarInset + Spacing['1'] }}>
-            <EmberSystem
-              variant="ambient"
-              direction="both"
-              count={16}
-              intensity={0.7}
-              exclusionZones={ONBOARDING_WELCOME_TEXT_EXCLUSION}
-            />
             <View style={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center' }}>
-              <ExpoImage
-                source={require('../../assets/icon-paywall.png')}
-                style={{ width: 42, height: 42, opacity: Veil.dense, marginBottom: Spacing['6'] }}
-                contentFit="contain"
-                tintColor={colors.accent}
-                cachePolicy="memory-disk"
-              />
+              <View ref={thanksWords} onLayout={placeThanks} style={{ alignItems: 'center' }}>
+                <ExpoImage
+                  source={require('../../assets/icon-paywall.png')}
+                  style={{ width: 42, height: 42, opacity: Veil.dense, marginBottom: Spacing['6'] }}
+                  contentFit="contain"
+                  tintColor={colors.accent}
+                  cachePolicy="memory-disk"
+                />
 
-              <TypewriterText
-                text={confirmation.title}
-                style={{ ...Type.block.title.headline, letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center' }}
-                charDelay={34}
-                delay={beat(2)}
-                highlightWord={confirmation.highlightWord}
-                highlightColor={colors.accent}
-                onComplete={() => setScreenReady(true)}
-              />
+                <TypewriterText
+                  text={confirmation.title}
+                  style={{ ...Type.block.title.headline, letterSpacing: Tracking.snug, color: colors.text, textAlign: 'center' }}
+                  charDelay={34}
+                  delay={beat(2)}
+                  highlightWord={confirmation.highlightWord}
+                  highlightColor={colors.accent}
+                  onComplete={() => setScreenReady(true)}
+                />
 
-              {/* The next step, kept apart from the welcome so each can be read on its own. */}
-              <View style={{ marginTop: Spacing['3'], alignItems: 'center', opacity: screenReady ? 1 : 0 }}>
-                <Text style={{ ...Type.block.text.lg, color: colors.textMuted, textAlign: 'center' }}>
-                  {confirmation.detail}
-                </Text>
+                {/* The next step, kept apart from the welcome so each can be read on its own. */}
+                <AppearsWhen ready={screenReady} style={{ marginTop: Spacing['3'], alignItems: 'center' }}>
+                  <Text style={{ ...Type.block.text.lg, color: colors.textMuted, textAlign: 'center' }}>
+                    {confirmation.detail}
+                  </Text>
+                </AppearsWhen>
               </View>
             </View>
-            <Button size="lg" haptic={false} label="Continue" disabled={!screenReady} onPress={() => {
-              Touch.tap();
-              advanceToNextStep();
-            }} />
+            <View ref={thanksButton} onLayout={placeThanks}>
+              <AppearsWhen ready={screenReady} after={Duration.fast}>
+                <Button size="lg" haptic={false} label="Continue" disabled={!screenReady} onPress={() => {
+                  Touch.tap();
+                  advanceToNextStep();
+                }} />
+              </AppearsWhen>
+            </View>
           </View>
         </ScrollView>
       );
@@ -2251,9 +2250,9 @@ function OnboardingFlow() {
               onReady={() => setScreenReady(true)}
             />
 
-            <View style={{ paddingBottom: Spacing['8'], paddingHorizontal: Page.gutter, opacity: screenReady ? 1 : 0 }}>
+            <AppearsWhen ready={screenReady} style={{ paddingBottom: Spacing['8'], paddingHorizontal: Page.gutter }}>
               <TapPrompt color={colors.text} />
-            </View>
+            </AppearsWhen>
           </PressFade>
         </ScrollView>
       );
@@ -3334,7 +3333,7 @@ function OnboardingFlow() {
       );
     }
 
-    // Mirror-back step: AI-generated poetic reflection with scripture + floating embers
+    // Mirror-back step: AI-generated poetic reflection with scripture. Nothing moves behind it.
     if (step.type === 'mirrorBack') {
       const displayContent = aiMirrorBack || mirrorBackContent;
 
@@ -3342,14 +3341,6 @@ function OnboardingFlow() {
       if (isLoadingMirrorBack && !aiMirrorBack) {
         return (
           <View style={{ minHeight: 380, position: 'relative', justifyContent: 'center', alignItems: 'center' }}>
-            <EmberSystem
-              variant="ambient"
-              direction="both"
-              count={10}
-              intensity={0.7}
-              glow={false}
-              exclusionZones={ONBOARDING_MIRROR_LOADING_EXCLUSION}
-            />
             <View style={{ alignItems: 'center', gap: Spacing['4'] }}>
               <Spinner />
               <Text style={{ ...Type.line.text.sm, color: colors.textMuted }}>
@@ -3362,16 +3353,6 @@ function OnboardingFlow() {
 
       return (
         <View style={{ minHeight: 380, position: 'relative' }}>
-          {/* Floating ember particles */}
-          <EmberSystem
-            variant="ambient"
-            direction="both"
-            count={10}
-            intensity={0.7}
-            glow={false}
-            exclusionZones={ONBOARDING_MIRROR_VERSE_EXCLUSION}
-          />
-
           <View style={{ gap: Spacing['8'] }}>
             {/* Their own answers come first, so there is something real to say yes to */}
             {sharedAnswers.length > 0 ? (
@@ -4006,7 +3987,7 @@ function OnboardingFlow() {
       )}
 
       {/* Accent gradient — fades in on Screen 3 (unfoldIntro) */}
-      {(currentStepId === 'unfoldIntro' || currentStepId === 'purchaseConfirmation') && (
+      {currentStepId === 'unfoldIntro' && (
         <Animated.View entering={FadeIn.duration(Narrative.hold).easing(Ease.out)} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: Layer.above }} pointerEvents="none">
           <LinearGradient
             colors={['transparent', alpha(colors.accent, Tint.firm), alpha(colors.accent, Tint.edge)]}
@@ -4014,7 +3995,11 @@ function OnboardingFlow() {
           />
         </Animated.View>
       )}
-      {/* Above the gradient, which would dim the button at the foot of the page. */}
+      {/* Premium is theirs: once the button is there, its light opens around the words. */}
+      {currentStepId === 'purchaseConfirmation' && screenReady && thanksPlace ? (
+        <Unfolding foot={windowHeight - thanksPlace.button} words={thanksPlace.words} after={Narrative.reveal} />
+      ) : null}
+      {/* Above the lights, which would dim the button at the foot of the page. */}
       <SafeAreaView style={{ flex: 1, zIndex: Layer.over }} edges={['top', 'left', 'right']}>
         <View style={[{ flex: 1 }, adaptiveFrameStyle(ADAPTIVE_CLUSTER_MEASURE)]}>
           {/* Above the page: the light of the plans' page reaches behind it. */}

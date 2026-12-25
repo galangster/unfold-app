@@ -93,7 +93,7 @@ jest.mock('@/components/ui/PressScale', () => {
 // the real pieces with jest.requireActual.
 for (const piece of [
   'Breathing', 'Caught', 'ChatThread', 'FirstDaysRoad', 'FirstLight', 'Flood', 'FocusLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightPass',
-  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'WeekThread',
+  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'Unfolding', 'WeekThread',
 ]) {
   jest.doMock(`@/components/light/${piece}`, () => ({ [piece]: () => null }));
 }

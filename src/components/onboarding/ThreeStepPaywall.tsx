@@ -50,8 +50,7 @@ import { askNotificationPermissionInContext, readNotificationPermissionState } f
 import { logger } from '@/lib/logger';
 import type { PurchasesPackage } from 'react-native-purchases';
 import type { ColorTheme } from '@/constants/colors';
-import { EmberSystem } from '@/components/EmberSystem';
-import type { ExclusionZone } from '@/lib/ember-system';
+import { PageLight } from '@/components/light/PageLight';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { shouldRenderQaChrome } from '@/lib/qa-tools';
@@ -147,12 +146,8 @@ const TOTAL_PAGES_KEEPING_DAYS = 1;
 // computePaywallDragOffset and spring back with this on release.
 const DRAG_RETURN_SPRING = Spring.release;
 
-// Ember exclusion zones (normalized): benefit copy band + the stacked-card
-// dot indicators — stray embers next to the dots read as faux pagination.
-const PAYWALL_COPY_EXCLUSION: ReadonlyArray<ExclusionZone> = [
-  { x: 0.08, y: 0.3, width: 0.84, height: 0.34 },
-  { x: 0.25, y: 0.66, width: 0.5, height: 0.06 },
-];
+/** The same light as on the app's other Premium page. Nothing moves behind a price. */
+const AT_THE_TOP = { x: 0.5, y: 0.02 };
 
 // Excerpts from reviews on Unfold's own App Store page (id6760814444), read
 // 2026-12-23. Keep the reviewer's displayed name and exact words, and end with
@@ -1694,17 +1689,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      {/* Persistent ember field — stays mounted across all three screens so
-          the embers flow continuously as the user taps Continue rather than
-          restarting per screen. Excluded over benefit copy and page dots. */}
-      {!keepsFirstDays && (
-        <EmberSystem
-          variant="ambient"
-          direction="both"
-          count={14}
-          exclusionZones={PAYWALL_COPY_EXCLUSION}
-        />
-      )}
+      {!keepsFirstDays && <PageLight at={AT_THE_TOP} rises />}
 
       {/* Page content — fills space between onboarding header and bottom CTA */}
       <View style={[styles.flex1, !keepsFirstDays && styles.pageClip]}>

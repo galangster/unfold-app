@@ -16,7 +16,6 @@ src/widgets/**
 src/lib/ease-layout.ts
 src/hooks/useKeyboardFoldedPanes.ts
 src/lib/ambient-audio-catalog.ts
-src/components/EmberSystem.tsx
 src/components/book/useBookPageOpening.ts
 src/components/companion/CompanionAvatar.tsx",
   ],

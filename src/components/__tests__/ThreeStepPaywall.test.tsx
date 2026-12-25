@@ -127,7 +127,6 @@ jest.mock('expo-video', () => ({
   VideoView: 'VideoView',
 }));
 
-jest.mock('@/components/EmberSystem', () => ({ EmberSystem: () => null }));
 let offerSheetProps: { visible?: boolean; onPurchaseSuccess?: (exit: { source: string; customerInfo: unknown }) => void } | null = null;
 jest.mock('@/components/ExclusiveOfferSheet', () => ({
   ExclusiveOfferSheet: (props: { visible?: boolean; onPurchaseSuccess?: (exit: { source: string; customerInfo: unknown }) => void }) => {
