@@ -3,6 +3,7 @@ import { disposeAmbientAudio } from './ambient-audio';
 import { AMBIENT_AUDIO_PERSIST_NAME, AMBIENT_AUDIO_INITIAL_STATE, useAmbientAudioState } from './ambient-audio-state';
 import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
 import { leaveMeditation } from './meditation/player';
+import { YEAR_CHOICE_DEFAULTS, YEAR_CHOICE_KEY, useYearChoice } from './church-year-choice';
 import { MEDITATION_DEFAULTS, MEDITATION_STORAGE_KEY, useMeditationChoices } from './meditation/state';
 /**
  * Canonical full data reset.
@@ -127,6 +128,7 @@ import {
 export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   AMBIENT_AUDIO_PERSIST_NAME,
   MEDITATION_STORAGE_KEY,
+  YEAR_CHOICE_KEY,
   FEATURE_ANNOUNCEMENTS_KEY,
   'unfold-storage',
   'unfold-companion-chat',
@@ -294,6 +296,7 @@ export function performFullLocalReset(options: FullResetOptions = {}): Promise<F
   useAmbientAudioState.getState().patch({ ...AMBIENT_AUDIO_INITIAL_STATE });
   leaveMeditation();
   useMeditationChoices.setState(MEDITATION_DEFAULTS);
+  useYearChoice.setState(YEAR_CHOICE_DEFAULTS);
   invalidateRevenueCatIdentityReadiness();
   useUIState.getState().clearRevenueCatResolved();
   let tracked: Promise<FullResetResult>;
