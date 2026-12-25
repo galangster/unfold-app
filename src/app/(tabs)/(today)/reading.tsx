@@ -44,6 +44,7 @@ import { Delay, Duration, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { holdToday } from '@/lib/follow-newest-series';
 import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
+import { followSetupReading } from '@/lib/followed-reading';
 import { LightPool } from '@/components/light/LightPool';
 import { useLight } from '@/components/light/useLight';
 import { Glowing } from '@/constants/light';
@@ -360,7 +361,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   // correct devotional instead of whatever happens to be current in the store.
   // We resolve the effective devotional locally from the param *immediately*
   // Reading history must not replace the active series used by Today.
-  const effectiveDevotionalId = params.devotionalId ?? currentDevotionalId;
+  const routeDevotionalId = followSetupReading(params.devotionalId, devotionals);
+  const effectiveDevotionalId = routeDevotionalId ?? currentDevotionalId;
   const effectiveDevotionalIdRef = useRef(effectiveDevotionalId);
   effectiveDevotionalIdRef.current = effectiveDevotionalId;
   const isViewingActiveSeries = Boolean(
@@ -375,7 +377,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     [devotionals, effectiveDevotionalId],
   );
 
-  const requestedDayNumber = parsePositiveInteger(params.dayNumber);
+  // An old link to the setup reading may name no day. It had one, now day one.
+  const requestedDayNumber = parsePositiveInteger(params.dayNumber)
+    ?? (routeDevotionalId !== params.devotionalId ? 1 : null);
 
   const [viewingDay, setViewingDay] = useState(() => {
     // Read fresh state from the store to ensure the param devotional is used

@@ -1,6 +1,6 @@
 import { JournalGate } from '@/components/journal/JournalGate';
 import { Arrive } from '@/lib/arrive';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { ScrollView, StyleSheet, View, type TextProps } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
+import { followSetupReading } from '@/lib/followed-reading';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { normalizeSoapResponses } from '@/lib/journal-entry-state';
 import { format } from 'date-fns';
@@ -78,7 +79,16 @@ function WrittenPage({ hostTab }: { hostTab?: TabGroup }) {
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
   const devotionals = useUnfoldStore((s) => s.devotionals);
 
-  const entry = journalEntries.find((e) => e.id === entryId);
+  // The page of the setup reading gets a new id when that reading becomes day
+  // one, so an open one is found again by its series and day.
+  const shownRef = useRef<{ id: string; devotionalId: string; dayNumber: number } | null>(null);
+  const held = journalEntries.find((e) => e.id === entryId);
+  if (held) shownRef.current = held;
+  const shown = shownRef.current?.id === entryId ? shownRef.current : null;
+  const movedTo = followSetupReading(shown?.devotionalId, devotionals);
+  const entry = held ?? (shown && movedTo !== shown.devotionalId
+    ? journalEntries.find((e) => e.devotionalId === movedTo && e.dayNumber === shown.dayNumber)
+    : undefined);
   const devotional = devotionals.find((d) => d.id === entry?.devotionalId);
 
   // Shared by both header carets (the not-found shell and the entry itself).

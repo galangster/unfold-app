@@ -257,6 +257,9 @@ import { DarkColors } from '@/constants/colors';
 import { ACT_OUTCOME_NOTES, actOutcomeNote, completionCopy, completionVariation } from '@/constants/daily-copy';
 import { OnboardingCelebration } from '@/components/onboarding/OnboardingCelebration';
 import { copySeed } from '@/lib/copy-variation';
+import { withOnboardingFirstReadingArc } from '@/lib/auto-trial-series';
+import { landFirstDays } from '@/lib/first-days-landing';
+import { FIRST_DAYS_KEY, writeFirstDays } from '@/lib/first-days-record';
 const { ReadingScreen } = require('@/app/(tabs)/(today)/reading');
 const { useUnfoldStore } = require('@/lib/store') as typeof import('@/lib/store');
 const { DevotionalContent } = require('@/components/reading/DevotionalContent');
@@ -949,4 +952,75 @@ describe('reader next step after a finished day', () => {
     expect(returnLinks(tree.root)).toHaveLength(0);
     act(() => tree.unmount());
   });
+});
+
+describe('the reader when the setup reading becomes day one', () => {
+  const answer = (tree: ReaderTree, text: string) => act(() => {
+    (responseInputs(tree.root)[0].props.onChangeText as (text: string) => void)(text);
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useUnfoldStore.getState().reset();
+    seedReader({ isRead: true, readAt: '2026-09-20T21:00:00.000Z' });
+    useUnfoldStore.setState((state) => ({
+      devotionals: state.devotionals.map((row) => ({
+        ...row, totalDays: 1, seriesArc: withOnboardingFirstReadingArc(undefined, row.createdAt),
+      })),
+    }));
+    // A finished day keeps its questions only where one was answered.
+    const store = useUnfoldStore.getState();
+    store.updateQuestionResponse(store.addJournalEntry({ devotionalId: DEVOTIONAL_ID, dayNumber: 1, content: '' }), QUESTION, 'Before.');
+    writeFirstDays({ status: 'writing', requestId: 'r', readingId: DEVOTIONAL_ID, askedAt: 0, failures: 0 });
+  });
+
+  afterEach(() => {
+    mockReaderParams.dayNumber = '1';
+    mockMmkvValues.delete(FIRST_DAYS_KEY);
+    useUnfoldStore.getState().reset();
+  });
+
+  const land = () => landFirstDays({
+    devotionalId: 'series-1',
+    devotionalDay: useUnfoldStore.getState().devotionals[0].days[0],
+    seriesTitle: 'Rest',
+    totalDays: 3,
+    arc: {
+      totalDaysPlanned: 3, overarchingTheme: 'Rest', narrativeShape: 'arc', dayHints: [], isOpenEnded: false,
+      createdAt: '2026-09-20T12:00:00.000Z', seriesKind: 'first_days',
+    },
+  }, DEVOTIONAL_ID);
+
+  it('opens day one, not today, from an old link to the setup reading', async () => {
+    Object.assign(mockReaderParams, { dayNumber: undefined });
+    act(() => {
+      land();
+      useUnfoldStore.setState((state) => ({
+        devotionals: state.devotionals.map((row) => ({
+          ...row, days: [...row.days, { ...row.days[0], dayNumber: 2, title: 'The second day', isRead: false, readAt: undefined }],
+        })),
+      }));
+    });
+    const tree = await renderAt(PHONE);
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Day 1 of 3' }).length).toBeGreaterThan(0);
+    act(() => tree.unmount());
+  });
+
+  it.each([['names the day', '1'], ['names no day', undefined]])(
+    'saves the next answer on day one of the new series when the link %s',
+    async (_label, dayNumber) => {
+      Object.assign(mockReaderParams, { dayNumber });
+      const tree = await renderAt(PHONE);
+      await act(async () => { land(); });
+      expect(responseInputs(tree.root)[0].props.value).toBe('Before.');
+      answer(tree, DRAFT);
+      act(() => tree.unmount());
+
+      expect(useUnfoldStore.getState().journalEntries).toEqual([expect.objectContaining({
+        devotionalId: 'series-1',
+        dayNumber: 1,
+        questionResponses: [expect.objectContaining({ question: QUESTION, response: DRAFT })],
+      })]);
+    },
+  );
 });

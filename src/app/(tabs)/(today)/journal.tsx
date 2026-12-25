@@ -52,6 +52,7 @@ import { useCrisisMentions } from '@/hooks/useCrisisMentions';
 import { namesCrisis } from '@/lib/crisis-words';
 import { useTheme } from '@/lib/theme';
 import { flushUnfoldStorePersist, useUnfoldStore, JournalMode, SoapResponses } from '@/lib/store';
+import { followSetupReading } from '@/lib/followed-reading';
 import { isLockedNow } from '@/lib/journal-lock';
 import { isOnline } from '@/lib/network-error-handler';
 import { buildGoDeeperRequest } from '@/lib/go-deeper-prompt';
@@ -202,7 +203,8 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
   const readableFrameStyle = adaptiveFrameStyle(adaptiveLayout.readableMaxWidth);
   const params = useLocalSearchParams<{ devotionalId: string; dayNumber: string; focusQuestion?: string }>();
 
-  const devotionalId = params.devotionalId ?? '';
+  const devotionals = useUnfoldStore((s) => s.devotionals);
+  const devotionalId = followSetupReading(params.devotionalId ?? '', devotionals);
   const dayNumber = parseInt(params.dayNumber ?? '1', 10);
   const focusQuestionIndex = params.focusQuestion != null ? parseInt(params.focusQuestion, 10) : null;
 
@@ -220,7 +222,6 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
   const setDeeperQuestions = useUnfoldStore((s) => s.setDeeperQuestions);
   const setResumeContext = useUnfoldStore((s) => s.setResumeContext);
   const activeDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
-  const devotionals = useUnfoldStore((s) => s.devotionals);
   const premiumPolicy = usePremiumAccessPolicy();
   const isPremium = premiumPolicy === 'granted';
   const { gate, showExclusiveOffer, dismissOffer, handleOfferVerifiedExit } = useCreationGate();
@@ -454,6 +455,14 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
     buildInitialQuestionResponses(existingEntry)
   );
   const questionInputRefs = useRef<Map<string, TextInput | null>>(new Map());
+  // When the page follows the setup reading to day one, another device may have
+  // answered there already. Answers save on every keystroke, so the entry has all of them.
+  const answersOfRef = useRef(devotionalId);
+  useEffect(() => {
+    if (answersOfRef.current === devotionalId) return;
+    answersOfRef.current = devotionalId;
+    setQuestionResponses(buildInitialQuestionResponses(existingEntry));
+  }, [devotionalId, existingEntry]);
 
   const inputRef = useRef<TextInput>(null);
   const { writing, wrote } = useStillness();
@@ -489,6 +498,9 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
     // current series may leave one. A reflection on a paused series from the
     // library must not switch the active series (reading.tsx has the same rule).
     if (!devotionalId || Number.isNaN(dayNumber) || devotionalId !== activeDevotionalId) return;
+    // A page left open in another tab that only followed its reading to day one
+    // is nothing the reader just did, so Today gets no card for it.
+    if (devotionalId !== params.devotionalId) return;
 
     setResumeContext({
       route: 'journal',
@@ -501,7 +513,7 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
       // causes the home screen to auto-push to reading while the user is in
       // the journal, stealing focus when the Journal tab closes.
     });
-  }, [devotionalId, dayNumber, activeDevotionalId, currentDevotional?.title, currentDay?.title, setResumeContext]);
+  }, [devotionalId, params.devotionalId, dayNumber, activeDevotionalId, currentDevotional?.title, currentDay?.title, setResumeContext]);
 
   useEffect(() => {
     if (hasOpened && focusQuestionIndex == null && activeMode === 'freewrite') {
