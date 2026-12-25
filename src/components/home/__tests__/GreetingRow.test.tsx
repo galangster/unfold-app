@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
-import { greetByName, GreetingRow } from '../GreetingRow';
+import { GreetingRow } from '../GreetingRow';
 import { todayGreeting } from '@/constants/daily-copy';
 import { dayIndexFor } from '@/lib/variation-bag';
 
@@ -26,12 +26,12 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { text: '#111111', textMuted: '#666666' } }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ entering: (value: unknown) => value }) }));
 jest.mock('@/components/StreakDisplay', () => ({ StreakDisplay: 'StreakDisplay' }));
-jest.mock('@/components/ProfileAvatar', () => ({ ProfileAvatar: () => null }));
+jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: 'ProfileEntryButton' }));
 jest.mock('@/lib/mmkv-storage', () => ({ getDeviceId: () => 'install-a' }));
 
 type Tree = ReactTestRenderer;
 
-/** The greeting and the reader's name: the one line the row renders. */
+/** The one line the row renders. The name stands at the other end, on the way to You. */
 function greetingOf(tree: Tree): string {
   return tree.root.findAllByType(Text)[0].props.children;
 }
@@ -40,16 +40,16 @@ it('draws a new greeting when Today passes a later hour, and again on the next l
   const clocks = [new Date(2026, 9, 16, 7, 30), new Date(2026, 9, 16, 21, 30), new Date(2026, 9, 17, 7, 30)];
   let tree!: Tree;
   act(() => {
-    tree = renderer.create(<GreetingRow userName="Sam" now={clocks[0]} onAvatarPress={jest.fn()} />);
+    tree = renderer.create(<GreetingRow now={clocks[0]} />);
   });
   const shown = [greetingOf(tree)];
   for (const now of clocks.slice(1)) {
-    act(() => tree.update(<GreetingRow userName="Sam" now={now} onAvatarPress={jest.fn()} />));
+    act(() => tree.update(<GreetingRow now={now} />));
     shown.push(greetingOf(tree));
   }
   act(() => tree.unmount());
 
-  expect(shown).toEqual(clocks.map((now) => `${todayGreeting(now.getHours(), { seed: 'install-a', dayIndex: dayIndexFor(now) })}, Sam`));
+  expect(shown).toEqual(clocks.map((now) => todayGreeting(now.getHours(), { seed: 'install-a', dayIndex: dayIndexFor(now) })));
   // Morning, night, and the next morning are three different lines.
   expect(new Set(shown).size).toBe(3);
 });
@@ -57,7 +57,7 @@ it('draws a new greeting when Today passes a later hour, and again on the next l
 it('leaves the streak out when Today has no series, so the invitation leads', () => {
   const streaks = (quiet: boolean) => {
     let tree!: Tree;
-    act(() => { tree = renderer.create(<GreetingRow userName="Sam" quiet={quiet} now={new Date(2026, 9, 16, 7, 30)} onAvatarPress={jest.fn()} />); });
+    act(() => { tree = renderer.create(<GreetingRow quiet={quiet} now={new Date(2026, 9, 16, 7, 30)} />); });
     const count = tree.root.findAll((node) => String(node.type) === 'StreakDisplay').length;
     act(() => tree.unmount());
     return count;
@@ -71,7 +71,7 @@ it('gives a long greeting a second line at large text, and keeps the row from gr
   const greetingAt = (fontScale: number) => {
     window.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
     let tree!: Tree;
-    act(() => { tree = renderer.create(<GreetingRow userName="Sam" now={new Date(2026, 9, 16, 7, 30)} onAvatarPress={jest.fn()} />); });
+    act(() => { tree = renderer.create(<GreetingRow now={new Date(2026, 9, 16, 7, 30)} />); });
     const { numberOfLines, maxFontSizeMultiplier } = tree.root.findAllByType(Text)[0].props;
     act(() => tree.unmount());
     return { numberOfLines, maxFontSizeMultiplier };
@@ -81,19 +81,9 @@ it('gives a long greeting a second line at large text, and keeps the row from gr
   window.mockRestore();
 });
 
-it('puts the name inside a question, and after anything else', () => {
-  expect(greetByName('Up late?', 'Sam')).toBe('Up late, Sam?');
-  expect(greetByName('Good morning', 'Sam')).toBe('Good morning, Sam');
-  expect(greetByName('Up late?', 'Sam ')).toBe('Up late, Sam?');
-  expect(greetByName('Still awake?')).toBe('Still awake?');
-  expect(greetByName('Still awake?', '  ')).toBe('Still awake?');
-});
-
-it('shows a question with the name inside it late at night', () => {
-  const nights = Array.from({ length: 12 }, (_, day) => new Date(2026, 9, 1 + day, 1, 30));
-  const asked = nights.find((now) => todayGreeting(1, { seed: 'install-a', dayIndex: dayIndexFor(now) }).endsWith('?'))!;
+it('leads to You from the reader’s name, with the ring once today is read', () => {
   let tree!: Tree;
-  act(() => { tree = renderer.create(<GreetingRow userName="Sam" now={asked} onAvatarPress={jest.fn()} />); });
-  expect(greetingOf(tree)).toMatch(/^[^?]+, Sam\?$/);
+  act(() => { tree = renderer.create(<GreetingRow hasReadToday now={new Date(2026, 9, 16, 7, 30)} />); });
+  expect(tree.root.findByType('ProfileEntryButton' as never).props).toMatchObject({ from: 'home', testID: 'home-avatar-button', lit: true });
   act(() => tree.unmount());
 });

@@ -22,7 +22,7 @@ describe('what the tour of Today says', () => {
   it('teaches the lamp by hand, by double tap under a screen reader, and the rail where there is no lamp', () => {
     expect(tourSteps(base)[3].title).toBe('Hold this light and slide');
     expect(tourSteps({ ...base, spoken: true })[3].body).toContain('Double tap Places');
-    expect(tourSteps({ ...base, hasLamp: false })[3].body).toBe('Devotional, Bible, Theo and Journal are along this side.');
+    expect(tourSteps({ ...base, hasLamp: false })[3].body).toBe('Devotional, Bible, Theo, Journal and You are along this side.');
   });
 
   it('answers the lamp', () => {
@@ -35,6 +35,8 @@ describe('what the tour of Today says', () => {
     expect(said()?.title).toBe('Now slide to a place');
     lampDid({ near: 3 });
     expect(said()).toEqual({ title: 'Ask anything, or just talk', body: 'Let go to open Theo.' });
+    lampDid({ near: 5 });
+    expect(said()).toEqual({ title: 'Your library and settings', body: 'Let go to open your profile.' });
     // The finger is back by the lamp, where letting go opens nothing.
     lampDid({ near: -1 });
     expect(said()?.title).toBe('Now slide to a place');

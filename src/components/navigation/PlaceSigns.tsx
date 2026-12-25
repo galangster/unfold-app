@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import { View } from 'react-native';
 import { LightField } from '@/components/light/LightField';
 import { railEffect } from '@/components/light/rail-shader';
 import { LampMove, LightMove } from '@/constants/light';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { FACE } from '@/lib/lamp';
+import { VISIBLE_TAB_GROUPS } from '@/lib/visible-tabs';
 
-const PLACES = [0, 1, 2, 3, 4] as const;
+const PLACES = VISIBLE_TAB_GROUPS.map((_, index) => index);
+const YOU = VISIBLE_TAB_GROUPS.indexOf('(you)');
 /** By now a sign has done its one small thing, and holds still (seconds). */
 const DONE = LampMove.sign.duration / 1000;
 const only = (lit: number): number[] => PLACES.map((place) => (place === lit ? 1 : 0));
@@ -60,5 +65,15 @@ export function PlaceSigns({ lit, width, height, row, x, y, scale = 1, folded = 
     u_near: from.value.map((share, place) => share + (to.value[place] - share) * pass.value),
     u_since: was.value.map((seconds, place) => (reducedMotion ? -1 : to.value[place] === 1 ? told.value : seconds)),
   }));
-  return <LightField effect={railEffect()} width={width} height={height} seconds={still} uniforms={uniforms} />;
+  const face = Math.round(FACE * scale);
+  return (
+    <>
+      <LightField effect={railEffect()} width={width} height={height} seconds={still} uniforms={uniforms} />
+      {folded ? null : (
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: x - face / 2, top: y + row * YOU - face / 2 }}>
+          <ProfileAvatar size={face} />
+        </View>
+      )}
+    </>
+  );
 }

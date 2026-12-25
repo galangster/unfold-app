@@ -54,10 +54,10 @@ import { ProfileSettingsSections } from '../ProfileSettingsSections';
 describe('ProfileSettingsSections', () => {
   beforeEach(() => { mockPolicy = 'granted'; mockPush.mockClear(); mockUpdateUser.mockClear(); });
 
-  it('puts what shapes the reading first and help and data last', () => {
+  it('follows the order of the list on You, with help and data last', () => {
     render(<ProfileSettingsSections />);
     expect(screen.getAllByRole('header').map((node) => node.props.children)).toEqual([
-      'Your readings', 'Companion', 'Reminders', 'Look and sound', 'Premium', 'Support', 'QA Tools', 'Your data',
+      'Reminders', 'Look and sound', 'Your readings', 'Companion', 'Premium', 'Support', 'QA Tools', 'Privacy and your data',
     ]);
   });
 

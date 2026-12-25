@@ -44,8 +44,8 @@ describe('SettingsDoors', () => {
 
   it('says what is chosen now', async () => {
     await show();
-    expect(screen.getByText('With beauty · Keep it simple')).toBeTruthy();
-    expect(screen.getByText('Daily, midday')).toBeTruthy();
+    expect(screen.getByText('With beauty')).toBeTruthy();
+    expect(screen.getByText('8:00 AM, midday')).toBeTruthy();
   });
 
   it('opens a page of its own, or the group beside it and says which is open', async () => {
@@ -80,7 +80,7 @@ describe('SettingsDoors', () => {
     await show();
     mockAllowed = true;
     await act(async () => { heardByPhone.mock.calls.forEach(([, heard]) => heard('active')); });
-    expect(screen.getByText('Daily, midday')).toBeTruthy();
+    expect(screen.getByText('8:00 AM, midday')).toBeTruthy();
   });
 
   it.each([
@@ -89,8 +89,8 @@ describe('SettingsDoors', () => {
     ['Reminders', { section: 'reminders' }],
     ['Look and sound', { section: 'appearance' }],
     ['Premium', { section: 'premium' }],
-    ['Support', { section: 'support' }],
-    ['Your data', { section: 'data' }],
+    ['Help and feedback', { section: 'support' }],
+    ['Privacy and your data', { section: 'data' }],
   ])('opens the page for %s', async (label, params) => {
     await show();
     fireEvent.press(screen.getByLabelText(label));
@@ -127,7 +127,15 @@ describe('SettingsDoors', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/(tabs)/(you)/settings', params: { section: 'premium' } });
   });
 
-  it('names one reminder with a capital', () => {
+  it('lists them in the order people look for them', async () => {
+    await show();
+    expect(screen.getAllByRole('button').map((row) => row.props.accessibilityLabel)).toEqual([
+      'Reminders', 'Look and sound', 'Your readings', 'Companion', 'Premium', 'Help and feedback', 'Privacy and your data',
+    ]);
+  });
+
+  it('says when the daily reminder comes, and names one alone with a capital', () => {
+    expect(remindersSummary({ daily: '07:00', midday: false, evening: true })).toBe('7:00 AM, evening');
     expect(remindersSummary({ daily: false, midday: false, evening: true })).toBe('Evening');
   });
 });

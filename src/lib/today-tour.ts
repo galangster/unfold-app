@@ -138,7 +138,7 @@ export function tourSteps({ spots, reading, hasStar, minutes, hasLamp, companion
   spoken?: boolean;
 }): TourStep[] {
   const places: TourWords = !hasLamp
-    ? { title: 'Every place is one tap away', body: `Devotional, Bible, ${companion} and Journal are along this side.` }
+    ? { title: 'Every place is one tap away', body: `Devotional, Bible, ${companion}, Journal and You are along this side.` }
     : spoken
       ? { title: 'One light leads everywhere', body: 'Double tap Places at the foot of the page, then choose where to go.' }
       : { title: 'Hold this light and slide', body: 'It leads to every place in the app. Try it.' };
@@ -154,12 +154,12 @@ export function tourSteps({ spots, reading, hasStar, minutes, hasLamp, companion
 }
 
 /** What each place is for, in the lamp's order, said while its light is near. */
-const PLACE_LINES = ['Your reading for today', 'Your series, day by day', 'Read, search and mark it', 'Ask anything, or just talk', 'Write, and look back'];
+const PLACE_LINES = ['Your reading for today', 'Your series, day by day', 'Read, search and mark it', 'Ask anything, or just talk', 'Write, and look back', 'Your library and settings'];
 
 /** The last step answers the reader's finger. Under a screen reader there is no sliding. */
 export function lampWords(lamp: TourLamp, companion: string, spoken = false): TourWords | null {
   if (lamp.open && lamp.near >= 0) {
-    return { title: PLACE_LINES[lamp.near] ?? '', body: `Let go to open ${['Today', 'Devotional', 'the Bible', companion, 'your journal'][lamp.near]}.` };
+    return { title: PLACE_LINES[lamp.near] ?? '', body: `Let go to open ${['Today', 'Devotional', 'the Bible', companion, 'your journal', 'your profile'][lamp.near]}.` };
   }
   if (lamp.open) return spoken ? { title: 'Now choose a place', body: 'Double tap its name to go there.' } : { title: 'Now slide to a place', body: 'Or tap its name.' };
   if (lamp.learned) return { title: 'That’s the way around', body: spoken ? 'Double tap Places to go anywhere.' : 'Hold the light to go anywhere.' };

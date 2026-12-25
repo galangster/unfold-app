@@ -1,5 +1,5 @@
 /**
- * The places the lamp leads to, left to right. (you) is href:null and is not listed.
+ * The places the lamp leads to, left to right.
  */
 export const VISIBLE_TAB_GROUPS = [
   '(today)',
@@ -7,6 +7,7 @@ export const VISIBLE_TAB_GROUPS = [
   '(bible)',
   '(ask)',
   '(journal)',
+  '(you)',
 ] as const;
 
 export type VisibleTabGroup = (typeof VISIBLE_TAB_GROUPS)[number];
@@ -18,6 +19,7 @@ export const VISIBLE_TAB_TITLES: Record<VisibleTabGroup, string> = {
   '(bible)': 'Bible',
   '(ask)': 'Companion',
   '(journal)': 'Journal',
+  '(you)': 'You',
 };
 
 export const VISIBLE_TAB_COUNT = VISIBLE_TAB_GROUPS.length;
@@ -29,3 +31,10 @@ export function isVisibleTabGroup(name: string): name is VisibleTabGroup {
 export function titleForVisibleTab(name: string): string | undefined {
   return isVisibleTabGroup(name) ? VISIBLE_TAB_TITLES[name] : undefined;
 }
+
+/**
+ * The params that open a tab at its first page with nothing under it. Going to
+ * its `index` would keep pages that were opened there from other tabs. The
+ * router takes each new object once, so every visit needs its own.
+ */
+export const atItsStart = () => ({ state: { index: 0, routes: [{ name: 'index' }] } });

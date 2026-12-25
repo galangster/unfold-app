@@ -341,7 +341,7 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
     id: 'account.reset', group: 'you', icon: 'trash', title: 'Delete my data', example: 'Delete all my data',
     run: () => ({
       state: 'opened', text: 'That one is only yours to do, so I’ll take you to it. It explains what goes, and asks twice.',
-      title: 'Your data', open: { label: 'Take me there', href: SETTINGS('data') }, mood: 'tender',
+      title: 'Privacy and your data', open: { label: 'Take me there', href: SETTINGS('data') }, mood: 'tender',
     }),
   },
 ];

@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { documentDirectory, copyAsync, deleteAsync, getInfoAsync } from 'expo-file-system/legacy';
 import { ActionSheet } from '@/components/ui/ActionSheet';
-import { CameraIcon, ImageIcon, TrashIcon } from '@/components/icons';
+import { CameraIcon, ImageIcon, TrashIcon, UserIcon } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -23,10 +23,6 @@ interface ProfileAvatarProps {
   size?: number;
   /** Show the camera edit overlay badge */
   editable?: boolean;
-  /** Called on tap (if not editable, used for navigation) */
-  onPress?: () => void;
-  /** Test selector for e2e flows */
-  testID?: string;
 }
 
 function getProfileAvatarFileName(value: string | null | undefined): string | null {
@@ -43,16 +39,16 @@ function toDocumentAvatarUri(fileName: string | null): string | null {
 }
 
 /**
- * Profile avatar component — shows user photo or initial letter fallback.
- * When `editable`, tapping changes the photo.
+ * The reader's picture, the first letter of their name, or a person when there is neither.
+ * When `editable`, tapping changes the photo. Otherwise it is only a picture.
  */
-export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: ProfileAvatarProps) {
+export function ProfileAvatar({ size = 36, editable = false }: ProfileAvatarProps) {
   const { colors } = useTheme();
   const userName = useUnfoldStore((s) => s.user?.name);
   const profilePicture = useUnfoldStore((s) => s.user?.profilePicture);
   const updateUser = useUnfoldStore((s) => s.updateUser);
 
-  const initial = (userName || '?')[0].toUpperCase();
+  const initial = userName?.trim()[0]?.toUpperCase();
   const [choosing, setChoosing] = useState(false);
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
   const [resolvedProfilePicture, setResolvedProfilePicture] = useState<string | null>(null);
@@ -187,85 +183,86 @@ export function ProfileAvatar({ size = 36, editable = false, onPress, testID }: 
 
   // With no picture there is one thing to do, so it needs no menu.
   const changePicture = () => { if (hasRenderableProfilePicture) setChoosing(true); else void pickPhoto(); };
-  const handlePress = editable ? changePicture : onPress;
+
+  const face = (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: hasRenderableProfilePicture ? 'transparent' : alpha(colors.accent, Tint.firm),
+        justifyContent: 'center',
+        alignItems: 'center',
+        overflow: 'hidden',
+      }}
+    >
+      {hasRenderableProfilePicture ? (
+        <ExpoImage
+          source={{ uri: resolvedProfilePicture! }}
+          style={{ width: size, height: size, borderRadius: size / 2 }}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          onError={handleImageError}
+        />
+      ) : initial ? (
+        <Text
+          maxFontSizeMultiplier={TextCap.control}
+          style={{
+            fontFamily: FontFamily.uiSemiBold,
+            fontSize,
+            color: colors.accent,
+            includeFontPadding: false,
+            textAlignVertical: 'center',
+          }}
+        >
+          {initial}
+        </Text>
+      ) : (
+        <UserIcon size={size * 0.56} color={colors.accent} weight={IconWeight.firm} />
+      )}
+    </View>
+  );
+  if (!editable) return face;
 
   return (
     <>
     <PressScale
       activeOpacity={PressOpacity.default}
-      onPress={handlePress}
+      onPress={changePicture}
       hitSlop={Reach.close}
-      testID={testID}
-      accessibilityLabel={editable ? 'Change profile picture' : 'Open profile'}
+      accessibilityLabel="Change profile picture"
       accessibilityRole="button"
     >
-      <View
-        style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: hasRenderableProfilePicture ? 'transparent' : alpha(colors.accent, Tint.firm),
-          justifyContent: 'center',
-          alignItems: 'center',
-          overflow: 'hidden',
-        }}
-      >
-        {hasRenderableProfilePicture ? (
-          <ExpoImage
-            source={{ uri: resolvedProfilePicture! }}
-            style={{ width: size, height: size, borderRadius: size / 2 }}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            onError={handleImageError}
-          />
-        ) : (
-          <Text
-            maxFontSizeMultiplier={TextCap.control}
-            style={{
-              fontFamily: FontFamily.uiSemiBold,
-              fontSize,
-              color: colors.accent,
-              includeFontPadding: false,
-              textAlignVertical: 'center',
-            }}
-          >
-            {initial}
-          </Text>
-        )}
-      </View>
+      {face}
 
       {/* Edit badge */}
-      {editable && (
-        <View
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            right: 0,
-            width: badgeSize,
-            height: badgeSize,
-            borderRadius: badgeSize / 2,
-            backgroundColor: colors.accent,
-            justifyContent: 'center',
-            alignItems: 'center',
-            borderWidth: Stroke.ring,
-            borderColor: colors.background,
-          }}
-        >
-          <CameraIcon size={badgeIconSize} color={colors.background} weight={IconWeight.on} />
-        </View>
-      )}
+      <View
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          right: 0,
+          width: badgeSize,
+          height: badgeSize,
+          borderRadius: badgeSize / 2,
+          backgroundColor: colors.accent,
+          justifyContent: 'center',
+          alignItems: 'center',
+          borderWidth: Stroke.ring,
+          borderColor: colors.background,
+        }}
+      >
+        <CameraIcon size={badgeIconSize} color={colors.background} weight={IconWeight.on} />
+      </View>
     </PressScale>
-    {editable ? (
-      <ActionSheet
-        visible={choosing}
-        title="Your picture"
-        onClose={() => setChoosing(false)}
-        actions={[
-          { id: 'choose-photo', Icon: ImageIcon, title: 'Choose another', onPress: () => { void pickPhoto(); } },
-          { id: 'remove-photo', Icon: TrashIcon, title: 'Remove it', detail: 'Shows your initial instead', destructive: true, onPress: () => { void removePhoto(); } },
-        ]}
-      />
-    ) : null}
+    <ActionSheet
+      visible={choosing}
+      title="Your picture"
+      onClose={() => setChoosing(false)}
+      actions={[
+        { id: 'choose-photo', Icon: ImageIcon, title: 'Choose another', onPress: () => { void pickPhoto(); } },
+        { id: 'remove-photo', Icon: TrashIcon, title: 'Remove it', detail: 'Shows your initial instead', destructive: true, onPress: () => { void removePhoto(); } },
+      ]}
+    />
     </>
   );
 }

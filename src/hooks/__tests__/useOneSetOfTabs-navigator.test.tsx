@@ -3,6 +3,7 @@ import { act } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { router, Stack, Tabs } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { atItsStart } from '@/lib/visible-tabs';
 import { useCrossTabBack } from '../useCrossTabBack';
 import { useOneSetOfTabs } from '../useOneSetOfTabs';
 
@@ -63,4 +64,30 @@ it.each([
   act(() => { jest.advanceTimersByTime(2000); });
   expect(sets()).toEqual(['(tabs)']);
   expect(screen.getPathname()).toBe('/reading');
+});
+
+it.each([
+  ['the first time', []],
+  ['after Settings opened from the Bible, before You ever had a first page', ['/(tabs)/(you)/settings?from=bible', '/(tabs)/(today)']],
+  ['with old pages between two first pages', ['/(tabs)/(you)', '/(tabs)/(you)/settings', '/(tabs)/(today)', '/(tabs)/(you)?from=journal']],
+])('opens You from the lamp at its first page, with nothing under it, %s', (_when, visits) => {
+  let lamp: { navigate: (name: string, params: object) => void };
+  const screen = renderRouter({
+    _layout: () => <Tabs screenOptions={{ headerShown: false }} tabBar={({ navigation }) => { lamp = navigation as never; return null; }} />,
+    '(today)/_layout': () => <Stack />,
+    '(today)/index': page('today'),
+    '(you)/_layout': () => <Stack />,
+    '(you)/index': page('you'),
+    '(you)/settings': page('settings'),
+  }, { initialUrl: '/(today)' });
+  const you = () => screen.getRouterState()?.routes[0].state?.routes.find((route) => route.name === '(you)')?.state?.routes
+    .map((route) => [route.name, (route.params as { from?: string } | undefined)?.from]);
+  for (const href of visits) go(() => router.push(href.replace('/(tabs)', '') as never));
+  for (let time = 0; time < 2; time += 1) {
+    go(() => lamp.navigate('(you)', atItsStart()));
+    expect(you()).toEqual([['index', undefined]]);
+    go(() => router.push('/(you)/settings' as never));
+  }
+  go(() => router.push('/(you)?from=home' as never));
+  expect(you()?.at(-1)).toEqual(['index', 'home']);
 });

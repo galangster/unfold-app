@@ -281,7 +281,6 @@ const HEADER_COMPANION_SIZE = 64;
 /** On the open page, before a conversation. */
 const PAGE_COMPANION_SIZE = 128;
 const TOOLBAR_PADDING_TOP = Spacing[1];
-const TOOLBAR_SIDE_SLOT_WIDTH = 88;
 const OPEN_TALK = [{ name: 'activate', label: 'Change how it looks and talks' }];
 const LOOKING_AT_THE_FIELD = { x: 0, y: 0.9 };
 const isLateAt = (now: Date) => now.getHours() >= 22 || now.getHours() < 5;
@@ -849,7 +848,7 @@ export default function CompanionScreen() {
           justifyContent: 'space-between',
         }}
       >
-        <View style={{ width: TOOLBAR_SIDE_SLOT_WIDTH, alignItems: 'flex-start' }}>
+        <View style={{ flex: 1, alignItems: 'flex-start' }}>
           {/* Docked, the toggle hides and shows the history pane. Otherwise
               it opens the overlay drawer. */}
           <PressScale
@@ -935,7 +934,8 @@ export default function CompanionScreen() {
 
         <View
           style={{
-            width: TOOLBAR_SIDE_SLOT_WIDTH,
+            flex: 1,
+            minWidth: 0,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'flex-end',
@@ -953,7 +953,7 @@ export default function CompanionScreen() {
           >
             <NotePencil size={IconSize['2xl']} color={colors.textMuted} weight={IconWeight.base} />
           </PressScale>
-          <ProfileEntryButton from="companion" testID="companion-profile-button" size={32} />
+          <ProfileEntryButton from="companion" testID="companion-profile-button" />
         </View>
       </View>
 

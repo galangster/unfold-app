@@ -99,6 +99,8 @@ export const Size = {
 
 /** The widest a thing grows, on a tablet or an open folding phone. A phone is narrower than most of these. */
 export const Measure = {
+  /** A first name beside a picture. */
+  name: 76,
   /** One line of a title inside a floating pill. */
   pill: 160,
   /** A title or a line that should break early. */

@@ -66,8 +66,9 @@ describe('Ask header and retry wiring', () => {
     expect(source).toContain('companion-profile-button');
     expect(source.match(/<CompanionOrb/g)).toHaveLength(1);
     expect(source).toContain('const HEADER_COMPANION_SIZE = 64');
-    expect(source).toContain('const TOOLBAR_SIDE_SLOT_WIDTH = 88');
-    expect(source.match(/width: TOOLBAR_SIDE_SLOT_WIDTH/g)).toHaveLength(2);
+    // Both sides take an equal share, so the companion stays in the middle.
+    expect(source).toContain("<View style={{ flex: 1, alignItems: 'flex-start' }}>");
+    expect(source).toMatch(/flex: 1,\s+minWidth: 0,\s+flexDirection: 'row',\s+alignItems: 'center',\s+justifyContent: 'flex-end'/);
     expect(source).toContain('toolbarSize={HEADER_COMPANION_SIZE}');
     expect(source).toContain('size={PAGE_COMPANION_SIZE}');
     expect(source).toContain('thinking={isStreaming && !isSpeaking}');

@@ -26,14 +26,22 @@ export const LAMP_PAST = 72;
 /** The widest the roads open, so a thumb can reach both sides on a large window. */
 const LAMP_SPAN = 153;
 
-/** Where the five places stand, as a share of the widest road, and how high (points). Left to right as the tabs were. */
+/** Where the places stand, as a share of the widest road, and how high (points). In the order of `VISIBLE_TAB_GROUPS`, left to right. */
 const PLACES = [
-  { share: -0.95, up: 132 },
-  { share: -0.6, up: 226 },
-  { share: 0, up: 268 },
-  { share: 0.6, up: 226 },
-  { share: 0.95, up: 132 },
+  { share: -0.97, up: 112 },
+  { share: -0.78, up: 200 },
+  { share: -0.34, up: 268 },
+  { share: 0.34, up: 268 },
+  { share: 0.78, up: 200 },
+  { share: 0.97, up: 112 },
 ] as const;
+
+/** How wide the reader's own picture is inside the rings of You, where the sign is drawn at its own size. */
+export const FACE = 20;
+/** How much larger than that the lamp draws its signs. The shader and the picture in it both use this. */
+export const LAMP_SIGN = 1.32;
+/** The middle of a sign, under the end of its road. */
+export const SIGN_DROP = 13;
 
 /** Room a name at the side needs to its middle, so a long one stays on the page. */
 const NAME_HALF = 44;
@@ -43,6 +51,25 @@ export function lampPlaces(laneWidth: number, laneHeight: number, textScale = 1)
   const reach = Math.max(90, Math.min(LAMP_SPAN, laneWidth / 2 - NAME_HALF * Math.min(1.3, textScale)));
   const tall = Math.min(1 + (textScale - 1) * 0.5, Math.max(0.7, (laneHeight - 120) / 300));
   return PLACES.map(({ share, up }) => ({ x: reach * share, up: up * tall }));
+}
+
+/** The most room a name and its sign have together. */
+const PLACE_ROOM = { width: 124, height: 88 };
+/** From the end of a road down to the foot of its sign. */
+export const PLACE_FOOT = 32;
+/**
+ * How much room a place has for its name and sign, from `PLACE_FOOT` up. It
+ * ends where the place beside it or above it begins, so none takes another's taps.
+ */
+export function placeRoom(places: readonly LampPlace[], index: number): { width: number; height: number } {
+  const own = places[index];
+  let { width, height } = PLACE_ROOM;
+  for (const other of places) {
+    const above = other.up - own.up;
+    if (above > 0) height = Math.min(height, above);
+    else if (other !== own && above === 0) width = Math.min(width, Math.abs(other.x - own.x) - 4);
+  }
+  return { width, height };
 }
 
 /** How soon a road opens out to the side. The shader draws with the same number, so the light stays on its road. */

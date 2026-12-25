@@ -1,4 +1,5 @@
-import { fingerFrom, LAMP_HOLD, lampPlaces, lightOn, placeUnder } from '../lamp';
+import { Size } from '@/constants/spacing';
+import { fingerFrom, LAMP_HOLD, lampPlaces, lightOn, PLACE_FOOT, placeRoom, placeUnder } from '../lamp';
 
 const phone = lampPlaces(393, 720);
 /** The place a flick chooses: from where it landed on the lamp, this far right and up. */
@@ -22,13 +23,33 @@ describe('the lamp', () => {
     }
   });
 
-  it('goes to a place on a short flick its way', () => {
-    expect([flick(-66, 44), flick(-34, 64), flick(0, 70), flick(34, 64), flick(66, 44)]).toEqual([0, 1, 2, 3, 4]);
+  it('gives each place its own taps, over its name and its sign', () => {
+    for (const width of [320, 375, 393, 951]) {
+      for (const [height, text] of [[720, 1], [720, 1.35], [300, 1]]) {
+        const places = lampPlaces(width, height, text);
+        const boxes = places.map((place, index) => {
+          const room = placeRoom(places, index);
+          const foot = place.up - PLACE_FOOT;
+          return { left: place.x - room.width / 2, right: place.x + room.width / 2, foot, head: foot + room.height };
+        });
+        boxes.forEach((a, index) => {
+          boxes.slice(index + 1).forEach((b) => {
+            expect(a.right <= b.left || b.right <= a.left || a.head <= b.foot || b.head <= a.foot).toBe(true);
+          });
+          expect(a.right - a.left).toBeGreaterThanOrEqual(Size.touch);
+          expect(a.head - a.foot).toBeGreaterThanOrEqual(Size.touch);
+        });
+      }
+    }
   });
 
-  it('reads a flick from where the finger landed, so a thumb at the edge of the lamp still goes straight up', () => {
-    expect(flick(0, 64, { x: 30, up: -16 })).toBe(2);
-    expect(flick(0, 64, { x: -30, up: 12 })).toBe(2);
+  it('goes to a place on a short flick its way', () => {
+    expect([flick(-66, 40), flick(-50, 66), flick(-14, 70), flick(14, 70), flick(50, 66), flick(66, 40)]).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('reads a flick from where the finger landed, so a thumb at the edge of the lamp goes where it points', () => {
+    expect(flick(-14, 64, { x: 30, up: -16 })).toBe(2);
+    expect(flick(14, 64, { x: -30, up: 12 })).toBe(3);
   });
 
   it('means the name under a finger that has gone all the way, wherever it landed', () => {

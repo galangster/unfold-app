@@ -18,7 +18,7 @@ it('stands under both of Today’s empty states', () => {
 });
 
 it('has a row on You', () => {
-  const rows = between(src('app/(tabs)/(you)/index.tsx'), 'const menuItems', '];');
-  expect(rows).toContain("label: 'How are you?'");
-  expect(rows).toContain("route: '/feelings'");
+  const row = between(src('app/(tabs)/(you)/index.tsx'), 'icon={HeartIcon}', '/>');
+  expect(row).toContain('label="How are you?"');
+  expect(row).toContain("router.push('/feelings')");
 });

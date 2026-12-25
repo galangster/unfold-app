@@ -29,9 +29,7 @@ export type SideRailTab = {
 /** Padding on each side of a group. */
 const GROUP_EDGE = Spacing['0.5'];
 /** From the top of a row down to the middle of its sign. The name is under it. */
-const SIGN_MIDDLE = Spacing['6'];
-/** As large as the rail is wide, less some air. */
-const SIGN_SCALE = 1.15;
+const SIGN_MIDDLE = Spacing['5'];
 /** A long name gets this much smaller, and then ends in dots. */
 const NAME_MIN_SCALE = 0.8;
 const MENU_ENTER_SCALE = 0.96;
@@ -77,7 +75,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
   useEffect(() => {
     openness.value = withTiming(folded ? 0 : 1, { duration: reducedMotion ? 0 : Duration.normal, easing: Ease.out });
   }, [folded, openness, reducedMotion]);
-  // The five tabs close down into the Menu button at the foot of the rail, and open back out of it.
+  // The tabs close down into the Menu button at the foot of the rail, and open back out of it.
   const fold = useAnimatedStyle(() => ({
     height: SIDE_RAIL_TAB_HEIGHT * (1 + (count - 1) * openness.value) + GROUP_EDGE * 2,
   }));
@@ -151,7 +149,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
               accessibilityRole="button"
               accessibilityState={{ expanded: showMenu }}
               accessibilityLabel={showMenu ? 'Close menu' : 'Menu'}
-              accessibilityHint={showMenu ? undefined : 'Shows Today, Devotional, Bible, your companion and Journal'}
+              accessibilityHint={showMenu ? undefined : 'Shows Today, Devotional, Bible, your companion, Journal and You'}
               accessibilityShowsLargeContentViewer
               accessibilityLargeContentTitle="Menu"
               style={styles.tab}
@@ -161,7 +159,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
           </Animated.View>
         ) : (
           <Animated.View key="tabs" entering={fadeIn} exiting={fadeOut} style={styles.layer}>
-            <PlaceSigns lit={lit} width={inner} height={SIDE_RAIL_TAB_HEIGHT * count} row={SIDE_RAIL_TAB_HEIGHT} scale={SIGN_SCALE} x={inner / 2} y={SIGN_MIDDLE} />
+            <PlaceSigns lit={lit} width={inner} height={SIDE_RAIL_TAB_HEIGHT * count} row={SIDE_RAIL_TAB_HEIGHT} x={inner / 2} y={SIGN_MIDDLE} />
             <View ref={rowRef} onLayout={() => onRowRect(rowRef.current)} collapsable={false}>
               {tabs.map((tab) => (
                 <PressScale
