@@ -53,7 +53,7 @@ import { HourSky } from '@/components/light/HourSky';
 import { LitProgress } from '@/components/light/LitProgress';
 import { PageLight } from '@/components/light/PageLight';
 import { parseReminderClock } from '@/lib/push-notification-helpers';
-import { INPUT_LIMITS } from '@/lib/validation';
+import { INPUT_LIMITS, remainingCharsLabel } from '@/lib/validation';
 import { TypewriterText } from '@/components/TypewriterText';
 import { CompanionOrb } from '@/components/CompanionOrb';
 import { VoiceInputBar } from '@/components/VoiceInputBar';
@@ -284,16 +284,6 @@ const DEFAULT_SCRIPTURES = [
 // One selection-state vocabulary: selected option controls share accent border +
 // accent-tinted fill (this surface) + accent text. Keep the default tint aligned
 // with the chip/pill controls (alpha 0.18) so every selected control matches.
-
-// Long-text inputs hit INPUT_LIMITS.LONG_TEXT.max silently — nothing told the
-// user they were close to being cut off. Once the remaining budget drops to
-// 10% of the cap or below, surface a quiet "<n> left" counter instead.
-export function remainingCharsLabel(length: number, max: number): string | null {
-  if (max <= 0) return null;
-  const remaining = Math.max(0, max - length);
-  if (remaining > max * 0.1) return null;
-  return `${remaining} left`;
-}
 
 // MirrorBackContent type imported from devotional-service
 

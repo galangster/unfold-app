@@ -100,6 +100,13 @@ export function sanitizeInput(text: string): string {
     .replace(/[ \t]+/g, ' ');
 }
 
+/** How much can still be written, said once a tenth of the room is left, so nobody is cut off without a word. */
+export function remainingCharsLabel(length: number, max: number): string | null {
+  if (max <= 0) return null;
+  const remaining = Math.max(0, max - length);
+  return remaining > max * 0.1 ? null : `${remaining} left`;
+}
+
 /**
  * Truncates text to a maximum length with ellipsis
  */

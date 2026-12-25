@@ -150,6 +150,7 @@ jest.mock('@/hooks/useAccessibility', () => ({
 
 let mockLightAccent: string | undefined;
 jest.mock('@/lib/theme', () => ({
+  AlwaysDarkTheme: ({ children }: { children: unknown }) => children,
   useTheme: () => ({
     isDark: !mockLightAccent,
     colors: mockLightAccent
@@ -1028,10 +1029,7 @@ describe('H10 generating auto-trial handoff', () => {
         await Promise.resolve();
       });
     }
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: '/onboarding',
-      params: { startAt: 'themeType', flow: 'newSeries' },
-    });
+    expect(mockReplace).toHaveBeenCalledWith('/new-series');
     expect(tree.root.findAll((n) => (
       typeof n.props?.children === 'string' && n.props.children.includes('isn’t written yet')
     ))).toHaveLength(0);

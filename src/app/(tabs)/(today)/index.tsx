@@ -1076,10 +1076,7 @@ export default function HomeScreen() {
 
   const openNewSeriesDiscovery = () => {
     abandonPurchasedIntentBeforeNewSeries({ nowMs: Date.now() });
-    router.push({
-      pathname: '/onboarding',
-      params: { startAt: 'themeType', flow: 'newSeries' },
-    });
+    router.push('/new-series');
   };
 
   const handleCreateNew = () => {

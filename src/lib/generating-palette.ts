@@ -17,7 +17,7 @@ function buttonInk(accent: string, preferred: string): string {
   return fill > 0.179 ? Fixed.black : Fixed.white;
 }
 
-/** The writing screen follows the theme. Only its buttons differ: they are filled with the accent. */
+/** The colors of the writing screen, which is dark in every theme. Its buttons are filled with the reader's accent. */
 export function resolveGeneratingPalette(
   themeColors: ColorTheme,
 ): ColorTheme & { cardBackground: string; contrastText: string } {

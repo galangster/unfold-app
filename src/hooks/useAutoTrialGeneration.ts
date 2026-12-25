@@ -366,10 +366,7 @@ export function useAutoTrialGeneration(intentId: string | null): {
         intent = readAutoTrialIntent();
       } else if (effect.type === 'redirect') {
         if (effect.to === '/(tabs)/(today)') router.replace('/(tabs)/(today)' as never);
-        else if (effect.to === '/onboarding') router.replace('/onboarding' as never);
-        else {
-          router.replace({ pathname: '/onboarding', params: { startAt: 'themeType', flow: 'newSeries' } } as never);
-        }
+        else router.replace(effect.to === '/onboarding' ? '/onboarding' : '/new-series');
       } else if (effect.type === 'clear_inflight') {
         clearInflightGenerationJob();
       } else if (effect.type === 'clear_session') {

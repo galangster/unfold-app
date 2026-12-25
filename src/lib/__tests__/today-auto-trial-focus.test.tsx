@@ -1772,7 +1772,7 @@ describe('H7 Today auto-trial focus', () => {
       todaySource.indexOf('const handleCreateNew'),
     );
     expect(discovery).not.toContain('/generating');
-    expect(discovery).toContain("pathname: '/onboarding'");
+    expect(discovery).toContain("'/new-series'");
   });
 
   it('the reconcile push carries autoTrialIntentId', () => {
@@ -1840,7 +1840,7 @@ describe('H7 Today auto-trial focus', () => {
     expect(discovery.indexOf('abandonPurchasedIntentBeforeNewSeries')).toBeLessThan(
       discovery.indexOf('router.push'),
     );
-    expect(discovery).toContain("pathname: '/onboarding'");
+    expect(discovery).toContain("'/new-series'");
     expect(transitionAutoTrialIntent).toEqual(expect.any(Function));
   });
 

@@ -173,10 +173,7 @@ describe('useAutoTrialGeneration AUTO_TRIAL_UNAVAILABLE', () => {
       await act(async () => {
         probe.latest?.setUpSeries();
       });
-      expect(mockReplace).toHaveBeenCalledWith({
-        pathname: '/onboarding',
-        params: { startAt: 'themeType', flow: 'newSeries' },
-      });
+      expect(mockReplace).toHaveBeenCalledWith('/new-series');
     },
   );
 });

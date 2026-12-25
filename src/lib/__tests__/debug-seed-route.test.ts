@@ -62,11 +62,9 @@ describe('debug seed routes', () => {
     expect(qaToolsSectionSource).not.toContain("onPress={() => router.push('/onboarding')}");
   });
 
-  it('routes Today new-series CTAs to discovery selection instead of first-run onboarding', () => {
+  it('routes Today new-series CTAs to their own questions instead of first-run onboarding', () => {
     expect(todayTabSource).toContain('openNewSeriesDiscovery');
-    expect(todayTabSource).toContain("pathname: '/onboarding'");
-    expect(todayTabSource).toContain("startAt: 'themeType'");
-    expect(todayTabSource).toContain("flow: 'newSeries'");
+    expect(todayTabSource).toContain("router.push('/new-series')");
   });
 
   it('keeps RevenueCat sync as the persisted premium mirror source of truth', () => {

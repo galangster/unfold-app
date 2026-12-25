@@ -1,30 +1,28 @@
-import { StyleSheet, ScrollView, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DaySky } from '@/components/light/DaySky';
 import { Unveil } from '@/components/light/Unveil';
+import { useCrowdsLand, usePathFootLane, usePathPage } from '@/components/series/land-page';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
-import { Ease, Narrative, beat } from '@/constants/animations';
+import { Narrative, beat } from '@/constants/animations';
 import { Measure, Page, Spacing } from '@/constants/spacing';
-import { TextCap, Type, Typography } from '@/constants/typography';
+import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Arrive } from '@/lib/arrive';
 import { seriesLengthPhrase } from '@/lib/series-length-copy';
-import { skyFigureFor } from '@/lib/sky-figures';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { useTheme } from '@/lib/theme';
-import { skyHeight } from '@/lib/today-sky-frame';
 
-/** The button under the words, with the space around it. */
-const FOOT = 100;
-/** Everything the reader has to see without scrolling, at the standard text size. */
-const WORDS = 250;
-/** With large text the sky gives way, down to this. */
-const SHORTEST_SKY = 140;
+/** The morning is well on its way before the title comes into it. */
+const SUNRISE = Narrative.sweep;
+/** A title up to this many letters stands on one line at the largest size. */
+const SHORT = 14;
+/** Where the sun stands, over the horizon. */
+const SUN = 76;
 
 interface SeriesReadyProps {
-  seriesId: string | null;
   title: string;
   totalDays: number;
   firstDay?: { title: string; scriptureReference?: string };
@@ -34,58 +32,45 @@ interface SeriesReadyProps {
   disabled?: boolean;
 }
 
-/**
- * A new series, before its first day is read: the sky it will fill, with only
- * the first star's place waiting, over what Day 1 is. Today shows the same sky.
- */
-export function SeriesReady({ seriesId, title, totalDays, firstDay, newToTheSky, onBegin, disabled }: SeriesReadyProps) {
+/** A new series, before its first day is read: its name in the sky of its first morning, over the days the light has walked. */
+export function SeriesReady({ title, totalDays, firstDay, newToTheSky, onBegin, disabled }: SeriesReadyProps) {
   const { colors } = useTheme();
   const { entering } = useAccessibleAnimation();
   const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
-  const room = window.height - insets.top - insets.bottom - FOOT;
-  const textScale = Math.min(window.fontScale, TextCap.app);
-  const height = Math.max(SHORTEST_SKY, Math.min(skyHeight(room), room - WORDS * textScale));
+  const lane = usePathFootLane();
+  const page = usePathPage();
+  const sky = page.horizon - insets.top - SUN * page.scale;
+  const [tall, setTall] = useState(0);
+  useCrowdsLand(tall > sky + SUN);
 
   return (
-    <View style={[styles.page, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} alwaysBounceVertical={false} showsVerticalScrollIndicator={false}>
-        <Animated.View entering={entering(FadeIn.duration(Narrative.sweep).easing(Ease.out))}>
-          <DaySky
-            width={window.width}
-            height={height}
-            above={insets.top}
-            figure={skyFigureFor(seriesId ?? title)}
-            kept={Array.from({ length: totalDays }, () => false)}
-            next={0}
-            dawn="waits"
-          />
-        </Animated.View>
+    <View style={[styles.page, { paddingTop: insets.top }]}>
+      <ScrollView onContentSizeChange={(_, height) => setTall(height)} contentContainerStyle={{ minHeight: sky }} alwaysBounceVertical={false} showsVerticalScrollIndicator={false} style={styles.page}>
         <View style={styles.words}>
-          <Animated.View entering={entering(Arrive.tell(beat(1)))}>
+          <Animated.View entering={entering(Arrive.linger(SUNRISE))}>
             <Text style={[styles.length, { color: colors.textMuted }]}>Your {seriesLengthPhrase(totalDays)} series</Text>
           </Animated.View>
-          <Unveil text={smartQuotes(title)} style={[styles.title, { color: colors.text }]} containerStyle={styles.titleWords} />
-          {firstDay ? (
-            <Animated.View entering={entering(Arrive.tell(beat(4)))} style={styles.first} accessible>
-              <Text style={[styles.firstTitle, { color: colors.text }]}>Day 1: {smartQuotes(firstDay.title)}</Text>
-              {firstDay.scriptureReference ? (
-                <Text style={[styles.reference, { color: colors.textMuted }]}>{firstDay.scriptureReference}</Text>
-              ) : null}
-            </Animated.View>
-          ) : null}
+          <Unveil stands after={SUNRISE + beat(2)} text={smartQuotes(title)} style={[title.length > SHORT ? styles.long : styles.title, { color: colors.text }]} containerStyle={styles.titleWords} />
         </View>
-        {newToTheSky && totalDays > 1 ? (
-          <Animated.View entering={entering(Arrive.tell(beat(5)))} style={styles.stars}>
-            <Text style={[styles.starsText, { color: colors.textMuted }]}>
-              Each day you read lights a star. Together they draw a picture you’ll see on Day {totalDays}.
-            </Text>
+      </ScrollView>
+      {/* Outside the scroll view, so it never moves. It can be pressed from the first moment, while what the wait had here is still going. */}
+      <View style={[lane, { paddingBottom: insets.bottom + Spacing[4] }]}>
+        {firstDay ? (
+          <Animated.View entering={entering(Arrive.linger(SUNRISE + beat(6)))} style={styles.first} accessible>
+            <Text style={[styles.firstTitle, { color: colors.text }]}>Day 1: {smartQuotes(firstDay.title)}</Text>
+            {firstDay.scriptureReference ? (
+              <Text style={[styles.note, { color: colors.textMuted }]}>{firstDay.scriptureReference}</Text>
+            ) : null}
           </Animated.View>
         ) : null}
-      </ScrollView>
-      {/* There from the first moment, and outside the scroll view, so it never moves. */}
-      <View style={[styles.foot, { paddingBottom: insets.bottom + Spacing['4'] }]}>
-        <Button lit size="hero" haptic={false} label="Begin Day 1" onPress={onBegin} disabled={disabled} />
+        <Animated.View entering={entering(Arrive.linger(Narrative.reveal))}>
+          <Button lit size="hero" haptic={false} label="Begin Day 1" onPress={onBegin} disabled={disabled} />
+        </Animated.View>
+        {newToTheSky && totalDays > 1 ? (
+          <Animated.View entering={entering(Arrive.linger(SUNRISE + beat(8)))} style={styles.stars}>
+            <Text style={[styles.note, { color: colors.textMuted }]}>Each day you read lights a star. On Day {totalDays} they draw a picture.</Text>
+          </Animated.View>
+        ) : null}
       </View>
     </View>
   );
@@ -93,16 +78,13 @@ export function SeriesReady({ seriesId, title, totalDays, firstDay, newToTheSky,
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  // Fills the page, so the line about the stars can stand at its foot.
-  content: { flexGrow: 1 },
-  words: { alignItems: 'center', width: '100%', maxWidth: Measure.card, alignSelf: 'center', paddingHorizontal: Page.gutter },
+  words: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: Measure.card, alignSelf: 'center', paddingHorizontal: Page.gutter, paddingTop: Spacing[6] },
   length: { ...Typography.cardMeta, textAlign: 'center' },
-  title: { ...Type.block.title['4xl'], textAlign: 'center' },
-  titleWords: { marginTop: Spacing['3'], justifyContent: 'center' },
-  first: { marginTop: Spacing['5'], alignItems: 'center', gap: Spacing['1'] },
+  title: { ...Type.block.title['5xl'], textAlign: 'center' },
+  long: { ...Type.block.title['4xl'], textAlign: 'center' },
+  titleWords: { marginTop: Spacing[3], justifyContent: 'center' },
+  first: { alignItems: 'center', gap: Spacing[1], marginBottom: Spacing[5] },
   firstTitle: { ...Typography.bodyMd, textAlign: 'center' },
-  reference: { ...Type.read.text.footnote, textAlign: 'center' },
-  stars: { width: '100%', marginTop: 'auto', paddingTop: Spacing['5'], paddingHorizontal: Page.gutter, maxWidth: Measure.card, alignSelf: 'center' },
-  starsText: { ...Type.read.text.sm, textAlign: 'center' },
-  foot: { width: '100%', maxWidth: Measure.card, alignSelf: 'center', paddingHorizontal: Page.gutter, paddingTop: Spacing['5'] },
+  note: { ...Type.read.text.footnote, textAlign: 'center' },
+  stars: { marginTop: Spacing[3] },
 });

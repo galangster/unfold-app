@@ -20,6 +20,10 @@ interface SegmentTabsProps<T extends string> {
   inset?: boolean;
   /** `false` when `onChange` plays its own. */
   haptic?: boolean;
+  /** What is being chosen, for a screen reader, where the labels alone don't say. */
+  name?: string;
+  /** Letters in the longest label, when all are short, so they stand side by side at larger text too. */
+  longest?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -35,19 +39,20 @@ const CAST = 30;
  * Tabs on a hairline rule. The accent line under the selected one slides to the
  * next. At large text sizes the tabs stack, each with its own line.
  */
-function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset = true, haptic = true, style }: SegmentTabsProps<T>) {
+function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset = true, haptic = true, longest = LABEL_LETTERS, name, style }: SegmentTabsProps<T>) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [width, setWidth] = useState(0);
   const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.id === value));
   const tabWidth = width / tabs.length;
-  const labelWidth = Math.ceil(FontSize.sm * Math.min(fontScale, MAX_MEASURED_SCALE) * LETTER_WIDTH * LABEL_LETTERS) + Spacing['4'];
+  const labelWidth = Math.ceil(FontSize.sm * Math.min(fontScale, MAX_MEASURED_SCALE) * LETTER_WIDTH * longest) + Spacing['4'];
   const stacked = width > 0 && tabWidth < labelWidth;
 
 
   return (
     <View
       accessibilityRole="tablist"
+      accessibilityLabel={name}
       testID={testID}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[styles.row, inset && styles.inset, stacked && styles.rowStacked, { borderBottomColor: colors.border }, style]}
@@ -66,7 +71,7 @@ function SegmentTabsRow<T extends string>({ tabs, value, onChange, testID, inset
             activeOpacity={PressOpacity.default}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            accessibilityLabel={`${tab.label} tab, ${tab.count === undefined ? '' : `${tab.count} ${tab.count === 1 ? 'item' : 'items'}, `}${index + 1} of ${tabs.length}`}
+            accessibilityLabel={`${tab.label}${name ? `, ${name}` : ''} tab, ${tab.count === undefined ? '' : `${tab.count} ${tab.count === 1 ? 'item' : 'items'}, `}${index + 1} of ${tabs.length}`}
             style={[pointerStyle(), styles.tab, stacked && styles.tabStacked, stacked && { borderBottomColor: selected ? colors.accent : 'transparent' }]}
           >
             <Text numberOfLines={2} style={[styles.label, { color: selected ? colors.text : colors.textMuted }]}>

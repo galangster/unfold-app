@@ -40,7 +40,7 @@ export function WaitingVerse({ passages }: { passages: readonly { reference: str
       accessible
       accessibilityLabel={`${passage.text} ${passage.reference}, ${FEELINGS_TRANSLATION}`}
     >
-      <Text style={[Type.read.title.headline, styles.words, { color: colors.text }]}>{passage.text}</Text>
+      <Text style={[Type.read.title['2xl'], styles.words, { color: colors.text }]}>{passage.text}</Text>
       <Text style={[Type.read.text.footnote, styles.words, { color: colors.textMuted }]}>
         {labelReference(passage.reference, FEELINGS_TRANSLATION_ID)}
       </Text>
