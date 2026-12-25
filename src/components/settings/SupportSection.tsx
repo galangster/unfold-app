@@ -23,6 +23,7 @@ import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { exportBugReportBundleToFile, logBugEvent } from '@/lib/bug-logger';
 import { analyzeNetworkError } from '@/lib/network-error-handler';
+import { APP_STORE_URL } from '@/lib/app-version';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/revenuecatClient';
@@ -64,7 +65,7 @@ export function SupportSection() {
     Touch.press();
     if (Platform.OS === 'ios') {
       try {
-        await Linking.openURL('https://apps.apple.com/app/id6760814444?action=write-review');
+        await Linking.openURL(`${APP_STORE_URL}?action=write-review`);
       } catch {
         showDialog('That didn’t open', 'Try again.');
       }

@@ -74,6 +74,12 @@ beforeEach(() => {
 });
 
 describe('user profile sync payloads', () => {
+  it('tells the server whether the reader wants news, once they have chosen', () => {
+    expect(buildUserProfileSyncData(baseUser).settings).not.toHaveProperty('newsNotifications');
+    expect(buildUserProfileSyncData({ ...baseUser, newsNotifications: true }).settings).toMatchObject({ newsNotifications: true });
+    expect(buildUserProfileSyncData({ ...baseUser, newsNotifications: false }).settings).toMatchObject({ newsNotifications: false });
+  });
+
   it('keeps Companion personality separate from devotional preferences', () => {
     const data = buildUserProfileSyncData({ ...baseUser, companionPersonality: 'thoughtful' });
     expect(data.settings).toMatchObject({ companionPersonality: 'thoughtful', writingStyle: baseUser.writingStyle });

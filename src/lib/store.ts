@@ -217,6 +217,8 @@ export interface UserProfile {
   devotionalLength: DevotionalLength;
   reminderTime: string;
   dailyReminderEnabled: boolean;
+  /** The reader asked for news from Unfold. Nothing is sent until they do. */
+  newsNotifications?: boolean;
   /** ISO time the backend last confirmed it holds this device's push token. */
   pushRegisteredAt?: string;
   /**

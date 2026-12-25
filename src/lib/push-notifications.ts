@@ -14,7 +14,8 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { AppState, type AppStateStatus, Platform } from 'react-native';
+import * as Application from 'expo-application';
+import { AppState, type AppStateStatus, Linking, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from './api-config';
 import { authenticatedFetch } from './device-credential';
@@ -31,6 +32,7 @@ import {
 } from '@/lib/notifications';
 import { readAutoTrialIntent } from '@/lib/auto-trial-intent';
 import { markActOutcome } from '@/lib/act-outcome';
+import { APP_STORE_URL, announcesNewerVersion } from '@/lib/app-version';
 import {
   buildNotificationPreferenceRequestBody,
   buildPushRegistrationRequestBody,
@@ -54,6 +56,9 @@ const notificationNavigationCoordinator = createNotificationNavigationCoordinato
 });
 
 let initialNotificationHydrationSettled = false;
+
+/** The tap that last opened the App Store. One tap can be reported twice. */
+let lastStoreTap: string | undefined;
 
 export type PushRegistrationResult = 'registered' | 'skipped' | 'failed';
 
@@ -270,6 +275,7 @@ async function registerPushTokenForOwner(
               expoPushToken: token,
               timezone: tz,
               preferredNotificationTime,
+              appVersion: Application.nativeApplicationVersion,
             }),
           ),
           signal: controller.signal,
@@ -340,7 +346,8 @@ export async function syncNotificationPreferences(): Promise<void> {
 
 /**
  * One path for every tap, cold or warm: action buttons first, then the
- * open event, then the route. Returns true when a route was queued.
+ * open event, then the App Store or the route. Returns true when the tap was
+ * dealt with, so it isn't answered again.
  */
 function handleNotificationResponse(
   response: Notifications.NotificationResponse,
@@ -349,9 +356,19 @@ function handleNotificationResponse(
   const data = response.notification.request.content.data;
   if (!data) return false;
   if (handleNotificationAction(response)) return false;
+  const key = notificationResponseKey(response);
+  const opensStore = Platform.OS === 'ios' && announcesNewerVersion(data, Application.nativeApplicationVersion);
+  if (opensStore && key !== undefined && key === lastStoreTap) return true;
   logger.log(`[push] Notification tapped (${start}), data:`, data);
   logNotificationOpened(response, start);
-  return notificationNavigationCoordinator.queueFromData(data, notificationResponseKey(response));
+  if (opensStore) {
+    lastStoreTap = key;
+    Linking.openURL(APP_STORE_URL).catch((error) => {
+      logger.warn('[push] Could not open the App Store:', error);
+    });
+    return true;
+  }
+  return notificationNavigationCoordinator.queueFromData(data, key);
 }
 
 function notificationTypeOf(response: Notifications.NotificationResponse): string {
