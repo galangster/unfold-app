@@ -36,6 +36,7 @@ import {
 import { EMPTY_SOAP_RESPONSES, SOAP_FIELDS } from './journal-entry-state';
 import { parkJournalPages } from './kept-journal-pages';
 import { asOwnNote, DAYS_KEPT, mergeNoteThreeWay, newNoteId, parkNote, type DeletedNote } from './note-merge';
+import { clockAfter } from './clock-after';
 import { restoreWritingSyncBase } from './writing-sync-base';
 import { hasMeaningfulNoteContent } from './note-html';
 import { answerDecidedAt, canonicalJournalEntryId, rebaseJournalDraft } from './journal-entry-merge';
@@ -1159,10 +1160,7 @@ function laterDecisionTime(previous: string | undefined, now: string): string {
  * stamped before either would lose to it in the outbox and on the server.
  */
 function writingClock(clock: string | undefined, now: string): string {
-  const after = clock ? Date.parse(clock) + 1 : Number.NaN;
-  if (!Number.isFinite(after)) return now;
-  const next = new Date(after).toISOString();
-  return next > now ? next : now;
+  return clock && clock >= now ? clockAfter(clock) ?? now : now;
 }
 
 /** The later of a journal row's clock and the clock of a change still queued for it. */
@@ -1217,7 +1215,7 @@ function changeNote(state: { notes: Note[] }, id: string, patch: Partial<Note>):
   const note = state.notes.find((item) => item.id === id);
   if (!note) return null;
   const now = new Date().toISOString();
-  const next: Note = { ...note, ...patch, updatedAt: note.updatedAt > now ? writingClock(note.updatedAt, now) : now };
+  const next: Note = { ...note, ...patch, updatedAt: writingClock(note.updatedAt, now) };
   enqueueNote(note, next);
   return next;
 }

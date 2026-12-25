@@ -250,7 +250,13 @@ function applyConflictResults(results: SyncPushResult[]): void {
   }
 }
 
-const isLiveWriting = (change: SyncPushChange) => isWritingTable(change.table) && !change.deleted;
+/**
+ * What waits for the look at other devices: writing, and a note's delete, which
+ * replaces words on the server that this device may never have seen.
+ */
+const waitsForLook = (change: SyncPushChange) => (
+  isWritingTable(change.table) && (!change.deleted || change.table === 'notes')
+);
 
 /** Asks for other devices' writing, so it is merged instead of replaced. */
 async function pullOtherDevicesWriting(): Promise<LookAtOtherDevices> {
@@ -497,12 +503,12 @@ export function drainSyncOutbox(): Promise<void> {
       if (queued.length === 0 || !canSettleJournalChanges(queued)) return;
       // Everything else goes first: a finished day must not wait for the look
       // at what other devices wrote.
-      let completed = await push(queued.filter((change) => !isLiveWriting(change)));
-      if (completed && queued.some(isLiveWriting)) {
+      let completed = await push(queued.filter((change) => !waitsForLook(change)));
+      if (completed && queued.some(waitsForLook)) {
         operation.setDeadlineAt(Date.now() + PUSH_TIMEOUT_MS);
         const look = await operation.wait(pullOtherDevicesWriting());
         // Writing that has to wait is not done: the next chance must not be skipped as too soon.
-        completed = mayPushWriting(look) && await push(readOutbox().filter(isLiveWriting));
+        completed = mayPushWriting(look) && await push(readOutbox().filter(waitsForLook));
       }
       if (completed && isSyncSessionCurrent(session)) {
         pushChangeLimit = MAX_PUSH_CHANGES;

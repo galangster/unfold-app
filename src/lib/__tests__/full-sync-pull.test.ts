@@ -248,6 +248,8 @@ describe('full user-data sync', () => {
 
     serveSync({
       push: (changes) => ({ results: acceptedLegacyResults(changes) }),
+      // A note's delete waits for a look at what other devices wrote.
+      pull: () => ({ timestamp: '2026-07-01T12:00:00.000Z', changes: {} }),
     });
     // addCheckIn now flushes the outbox at once (spec §6.3, J5). That drain
     // may have consumed the enqueue revision, so clear the min-interval guard
