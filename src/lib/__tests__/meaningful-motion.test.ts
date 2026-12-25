@@ -1,10 +1,7 @@
 import {
   BREATH_BUTTON_CLEARANCE,
-  BREATH_PEAK_SCALE,
+  BREATH_HALF_MS,
   BREATH_RESERVED_SIZE,
-  BREATH_RING_SIZE,
-  BREATH_RING_SIZES,
-  breathCueFromPhaseDelta,
   reflectionCheckMode,
   shouldAnnounceReadingReady,
   shouldShowBreathGuide,
@@ -50,20 +47,11 @@ describe('meaningful motion contracts', () => {
     })).toBe('hidden');
   });
 
-  it('keeps every concentric breath ring inside reserved peak bounds', () => {
-    expect(BREATH_RING_SIZES).toHaveLength(3);
-    expect(BREATH_RESERVED_SIZE).toBe(Math.ceil(BREATH_RING_SIZE * BREATH_PEAK_SCALE));
+  it('breathes slowly, clear of the button below', () => {
+    expect(BREATH_HALF_MS).toBe(4000);
     expect(BREATH_BUTTON_CLEARANCE).toBe(24);
-    for (const size of BREATH_RING_SIZES) {
-      expect(Math.ceil(size * BREATH_PEAK_SCALE)).toBeLessThanOrEqual(BREATH_RESERVED_SIZE);
-    }
-  });
-
-  it('maps one shared phase clock to inhale and exhale cues', () => {
-    expect(breathCueFromPhaseDelta(1.08, 1)).toBe('in');
-    expect(breathCueFromPhaseDelta(1, 1.08)).toBe('out');
-    expect(breathCueFromPhaseDelta(1.08, 1.08)).toBeNull();
-    expect(breathCueFromPhaseDelta(1, null)).toBeNull();
+    // The sheet of the narrowest phone, less its margins.
+    expect(BREATH_RESERVED_SIZE).toBeLessThanOrEqual(272);
   });
 
   it('only offers the breath guide on the breath prayer breathe step', () => {

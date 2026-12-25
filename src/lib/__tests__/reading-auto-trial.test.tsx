@@ -65,6 +65,7 @@ jest.mock('@/lib/book-opening', () => ({
 }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
 jest.mock('@/hooks/useGeneratedDayWatch', () => ({ useGeneratedDayWatch: () => undefined }));
+jest.mock('@/hooks/useIdleKeepAwake', () => ({ useIdleKeepAwake: () => () => undefined }));
 jest.mock('@/hooks/useAutoHide', () => ({ useAutoHide: () => undefined }));
 jest.mock('@/lib/store', () => ({
   FONT_SIZE_VALUES: { small: 16, medium: 18, large: 20 },
