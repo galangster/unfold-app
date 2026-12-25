@@ -19,7 +19,7 @@ import { MEDITATION_DEFAULTS, MEDITATION_STORAGE_KEY, useMeditationChoices } fro
  *   - Clear the bug log (plaintext AsyncStorage), the review-prompt marker,
  *     the paywall-diagnostics JSONL, and the TTS audio cache
  *   - Delete the profile photo (document directory) and the exported share
- *     cards / devotional workbook PDFs (cache directory)
+ *     cards / devotional workbook PDFs / copies of the journal (cache directory)
  *   - Push an empty timeline to the iOS widgets (App Group data)
  *   - Raise the reset fence, then immediately invalidate RevenueCat readiness
  *     and session entitlement resolution
@@ -109,6 +109,7 @@ import {
   cancelVoiceCheckInUploads,
   clearVoiceCheckInLocalData,
 } from '@/lib/voice-check-ins';
+import { NOTE_ORDER_KEY } from '@/lib/note-order';
 import { WRITING_DRAFTS_KEY } from '@/lib/writing-drafts';
 import { WRITING_HELD_SINCE_KEY, WRITING_SYNC_BASES_KEY } from '@/lib/writing-sync-base';
 import {
@@ -142,6 +143,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   DELETED_SERIES_KEY,
   CONFIRMED_SERIES_RESUME_KEY,
   OUTBOX_KEY,
+  NOTE_ORDER_KEY,
   WRITING_DRAFTS_KEY,
   WRITING_SYNC_BASES_KEY,
   WRITING_HELD_SINCE_KEY,
@@ -248,12 +250,13 @@ async function deleteProfilePhoto(profilePicture: string | null | undefined): Pr
 /**
  * Files other flows leave in the cache directory that embed personal content:
  * share-card.tsx writes `share-card-<ts>.png`; pdf-export.ts moves the
- * workbook (journal entries, check-ins) to `<Devotional title>.pdf`. Top level
+ * workbook (journal entries, check-ins) to `<Devotional title>.pdf`;
+ * journal-export.ts makes `Unfold journal <day>.pdf` and `.md`. Top level
  * only, and never the Bible DB (documentDirectory/SQLite — non-personal
  * downloaded content).
  */
 function isExportedPersonalFile(name: string): boolean {
-  return /^share-card-.*\.png$/i.test(name) || /\.pdf$/i.test(name);
+  return /^share-card-.*\.png$/i.test(name) || /\.(?:pdf|md)$/i.test(name);
 }
 
 async function sweepExportedPersonalFiles(): Promise<void> {
@@ -388,7 +391,7 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   await bestEffort('clear TTS audio cache', clearAudioCache);
 
   // 9b. Exported personal files left in the cache directory: share cards and
-  //     devotional workbook PDFs that embed journal entries.
+  //     devotional workbook PDFs that embed journal entries, and copies of the journal.
   await bestEffort('sweep exported personal files', sweepExportedPersonalFiles);
 
   // 10. iOS widgets — App Group data keeps showing the old devotional until

@@ -1,11 +1,12 @@
 /** The journal by day: a month of lights, and what was written on the day the reader picks. */
 import { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CalendarMonth } from '@/components/journal/CalendarMonth';
 import { PageRow } from '@/components/journal/PageRow';
+import { SaveCopy } from '@/components/journal/SaveCopy';
 import { AppText as Text } from '@/components/ui/AppText';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -17,6 +18,7 @@ import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { PAGE_FRAME, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { Arrive } from '@/lib/arrive';
+import { hasPages } from '@/lib/exported-pages';
 import { Touch } from '@/lib/haptics';
 import { addMonths, dayKey, dayToOpen, earlierYears, firstWrittenMonth, monthKey, monthOf, writtenCalendar } from '@/lib/journal-calendar';
 import type { WrittenPage } from '@/lib/journal-days';
@@ -28,7 +30,9 @@ const NO_PAGES = 'No pages from this day.';
 
 export default function JournalCalendarScreen() {
   const router = useRouter();
+  const { save } = useLocalSearchParams<{ save?: string }>();
   const guardedBack = useGuardedBack();
+  const forgetSave = useCallback(() => router.setParams({ save: '' }), [router]);
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const layout = useAdaptiveLayout();
@@ -38,6 +42,7 @@ export default function JournalCalendarScreen() {
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
   const notes = useUnfoldStore((s) => s.notes);
   const devotionals = useUnfoldStore((s) => s.devotionals);
+  const canSave = useMemo(() => hasPages(journalEntries, notes), [journalEntries, notes]);
   const calendar = useMemo(() => writtenCalendar(journalEntries, notes), [journalEntries, notes]);
 
   const [month, setMonth] = useState(() => monthOf(now));
@@ -109,6 +114,7 @@ export default function JournalCalendarScreen() {
           title="Calendar"
           backLabel="Back"
           spansPages={panes !== null}
+          right={canSave ? <SaveCopy asked={save === 'true'} onAsked={forgetSave} /> : undefined}
           onBack={() => {
             Touch.tap();
             guardedBack();

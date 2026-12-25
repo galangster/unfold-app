@@ -80,7 +80,8 @@ export function pageWords(page: WrittenPage): string {
   const known = noteWords.get(note);
   if (known !== undefined) return known;
   const body = plainNoteWords(note.content).replace(/\s+/g, ' ').trim();
-  const words = isBlank(body) ? note.title.trim() : body;
+  const title = note.title.trim();
+  const words = !isBlank(body) ? body : isBlank(title) ? '' : title;
   noteWords.set(note, words);
   return words;
 }

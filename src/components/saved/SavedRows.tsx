@@ -51,7 +51,7 @@ function Passage({ text, query, tint, colors, numberOfLines }: { text: string; q
         style={{ ...Typography.bodyMd, fontFamily: readingFont.body, color: colors.text }}
         numberOfLines={numberOfLines}
       >
-        "<LitWords text={text} query={query} around />"
+        "<LitWords text={text} query={query} around={numberOfLines !== undefined} />"
       </Text>
     </View>
   );

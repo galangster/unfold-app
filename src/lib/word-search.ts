@@ -20,6 +20,11 @@ export function holdsWords(folded: string, query: string): boolean {
   return typed(query).split(' ').every((word) => folded.includes(word));
 }
 
+/** Whether any word that was typed is in the text. The text comes folded. */
+export function holdsAWord(folded: string, query: string): boolean {
+  return typed(query).split(' ').some((word) => folded.includes(word));
+}
+
 /** Where the typed words are in a whole text: all of them together if they stand so, else each by itself. */
 function findWords(text: string, query: string): { start: number; end: number }[] {
   const phrase = typed(query);

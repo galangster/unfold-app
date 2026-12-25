@@ -164,6 +164,7 @@ const RULES: Rule[] = [
   }],
   [re(`(?:${MAKE} ${MY}(?:new |fresh |today['’]?s )?(?:journal|diary)(?: entry| page)|journal|(?:start|begin) journaling|write (?:in|to) (?:my |the )?(?:journal|diary)(?: today)?|new (?:journal )?entry|journal (?:about )?(?:today|my day))`), 'journal.write'],
   [re(`(?:${OPEN} )?${MY}(?:journal|diary|writing|notes?) calendar|${OPEN} ${MY}(?:journal|diary) by (?:day|date|month)|what did i (?:write|journal) (?:on this day|a year ago)`), 'journal.calendar'],
+  [re(`(?:(?:export|download|print|back up|backup) |(?:(?:save|get|make|keep|give me|export|download) )?a? ?(?:copy|pdf|backup) of )(?:all )?${MY}(?:whole |entire )?(?:journal|diary|journal entries|entries|notes|everything i(?:['’]ve| have)? (?:wrote|written))(?: and notes)?(?: (?:as|to|in) ${MY}(?:pdf|file|text file|markdown))?`), 'journal.export'],
   [re(`${OPEN} ${MY}(?:past |old )?(?:journal|diary|journals|journal entries|reflections|entries)`), 'journal.open'],
   [re(`(?:delete|remove|erase|trash) (?:my |the |that )?(?:last|latest|newest|most recent) note`), 'note.delete'],
   [re(`${OPEN} ${MY}(?:recently )?deleted(?: notes)?|(?:restore|recover|undelete) (?:a |my |the )?(?:deleted )?notes?`), 'notes.deleted'],

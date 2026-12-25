@@ -16,7 +16,7 @@ import { stagger } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { Spacing, IconSize, IconWeight, Stroke } from '@/constants/spacing';
 import { LitWords } from '@/components/ui/LitWords';
-import { foldWords, holdsWords, wordsAround } from '@/lib/word-search';
+import { foldWords, holdsAWord, wordsAround } from '@/lib/word-search';
 import { ScriptureRefPill } from './ScriptureRefPill';
 import { noteChecklist, noteHeading, plainNoteWords } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
@@ -110,7 +110,7 @@ export const NoteCard = memo(function NoteCard({ note, onPress, onLongPress, ind
 
   // Two tags, then "+N more", and one verse. What a search found comes first.
   const foundFirst = <T,>(items: readonly T[], name: (item: T) => string) => (
-    query ? [...items].sort((a, b) => Number(holdsWords(foldWords(name(b)), query)) - Number(holdsWords(foldWords(name(a)), query))) : items
+    query ? [...items].sort((a, b) => Number(holdsAWord(foldWords(name(b)), query)) - Number(holdsAWord(foldWords(name(a)), query))) : items
   );
   const visibleTags = foundFirst(note.tags, (tag) => tag).slice(0, 2);
   const [scriptureRef] = foundFirst(note.scriptureRefs, ({ reference }) => reference);

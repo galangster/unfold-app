@@ -99,5 +99,7 @@ describe('NoteCard in a list', () => {
     const tagged = { ...note('general'), tags: ['rest', 'bread', 'river'] };
     expect(shown(<NoteCard note={tagged} onPress={jest.fn()} />)).not.toContain('river');
     expect(shown(<NoteCard note={tagged} query="river" onPress={jest.fn()} />)).toContain('#river');
+    // The other word may stand elsewhere in the note.
+    expect(shown(<NoteCard note={tagged} query="river psalm" onPress={jest.fn()} />)).toContain('#river');
   });
 });
