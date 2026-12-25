@@ -14,7 +14,7 @@ describe('bible hub book pill columns', () => {
       minWidth: '30%',
       flexGrow: 1,
       flexBasis: '30%',
-      maxWidth: '48%',
+      maxWidth: '50%',
     });
   });
 

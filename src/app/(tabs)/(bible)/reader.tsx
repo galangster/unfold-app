@@ -665,7 +665,7 @@ export default function BibleReaderScreen() {
                 onPress={() => setShowSettings(true)}
                 style={styles.headerButton}
                 testID="reader-settings-button"
-                accessibilityLabel="Reader settings"
+                accessibilityLabel="Reading settings"
                 accessibilityRole="button"
                 hitSlop={Reach.close}
               >
@@ -853,7 +853,7 @@ export default function BibleReaderScreen() {
             ) : null}
             <SideRailButton
               icon={<GearSixIcon size={IconSize['2xl']} color={colors.text} weight={IconWeight.base} />}
-              label="Reader settings"
+              label="Reading settings"
               testID="reader-settings-button"
               onPress={() => setShowSettings(true)}
             />

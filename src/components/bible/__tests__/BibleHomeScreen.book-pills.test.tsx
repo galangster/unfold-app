@@ -5,7 +5,6 @@ import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { OT_BOOKS } from '@/lib/bible-constants';
 import { bibleHubBookPillColumnCount, bibleHubBookPillWidthStyle } from '@/lib/bible-hub-book-pill-layout';
-import { BIBLE_HUB_VIEW_STORAGE_KEY } from '@/lib/bible-hub-view-preference';
 import BibleHomeScreen from '../../../app/(tabs)/(bible)/index';
 
 const renderer = jest.requireActual('react-test-renderer');
@@ -28,10 +27,6 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
 }));
 
-jest.mock('@react-native-segmented-control/segmented-control', () => ({
-  __esModule: true,
-  default: () => null,
-}));
 
 jest.mock('react-native-mmkv', () => {
   const store = new Map<string, string | boolean>();
@@ -168,7 +163,6 @@ describe('Bible hub category book pills', () => {
     mockBibleWindow.width = 402;
     mockBibleWindow.fontScale = 1;
     bibleHomeMeta().clear();
-    bibleHomeMeta().set(BIBLE_HUB_VIEW_STORAGE_KEY, 'names');
   });
 
   it('renders complete book names without a line cap at 402pt default text', () => {

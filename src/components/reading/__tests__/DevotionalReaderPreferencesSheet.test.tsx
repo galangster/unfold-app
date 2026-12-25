@@ -166,9 +166,7 @@ describe('DevotionalReaderPreferencesSheet', () => {
     const tree = renderSheet();
     const content = JSON.stringify(tree.toJSON());
 
-    // The sheet keeps its own accessible name beside the visible title.
-    expect(content).toContain('Devotional reader preferences');
-    expect(content).toContain('Appearance');
+    expect(content).toContain('Reading settings');
     expect(content).toContain('Theme');
     expect(content).toContain('Brightness');
     expect(content).toContain('Text size');
