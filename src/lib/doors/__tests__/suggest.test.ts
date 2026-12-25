@@ -54,6 +54,12 @@ it('says when Christmas is, and doesn’t offer it again right after', () => {
   expect(places({ series: [{ title: 'Christmas', type: 'seasons', subject: 'Christmas' }] }, new Date(2026, 11, 28))).not.toContain('stable');
 });
 
+it('keeps Christmas off the tower for someone who left the church year, and still has five doors', () => {
+  const day = new Date(2026, 11, 25);
+  expect(places({ leavesYear: true }, day)).not.toContain('stable');
+  expect(places({ leavesYear: true }, day)).toHaveLength(DOORS_SHOWN);
+});
+
 it('offers a word or a study behind every door, never both, and each only once', () => {
   for (const { theme, type } of DOORS) expect(Boolean(theme) !== Boolean(type)).toBe(true);
   expect(new Set(DOORS.map(({ theme, type, subject }) => `${theme} ${type} ${subject}`)).size).toBe(DOORS.length);

@@ -12,7 +12,7 @@ it('reads the newest first, only the lately said, and only marks in the Psalms',
       { bookId: 19, chapter: 23, verseStart: 1, verseEnd: 6, color: 'gold' }, { bookId: 19, chapter: 23, verseStart: 6, verseEnd: 6, color: 'gold' },
       { bookId: 19, chapter: 24, verseStart: 1, verseEnd: 1, color: null }, { bookId: 43, chapter: 3, verseStart: 16, verseEnd: 16, color: 'gold' },
     ],
-  } as unknown as Kept);
+  } as unknown as Kept, 'every');
   expect(reader.series).toEqual([{ title: 'new', theme: undefined, type: 'book_study', subject: 'Ruth' }, { title: 'old', theme: 'rest', type: undefined, subject: undefined }]);
   expect(reader.moods).toEqual(Array(14).fill(7));
   expect(reader.psalms).toBe(6);
@@ -27,6 +27,11 @@ it('names the series that the next pick came with, not the newest one', () => {
       { id: 'later', title: 'Paused', createdAt: '2026-02-01T00:00:00Z', totalDays: 7, currentDay: 1, days: [] },
     ],
     currentDevotionalId: 'first', checkIns: [], bibleHighlights: [],
-  } as unknown as Kept);
+  } as unknown as Kept, 'every');
   expect(reader.next).toEqual({ theme: 'justice', after: 'First days' });
+});
+
+it.each([['every', false], ['two', false], ['none', true]] as const)('knows who left the church year (%s)', (keep, leaves) => {
+  const nothing = { devotionals: [], currentDevotionalId: null, checkIns: [], bibleHighlights: [] } as unknown as Kept;
+  expect(doorReader(nothing, keep).leavesYear).toBe(leaves);
 });

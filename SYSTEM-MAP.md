@@ -120,7 +120,7 @@ Checkbox = covered by a completed walkthrough pass (all unchecked at synthesis t
 - `/generating` → `replace /(tabs)/(today)` | `replace /(tabs)/(today)/reading` | `replace /onboarding` (error restart)
 
 ### Today tab
-- `(today)/index` → push `reading` (×5: hero/resume/remember-this w/ highlightId), `journal` (×2), `/reveal` (×2 incl. QA preview), `evening-wind-down` (×2), `past-devotionals` + the Journal's Saved tab (BentoGrid), `/streak-settings` (StreakBox), `/(tabs)/(you)` (avatar), `/(tabs)/(bible)` (premium-paused), `/onboarding?startAt=themeType&flow=newSeries` (create), `/paywall` (creation gate); `replace /generating` (inflight resume)
+- `(today)/index` → push `reading` (×5: hero/resume/remember-this w/ highlightId), `journal` (×2), `/reveal` (×2 incl. QA preview), `evening-wind-down` (×2), `past-devotionals` + the Journal's Saved tab (BentoGrid), `/streak-settings` (StreakBox), `/(tabs)/(you)` (avatar), `/(tabs)/(bible)` (premium-paused), `/new-series` (create), `/doors` (DoorsCard: the next series, then `/new-series`), `/year` (YearRow), `/paywall` (creation gate); `replace /generating` (inflight resume)
 - `reading` → `journal`, `(journal)/entry`, `day-menu` (formSheet), the Journal's Saved tab (×2), `/share-card`, home; `day-menu`/`highlights`/`journal` → `reading`
 - `journal` → reading, `replace (journal)` hub (pathname special case)
 - `/reveal` → `replace reading` (buildReadingRouteFromRevealParams)

@@ -13,6 +13,7 @@ import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Arrive } from '@/lib/arrive';
+import { useYearChoice } from '@/lib/church-year-choice';
 import { DOOR_PICTURES } from '@/lib/doors/pictures';
 import { doorReader } from '@/lib/doors/reader';
 import { suggestDoors } from '@/lib/doors/suggest';
@@ -42,9 +43,10 @@ function Card({ onChooseOther }: { onChooseOther?: () => void }) {
   const currentDevotionalId = useUnfoldStore((state) => state.currentDevotionalId);
   const checkIns = useUnfoldStore((state) => state.checkIns);
   const bibleHighlights = useUnfoldStore((state) => state.bibleHighlights);
+  const year = useYearChoice((state) => state.keep);
   const [first] = useMemo(
-    () => suggestDoors(doorReader({ devotionals, currentDevotionalId, checkIns, bibleHighlights }), new Date()),
-    [bibleHighlights, checkIns, currentDevotionalId, devotionals],
+    () => suggestDoors(doorReader({ devotionals, currentDevotionalId, checkIns, bibleHighlights }, year), new Date()),
+    [bibleHighlights, checkIns, currentDevotionalId, devotionals, year],
   );
   const open = () => {
     Touch.press();

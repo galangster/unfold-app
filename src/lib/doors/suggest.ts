@@ -16,6 +16,8 @@ export interface DoorReader {
   psalms: number;
   /** The theme that was picked to come after a series, and that series' name. */
   next?: { theme: string; after: string } | null;
+  /** They chose to have nothing of the church year on Today, so Christmas isn't offered either. */
+  leavesYear?: boolean;
 }
 
 export interface SuggestedDoor extends Door {
@@ -58,7 +60,7 @@ const sameSeries = (door: Door, series: DoorReader['series'][number]) => (
 /** One of their last two. */
 const justRead = (door: Door, series: DoorReader['series']) => series.slice(0, 2).some((one) => sameSeries(door, one));
 
-export function suggestDoors({ series, moods, psalms, next }: DoorReader, today: Date): SuggestedDoor[] {
+export function suggestDoors({ series, moods, psalms, next, leavesYear }: DoorReader, today: Date): SuggestedDoor[] {
   const mood = moods.length ? moods.reduce((sum, value) => sum + value, 0) / moods.length : null;
   const suits = mood === null ? [] : MOODS.find(({ upTo }) => mood <= upTo)?.themes ?? [];
   const month = MONTHS[today.getMonth()] ?? [];
@@ -68,7 +70,7 @@ export function suggestDoors({ series, moods, psalms, next }: DoorReader, today:
       return { door: { ...door, why: `It goes on from ${next.after}.` }, weight: FIRST };
     }
     if (door.place === 'stable') {
-      if (!isChristmas(today) || justRead(door, series)) return { door, weight: 0 };
+      if (leavesYear || !isChristmas(today) || justRead(door, series)) return { door, weight: 0 };
       const coming = today.getMonth() === 11 && today.getDate() < 25;
       return { door: { ...door, why: coming ? 'Christmas is near.' : 'It’s Christmas.' }, weight: CHRISTMAS };
     }

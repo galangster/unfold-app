@@ -26,6 +26,7 @@ import { Leave } from '@/lib/arrive';
 import { isFirstDaysSeries, namesNextPick } from '@/lib/auto-trial-series';
 import { trackAutoTrialPickStartTapped } from '@/lib/auto-trial-telemetry';
 import { DOORS } from '@/lib/doors/catalog';
+import { useYearChoice } from '@/lib/church-year-choice';
 import { doorReader } from '@/lib/doors/reader';
 import { TowerScene } from '@/lib/doors/scene';
 import { DOOR_SOUNDS } from '@/lib/doors/sounds';
@@ -73,7 +74,7 @@ export function Doors({ from }: {
   const before = useBeforeNewSeries(gate);
 
   // ── Which doors ──
-  const [reader] = useState(() => doorReader(useUnfoldStore.getState()));
+  const [reader] = useState(() => doorReader(useUnfoldStore.getState(), useYearChoice.getState().keep));
   const [yours] = useState(() => suggestDoors(reader, new Date()));
   const [{ goesOn, picked }] = useState(() => {
     const { devotionals, currentDevotionalId } = useUnfoldStore.getState();

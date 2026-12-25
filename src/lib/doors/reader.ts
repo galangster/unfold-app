@@ -1,4 +1,5 @@
 import { getStoredNextPick } from '@/lib/auto-trial-series';
+import type { YearKeep } from '@/lib/church-year-choice';
 import { getCurrentDevotional } from '@/lib/home-devotional-state';
 import type { useUnfoldStore } from '@/lib/store';
 import type { DoorReader } from './suggest';
@@ -9,7 +10,7 @@ const LATELY = 14;
 const PSALMS = 19;
 
 /** What the phone knows about a reader that has to do with which series comes next. */
-export function doorReader({ devotionals, currentDevotionalId, checkIns, bibleHighlights }: Kept): DoorReader {
+export function doorReader({ devotionals, currentDevotionalId, checkIns, bibleHighlights }: Kept, year: YearKeep): DoorReader {
   const newest = <T extends { createdAt: string }>(rows: readonly T[]) => [...rows].sort((one, other) => Date.parse(other.createdAt) - Date.parse(one.createdAt));
   const current = getCurrentDevotional(devotionals, currentDevotionalId);
   const pick = current && getStoredNextPick(current);
@@ -22,5 +23,6 @@ export function doorReader({ devotionals, currentDevotionalId, checkIns, bibleHi
     moods: newest(checkIns).slice(0, LATELY).map(({ mood }) => mood),
     psalms: marked.size,
     next: current && pick ? { theme: pick.theme, after: current.title } : null,
+    leavesYear: year === 'none',
   };
 }
