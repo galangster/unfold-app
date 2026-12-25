@@ -1,4 +1,5 @@
 import { WrittenRow } from '@/components/journal/WrittenRow';
+import { englishDate } from '@/lib/english-date';
 import { formatJournalDay } from '@/lib/journal-month-groups';
 import { entryTexts, entryWords, openingWords } from '@/lib/journal-words';
 import type { JournalEntry } from '@/lib/store';
@@ -22,7 +23,7 @@ export function EntryRow({ entry, dayTitle, seriesTitle, when, query = '', onPre
   const words = wordsAround(entryTexts(entry).join(' '), query)
     ?? wordsAround((entry.questionResponses ?? []).map(({ question }) => question).join(' '), query)
     ?? entryWords(entry);
-  const written = new Date(entry.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  const written = englishDate(new Date(entry.createdAt), { month: 'long', day: 'numeric' });
   return (
     <WrittenRow
       day={formatJournalDay(entry.createdAt)}

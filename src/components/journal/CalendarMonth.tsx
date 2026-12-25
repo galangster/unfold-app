@@ -9,12 +9,13 @@ import { Radius } from '@/constants/radius';
 import { IconSize, IconWeight, PressOpacity, Size, Spacing, Stroke } from '@/constants/spacing';
 import { Tint } from '@/constants/tint';
 import { TextCap, Type, Typography } from '@/constants/typography';
+import { englishDate } from '@/lib/english-date';
 import { dayKey, monthKey, monthWeeks, type WrittenCalendar } from '@/lib/journal-calendar';
 import { formatJournalCount } from '@/lib/journal-month-groups';
 import { useTheme } from '@/lib/theme';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const longDay = (date: Date) => date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+const longDay = (date: Date) => englishDate(date, { weekday: 'long', month: 'long', day: 'numeric' });
 
 type DayProps = { date: Date; pages: number; isToday: boolean; isChosen: boolean; onChoose: (date: Date) => void };
 
@@ -64,7 +65,7 @@ export function CalendarMonth({ month, calendar, now, chosen, onChoose, onEarlie
   const weeks = useMemo(() => monthWeeks(month), [month]);
   const today = dayKey(now);
   const chosenKey = chosen ? dayKey(chosen) : null;
-  const name = month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const name = englishDate(month, { month: 'long', year: 'numeric' });
   // iOS has no live region.
   const heard = useRef(name);
   useEffect(() => {
