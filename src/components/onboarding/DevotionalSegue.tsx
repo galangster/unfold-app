@@ -1,10 +1,10 @@
 import { Arrive, Leave } from '@/lib/arrive';
 import { AnimatedText } from '@/components/ui/AnimatedText';
-import { Unveil } from '@/components/light/Unveil';
-import { NamedReading } from './Tour';
+import { LightWords } from '@/components/light/LightWords';
+import type { WordsArea } from '@/components/light/VerseLights';
 import { useSuccessRevealCue } from '@/hooks/useSuccessRevealCue';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, View, StyleSheet, ScrollView } from 'react-native';
+import { AccessibilityInfo, View, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -35,10 +35,7 @@ import {
   saveOnboardingSampleJob,
 } from '@/lib/onboarding-sample-job-store';
 import type { ColorTheme } from '@/constants/colors';
-import { RevealGradientSurface } from '@/components/reveal/RevealBackdrop';
-import { useRevealActivity } from '@/hooks/useRevealActivity';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
 import { smartQuotes } from '@/lib/smart-quotes';
@@ -57,6 +54,10 @@ interface Props {
   onContinue: () => void;
   /** Goes on with setup when the reading can't be had. Offered only once something has gone wrong. */
   onContinueWithout: () => void;
+  /** The reading's own page opens, or is left. The light behind it follows. */
+  onOpen?: (open: boolean) => void;
+  /** Where the words stand in the window, so the lights go quiet behind them. */
+  onWords?: (area: WordsArea) => void;
 }
 
 const ANSWERS_ARE_SAFE_LINE = 'Your answers are saved, and you can finish setting up without this reading.';
@@ -73,7 +74,7 @@ type GenerationIssue = {
 
 /* ── Constants ─────────────────────────────────────────────────────── */
 
-const OPENING_LINE = 'We’re writing your first devotional.';
+const openingLine = (name: string) => (name ? `Writing your first reading, ${name}.` : 'Writing your first reading.');
 const READY_LINE = 'Your first devotional is ready.';
 
 const STATUS_LINES = [
@@ -89,6 +90,9 @@ const STATUS_HOLD_MS = 1500;
 const STATUS_FADE_MS = 300;
 /** Total cycle per status line: fade-in + hold + fade-out */
 const STATUS_CYCLE_MS = STATUS_FADE_MS + STATUS_HOLD_MS + STATUS_FADE_MS;
+
+/** Where the words begin, as a share of the window: under the light. */
+const UNDER_THE_LIGHT = 0.36;
 
 /** Delay before the first status line appears, so the reading taking shape is seen first. */
 const STATUS_START_DELAY_MS = beat(6);
@@ -176,6 +180,7 @@ function CyclingStatusLines({ colors }: { colors: ColorTheme }) {
           style={{
             ...Type.block.text.subhead,
             color: colors.textMuted,
+            textAlign: 'center',
           }}
         >
           {STATUS_LINES[currentIndex]}
@@ -203,6 +208,7 @@ function WaitLines({ colors }: { colors: ColorTheme }) {
   const lineStyle = {
     ...Type.block.text.subhead,
     color: colors.textMuted,
+    textAlign: 'center' as const,
   };
 
   return (
@@ -224,11 +230,12 @@ export function DevotionalSegue({
   onDevotionalReady,
   onContinue,
   onContinueWithout,
+  onOpen,
+  onWords,
 }: Props) {
   const insets = useSafeAreaInsets();
   const { reducedMotion } = useAccessibleAnimation();
-  const active = useRevealActivity();
-  const { isDark } = useTheme();
+  const { height } = useWindowDimensions();
 
   /* ── State ── */
   const [isReady, setIsReady] = useState(false);
@@ -238,7 +245,7 @@ export function DevotionalSegue({
   const [activeJobId, setActiveJobId] = useState<string | null>(jobId);
   const [activeDevotionalId, setActiveDevotionalId] = useState<string | null>(devotionalId ?? null);
   const [generationIssue, setGenerationIssue] = useState<GenerationIssue | null>(null);
-  useSuccessRevealCue('first-devotional-revealed', activeDevotionalId, 1, showReadyReveal && !generationIssue);
+  useSuccessRevealCue('first-devotional-revealed', activeDevotionalId, 1, showReadyReveal && !generationIssue, false);
   const [isRetrying, setIsRetrying] = useState(false);
   const [pollCycle, setPollCycle] = useState(0);
 
@@ -593,18 +600,29 @@ export function DevotionalSegue({
     }
   }, [isReady, seenLongEnough, showReadyReveal]);
 
+  const words = useRef<View>(null);
+  const placeWords = useCallback(() => {
+    words.current?.measureInWindow((x, y, width, tall) => {
+      if (Number.isFinite(y) && width > 0) onWords?.({ x, y, width, height: tall });
+    });
+  }, [onWords]);
+
+  const isOpen = showReadyReveal && !generationIssue;
+  useEffect(() => {
+    if (!isOpen) return;
+    onOpen?.(true);
+    return () => onOpen?.(false);
+  }, [isOpen, onOpen]);
+
   return (
     <View style={styles.flex1}>
-    {showReadyReveal && !generationIssue && <RevealGradientSurface variant="sky"
-      accent={colors.accent} background={colors.background} isDark={isDark}
-      active={active} reducedMotion={reducedMotion} soften={15} />}
     <ScrollView
       style={styles.flex1}
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      {/* Top spacer — smaller so content sits in upper-middle */}
-      <View style={{ flex: 0.6 }} />
+      {/* The words stand under the light, and stay there when the reading comes. */}
+      {generationIssue ? <View style={styles.above} /> : <View style={{ height: height * UNDER_THE_LIGHT }} />}
 
       {generationIssue && (
         <Animated.View entering={reducedMotion ? undefined : Arrive.soft()}>
@@ -643,28 +661,21 @@ export function DevotionalSegue({
       )}
 
       {!generationIssue && !showReadyReveal && (
-        <View>
-          <Text accessibilityRole="header" style={[styles.quiet, { color: colors.textMuted }]}>{OPENING_LINE}</Text>
-          <View style={styles.reading}>
-            <NamedReading name={name.trim()} grows />
-          </View>
+        <Animated.View ref={words} onLayout={placeWords} collapsable={false} exiting={reducedMotion ? undefined : Leave.quick()} style={styles.words}>
+          <LightWords header text={openingLine(name.trim())} delay={beat(3)} style={styles.title} />
           <CyclingStatusLines colors={colors} />
-        </View>
+        </Animated.View>
       )}
 
-      {/* The reading is here, and its own name stands where the reader's did */}
-      {showReadyReveal && !generationIssue && (
-        <View>
-          {/* The sky is behind these words, so they take the full color. */}
-          <Text accessibilityRole={reading?.title ? undefined : 'header'} style={[styles.quiet, { color: colors.text }]}>{READY_LINE}</Text>
-          {reading?.title ? (
-            <View style={styles.reading}>
-              {reading.scriptureReference ? <Text style={[styles.reference, { color: colors.accent }]}>{reading.scriptureReference}</Text> : null}
-              <Unveil text={smartQuotes(reading.title)} style={[styles.title, { color: colors.text }]} />
-            </View>
-          ) : null}
-          <Animated.View entering={reducedMotion ? undefined : Arrive.soft(beat(3))}>
-            <Text style={[styles.quiet, { color: colors.text }]}>Written for you, from everything you just shared.</Text>
+      {/* The reading is here, by its own name */}
+      {isOpen && (
+        <View ref={words} onLayout={placeWords} collapsable={false} style={styles.words}>
+          <Animated.View entering={reducedMotion ? undefined : Arrive.tell(beat(5))}>
+            <Text style={[styles.reference, { color: colors.accent }]}>{reading?.scriptureReference || READY_LINE}</Text>
+          </Animated.View>
+          <LightWords header text={smartQuotes(reading?.title || READY_LINE)} delay={beat(7)} style={styles.title} />
+          <Animated.View entering={reducedMotion ? undefined : Arrive.tell(beat(12))}>
+            <Text style={[styles.quiet, { color: colors.text }]}>{'Written for you, from everything you just\u00A0shared.'}</Text>
           </Animated.View>
         </View>
       )}
@@ -702,7 +713,7 @@ export function DevotionalSegue({
       {/* The way into it */}
       {showReadyReveal && !generationIssue && (
         <Animated.View
-          entering={reducedMotion ? undefined : Arrive.soft(beat(3))}
+          entering={reducedMotion ? undefined : Arrive.tell(beat(14))}
           style={{ paddingBottom: Math.max(insets.bottom, Spacing['4']) }}
         >
           <Button size="lg" haptic="medium" label="Open your devotional" onPress={onContinue} />
@@ -724,8 +735,9 @@ const styles = StyleSheet.create({
   flex1: {
     flex: 1,
   },
-  title: { ...Type.block.title.headline, letterSpacing: Tracking.snug },
-  quiet: { ...Typography.bodyMd },
-  reading: { marginTop: Spacing['6'], marginBottom: Spacing['6'] },
-  reference: { ...Type.line.text.footnote, marginBottom: Spacing['2'] },
+  above: { flex: 0.6 },
+  words: { alignItems: 'center' },
+  title: { ...Typography.displayLg, textAlign: 'center' },
+  quiet: { ...Typography.bodyMd, textAlign: 'center', marginTop: Spacing['4'] },
+  reference: { ...Type.line.text.footnote, textAlign: 'center', marginBottom: Spacing['3'] },
 });

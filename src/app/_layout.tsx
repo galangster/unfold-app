@@ -17,6 +17,7 @@ import { useFonts } from 'expo-font';
 
 import { Colors, Fixed, DarkColors } from '@/constants/colors';
 import { shouldLoadBundledFontsAtRuntime } from '@/constants/fonts';
+import { ScreenChange } from '@/constants/animations';
 import { LaterEntryNotifySheet } from '@/components/onboarding/LaterEntryNotifySheet';
 import { onNotificationPermissionMaybeChanged } from '@/lib/notification-ask';
 import { ensureDeviceCredential } from '@/lib/device-credential';
@@ -232,7 +233,7 @@ function RootLayoutNav() {
         >
         <Stack.Screen name="index" options={{ animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="how-it-works" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="onboarding" options={{ animation: 'slide_from_right', gestureEnabled: false }} />
+        <Stack.Screen name="onboarding" options={{ ...ScreenChange.fade, gestureEnabled: false }} />
         <Stack.Screen name="life-update" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         {/* Full screen with its own Close: a swipe-down dismiss would compete
             with "All feelings", which steps back inside the screen. */}

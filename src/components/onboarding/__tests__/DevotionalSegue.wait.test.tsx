@@ -40,8 +40,6 @@ jest.mock('@/lib/onboarding-generation-result', () => ({
 jest.mock('@/hooks/useSuccessRevealCue', () => ({ useSuccessRevealCue: jest.fn() }));
 jest.mock('@/hooks/useRevealActivity', () => ({ useRevealActivity: () => false }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
-jest.mock('@/components/light/LinesToCome', () => ({ LinesToCome: () => null }));
-jest.mock('@/components/reveal/RevealBackdrop', () => ({ RevealGradientSurface: () => null }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: {} }) }));
 jest.mock('@/components/ui/Button', () => {
   const { Text } = require('react-native');
@@ -125,17 +123,17 @@ describe('waiting for the first reading', () => {
     await pass(20_000);
     mockPoll.mockResolvedValue({ status: 'complete' });
     await pass(4_000);
-    expect(seen(tree)).toContain('Your first devotional is ready.');
+    expect(seen(tree)).toContain('Open your devotional');
     expect(seen(tree)).not.toContain(WAIT);
     expect(announce.mock.calls.map(([line]) => line)).toEqual([WAIT, 'Your first devotional is ready.']);
   });
 
   it('has the reader’s name on the page, then the reading’s own', async () => {
     await pass(500);
-    expect(seen(tree)).toContain('A reading for Sam');
+    expect(seen(tree)).toContain('Writing your first reading, Sam.');
     mockPoll.mockResolvedValue({ status: 'complete' });
     await pass(4_000);
-    expect(seen(tree)).not.toContain('A reading for Sam');
+    expect(seen(tree)).not.toContain('Writing your first reading');
     expect(seen(tree)).toContain('God’s door was never locked');
     expect(seen(tree)).toContain('Lamentations 3:22');
   });
@@ -152,10 +150,9 @@ describe('waiting for the first reading', () => {
     });
     await pass(1_500);
     expect(onDevotionalReady).toHaveBeenCalledTimes(1);
-    expect(seen(tree)).toContain('We’re writing your first devotional.');
-    expect(seen(tree)).not.toContain('A reading for');
+    expect(seen(tree)).toContain('Writing your first reading.');
     await pass(1_500);
-    expect(seen(tree)).toContain('Your first devotional is ready.');
+    expect(seen(tree)).toContain('Open your devotional');
   });
 
   it('shows a reading that was finished while the reader was away', async () => {

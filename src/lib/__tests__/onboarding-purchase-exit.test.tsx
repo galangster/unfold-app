@@ -96,11 +96,8 @@ jest.mock('@/lib/remote-config', () => ({
 }));
 jest.mock('@/components/onboarding/OnboardingVoiceAnswerSheet', () => ({ OnboardingVoiceAnswerSheet: () => null }));
 jest.mock('@/components/onboarding/VoiceAnswerButton', () => ({ VoiceAnswerButton: () => null }));
-jest.mock('@/components/onboarding/ShockStat', () => ({ ShockStat: () => null }));
-jest.mock('@/components/onboarding/GrowthGraph', () => ({ GrowthGraph: () => null }));
 jest.mock('@/components/onboarding/MultiSelectPills', () => ({ MultiSelectPills: () => null }));
-jest.mock('@/components/onboarding/VulnerabilityValidation', () => ({ VulnerabilityValidation: () => null }));
-jest.mock('@/components/onboarding/FeatureSummaryCarousel', () => ({ FeatureSummaryCarousel: () => null }));
+jest.mock('@/components/onboarding/MeetCompanion', () => ({ MeetCompanion: () => null }));
 jest.mock('@/components/onboarding/DevotionalSegue', () => ({ DevotionalSegue: () => null }));
 jest.mock('@/components/onboarding/ReadDevotionalStep', () => ({ ReadDevotionalStep: () => null }));
 jest.mock('@/components/onboarding/OnboardingCelebration', () => ({ OnboardingCelebration: () => null }));
@@ -113,11 +110,9 @@ jest.mock('@/lib/revenuecatClient', () => ({
   isTrialEligibleForProduct: jest.fn(),
 }));
 jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({ ThreeStepPaywall: () => null }));
-jest.mock('@/components/TypewriterText', () => ({ TypewriterText: () => null }));
+jest.mock('@/components/light/LightWords', () => ({ LightWords: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));
-jest.mock('@/components/Current', () => ({ Current: () => null }));
-jest.mock('@/components/ScatterTitle', () => ({ ScatterTitle: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (c: string) => c }));

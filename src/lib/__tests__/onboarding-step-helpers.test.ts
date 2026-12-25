@@ -712,7 +712,7 @@ describe('onboarding step helpers', () => {
   });
 
   describe('G1 what a first run is not asked', () => {
-    it('drops all 8 questions about a series on every first run, and reminderTime is last', () => {
+    it('drops the questions about a series and the pages that need no answer, and reminderTime is last', () => {
       const filtered = getFilteredOnboardingSteps(FIRST_RUN_STEPS, null);
       const ids = filtered.map((step) => step.id);
       expect([...FIRST_RUN_SKIP_STEP_IDS]).toEqual([
@@ -724,6 +724,16 @@ describe('onboarding step helpers', () => {
         'upcomingEvent',
         'readingDuration',
         'devotionalLength',
+        'stylePreferences2',
+        'contentDepth',
+        'relationshipWithGod',
+        'bibleFrequency',
+        'shockStat',
+        'growthGraph',
+        'growthGoals',
+        'keyPeople',
+        'vulnerabilityValidation',
+        'founderNote',
       ]);
       for (const skipId of FIRST_RUN_SKIP_STEP_IDS) {
         expect(ids).not.toContain(skipId);

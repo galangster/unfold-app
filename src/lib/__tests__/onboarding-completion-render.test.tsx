@@ -182,15 +182,15 @@ jest.mock('@/lib/generation-session', () => ({
   SyncSessionInvalidatedError: class SyncSessionInvalidatedError extends Error {},
 }));
 // Headlines finish typing at once unless a test holds one mid-reveal.
-let mockTypewriterFinishes = true;
-jest.mock('@/components/TypewriterText', () => {
+let mockWordsArrive = true;
+jest.mock('@/components/light/LightWords', () => {
   const ReactActual = require('react');
   const { Text } = require('react-native');
   return {
-    TypewriterText: ({ text, onComplete }: { text: string; onComplete?: () => void }) => {
+    LightWords: ({ text, onArrive }: { text: string; onArrive?: () => void }) => {
       ReactActual.useEffect(() => {
-        if (mockTypewriterFinishes) onComplete?.();
-      }, [onComplete]);
+        if (mockWordsArrive) onArrive?.();
+      }, [onArrive]);
       return ReactActual.createElement(Text, null, text);
     },
   };
@@ -199,18 +199,13 @@ jest.mock('@/components/onboarding/ThreeStepPaywall', () => ({ ThreeStepPaywall:
 jest.mock('@/components/companion/CompanionAvatar', () => ({ CompanionAvatar: () => null }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
 jest.mock('@/components/VoiceInputBar', () => ({ VoiceInputBar: () => null }));
-jest.mock('@/components/Current', () => ({ Current: () => null }));
-jest.mock('@/components/ScatterTitle', () => ({ ScatterTitle: () => null }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('@/components/ui', () => ({ alpha: (c: string) => c }));
 jest.mock('@/components/onboarding/OnboardingVoiceAnswerSheet', () => ({ OnboardingVoiceAnswerSheet: () => null }));
 jest.mock('@/components/onboarding/VoiceAnswerButton', () => ({ VoiceAnswerButton: () => null }));
-jest.mock('@/components/onboarding/ShockStat', () => ({ ShockStat: () => null }));
-jest.mock('@/components/onboarding/GrowthGraph', () => ({ GrowthGraph: () => null }));
 jest.mock('@/components/onboarding/MultiSelectPills', () => ({ MultiSelectPills: () => null }));
-jest.mock('@/components/onboarding/VulnerabilityValidation', () => ({ VulnerabilityValidation: () => null }));
-jest.mock('@/components/onboarding/FeatureSummaryCarousel', () => ({ FeatureSummaryCarousel: () => null }));
+jest.mock('@/components/onboarding/MeetCompanion', () => ({ MeetCompanion: () => null }));
 jest.mock('@/components/onboarding/DevotionalSegue', () => ({ DevotionalSegue: () => null }));
 jest.mock('@/components/onboarding/ReadDevotionalStep', () => ({ ReadDevotionalStep: () => null }));
 jest.mock('@/components/onboarding/OnboardingCelebration', () => ({ OnboardingCelebration: () => null }));
@@ -304,7 +299,7 @@ describe('new series from Today', () => {
     jest.useFakeTimers();
     mockReplace.mockClear();
     mockDismissTo.mockClear();
-    mockTypewriterFinishes = true;
+    mockWordsArrive = true;
     mockGenerateDiagnosticQuestions.mockReset().mockResolvedValue(null);
     mockStoreState.lifeContextDraft = SHARE_AN_UPDATE_DRAFT;
     mockStoreState.user = {
@@ -431,7 +426,7 @@ describe('new series from Today', () => {
 
   it('types the life question in before its answer controls appear', async () => {
     await openAt('themeType');
-    mockTypewriterFinishes = false;
+    mockWordsArrive = false;
     await tap({ text: 'Just guide me' });
 
     // The answer controls wait for the question, as on every other step.

@@ -95,7 +95,7 @@ jest.mock('@/components/ui/PressScale', () => {
 // the real pieces with jest.requireActual.
 for (const piece of [
   'Breathing', 'Caught', 'ChatThread', 'FirstDaysRoad', 'FirstLight', 'Flood', 'FocusLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightOver', 'LightPass',
-  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SeriesPicture', 'SeriesPlate', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'Unfolding', 'WeekThread',
+  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SeriesPicture', 'SeriesPlate', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'Unfolding', 'VerseLights', 'WeekThread',
 ]) {
   jest.doMock(`@/components/light/${piece}`, () => ({ [piece]: () => null }));
 }
@@ -105,6 +105,7 @@ jest.doMock('@/components/light/TouchLight', () => ({
 }));
 jest.doMock('@/components/light/LightFigure', () => ({ LightFigure: () => null }));
 jest.doMock('@/components/light/MoonGlow', () => ({ MoonGlow: ({ children }) => children }));
+jest.doMock('@/components/light/DimsAway', () => ({ DimsAway: ({ children }) => children }));
 jest.doMock('@/components/light/InkStroke', () => ({
   INK_DRIES: 0,
   InkStroke: ({ style, children }) => require('react').createElement(require('react-native').View, { style }, children),
@@ -143,6 +144,13 @@ jest.doMock('@/components/light/Unveil', () => ({
     { accessibilityRole: 'header', style: [style, containerStyle], maxFontSizeMultiplier, testID },
     text,
   ),
+}));
+jest.doMock('@/components/light/LightWords', () => ({
+  LightWords: ({ text, style, header, onArrive, testID }) => {
+    // Its words are there at once.
+    require('react').useEffect(() => { onArrive?.(); }, [text]);
+    return require('react').createElement(require('@/components/ui/AppText').AppText, { accessibilityRole: header ? 'header' : 'text', style, testID }, text);
+  },
 }));
 jest.doMock('@/components/light/RollingNumber', () => ({
   RollingNumber: ({ value, ...rest }) => require('react').createElement(require('@/components/ui/AppText').AppText, rest, value),

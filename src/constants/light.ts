@@ -179,6 +179,36 @@ export const Unfolds = {
   lasts: 5900,
 } as const;
 
+/** Words that come up into the light where they stand (`LightWords`, ms). */
+export const WordLight = {
+  /** One after another. */
+  apart: 75,
+  comes: 950,
+  /** From here on a word can be read, so what follows it may come. */
+  readable: 430,
+  /** They arrive in the light's color and settle into their own. */
+  cools: { after: 350, over: 1300 },
+  /** A long line comes in no longer than one of this many words. */
+  most: 16,
+} as const;
+
+/** Every verse of the Bible as one light (`VerseLights`, ms). */
+export const Verses = {
+  /** From one page's view of the field to the next. */
+  moves: 4000,
+  /** One of the reader's own lights comes up, and goes. */
+  kindles: 1500,
+  fades: 900,
+  /** The field goes quiet where words are about to stand, and wakes where they stood. */
+  hushes: 2200,
+  wakes: 1800,
+  /** A page that rests still has this long for what is on its way. */
+  settles: 200,
+  /** How far the field spreads on a small phone and on a tablet, against one 402 points wide. */
+  narrowest: 0.8,
+  widest: 1.9,
+} as const;
+
 /** The road through a series (`DayRoad`). */
 export const Road = {
   /** The light runs both ways from the day being read, until the whole road is lit. */

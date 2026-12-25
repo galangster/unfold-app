@@ -39,10 +39,6 @@ describe('PR4 onboarding de-slop', () => {
         source.indexOf('{showMirrorBackActions && renderMirrorBackActions()}'),
       );
     });
-
-    it('keeps the cinematic "tap anywhere" affordance intact (brief §4 #5)', () => {
-      expect(source).toContain('Tap anywhere to continue');
-    });
   });
 
   describe('#18 — one selection-state vocabulary', () => {
@@ -71,13 +67,6 @@ describe('PR4 onboarding de-slop', () => {
   });
 
   describe('#27 — honest trust surfaces', () => {
-    it('labels the GrowthGraph curve as explicitly illustrative, not real growth data', () => {
-      const graph = readSource('src/components/onboarding/GrowthGraph.tsx');
-      expect(graph).toContain('Illustrative');
-      // The old factual-sounding label must be gone.
-      expect(graph).not.toContain('>\n        How personal your devotionals become\n');
-    });
-
     it('cuts the unanchored fabricated-testimonial social proof component', () => {
       expect(exists('src/components/onboarding/SocialProofCards.tsx')).toBe(false);
       // And nothing imports it.

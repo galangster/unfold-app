@@ -126,9 +126,13 @@ const RETURNING_USER_ONLY_SKIPS = new Set([
 ]);
 
 /**
- * What shapes a series, asked only when a reader starts one later. Someone in
- * setup has just told us all this in other words, so their first series is
- * written from that.
+ * What a first run leaves out, so that the first reading comes in minutes.
+ *
+ * The first eight shape a series: someone in setup has just told us all this in
+ * other words, so their first series is written from that. The rest are asked
+ * once or not at all: voice and depth start on the answer most readers keep and
+ * can be changed in Settings, faith and hope each have one question, and the
+ * other pages did not need an answer.
  */
 export const FIRST_RUN_SKIP_STEP_IDS: ReadonlySet<string> = new Set([
   'themeType',
@@ -139,6 +143,16 @@ export const FIRST_RUN_SKIP_STEP_IDS: ReadonlySet<string> = new Set([
   'upcomingEvent',
   'readingDuration',
   'devotionalLength',
+  'stylePreferences2',
+  'contentDepth',
+  'relationshipWithGod',
+  'bibleFrequency',
+  'shockStat',
+  'growthGraph',
+  'growthGoals',
+  'keyPeople',
+  'vulnerabilityValidation',
+  'founderNote',
 ]);
 
 /** What the three free days stand in for: the series is chosen, so nothing is left to commit to or to shape. */
@@ -340,7 +354,8 @@ export type OnboardingSampleGenerationRequest = {
       faithBackground: string;
       lifeStage: string;
     };
-    relationshipWithGod: string;
+    /** Only what they said themselves: a first run doesn't ask. */
+    relationshipWithGod?: string;
     growthGoals: string[];
     obstacles: string[];
   };
@@ -389,7 +404,7 @@ export function buildOnboardingSampleGenerationRequest({
       readingDuration: 5,
       bibleTranslation: sampleValue(existingUser?.bibleTranslation).trim() || 'BSB',
       writingStyle: sampleWritingStyle(answers, existingUser),
-      relationshipWithGod: sampleValue(answers.relationshipWithGod).trim() || 'ups-and-downs',
+      relationshipWithGod: sampleValue(answers.relationshipWithGod).trim() || undefined,
       growthGoals: answers.growthGoals ?? [],
       obstacles: answers.obstacles ?? [],
     },
@@ -691,6 +706,13 @@ function isResumableOnboardingStep(stepId: string, purchasedDuringOnboarding: bo
   return true;
 }
 
+/** Pages that are gone, and the one after each, for a draft an older version saved on them. */
+const WHERE_REMOVED_STEPS_WENT: Record<string, string> = {
+  shockStat: 'obstacles',
+  growthGraph: 'obstacles',
+  vulnerabilityValidation: 'mirrorBack',
+};
+
 /**
  * Where a returning person picks the flow back up.
  *
@@ -714,7 +736,7 @@ export function resolveOnboardingResumeStep({
   const firstFiltered = filteredStepIds[0] ?? allStepIds[0] ?? 'hook';
   if (!savedStepId) return firstFiltered;
 
-  const savedIndex = allStepIds.indexOf(savedStepId);
+  const savedIndex = allStepIds.indexOf(allStepIds.includes(savedStepId) ? savedStepId : (WHERE_REMOVED_STEPS_WENT[savedStepId] ?? savedStepId));
   if (savedIndex === -1) return firstFiltered;
 
   // With the three free days the offer is the last thing asked, so a reader

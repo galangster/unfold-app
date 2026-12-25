@@ -20,11 +20,10 @@ import { useTheme } from '@/lib/theme';
 export interface TourPage {
   headline: string;
   body: string;
-  /** The companion's own page draws the companion instead. */
-  art?: 'reading' | 'stars' | 'bible';
+  art: 'reading' | 'stars' | 'bible';
 }
 
-/** What Unfold is, in as few pages as say it. The first reading waits behind them. */
+/** What Unfold is, in as few pages as say it. */
 export const TOUR_PAGES: readonly TourPage[] = [
   {
     headline: 'Written for you alone',
@@ -57,19 +56,12 @@ const WORDS: readonly LineToCome[] = [
 
 const VERSE = ['Your word is a lamp', 'to my feet and a light', 'to my path.'];
 
-/** A reading on its way, with the reader's name already on it. */
-export function NamedReading({ name, grows = false }: {
-  name?: string;
-  /** The name follows the reader's text size, where it isn't in a picture of a set height. */
-  grows?: boolean;
-}) {
-  const { colors } = useTheme();
+/** A reading on its way. */
+function ReadingToCome() {
   return (
     <View style={styles.reading}>
       <LinesToCome lines={[REFERENCE]} />
-      {name ? (
-        <Text numberOfLines={grows ? undefined : 2} maxFontSizeMultiplier={grows ? TextCap.app : TextCap.fixed} style={[styles.named, { color: colors.text }]}>{`A reading for ${name}`}</Text>
-      ) : <LinesToCome lines={TITLE} />}
+      <LinesToCome lines={TITLE} />
       <LinesToCome lines={WORDS} />
     </View>
   );
@@ -109,14 +101,10 @@ function MarkedVerse() {
 }
 
 /** What a page of the tour shows over its words: the app's own parts, in small. */
-export function TourArt({ art, name }: {
-  art: TourPage['art'];
-  /** The reader's name, once they have said it. */
-  name?: string;
-}) {
+export function TourArt({ art }: { art: TourPage['art'] }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.art}>
-      {art === 'reading' ? <NamedReading name={name} /> : null}
+      {art === 'reading' ? <ReadingToCome /> : null}
       {art === 'stars' ? <SkyPicture figure={TOUR_FIGURE} width={ART_WIDTH} /> : null}
       {art === 'bible' ? <MarkedVerse /> : null}
     </View>
@@ -153,7 +141,6 @@ export function TourDots({ at, count }: { at: number; count: number }) {
 const styles = StyleSheet.create({
   art: { width: ART_WIDTH, height: ART_HEIGHT, justifyContent: 'center' },
   reading: { gap: Spacing['4'] },
-  named: { ...Type.block.title.headline },
   marked: { alignSelf: 'flex-start', paddingHorizontal: Spacing['1.5'] },
   ink: { flex: 1, marginVertical: Spacing['1'], borderRadius: Corner.badge },
   verse: { ...Type.read.title.headline },

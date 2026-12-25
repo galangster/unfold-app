@@ -120,23 +120,8 @@ src/components/companion/CompanionAvatar.tsx",
       "skips": "list 1",
     },
     {
-      "files": "src/components/ScatterTitle.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/TypewriterText.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
-      "skips": "list 1",
-    },
-    {
       "files": "src/components/home/DevotionalCard.tsx",
       "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text","BlurView"]}]}",
-      "skips": "list 1",
-    },
-    {
-      "files": "src/components/onboarding/ShockStat.tsx",
-      "rules": "{"unfold/shared-parts":["error",{"allow":["Animated.Text"]}]}",
       "skips": "list 1",
     },
     {

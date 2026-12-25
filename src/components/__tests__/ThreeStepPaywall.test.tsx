@@ -665,7 +665,7 @@ describe('ThreeStepPaywall for a reader with three free days', () => {
     const props = baseProps({ keepsFirstDays: true });
     const tree = await render(props);
 
-    expect(findText(tree, 'Your three days are yours either way.').length).toBeGreaterThan(0);
+    expect(findText(tree, 'Three days are yours.\nThe rest is waiting.').length).toBeGreaterThan(0);
     expect(findText(tree, 'I\'ll decide later')).toHaveLength(0);
     act(() => findByLabel(tree, 'Start with my three days')[0].props.onPress());
     expect(props.onDecideLater).toHaveBeenCalledTimes(1);

@@ -37,8 +37,10 @@ export function LitProgress({ value }: { value: number }) {
     glow.value = withSequence(withTiming(1, LightMove.gather), withDelay(LightMove.travel.duration / 2, withTiming(RESTS, LightMove.ring)));
   }, [at, glow, reducedMotion, value]);
 
-  const line = useAnimatedStyle(() => ({ transform: [{ translateX: (at.value - 1) * width }] }));
-  const tip = useAnimatedStyle(() => ({ opacity: glow.value, transform: [{ translateX: at.value * width - TIP / 2 }] }));
+  // Unseen until the line is measured. Its first frame is drawn with these first values, and would be a full line.
+  const measured = width > 0 ? 1 : 0;
+  const line = useAnimatedStyle(() => ({ opacity: measured, transform: [{ translateX: (at.value - 1) * width }] }));
+  const tip = useAnimatedStyle(() => ({ opacity: glow.value * measured, transform: [{ translateX: at.value * width - TIP / 2 }] }));
 
   return (
     <View pointerEvents="none" style={styles.row} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
