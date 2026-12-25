@@ -18,10 +18,10 @@ interface Checked {
  * has been found in the passage on this phone. Whenever anything is off there
  * is none, and the reading page stands on its own.
  */
-export function useMethodExperience(day: DevotionalDay | undefined, enabled = true): Checked {
+export function useMethodExperience(day: DevotionalDay | undefined): Checked {
   const reference = day?.scriptureReference;
   // By what it says: a sync brings the same words in a new object, and must not close the page being read.
-  const written = useMemo(() => (enabled && day?.experience ? JSON.stringify(day.experience) : null), [day?.experience, enabled]);
+  const written = useMemo(() => (day?.experience ? JSON.stringify(day.experience) : null), [day?.experience]);
   const parsed = useMemo(() => {
     const read = written && reference ? parseMethodExperience(day?.studyMethod, JSON.parse(written)) : null;
     return read && HELD.includes(read.translation) ? read : null;

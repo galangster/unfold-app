@@ -2,7 +2,6 @@ import { fireEvent, render } from '@testing-library/react-native';
 import MethodScreen from '@/app/method';
 import { METHOD_SAMPLES } from '@/lib/method-experience-samples';
 
-let mockEnabled = true;
 let mockAnswer: { experience: unknown; checking: boolean };
 let mockFound: unknown;
 const mockAsked = jest.fn();
@@ -20,7 +19,6 @@ jest.mock('@/hooks/useMethodExperience', () => ({
 }));
 jest.mock('@/lib/devotional-canonical-days', () => ({ selectRenderableDevotionalDay: () => mockFound }));
 jest.mock('@/lib/navigation', () => ({ dismissOr: (...args: unknown[]) => mockDismiss(...args) }));
-jest.mock('@/lib/qa-tools', () => ({ isQaToolsEnabled: () => mockEnabled }));
 jest.mock('@/lib/store', () => ({ useUnfoldStore: (read: (s: unknown) => unknown) => read({ devotionals: [{ id: 'd1' }] }) }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { background: 'black' } }) }));
 jest.mock('@/components/MissingContent', () => ({
@@ -40,7 +38,6 @@ const sample = METHOD_SAMPLES[0];
 const day = { scriptureReference: sample.reference };
 
 beforeEach(() => {
-  mockEnabled = true;
   mockFound = { status: 'ready', day };
   mockAnswer = { experience: sample.experience, checking: false };
   mockAsked.mockClear();
@@ -48,13 +45,7 @@ beforeEach(() => {
 
 it('opens the day’s method', () => {
   expect(render(<MethodScreen />).getByText(sample.reference)).toBeTruthy();
-  expect(mockAsked).toHaveBeenCalledWith(day, true);
-});
-
-it('asks for nothing outside test builds', () => {
-  mockEnabled = false;
-  render(<MethodScreen />);
-  expect(mockAsked).toHaveBeenCalledWith(day, false);
+  expect(mockAsked).toHaveBeenCalledWith(day);
 });
 
 it('waits with an empty page while the quotes are checked', () => {
