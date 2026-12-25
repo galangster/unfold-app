@@ -373,6 +373,11 @@ async function haltPlayback(): Promise<void> {
 
 function expireTimer(): void {
   const { timerStatus, status } = store();
+  if (endsQuietly) {
+    setAmbientTimer(0);
+    if (status !== 'off') void haltPlayback();
+    return;
+  }
   if (timerStatus !== 'running' && store().deadline == null) {
     if (store().remainingSeconds !== 0) {
       store().patch({ remainingSeconds: 0, deadline: null });
@@ -515,6 +520,7 @@ export function disposeAmbientAudio(): void {
   playbackGuard = null;
   shuffleQueue = [];
   clearTicker();
+  endsQuietly = false;
   void cancelAmbientTimerNotification();
   destroyPlayer();
   appStateSubscription?.remove();
@@ -526,6 +532,8 @@ export function playAmbientSound(trackId?: AmbientTrackId, userInitiated = true)
   if (!isAmbientAudioEnabled()) return;
   if (!canStartPlayback()) return;
   if (userInitiated) retryAudioAfterInterruption();
+  // Someone who puts music on again is awake.
+  if (userInitiated && endsQuietly) setAmbientTimer(0);
 
   if (trackId !== undefined) {
     if (!isAmbientTrackId(trackId)) return;
@@ -608,6 +616,7 @@ export function interruptAmbientSound(reason = 'interruption'): void {
 }
 
 export function stopAmbientSound(): Promise<void> {
+  if (endsQuietly) setAmbientTimer(0);
   return haltPlayback();
 }
 
@@ -653,8 +662,22 @@ export function setAmbientShuffle(enabled: boolean): void {
   player?.setShuffle?.(enabled);
 }
 
+/** The running timer was set by goodnight: it ends without a chime, a notification or a notice. */
+let endsQuietly = false;
+
+/** Music that is on ends by itself after this long, without a word. A timer the reader set stands. */
+export function letAmbientSoundSleep(minutes: number): void {
+  const { status, timerStatus } = store();
+  if ((status === 'playing' || status === 'loading') && timerStatus !== 'running') startTimer(minutes, true);
+}
+
 export function setAmbientTimer(minutes: number): void {
+  startTimer(minutes, false);
+}
+
+function startTimer(minutes: number, quietly: boolean): void {
   if (!(AMBIENT_TIMER_MINUTES as readonly number[]).includes(minutes)) return;
+  endsQuietly = quietly;
   const timerMinutes = minutes as AmbientTimerMinutes;
   if (timerMinutes === 0) {
     store().patch({
@@ -678,7 +701,7 @@ export function setAmbientTimer(minutes: number): void {
   });
   player?.setStopDeadline?.(deadline);
   ensureTicker();
-  void scheduleAmbientTimerNotification(deadline);
+  if (!quietly) void scheduleAmbientTimerNotification(deadline);
 }
 
 export async function seekAmbientSound(seconds: number): Promise<void> {

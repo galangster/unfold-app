@@ -11,11 +11,14 @@ type AmbientSoundChrome = {
   returnFocusRef: React.RefObject<View | null> | null;
   todayReadingAvailable: boolean;
   playerDockHeight: number;
+  /** Goodnight was said and the page is dark: the player isn't shown on it. */
+  asleep: boolean;
   openSheet: (panel?: AmbientSheetPanel, trigger?: React.RefObject<View | null>) => void;
   closeSheet: () => void;
   registerEntry: (trigger: React.RefObject<View | null> | null) => void;
   setTodayReadingAvailable: (available: boolean) => void;
   setPlayerDockHeight: (height: number) => void;
+  setAsleep: (asleep: boolean) => void;
 };
 
 /** Room at the end of a scrolling page for whatever stands at its foot, with space under and over each. */
@@ -30,12 +33,14 @@ export const useAmbientSoundChrome = create<AmbientSoundChrome>((set) => ({
   returnFocusRef: null,
   todayReadingAvailable: false,
   playerDockHeight: 0,
+  asleep: false,
   openSheet: (panel = 'sounds', trigger) => {
     Keyboard.dismiss();
     set((state) => ({ sheet: panel, returnFocusRef: trigger ?? state.returnFocusRef }));
   },
   closeSheet: () => set({ sheet: null }),
   registerEntry: (returnFocusRef) => set({ returnFocusRef }),
+  setAsleep: (asleep) => set({ asleep }),
   setTodayReadingAvailable: (todayReadingAvailable) => set({ todayReadingAvailable }),
   setPlayerDockHeight: (height) => set((state) => {
     const playerDockHeight = Math.max(0, height);

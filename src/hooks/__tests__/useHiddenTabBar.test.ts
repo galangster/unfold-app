@@ -20,9 +20,13 @@ it('puts the lamp away while the page is in front, and brings it back', () => {
   expect(hidden()).toBe(false);
 });
 
-it('leaves the side rail where it is', () => {
+it('leaves the side rail where it is, except on a page that is all night', () => {
   jest.mocked(useSideRail).mockReturnValue({ width: 80 } as never);
   renderHook(() => useHiddenTabBar());
+  expect(hidden()).toBe(false);
+  const { unmount } = renderHook(() => useHiddenTabBar({ rail: true }));
+  expect(hidden()).toBe(true);
+  unmount();
   expect(hidden()).toBe(false);
 });
 
