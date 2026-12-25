@@ -134,6 +134,7 @@ export { UploadSimpleIcon } from 'phosphor-react-native/src/icons/UploadSimple';
 export { UserIcon } from 'phosphor-react-native/src/icons/User';
 export { UsersIcon } from 'phosphor-react-native/src/icons/Users';
 export { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
+export { WavesIcon } from 'phosphor-react-native/src/icons/Waves';
 export { WifiHighIcon } from 'phosphor-react-native/src/icons/WifiHigh';
 export { XIcon } from 'phosphor-react-native/src/icons/X';
 export { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';

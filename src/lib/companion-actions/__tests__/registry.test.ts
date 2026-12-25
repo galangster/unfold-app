@@ -60,6 +60,8 @@ const SCREENS: Record<string, string | null> = {
   // Only from a reading that has one.
   method: null,
   reveal: null,
+  // Not open to readers yet.
+  meditate: null,
   // The way in, before there is anything to ask about.
   index: null,
 };

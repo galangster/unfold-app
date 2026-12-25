@@ -86,6 +86,9 @@ export function QaToolsSection() {
       <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/dev/methods')}>
         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Try the study methods</Text>
       </TouchableOpacity>
+      <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/meditate')}>
+        <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Try guided meditation</Text>
+      </TouchableOpacity>
       <TouchableOpacity activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Seed bookshelf examples" style={QA_ROW_STYLE}
         onPress={() => {
           try { seedBookshelfExamples(); router.push({ pathname: '/(tabs)/(study)/past-devotionals', params: { from: 'study' } }); }
