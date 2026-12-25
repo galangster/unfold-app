@@ -7,15 +7,14 @@ export interface Evening {
   dayNumber: number;
   day: DevotionalDay | undefined;
   readiness: EveningWindDownReadiness;
-  /** What its words are written from. Null without a day or a reader. */
-  asks: { input: ExamenInput; context: ExamenContext } | null;
+  /**
+   * What its words are written from, and the reader's own open prayer, which
+   * stays on the phone: it is shown, never sent. Null without a day or a reader.
+   */
+  asks: { input: ExamenInput; context: ExamenContext; openPrayer?: string } | null;
 }
 
-/**
- * The evening of a day: which reading it looks back on, and what of the day
- * goes into it. The screen and the writing ahead of time (`useEveningAhead`)
- * both go by this, so what is written ahead is what the screen asks for.
- */
+/** The evening of a day: which reading it looks back on, and what of the day goes into it. */
 export function eveningOf({ devotional, requestedDay = null, checkIns, entries, user, journalLocks, now }: {
   devotional: Devotional | undefined;
   /** The day a link named. */
@@ -45,9 +44,9 @@ export function eveningOf({ devotional, requestedDay = null, checkIns, entries, 
         todayScripture: day.scriptureReference,
         middayCheckIn: checkIn && { mood: checkIn.mood, moodLabel: checkIn.moodLabel, chipAnswer: checkIn.chipAnswer, freeText: checkIn.freeText },
         currentSituation: user.currentSituation,
-        openPrayer: openPrayerOf(entries, journalLocks, now),
       },
       context: { devotionalId: devotional.id, dayNumber },
+      openPrayer: openPrayerOf(entries, journalLocks, now),
     },
   };
 }

@@ -29,7 +29,7 @@ describe('the evening wind-down', () => {
     expect(eveningSrc).toContain('const [openedAt] = useState(() => new Date());');
     expect(eveningSrc).toMatch(/useTonight\(\{[^}]*\}[^)]*openedAt,\n {2}\}\)/);
     expect(tonightSrc).toContain("queryKey: ['evening-words', asks, localDayKey(openedAt)],");
-    expect(tonightSrc).toContain('eveningWords(asks!.input, asks!.context, openedAt)');
+    expect(tonightSrc).toContain('eveningWords(asks!.input, asks!.context, openedAt, asks!.openPrayer)');
     expect(eveningSrc).toMatch(/eveningOf\(\{[^}]*now: openedAt \}\)/);
   });
 });

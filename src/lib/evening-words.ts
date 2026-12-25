@@ -42,8 +42,8 @@ const LAST_VERSE: EveningVerse = { text: 'Cast all your anxiety on Him, because 
 
 /** The fourth of the five is what someone carries. */
 const CARRIED = 3;
-/** Nobody waits longer than this for words: then they come from the phone (ms). */
-const WAITS = 8500;
+/** Nobody waits longer than this for words: then they come from the phone (ms). Until then the page says that it gathers their day. */
+const WAITS = 14_000;
 const VERSE_WAITS = 4000;
 /** A verse longer than this is too much to end a day on (letters). */
 const MOST = 260;
@@ -69,20 +69,21 @@ export function openPrayerOf(entries: readonly Pick<JournalEntry, 'prayerRequest
   return newest?.text;
 }
 
-const fromPrayer = (prayer: ExamenPrayer): EveningWords => ({
-  lights: prayer.movements.map(({ title, prayer: words }, index) => (
-    index === CARRIED && prayer.carries
-      ? { label: prayer.carries, own: true, plain: PSALMS[index].label, title: 'Your prayer', words }
-      : { label: title, plain: PSALMS[index].label, title, words }
-  )),
+/**
+ * The reader's own prayer under the fourth light, in their words. A Psalm
+ * answers it, on the phone itself: nobody else gets to read what they asked for.
+ */
+const withTheirs = (lights: readonly EveningLight[], openPrayer?: string): EveningLight[] => (
+  lights.map((light, index) => (index === CARRIED && openPrayer ? { ...PSALMS[index], label: openPrayer, own: true, plain: PSALMS[index].label } : light))
+);
+
+const fromPrayer = (prayer: ExamenPrayer, openPrayer?: string): EveningWords => ({
+  lights: withTheirs(prayer.movements.map(({ title, prayer: words }, index) => ({ label: title, plain: PSALMS[index].label, title, words })), openPrayer),
   closingLine: prayer.closingLine,
 });
 
-/** The same evening without the day's own prayer. A prayer they are waiting on is still theirs to hand over. */
-export const wordsFromThePsalms = (openPrayer?: string): EveningWords => ({
-  lights: PSALMS.map((light, index) => (index === CARRIED && openPrayer ? { ...light, label: openPrayer, own: true, plain: light.label } : light)),
-  closingLine: 'Amen.',
-});
+/** The same evening without the day's own prayer. */
+export const wordsFromThePsalms = (openPrayer?: string): EveningWords => ({ lights: withTheirs(PSALMS, openPrayer), closingLine: 'Amen.' });
 
 const orAfter = <T>(ms: number, asked: Promise<T | null>): Promise<T | null> => {
   let timer: ReturnType<typeof setTimeout>;
@@ -91,12 +92,13 @@ const orAfter = <T>(ms: number, asked: Promise<T | null>): Promise<T | null> => 
 };
 
 /**
- * Tonight's words. They are usually on the phone by now (`useEveningAhead`). A
- * prayer that comes too late for this evening is still kept for the next look.
+ * Tonight's words, written when the evening is opened. Without a signal, or with
+ * one that is slow, they come from the phone. A prayer that comes too late is
+ * kept for the next time the evening is opened.
  */
-export async function eveningWords(input: ExamenInput, context: ExamenContext, now: Date): Promise<EveningWords> {
-  const prayer = await orAfter(WAITS, generateExamen(input, context, now)) ?? savedExamen(input, context, now);
-  return prayer ? fromPrayer(prayer) : wordsFromThePsalms(input.openPrayer);
+export async function eveningWords(input: ExamenInput, context: ExamenContext, now: Date, openPrayer?: string): Promise<EveningWords> {
+  const prayer = await orAfter(WAITS, generateExamen(input, context, now)) ?? savedExamen(context, now);
+  return prayer ? fromPrayer(prayer, openPrayer) : wordsFromThePsalms(openPrayer);
 }
 
 const plain = (text: string) => text.replace(/[⁰¹²³⁴-⁹]+\s*/g, '').replace(/\s+/g, ' ').trim();

@@ -55,8 +55,6 @@ export interface ExamenInput {
     freeText?: string;
   };
   currentSituation: string;
-  /** A prayer of their own that is still open. The fourth movement hands it over for the night. */
-  openPrayer?: string;
 }
 
 export interface ExamenMovement {
@@ -71,8 +69,6 @@ export interface ExamenPrayer {
   closingLine: string | null;
   /** What the day looked like when it was written (`basisOf`). */
   basis?: string;
-  /** The reader's own prayer that its fourth movement hands over. */
-  carries?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -111,15 +107,11 @@ function parseCachedExamen(raw: string): ExamenPrayer | null {
   }
 }
 
-/**
- * Everything of the day that a prayer is written from. A prayer can be written
- * hours before the evening, so one from before the afternoon's check-in is
- * written again.
- */
+/** Everything of the day that a prayer is written from. One from before a new check-in is written again. */
 function basisOf(input: ExamenInput): string {
-  const { todayTheme, todayScripture, middayCheckIn, currentSituation, openPrayer } = input;
+  const { todayTheme, todayScripture, middayCheckIn, currentSituation } = input;
   return JSON.stringify([
-    todayTheme, todayScripture, currentSituation, openPrayer ?? '',
+    todayTheme, todayScripture, currentSituation,
     middayCheckIn?.mood ?? '', middayCheckIn?.chipAnswer ?? '', middayCheckIn?.freeText ?? '',
   ]);
 }
@@ -166,7 +158,7 @@ const recentExamens = promptHistory(examenCache, 'recent_examen_lines', 7, isExa
 
 function setCachedExamen(cacheKey: string, prayer: ExamenPrayer, day: string): void {
   try {
-    // Earlier evenings are over, and may hold a prayer that has since been deleted.
+    // Earlier evenings are over.
     for (const key of examenCache.getAllKeys()) if (key.startsWith(KEY) && !key.endsWith(day)) examenCache.delete(key);
     examenCache.set(cacheKey, JSON.stringify(prayer));
     logger.log(`[Examen] Cached result for ${cacheKey}`);
@@ -174,8 +166,6 @@ function setCachedExamen(cacheKey: string, prayer: ExamenPrayer, day: string): v
     logger.warn('[Examen] Failed to write cache', error);
     return;
   }
-  // A later request may be written after their prayer was answered, deleted or locked away, so nothing of it is kept to send.
-  if (prayer.carries) return;
   recentExamens.record({
     openings: prayer.movements.map((movement) => openingWords(movement.prayer)),
     titles: prayer.movements.map((movement) => movement.title),
@@ -226,9 +216,6 @@ CLOSING:
 - End the fifth movement with the move the request names under TONIGHT'S CLOSE.
 - Do not write "Amen" anywhere. The app adds its own closing line.
 
-OPEN PRAYER:
-- When the request gives an OPEN PRAYER, the fourth movement hands exactly that over to God for the night. Never say or suggest that it has been answered.
-
 RULES:
 - FIRST PERSON ONLY
 - Address God directly ("Lord," "Father," "God"), like a conversation
@@ -253,9 +240,6 @@ function buildExamenUserMessage(
   }
   if (input.currentSituation) {
     msg += `\nTheir situation: ${sanitizeForPrompt(input.currentSituation, 500)}`;
-  }
-  if (input.openPrayer) {
-    msg += `\nOPEN PRAYER, in their own words: "${sanitizeForPrompt(input.openPrayer, 300)}"`;
   }
   msg += `\n\nTONIGHT'S CLOSE: ${shape.closing.instruction}`;
 
@@ -657,10 +641,10 @@ export function generateExamen(input: ExamenInput, context: ExamenContext, now: 
   const basis = basisOf(input);
   // An ask that finds its evening saved counts too: one still on its way is then the older one.
   lastAsked.set(cacheKey, basis);
-  const cached = savedExamen(input, context, now);
+  const cached = savedExamen(context, now);
   if (cached?.basis === basis) return Promise.resolve(cached);
 
-  // The evening can be opened while its prayer is still being written.
+  // The evening can be opened again while its prayer is still being written.
   const writing = beingWritten.get(cacheKey + basis);
   if (writing) return writing;
   const written = writeExamen(input, context, now, cacheKey, basis)
@@ -671,17 +655,9 @@ export function generateExamen(input: ExamenInput, context: ExamenContext, now: 
   return written;
 }
 
-/**
- * The prayer already on the phone for this day, whenever it was written. Not one
- * that hands over a prayer of the reader's own that is no longer open to it:
- * since then it was answered or deleted, or the journal went under lock.
- */
-export function savedExamen(input: Pick<ExamenInput, 'openPrayer'>, context: ExamenContext, now: Date): ExamenPrayer | null {
-  const cacheKey = buildCacheKey(context.devotionalId, context.dayNumber, localDayKey(now));
-  const saved = getCachedExamen(cacheKey);
-  if (!saved?.carries || saved.carries === input.openPrayer) return saved;
-  examenCache.delete(cacheKey);
-  return null;
+/** The prayer already on the phone for this day, whenever it was written. */
+export function savedExamen(context: ExamenContext, now: Date): ExamenPrayer | null {
+  return getCachedExamen(buildCacheKey(context.devotionalId, context.dayNumber, localDayKey(now)));
 }
 
 /** What each evening was last asked to be written from. */
@@ -763,7 +739,6 @@ async function writeExamen(
         ...parseExamenResponse(parsed),
         closingLine: shape.closingLine,
         basis,
-        ...(input.openPrayer ? { carries: input.openPrayer } : null),
       };
 
       logger.log(
@@ -772,8 +747,8 @@ async function writeExamen(
       );
 
       // 3. Cache the result and increment rate limit
-      // The day may have changed while this one was on its way. Then it is kept only if there is nothing newer and it carries no prayer.
-      if (lastAsked.get(cacheKey) === basis || (!prayer.carries && !getCachedExamen(cacheKey))) setCachedExamen(cacheKey, prayer, localDayKey(now));
+      // The day may have changed while this one was on its way. Then it is kept only if there is nothing newer.
+      if (lastAsked.get(cacheKey) === basis || !getCachedExamen(cacheKey)) setCachedExamen(cacheKey, prayer, localDayKey(now));
       await incrementRateLimit('examen');
       return prayer;
     } catch (error) {

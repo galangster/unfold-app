@@ -29,7 +29,7 @@ export function useTonight({ evening: live, begins, visit, openedAt }: {
   const kept = { enabled: mine !== null && asks !== null, networkMode: 'always', staleTime: Infinity, gcTime: 0 } as const;
   const words = useQuery({
     queryKey: ['evening-words', asks, localDayKey(openedAt)],
-    queryFn: () => eveningWords(asks!.input, asks!.context, openedAt),
+    queryFn: () => eveningWords(asks!.input, asks!.context, openedAt, asks!.openPrayer),
     ...kept,
   });
   const verse = useQuery({

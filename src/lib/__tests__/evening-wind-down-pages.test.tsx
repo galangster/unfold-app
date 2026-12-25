@@ -7,7 +7,7 @@ const { StyleSheet } = require('react-native');
 
 let mockLayout: object = {};
 const mockSetAsleep = jest.fn();
-const mockWords: { lights: { label: string; title: string; words: string }[]; closingLine: string | null } = {
+const mockWords: { lights: { label: string; own?: boolean; title: string; words: string }[]; closingLine: string | null } = {
   lights: [
     { label: 'Gratitude', title: 'Gratitude', words: 'Thank you for this day.' },
     { label: 'Rest', title: 'Rest', words: 'Keep me through the night.' },
@@ -339,6 +339,20 @@ describe('Evening wind-down pages', () => {
       expect(tree.root.findAllByType('KeptEvening' as never)).toHaveLength(0);
       expect(textOf(tree.root)).toContain('Today’s reading first?');
     });
+  });
+
+  it('shows the reader’s own prayer whole, with the Psalm that answers it', () => {
+    mockLayout = phone;
+    const [first, last] = mockWords.lights;
+    mockWords.lights = [first, { label: 'Dad, before the call on Sunday', own: true, title: 'Psalm 55:22', words: 'Cast your burden upon the LORD.' }];
+    try {
+      const page = render().root.findByProps({ testID: 'evening-wind-down-prayer-page' });
+      expect(textOf(page)).toMatch(/Your prayer.*Dad, before the call on Sunday.*Cast your burden upon the LORD\..*Psalm 55:22/s);
+      expect(page.findAll((node) => node.props.accessibilityLabel === '2 of 2. Your prayer')).not.toHaveLength(0);
+      expect(page.findAll((node) => node.props.children === 'Dad, before the call on Sunday' && node.props.numberOfLines !== undefined)).toHaveLength(0);
+    } finally {
+      mockWords.lights = [first, last];
+    }
   });
 
   it("prints the night's closing line under the prayer, or no line", () => {

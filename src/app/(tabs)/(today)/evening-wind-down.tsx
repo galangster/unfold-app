@@ -73,7 +73,8 @@ function parsePositiveInteger(value?: string | string[]): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-// One movement of the prayer. Its light comes on as the reader gets to it.
+// One movement of the prayer. Its light comes on as the reader gets to it. A
+// prayer of their own stands there whole, with the Psalm that answers it.
 function MovementCard({
   light,
   index,
@@ -91,6 +92,8 @@ function MovementCard({
   mutedColor: string;
 }) {
   const reducedMotion = useReducedMotion();
+  const heading = light.own ? 'Your prayer' : light.title;
+  const body = { ...Type.read.text.body, color: textColor, opacity: Veil.dense };
   return (
     <Animated.View
       entering={reducedMotion ? undefined : Arrive.rise(beat(1) + stagger(index, Delay.sm))}
@@ -102,21 +105,15 @@ function MovementCard({
         <ReadingStar scroll={scroll} />
         <Text
           accessibilityRole="header"
-          accessibilityLabel={`${index + 1} of ${count}. ${light.title}`}
+          accessibilityLabel={`${index + 1} of ${count}. ${heading}`}
           style={{ ...Typography.cardMeta, color: mutedColor, flex: 1 }}
         >
-          {light.title}
+          {heading}
         </Text>
       </View>
-      <Text
-        style={{
-          ...Type.read.text.body,
-          color: textColor,
-          opacity: Veil.dense,
-        }}
-      >
-        {light.words}
-      </Text>
+      {light.own ? <Text style={{ ...body, marginBottom: Spacing['3'] }}>{light.label}</Text> : null}
+      <Text style={body}>{light.words}</Text>
+      {light.own ? <Text style={{ ...Typography.cardMeta, color: mutedColor, marginTop: Spacing['1'] }}>{light.title}</Text> : null}
     </Animated.View>
   );
 }
