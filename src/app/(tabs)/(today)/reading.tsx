@@ -124,6 +124,7 @@ import { resolveCompanionLabel } from '@/lib/support-clarity';
 import { ScripturePracticeSheet, buildPracticeBibleHref } from '@/components/reading/ScripturePracticeSheet';
 import { getScripturePractice } from '@/constants/scripture-practices';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { endAmbientReflection } from '@/lib/ambient-audio-coordination';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
@@ -293,6 +294,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
+  // The finish scene follows the live setting, so what is heard with it does too.
+  const { reducedMotion: stillFinish } = useAccessibleAnimation();
   const adaptiveLayout = useAdaptiveLayout();
 
   // Clear reveal transition flag AFTER reading screen has painted to prevent
@@ -1682,7 +1685,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       setCelebrationType(completingLastDay ? 'series' : 'day');
       setShowCelebration(true);
       completionCueVisible.current = isReadingFocused;
-      void emitDayCompletionCueAfterSave(effectiveDevotionalId, viewingDay, () => completionCueVisible.current, soundEnding);
+      // The scene brings the sound of its own land. Where nothing moves, the short cue tells it instead.
+      void emitDayCompletionCueAfterSave(effectiveDevotionalId, viewingDay, () => completionCueVisible.current && stillFinish, soundEnding);
 
       // Set flag for premium nudge system when series completes
       if (completingLastDay && currentDevotional?.title) {
@@ -1718,7 +1722,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         justCompletedSeries: completingLastDay,
       };
     }
-  }, [isReadingFocused, isOnline, effectiveDevotionalId, isViewingActiveSeries, viewingDay, totalDays, user?.devotionalLength, currentDevotional, currentDayData, markDayAsRead, advanceDay, clearResumeContext, setScripturePracticeReturn, recordStreakRead, syncWidgets, seriesWeeks]);
+  }, [isReadingFocused, isOnline, effectiveDevotionalId, isViewingActiveSeries, viewingDay, totalDays, user?.devotionalLength, currentDevotional, currentDayData, markDayAsRead, advanceDay, clearResumeContext, setScripturePracticeReturn, recordStreakRead, syncWidgets, seriesWeeks, stillFinish]);
 
   // The restrained week moment after day 7, 14 or 21 of a chaptered series.
   // It never replaces the series celebration on the last day.
