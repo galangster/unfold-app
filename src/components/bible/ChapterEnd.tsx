@@ -9,7 +9,6 @@ import { IconSize, IconWeight, Spacing, Stroke } from '@/constants/spacing';
 import { Tint } from '@/constants/tint';
 import { Type } from '@/constants/typography';
 import { alpha } from '@/components/ui';
-import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 
 /** The foot of a chapter: it is lit once it has been read, and the next one begins below it. */
@@ -21,8 +20,6 @@ export function ChapterEnd({ finished, bookDone, next, onNext }: {
   onNext: () => void;
 }) {
   const { colors } = useTheme();
-  // The bar at the foot of the tab already leads back to the reading it came from.
-  const practiceReturn = useUnfoldStore((state) => state.scripturePracticeReturn);
   return (
     <View style={styles.end}>
       <View style={styles.mark}>
@@ -30,7 +27,7 @@ export function ChapterEnd({ finished, bookDone, next, onNext }: {
         <View style={styles.lit}><Kindled visible={finished} /></View>
       </View>
       {bookDone ? <Text maxFontSizeMultiplier={0} style={[styles.done, { color: colors.text }]}>You have read all of {bookDone}</Text> : null}
-      {practiceReturn ? null : <WayBackRow />}
+      <WayBackRow />
       {next ? (
         <PressScale
           onPress={onNext}

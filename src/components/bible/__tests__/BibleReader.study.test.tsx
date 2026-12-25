@@ -75,7 +75,6 @@ jest.mock('@/components/bible/ChapterPager', () => ({
   ChapterPager: ({ number, renderPage }: ComponentProps<typeof ChapterPager>) =>
     renderPage({ number, active: true, settled: true, scrollGesture: {} as never }),
 }));
-jest.mock('@/components/bible/DevotionalReturnBar', () => ({ useDevotionalReturnShown: () => false }));
 jest.mock('@/components/bible/DownloadBibleSheet', () => ({ DownloadBibleSheet: () => null }));
 jest.mock('@/components/bible/ReaderHeader', () => ({ ReaderHeader: () => null }));
 jest.mock('@/components/bible/ReadingSettingsSheet', () => ({ ReadingSettingsSheet: () => null }));

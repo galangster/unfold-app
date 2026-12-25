@@ -1,7 +1,7 @@
 /**
  * Unfold Design System — FloatingBar
  * A bar that stays at the foot of the page until it is used or closed, such as
- * the way back to a reading. It clears the lamp and the music player.
+ * the way back to a verse. It clears the lamp and the music player.
  */
 
 import React from 'react';
@@ -13,19 +13,18 @@ import { FloatingSurface } from './FloatingSurface';
 
 interface FloatingBarProps extends ViewProps {
   onClose: () => void;
-  /** What closing it lets go of, such as "Dismiss return to reading". */
+  /** What closing it lets go of, such as "Stay here". */
   closeLabel: string;
-  closeTestID?: string;
   /** In a stack of its own, such as over the player, it is already placed. */
   placed?: boolean;
 }
 
-export function FloatingBar({ onClose, closeLabel, closeTestID, placed = false, children, style, ...rest }: FloatingBarProps) {
+export function FloatingBar({ onClose, closeLabel, placed = false, children, style, ...rest }: FloatingBarProps) {
   const { left, width, bottom } = useFloatingPlace();
   const bar = (
     <FloatingSurface {...rest} style={[styles.bar, style]}>
       <View style={styles.content}>{children}</View>
-      <CloseButton onPress={onClose} accessibilityLabel={closeLabel} testID={closeTestID} />
+      <CloseButton onPress={onClose} accessibilityLabel={closeLabel} />
     </FloatingSurface>
   );
   if (placed) return bar;

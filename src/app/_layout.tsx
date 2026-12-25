@@ -306,13 +306,6 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
-          name="qa-method-readings"
-          options={{
-            animation: 'slide_from_right',
-            gestureEnabled: false,
-          }}
-        />
-        <Stack.Screen
           name="qa-ambient-sound"
           options={{
             animation: 'slide_from_right',

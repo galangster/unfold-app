@@ -98,7 +98,6 @@ const OWN_PARTS = [
   // Covers the whole screen, so there is no sheet to frame.
   {
     files: [
-      "src/app/(tabs)/(today)/reading.tsx",
       "src/components/CompletionCelebration.tsx",
       "src/components/EveningCelebration.tsx",
       "src/components/ExclusiveOfferSheet.tsx",
@@ -128,8 +127,6 @@ const OWN_PARTS = [
   { files: ["src/components/RecoveryButton.tsx"], allow: ["Pressable"] },
   // The word itself lights up while the finger is on it.
   { files: ["src/app/feelings.tsx"], allow: ["Pressable"] },
-  // The breathing shape is the button, and its size is already moving.
-  { files: ["src/components/motion/BreathPrayerGuide.tsx"], allow: ["Pressable"] },
   // One letter or word at a time, so there is no line to break well.
   {
     files: [

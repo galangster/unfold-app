@@ -62,7 +62,7 @@ describe('what floats over a page', () => {
 
   it('a bar closes by its own button', () => {
     const onClose = jest.fn();
-    const tree = mount(<FloatingBar onClose={onClose} closeLabel="Dismiss" closeTestID="close" />);
+    const tree = mount(<FloatingBar onClose={onClose} closeLabel="Dismiss" />);
     act(() => tree.root.findByType(CloseButton).props.onPress());
     expect(onClose).toHaveBeenCalledTimes(1);
     act(() => tree.unmount());

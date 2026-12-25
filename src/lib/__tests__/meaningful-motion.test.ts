@@ -1,10 +1,7 @@
 import {
-  BREATH_BUTTON_CLEARANCE,
   BREATH_HALF_MS,
-  BREATH_RESERVED_SIZE,
   reflectionCheckMode,
   shouldAnnounceReadingReady,
-  shouldShowBreathGuide,
 } from '../meaningful-motion';
 
 describe('meaningful motion contracts', () => {
@@ -47,16 +44,7 @@ describe('meaningful motion contracts', () => {
     })).toBe('hidden');
   });
 
-  it('breathes slowly, clear of the button below', () => {
+  it('breathes slowly', () => {
     expect(BREATH_HALF_MS).toBe(4000);
-    expect(BREATH_BUTTON_CLEARANCE).toBe(24);
-    // The sheet of the narrowest phone, less its margins.
-    expect(BREATH_RESERVED_SIZE).toBeLessThanOrEqual(272);
-  });
-
-  it('only offers the breath guide on the breath prayer breathe step', () => {
-    expect(shouldShowBreathGuide('breath_prayer', 'breathe')).toBe(true);
-    expect(shouldShowBreathGuide('breath_prayer', 'copy')).toBe(false);
-    expect(shouldShowBreathGuide('inductive_oia', 'breathe')).toBe(false);
   });
 });

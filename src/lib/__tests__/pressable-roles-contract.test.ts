@@ -40,8 +40,8 @@ describe('controls people can press', () => {
 });
 
 describe('sheets and full-screen covers', () => {
-  // The celebration is one big button, and the practice page inside the reading handles leaving itself.
-  const LEAVES_ANOTHER_WAY = ['EveningCelebration.tsx', 'reading.tsx'];
+  // The celebration is one big button.
+  const LEAVES_ANOTHER_WAY = ['EveningCelebration.tsx'];
 
   it('close with the VoiceOver two-finger gesture', () => {
     const root = join(__dirname, '../..');

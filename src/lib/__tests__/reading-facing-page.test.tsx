@@ -190,10 +190,6 @@ jest.mock('@/components/reading/DevotionalReaderPreferencesSheet', () => ({
 }));
 jest.mock('@/components/PremiumFeatureSheet', () => ({ PremiumFeatureSheet: () => null }));
 jest.mock('@/components/ambient/AmbientMusicEntry', () => ({ AmbientMusicEntry: () => null }));
-jest.mock('@/components/reading/ScripturePracticeSheet', () => ({
-  ScripturePracticeSheet: () => null,
-  buildPracticeBibleHref: () => '',
-}));
 jest.mock('@/components/reading/DevotionalWebView', () => ({ DevotionalWebView: () => null }));
 jest.mock('@/lib/bible-api', () => ({
   fetchVerse: jest.fn(async () => null),
@@ -214,7 +210,6 @@ jest.mock('@/lib/widget-bridge', () => ({
 }));
 jest.mock('@/lib/day-completion-cue', () => ({ emitDayCompletionCueAfterSave: jest.fn() }));
 jest.mock('@/lib/ambient-audio-feature', () => ({ isAmbientAudioEnabled: () => false }));
-jest.mock('@/lib/scripture-practice-feature', () => ({ isScripturePracticeEnabled: () => false }));
 jest.mock('@/lib/qa-tools', () => ({ isQaToolsEnabled: () => false }));
 jest.mock('@/lib/useReadingFont', () => ({
   useReadingFont: () => ({ body: 'Body', bodyItalic: 'BodyItalic', display: 'Display', displayItalic: 'DisplayItalic' }),

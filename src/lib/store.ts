@@ -86,15 +86,6 @@ import {
   usedScriptureSyncData,
 } from './personal-data-sync-records';
 import {
-  type PracticeReturn,
-  type PracticeSession,
-  type PracticeTarget,
-  applyPracticeSessionPatch,
-  boundPracticeSessions,
-  practiceSessionKey,
-  resolvePracticeReturn,
-} from './scripture-practice';
-import {
   beginRitualSessionRecord,
   type RitualSessionIdentity,
   type RitualSessionKind,
@@ -986,12 +977,6 @@ interface UnfoldState {
   // Sync tracking
   userUpdatedAt?: string; // ISO timestamp for user profile sync
 
-  // Scripture practice (local-only; never syncs)
-  scripturePracticeSessions: Record<string, PracticeSession>;
-  scripturePracticeReturn: PracticeReturn | null;
-  updateScripturePractice: (target: PracticeTarget, patch: Partial<PracticeSession>) => void;
-  setScripturePracticeReturn: (context: PracticeReturn | null) => void;
-
   // Helpers
   getCurrentDevotional: () => Devotional | undefined;
   reset: () => void;
@@ -1078,8 +1063,6 @@ const initialState = {
     translation: 'BSB' as const,
   } as BibleReaderSettings,
   readerBrightness: null as number | null,
-  scripturePracticeSessions: {} as Record<string, PracticeSession>,
-  scripturePracticeReturn: null as PracticeReturn | null,
 };
 
 // WR-23: session-scoped flags are reset on every launch (see
@@ -1765,7 +1748,7 @@ export const useUnfoldStore = create<UnfoldState>()(
           }
           // Opening the current series again is no new choice, so a switch still waiting for its answer stays.
           if (id !== state.currentDevotionalId) forgetConfirmedResumeUnlessTo(id);
-          return { currentDevotionalId: id, scripturePracticeReturn: state.currentDevotionalId === id ? state.scripturePracticeReturn : null };
+          return { currentDevotionalId: id };
         });
       },
       activateAcknowledgedDevotionalResume: (id, expectedActiveId, previousClock, acknowledgedClock) => {
@@ -1799,7 +1782,6 @@ export const useUnfoldStore = create<UnfoldState>()(
           return {
             devotionals: state.devotionals.map((d) => (d.id === id ? resumed : d.id === paused?.id ? paused : d)),
             currentDevotionalId: id,
-            scripturePracticeReturn: null,
           };
         });
         // The resume already reached the server. A pause left for the next
@@ -1813,7 +1795,7 @@ export const useUnfoldStore = create<UnfoldState>()(
         const { currentDevotionalId: currentId, devotionals } = get();
         if (!currentId) return;
         if (!devotionals.some((d) => d.id === currentId)) {
-          set({ currentDevotionalId: null, scripturePracticeReturn: null });
+          set({ currentDevotionalId: null });
           return;
         }
         const current = devotionals.find((d) => d.id === currentId);
@@ -1841,7 +1823,7 @@ export const useUnfoldStore = create<UnfoldState>()(
           return {
             devotionals,
             ...(state.currentDevotionalId === id
-              ? { currentDevotionalId: nextCurrentId, scripturePracticeReturn: null }
+              ? { currentDevotionalId: nextCurrentId }
               : {}),
           };
         });
@@ -1853,15 +1835,11 @@ export const useUnfoldStore = create<UnfoldState>()(
       isReturningUser: () => get().hasEverCreatedDevotional || get().devotionals.length > 0,
 
       markDayAsRead: (devotionalId, dayNumber, readAt) =>
-        set((state) => ({
-          ...updateDay(state, devotionalId, dayNumber, (now) => ({
-            isRead: true,
-            readAt: readAt ?? now,
-            isRevealed: true,
-          })),
-          scripturePracticeReturn: state.scripturePracticeReturn?.target.devotionalId === devotionalId
-            && state.scripturePracticeReturn.target.dayNumber === dayNumber ? null : state.scripturePracticeReturn,
-        })),
+        set((state) => updateDay(state, devotionalId, dayNumber, (now) => ({
+          isRead: true,
+          readAt: readAt ?? now,
+          isRevealed: true,
+        }))),
 
       setActOutcome: (devotionalId, dayNumber, outcome) =>
         set((state) => updateDay(state, devotionalId, dayNumber, () => ({ actOutcome: outcome }))),
@@ -2766,28 +2744,6 @@ export const useUnfoldStore = create<UnfoldState>()(
         return crumbs;
       },
 
-      updateScripturePractice: (target, patch) =>
-        set((state) => {
-          if (!resolvePracticeReturn({ target, destination: 'practice' }, state.devotionals, state.currentDevotionalId)) return {};
-          const nextSession = applyPracticeSessionPatch(
-            target,
-            state.scripturePracticeSessions?.[practiceSessionKey(target)],
-            patch,
-          );
-          if (!nextSession) return {};
-          return {
-            scripturePracticeSessions: boundPracticeSessions(
-              state.scripturePracticeSessions ?? {},
-              practiceSessionKey(target),
-              nextSession,
-            ),
-          };
-        }),
-
-      setScripturePracticeReturn: (context) => set((state) => ({
-        scripturePracticeReturn: resolvePracticeReturn(context, state.devotionals, state.currentDevotionalId),
-      })),
-
       // Helpers
       getCurrentDevotional: () => {
         const state = get();
@@ -2856,7 +2812,6 @@ export const useUnfoldStore = create<UnfoldState>()(
             state.notes = restoredNotes;
             journalRecoveryNeedsCheckpoint = finishQueuedNoteDeletes(state) || journalRecoveryNeedsCheckpoint;
             journalRecoveryNeedsCheckpoint = recoverWritingDrafts(state) || journalRecoveryNeedsCheckpoint;
-            state.scripturePracticeReturn = resolvePracticeReturn(state.scripturePracticeReturn, state.devotionals, state.currentDevotionalId);
             if (repairedKeys.length > 0) {
               logger.warn('[store] Repaired invalid persisted slices:', repairedKeys.join(', '));
               void logBugError('store-validation', new Error('Invalid persisted state (repaired per-slice)'), {

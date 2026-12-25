@@ -216,7 +216,7 @@ function seedRepo(dir) {
     `${JSON.stringify({
       build: {
         'qa-testflight': {
-          env: { EXPO_PUBLIC_ENABLE_QA_TOOLS: '1', EXPO_PUBLIC_ENABLE_SCRIPTURE_PRACTICE: '1' },
+          env: { EXPO_PUBLIC_ENABLE_QA_TOOLS: '1' },
         },
         production: { env: { EAS_USE_CACHE: '1' } },
       },

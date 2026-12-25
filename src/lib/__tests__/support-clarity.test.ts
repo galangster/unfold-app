@@ -240,7 +240,6 @@ describe('copy is wired where the questions arise', () => {
     const today = readSrc('app/(tabs)/(today)/index.tsx');
     const onboarding = readSrc('app/onboarding.tsx');
     const generating = readSrc('app/generating.tsx');
-    const reading = readSrc('app/(tabs)/(today)/reading.tsx');
     expect(onboarding).toContain("if (mode === 'generated')");
     expect(onboarding).toContain('ensureInitialGenerationRequestId()');
     expect(onboarding).toContain('companionNameInputRef.current');
@@ -263,11 +262,5 @@ describe('copy is wired where the questions arise', () => {
     );
     expect(generating).toContain('if (!isGenerating && !error) return');
     expect(generating).toContain('clearInitialGenerationRequestId()');
-    expect(reading).toContain('onOpenSamples={openSampleReadings}');
-    expect(reading).toContain('const hidePractice = useCallback');
-    expect(reading.slice(
-      reading.indexOf('const hidePractice = useCallback'),
-      reading.indexOf('const openPracticeBible'),
-    )).not.toContain('setScripturePracticeReturn');
   });
 });

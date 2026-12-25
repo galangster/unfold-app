@@ -22,7 +22,7 @@ const MARK = {
 
 interface CloseButtonProps extends Omit<TouchableOpacityProps, 'children' | 'accessibilityLabel'> {
   on?: keyof typeof MARK;
-  /** What it closes, such as "Close practice". */
+  /** What it closes, such as "Close study method". */
   accessibilityLabel?: string;
   ref?: Ref<View>;
 }

@@ -178,8 +178,7 @@ describe('deep-link allowlist — rejections', () => {
     expectRejected('unfold://onboarding?startAt=themeType&flow=newSeries', 'blocked-route');
     expectRejected('unfold://qa-ambient-sound', 'blocked-route');
     expectRejected('unfold://method?devotionalId=d1&dayNumber=1', 'blocked-route');
-    expectRejected('unfold://qa-method-readings', 'blocked-route');
-    expectRejected('unfold://qa-method-readings?method=lectio_divina', 'blocked-route');
+    expectRejected('unfold://qa-method-readings', 'unknown-route');
     expectRejected('unfold://series-reveal', 'unknown-route');
     expectRejected('unfold://keepsake', 'unknown-route');
     expectRejected('unfold:///series-reveal?intentId=abc', 'unknown-route');

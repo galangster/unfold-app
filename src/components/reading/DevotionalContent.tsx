@@ -25,7 +25,6 @@ import { useCrossReferenceWords } from '@/hooks/useCrossReferenceWords';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { dayTitleStyle } from './day-title';
 import { ScriptureVerseBlock } from './ScriptureVerseBlock';
-import { ScripturePracticeEntry } from './ScripturePracticeEntry';
 import { DevotionalWebView } from './DevotionalWebView';
 import type { DevotionalWebViewCommands, HighlightsChangedEvent } from './DevotionalWebView';
 import { InlineReflectionJournal } from './InlineReflectionJournal';
@@ -82,7 +81,6 @@ interface DevotionalContentProps {
   targetBookmark?: Bookmark | null;
   onTargetBookmarkLocated?: (contentY: number) => void;
   onScriptureTap?: (reference: string, savedPassage?: SavedScripturePassage) => void;
-  onBeginPractice?: () => void;
   devotionalId?: string;
   dayNumber?: number;
   onOpenJournal?: (focusQuestion?: number) => void;
@@ -185,7 +183,6 @@ export function DevotionalContent({
   targetBookmark,
   onTargetBookmarkLocated,
   onScriptureTap,
-  onBeginPractice,
   devotionalId,
   dayNumber,
   onOpenJournal,
@@ -539,12 +536,6 @@ export function DevotionalContent({
         </View>
       </View>
 
-      {onBeginPractice ? (
-        <ScripturePracticeEntry
-          reference={day.scriptureReference}
-          onBegin={onBeginPractice}
-        />
-      ) : null}
       {displayScripture && methodEntry ? (
         <Button
           variant="soft"
