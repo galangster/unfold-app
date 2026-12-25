@@ -3,7 +3,7 @@ import type { AudioPlayer } from 'expo-audio/build/AudioModule.types';
 import { AccessibilityInfo, AppState } from 'react-native';
 import { acquireAudioSession, type AudioSessionLease } from './audio-session-registry';
 import type { LandName } from './day-lands';
-import { FINISH_SOUNDS, PLAIN_SUNRISE } from './finish-sound-assets';
+import { FINISH_SOUNDS } from './finish-sound-assets';
 import { logger } from './logger';
 import { getSoundEffectsEnabled } from './success-cues';
 
@@ -122,7 +122,7 @@ export function playFinishSound(land: LandName): FinishSound {
     if (!getSoundEffectsEnabled() || AppState.currentState !== 'active') return end();
     if (await AccessibilityInfo.isScreenReaderEnabled()) return end();
     if (over) return;
-    player = createAudioPlayer(FINISH_SOUNDS[land] ?? PLAIN_SUNRISE, {
+    player = createAudioPlayer(FINISH_SOUNDS[land], {
       autoResumeOnInterruption: false,
       // Or its end would close the session under a recording that has begun since.
       keepAudioSessionActive: true,
