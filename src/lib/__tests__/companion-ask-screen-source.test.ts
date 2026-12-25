@@ -82,7 +82,8 @@ describe('Ask header and retry wiring', () => {
     expect(source).toContain('item.id === activeRequestCompanionId');
     expect(source).toContain("item.status === 'streaming'");
     expect(source).toContain('isStreaming={isThisStreaming}');
-    expect(source).toContain('motionActive={isFocused && !drawerOpen}');
+    expect(source).toContain('const moves = index < 2 || isThisStreaming || item.id === actionsMessageId || Boolean(item.action);');
+    expect(source).toContain('motionActive={moves && isFocused && !drawerOpen}');
     expect(source).not.toContain('showCompanionPresence');
     expect(source).not.toContain('showIcon=');
     expect(source).not.toContain('<TypingIndicator');
@@ -105,7 +106,7 @@ describe('Companion response motion', () => {
   it('cancels action fades and skips them while hidden or reduced', () => {
     expect(actionsSource).toContain('cancelAnimation(opacity)');
     expect(actionsSource).toContain('motionActive && !reducedMotion');
-    expect(source).toContain('motionActive={isFocused && !drawerOpen}');
+    expect(source).toContain('motionActive={moves && isFocused && !drawerOpen}');
   });
 });
 
