@@ -1,7 +1,7 @@
 /** Which days hold writing, and which older page to open again today. All of it stays on the phone. */
 import type { JournalEntry, Note } from '@/lib/store';
 import { entryWords } from '@/lib/journal-words';
-import { hasMeaningfulNoteContent, plainNoteWords } from '@/lib/note-html';
+import { isBlank, plainNoteWords } from '@/lib/note-html';
 
 const DAY_MS = 86_400_000;
 const WEEK = 7;
@@ -41,7 +41,7 @@ export function lastSevenDays(entries: readonly JournalEntry[], notes: readonly 
   }
   for (const note of notes) {
     const day = dayOf(note.createdAt);
-    if (day && !day.noteId && hasMeaningfulNoteContent({ title: note.title, html: note.content })) day.noteId = note.id;
+    if (day && !day.noteId && pageWords({ kind: 'note', note })) day.noteId = note.id;
   }
   return days;
 }
@@ -79,7 +79,8 @@ export function pageWords(page: WrittenPage): string {
   const { note } = page;
   const known = noteWords.get(note);
   if (known !== undefined) return known;
-  const words = plainNoteWords(note.content).replace(/\s+/g, ' ').trim() || note.title.trim();
+  const body = plainNoteWords(note.content).replace(/\s+/g, ' ').trim();
+  const words = isBlank(body) ? note.title.trim() : body;
   noteWords.set(note, words);
   return words;
 }

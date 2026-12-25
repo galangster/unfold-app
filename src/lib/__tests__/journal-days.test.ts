@@ -1,6 +1,6 @@
 import { isFromToday, lastSevenDays, partOfDay, pickLookBack } from '../journal-days';
 import { pageTitle } from '../journal-pages';
-import { entryTexts, entryWords } from '../journal-words';
+import { entryTexts, entryWords, openingWords } from '../journal-words';
 import type { JournalEntry, Note } from '../store';
 
 const NOW = new Date(2026, 11, 23, 20, 12);
@@ -11,6 +11,12 @@ const entry = (id: string, createdAt: string, extra: Partial<JournalEntry> = {})
 const note = (id: string, createdAt: string, content = '<p>A note.</p>') => ({ id, title: '', content, createdAt, updatedAt: createdAt }) as Note;
 
 describe('the words of an entry', () => {
+  it('are heard in a list only as far as their opening', () => {
+    expect(openingWords('A short page.')).toBe('A short page.');
+    expect(openingWords('word '.repeat(100))).toMatch(/^(word )+word…$/);
+    expect(openingWords('word '.repeat(100)).length).toBeLessThan(250);
+  });
+
   it('come from wherever the reader wrote them', () => {
     const blank = { scripture: '', observation: '', application: '', prayer: '' };
     expect(entryWords(entry('a', at(0), { content: ' \n ', soapResponses: { ...blank, prayer: 'Keep her safe.' } }))).toBe('Keep her safe.');
@@ -63,6 +69,11 @@ describe('the older page', () => {
     const pick = (now: Date) => idOf(pickLookBack(pages, [], now));
     expect(pick(new Date(2026, 11, 23, 0, 1))).toBe(pick(new Date(2026, 11, 23, 23, 59)));
     expect(new Set([24, 25, 26].map((date) => pick(new Date(2026, 11, date)))).size).toBe(3);
+  });
+
+  it('is never a note of invisible characters', () => {
+    expect(pickLookBack([], [note('n', at(-30), '<p>\u200b&zwnj;</p>')], NOW)).toBeNull();
+    expect(pickLookBack([], [{ ...note('n', at(-30), '<p>\u200b</p>'), title: 'A sermon worth coming back to' }], NOW)?.words).toBe('A sermon worth coming back to');
   });
 
   it('can be a note, known by its words or its name', () => {

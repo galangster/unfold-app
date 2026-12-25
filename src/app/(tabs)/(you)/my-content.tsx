@@ -66,8 +66,8 @@ export default function MyContentScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const { remove } = undo;
   const renderRow = useCallback<ListRenderItem<SavedEntry>>(
     // Keyed, so a recycled row never keeps the last one's swipe.
-    ({ item }) => <SavedEntryRow key={savedEntryKey(item)} entry={item} onRemove={remove} hostTab={hostTab} />,
-    [hostTab, remove],
+    ({ item }) => <SavedEntryRow key={savedEntryKey(item)} entry={item} onRemove={remove} query={searchQuery} hostTab={hostTab} />,
+    [hostTab, remove, searchQuery],
   );
 
   return (

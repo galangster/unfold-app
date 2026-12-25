@@ -1,6 +1,6 @@
 /** The journal by day: a month of lights, and what was written on the day the reader picks. */
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +23,8 @@ import type { WrittenPage } from '@/lib/journal-days';
 import { pageHref, pageTitle } from '@/lib/journal-pages';
 import { useUnfoldStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
+
+const NO_PAGES = 'No pages from this day.';
 
 export default function JournalCalendarScreen() {
   const router = useRouter();
@@ -48,7 +50,9 @@ export default function JournalCalendarScreen() {
   const choose = useCallback((date: Date) => {
     Touch.tap();
     setChosen(date);
-  }, []);
+    // iOS has no live region, and VoiceOver stays on the day that was pressed.
+    if (Platform.OS === 'ios' && !calendar.has(dayKey(date))) AccessibilityInfo.announceForAccessibility(NO_PAGES);
+  }, [calendar]);
   const open = (page: WrittenPage) => {
     Touch.tap();
     router.push(pageHref(page));
@@ -85,8 +89,8 @@ export default function JournalCalendarScreen() {
         {chosen ? chosen.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : monthName}
       </Text>
       {pages.length > 0 ? pages.map((page) => row(page)) : (
-        <Text style={[styles.quiet, { color: colors.textMuted }]}>
-          {chosen ? 'No pages from this day.' : `No pages from ${monthName}.`}
+        <Text accessibilityLiveRegion="polite" style={[styles.quiet, { color: colors.textMuted }]}>
+          {chosen ? NO_PAGES : `No pages from ${monthName}.`}
         </Text>
       )}
       {years.length > 0 ? (

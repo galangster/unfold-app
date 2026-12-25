@@ -44,19 +44,19 @@ const chips = (view: ReturnType<typeof render>) =>
 
 it('shows one All chip, and only the choices that lead somewhere', () => {
   mockState = { ...base, highlights: [highlight], bibleHighlights: [verse, verseNote] };
-  const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
+  const view = render(<SavedSegment onRemove={jest.fn()} />);
   expect(chips(view)).toEqual(['All, 3 items', 'Highlights, 2 items', 'Notes, 1 item', 'Devotional, 1 item', 'Bible, 2 items']);
 });
 
 it('leaves out a filter that everything shares', () => {
   mockState = { ...base, bibleHighlights: [verse] };
-  const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
+  const view = render(<SavedSegment onRemove={jest.fn()} />);
   expect(chips(view)).toEqual(['All, 1 item']);
 });
 
 it('combines a kind with a source, and All clears both', () => {
   mockState = { ...base, highlights: [highlight], bibleHighlights: [verse, verseNote] };
-  const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
+  const view = render(<SavedSegment onRemove={jest.fn()} />);
   fireEvent.press(view.getByLabelText('Highlights, 2 items'));
   fireEvent.press(view.getByLabelText('Bible, 1 item'));
   expect(view.getByText('bible highlight row')).toBeTruthy();
@@ -69,7 +69,7 @@ it('combines a kind with a source, and All clears both', () => {
 
 it('turns a chosen filter off when it is tapped again', () => {
   mockState = { ...base, highlights: [highlight], bibleHighlights: [verse] };
-  const view = render(<SavedSegment searchQuery="" onRemove={jest.fn()} />);
+  const view = render(<SavedSegment onRemove={jest.fn()} />);
   fireEvent.press(view.getByLabelText('Bible, 1 item'));
   expect(view.queryByText('devotional highlight row')).toBeNull();
   fireEvent.press(view.getByLabelText('Bible, 1 item'));
