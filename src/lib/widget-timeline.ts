@@ -16,7 +16,6 @@ import { getDaysReadToday, getTodayDay, getTodayDayNumber, hasReadTodayGlobal } 
 import { countReadDaysWithinBoundary } from './series-path';
 import { copyVariationAt, drawCopy } from './variation-bag';
 import { dayScripture } from './day-words';
-import { deriveLockLine } from './widget-lock-line';
 
 export type WidgetSharedProps = {
   streakCount: number;
@@ -24,27 +23,14 @@ export type WidgetSharedProps = {
   hasReadToday: boolean;
   devotionalTitle: string;
   dayTitle: string;
-  /**
-   * The midnight entry's line for a day that is not on the device yet, and
-   * '' otherwise. dayTitle carries it for Today and Dashboard; UnfoldVerse
-   * shows it in place of its empty text.
-   */
-  dayReadyLine: string;
   dayNumber: number;
   totalDays: number;
   scriptureReference: string;
   scriptureText: string;
-  /**
-   * UnfoldVerse (Lock Screen) fields. They follow the day the reader is on
-   * today, so a finished reading keeps its verse and day until midnight.
-   */
-  lockLine: string;
-  lockReference: string;
-  lockDayNumber: number;
-  /** Days of the series the reader has finished: the fill of the Lock Screen ring. */
-  lockDaysRead: number;
+  /** Days of the series the reader has finished. */
+  seriesDaysRead: number;
   /** A day of THIS series was read today (hasReadToday counts any series). */
-  lockReadToday: boolean;
+  seriesReadToday: boolean;
   quotableLine: string;
   readingMinutes: number;
   weeklyProgress: string;
@@ -163,44 +149,35 @@ export function getWeeklyProgress(devotionals: Devotional[], forDate: Date): str
   return bits.join(',');
 }
 
-type LockScreenProps = Pick<
-  WidgetSharedProps,
-  'lockLine' | 'lockReference' | 'lockDayNumber' | 'lockDaysRead' | 'lockReadToday'
->;
-
-/**
- * The UnfoldVerse (Lock Screen) fields. The timeline and the sync fingerprint
- * both use this, so a change the widget shows always triggers a push.
- */
-export function getLockScreenProps(
+/** How far the reader is in this series. A finished reading counts for its day until midnight. */
+function getSeriesReadProps(
   devotional: Devotional | null | undefined,
   forDate: Date
-): LockScreenProps {
-  const { day: todayDay, dayNumber } = getWidgetDay(devotional, forDate);
-  const scripture = dayScripture(todayDay);
+): Pick<WidgetSharedProps, 'seriesDaysRead' | 'seriesReadToday'> {
   return {
-    lockLine: deriveLockLine(scripture.text),
-    lockReference: scripture.reference,
-    lockDayNumber: dayNumber,
-    lockDaysRead: devotional ? countReadDaysWithinBoundary(devotional) : 0,
-    lockReadToday: getDaysReadToday(devotional, forDate).length > 0,
+    seriesDaysRead: devotional ? countReadDaysWithinBoundary(devotional) : 0,
+    seriesReadToday: getDaysReadToday(devotional, forDate).length > 0,
   };
 }
 
 type TodayReadingProps = Pick<
   WidgetSharedProps,
   | 'dayTitle'
-  | 'dayReadyLine'
   | 'dayNumber'
   | 'scriptureReference'
   | 'scriptureText'
   | 'quotableLine'
   | 'nextDayTitle'
->;
+> & {
+  /**
+   * The midnight entry's line for a day that is not on the device yet, and
+   * '' otherwise. dayTitle carries it to every widget that names a day.
+   */
+  dayReadyLine: string;
+};
 
 /**
- * The UnfoldToday and UnfoldDashboard reading fields. Like the Lock Screen,
- * they name the day Today shows: finishing a reading calls `advanceDay`, so
+ * The reading fields. They name the day Today shows: finishing a reading calls `advanceDay`, so
  * `currentDay` alone is tomorrow's locked day. A day whose content is not on
  * the device yet is named by its number: the midnight entry names it as the
  * day ahead, and the entry for now says it is not here yet. A series finished
@@ -237,7 +214,7 @@ export function getTodayReadingProps(
  * The series fields the widgets show, built as the timeline builds them: the
  * reading of both entries (the day Today shows, its verse and quote, the next
  * day, and whether the midnight line for a day not on the device shows), the
- * day total, the weekly checks and the Lock Screen fields. The sync
+ * day total, the weekly checks and the days read. The sync
  * fingerprint and Today's sync key both compare these, so a change the
  * widget shows triggers a push. Writing on a day does not change them.
  *
@@ -261,7 +238,7 @@ export function getWidgetSeriesFields(
     }),
     totalDays: getServerOwnedSeriesTotalDays(devotional),
     weeklyProgress: getWeeklyProgress(devotionals, now),
-    lock: getLockScreenProps(devotional, now),
+    read: getSeriesReadProps(devotional, now),
   };
 }
 
@@ -285,12 +262,11 @@ export function buildWidgetSharedProps(
     hasReadToday,
     devotionalTitle: devotional?.title ?? 'Unfold',
     dayTitle: reading.dayTitle,
-    dayReadyLine: reading.dayReadyLine,
     dayNumber: reading.dayNumber,
     totalDays: getServerOwnedSeriesTotalDays(devotional),
     scriptureReference: reading.scriptureReference,
     scriptureText: reading.scriptureText,
-    ...getLockScreenProps(devotional, forDate),
+    ...getSeriesReadProps(devotional, forDate),
     quotableLine: reading.quotableLine,
     readingMinutes: slice.readingDuration,
     weeklyProgress: getWeeklyProgress(slice.allDevotionals, forDate),

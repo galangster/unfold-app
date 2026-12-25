@@ -2027,7 +2027,7 @@ describe('Today widget sync', () => {
     expect(syncsOnOpen).toBeGreaterThan(0);
 
     // The focus pull resolves after the focus sync. Today still shows Day 2,
-    // but the Lock Screen ring and the weekly checks now count Day 1.
+    // but the widgets now count Day 1.
     mockTodayStoreState.devotionals = [{ ...series, days: [...pulledDays, shownDay] }];
     await act(async () => {
       tree!.update(<HomeScreen />);

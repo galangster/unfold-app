@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+  The drawing behind the widget "The hours": a sun or moon on its way over seven hills.
+  draw-hours.mjs opens this page and calls picture(size, look, hour).
+-->
+<script>
+// look: 0 dark, 1 light, 2 glass (white strokes on nothing, for tinted and clear Home Screens).
+const SHADER = `precision highp float;
+uniform vec2 u_size; uniform float u_px, u_look; uniform vec3 u_tone; uniform float u_k; uniform float u_seed;
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float ink(float d,float w){return clamp((w*.5+u_px*.5-d)/u_px,0.,1.);}
+float comet(float s,float t){float p=fract(s);return pow(p,t)*(1.-smoothstep(.92,1.,p));}
+float ease(float a,float b,float x){return smoothstep(a,b,x);}
+vec4 lay(float glow,float core,float line){
+  glow=clamp(glow,0.,1.);core=clamp(core,0.,1.);line=clamp(line,0.,1.);
+  float g=(h1(gl_FragCoord.xy*.731)-.5)*1.6/255.;
+  // 85 steps look the same as 255 and store in two thirds of the room.
+  if(u_look>1.5){float a=floor(clamp(glow*.34+core*.9+line*.95,0.,1.)*85.+.5)/85.;return vec4(vec3(a),a);}
+  vec3 c;
+  if(u_look>.5){c=vec3(.980,.969,.949);c=mix(c,mix(vec3(.95,.82,.55),u_tone,.35),glow*.85);c=mix(c,vec3(1.,.99,.95),core);c=mix(c,u_tone*vec3(.74,.68,.55),line*.72);}
+  else{c=vec3(.0392);c=mix(c,u_tone*.80,glow);c=mix(c,mix(vec3(1.,.96,.88),u_tone,.12),core);c=mix(c,mix(u_tone,vec3(1.,.93,.78),.28),line);}
+  return vec4(c+g,1.);
+}
+float stars(vec2 p,float cell,float some){
+  vec2 g=floor(p/cell);vec2 c=(g+.25+.5*vec2(h1(g+u_seed),h1(g+7.+u_seed)))*cell;float d=length(p-c);
+  float m=pow(h1(g+11.),4.);return step(some,h1(g+3.))*(ink(d,.9+m*1.1)*(.22+m*.7)+exp(-d*d/(2.+m*5.))*m*.35);
+}
+uniform vec4 u_sun; uniform float u_moon,u_night,u_day,u_hor,u_calm; uniform vec2 u_text; uniform vec4 u_way; uniform float u_at;
+float ridge(float x,float i){float d=i/6.;float u=x/(300.*mix(u_k,1.,.35));
+  float w=sin(u*2.05+i*.62+.5)+.5*sin(u*3.7-i*.8+1.3)+.2*sin(u*7.1+i*1.7);
+  return u_hor+(mix(-10.,62.,pow(d,.95))-w*mix(13.,8.,d))*u_k;}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x*u_px,u_size.y-gl_FragCoord.y*u_px);
+  float glow=0.,core=0.,line=0.;float k=u_sun.z;
+  vec2 v=p-u_sun.xy;float r=length(v);
+  float lit=u_sun.w;
+  glow+=(exp(-r*r/(k*k*2.4))*.58+exp(-r/(k*2.1))*.46)*lit;
+  // The sky holds more light by day, most of it near the ground.
+  glow+=u_day*.20*exp(-max(u_hor-p.y,0.)/(90.*u_k));
+  float an=atan(v.x,-v.y);
+  if(u_moon<.5){
+    core+=(1.-smoothstep(k*.23-u_px*.6,k*.23+u_px*.6,r))*lit+exp(-r*r/(k*k*.12))*.55*lit;
+    for(int j=0;j<2;j++){float n=j==0?56.:31.;float q=an/6.2831853*n+float(j)*.37;float id=floor(q);float f=abs(fract(q)-.5);
+      float len=mix(.55,1.7,h1(vec2(id,float(j)+3.)));float wd=(j==0?.8:1.1)/max(r,1.)*n/6.2831853;
+      line+=smoothstep(wd,0.,f)*exp(-r/(k*len))*smoothstep(k*.34,k*.72,r)*h1(vec2(id,float(j)+9.))*.75*lit;}
+  }else{
+    float R=k*.30;float disc=1.-smoothstep(R-u_px*.6,R+u_px*.6,r);float bite=smoothstep(R-u_px*.6,R+u_px*.6,length(v-vec2(R*.62,-R*.30)));
+    core+=disc*bite*lit;line+=ink(abs(r-R),.6)*.28*lit;
+    float gap=k*.40;float m=r/gap;float id=floor(m+.5);float rd=abs(m-id)*gap;
+    float run=comet(an/6.2831853*(mod(id,2.)<1.?1.:-1.)+id*.381,3.);
+    line+=ink(rd,.8)*(.10+run*.5)*step(.5,id-.6)*exp(-r/(k*1.7))*lit;
+  }
+  line+=stars(p,19.*mix(u_k,1.,.4),.70)*u_night*smoothstep(u_hor+4.,u_hor-60.*u_k,p.y);
+  // The way it goes: what is behind is brighter than what is ahead.
+  if(u_way.w>0.){float e=(p.x-u_way.x)/(u_way.y-u_way.x);if(e>0.&&e<1.){
+    float y=u_hor-u_way.z*sin(3.14159*e);float sl=u_way.z*3.14159/(u_way.y-u_way.x)*cos(3.14159*e);
+    float d=abs(p.y-y)/sqrt(1.+sl*sl);
+    line+=ink(d,1.)*mix(.16,.62,step(e,u_at))*u_way.w*smoothstep(k*.30,k*.5,r);}}
+  for(int q=0;q<7;q++){float i=float(q),d=i/6.;float f=ridge(p.x,i);float sl=(ridge(p.x+1.,i)-ridge(p.x-1.,i))/2.;float n=1./sqrt(1.+sl*sl);
+    float u=(p.y-f)*n;if(u<-4.)continue;float body=clamp(u/u_px+.5,0.,1.);
+    float near=exp(-pow((p.x-u_sun.x)/(k*2.6),2.))*lit;
+    float turned=1.+clamp(sl*clamp((p.x-u_sun.x)/(k*1.1),-1.,1.)*2.2,-.5,.8);
+    float fall=exp(-max(u,0.)/(mix(16.,30.,d)*u_k));
+    float sink=1.-smoothstep(u_hor+30.*u_k,u_hor+u_calm,p.y);
+    glow=mix(glow,fall*mix(.26,.13,d)*(.16+near*1.05+u_day*.25)*turned*sink,body);line*=1.-body;core*=1.-body;
+    float s=p.x/300.*.62*(mod(i,2.)<1.?1.:-1.)+i*.37;float go=comet(s,5.);
+    line+=(ink(abs(u),mix(.8,1.15,d))*(mix(.26,.40,d)*(.32+near)*turned+go*.8)+exp(-u*u/9.)*go*.18)*sink;
+    for(int j=1;j<4;j++){float jj=float(j);float e=(jj*mix(4.,7.,d)+jj*jj*.6)*u_k;line+=ink(abs(u-e),.65)*(.12*(.3+near)+comet(s-jj*.045,7.)*.36)*(1.-jj*.2)*sink;}
+  }
+  // Room for the words beside it.
+  float room=u_text.y>0.?smoothstep(u_text.x,u_text.y,p.x):1.;
+  gl_FragColor=lay(glow*mix(.20,1.,room),core*room,line*mix(.10,1.,room));
+}`;
+
+// The color of the light through a day, between these hours.
+const TONES = [
+  [0, [0.55, 0.61, 0.75]], [4.6, [0.57, 0.6, 0.72]], [6.2, [0.9, 0.58, 0.36]], [8, [0.86, 0.64, 0.32]],
+  [12.5, [0.9, 0.75, 0.44]], [16, [0.86, 0.64, 0.32]], [18.4, [0.92, 0.5, 0.24]], [19.6, [0.74, 0.5, 0.42]],
+  [21.2, [0.57, 0.62, 0.75]], [24, [0.55, 0.61, 0.75]],
+];
+const clamp = (x) => Math.min(1, Math.max(0, x));
+function toneAt(hour) {
+  const i = TONES.findIndex(([until], n) => n > 0 && hour <= until);
+  const [[from, a], [to, b]] = [TONES[i - 1], TONES[i]];
+  return a.map((x, n) => x + ((b[n] - x) * (hour - from)) / (to - from));
+}
+
+/**
+ * Points wide and high, and pixels to a point. WidgetKit refuses a widget whose
+ * pictures cover too many pixels, so each stays under 600,000.
+ */
+const SIZES = { s: [170, 170, 3], m: [364, 170, 2.95], l: [364, 382, 2.07], x: [364, 594, 1.66] };
+
+/**
+ * Where the light rises (x0), sets (x1), the height of the ground (hor) and of
+ * noon over it (top), the size of the hills (k) and of the light (r), and how
+ * far under the ground the hills fade for the words (calm, over 30 * k).
+ */
+const PLACES = {
+  s: (w, h) => ({ x0: 20, x1: w - 20, hor: h * 0.335, top: h * 0.19, k: 0.4, r: 20, calm: 17 }),
+  m: (w, h) => ({ x0: w * 0.6, x1: w - 24, hor: h * 0.66, top: h * 0.43, k: 0.62, r: 31, calm: 40, words: [w * 0.34, w * 0.64] }),
+  l: (w, h) => ({ x0: 28, x1: w - 28, hor: h * 0.4, top: h * 0.27, k: 0.8, r: 44, calm: 42 }),
+  x: (w, h) => ({ x0: 28, x1: w - 28, hor: h * 0.345, top: h * 0.235, k: 1.05, r: 54, calm: 66 }),
+};
+
+const canvas = document.createElement('canvas');
+const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: true, antialias: false });
+const program = gl.createProgram();
+for (const [type, text] of [[gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [gl.FRAGMENT_SHADER, SHADER]]) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, text);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program, shader);
+}
+gl.bindAttribLocation(program, 0, 'a');
+gl.linkProgram(program);
+gl.useProgram(program);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+/** The sun is up from six to seven in the evening, and the moon from then to six. */
+function picture(size, look, hour) {
+  const [w, h, density] = SIZES[size];
+  const { x0, x1, hor, top, k, r, calm, words = [0, 0] } = PLACES[size](w, h);
+  const day = hour >= 6 && hour < 19;
+  const along = day ? (hour - 6) / 13 : ((hour + 5) % 24) / 11;
+  const up = Math.sin(Math.PI * along);
+  const night = clamp(Math.max((5.9 - hour) / 1.4, (hour - 19.1) / 1.4));
+  const uniforms = {
+    u_size: [w, h], u_px: [1 / density], u_look: [look], u_tone: toneAt(hour), u_k: [k], u_seed: [0],
+    u_sun: [x0 + (x1 - x0) * along, hor - top * up, r * (day ? 1 + (1 - up) * 0.25 : 0.84), day ? 0.95 : 0.8],
+    u_moon: [day ? 0 : 1], u_night: [night], u_day: [day ? 0.35 + up * 0.65 : clamp(1 - night) * 0.3],
+    u_hor: [hor], u_calm: [calm], u_text: words, u_way: [x0, x1, top, 1], u_at: [along],
+  };
+  canvas.width = Math.round(w * density);
+  canvas.height = Math.round(h * density);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  for (const [name, value] of Object.entries(uniforms)) gl[`uniform${value.length}fv`](gl.getUniformLocation(program, name), value);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  return canvas.toDataURL('image/webp', 0.92);
+}
+</script>

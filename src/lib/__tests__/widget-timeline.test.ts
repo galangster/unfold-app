@@ -117,7 +117,6 @@ describe('buildWidgetSharedProps', () => {
     expect(p.dayNumber).toBe(0);
     expect(p.totalDays).toBe(0);
     expect(p.weeklyProgress).toBe('0,0,0,0,0,0,0');
-    expect(p.lockLine).toBe('');
     // Wed Jun 10 2026 → Monday-based index 2
     expect(p.weekTodayIndex).toBe(2);
   });
@@ -151,27 +150,7 @@ describe('buildWidgetTimelineEntries', () => {
     expect(entries[1].props.streakCount).toBe(3); // streak not zeroed at midnight
   });
 
-  it('carries the lock-screen verse line in BOTH entries (UnfoldVerse)', () => {
-    const d = devo([
-      day({
-        scriptureReference: 'Matthew 11:28-29',
-        scriptureText:
-          'Come to Me, all you who are weary and burdened, and I will give you rest. Take My yoke upon you and learn from Me.',
-      }),
-    ]);
-    const entries = buildWidgetTimelineEntries(
-      slice({ currentDevotional: d, allDevotionals: [d] }),
-      new Date(2026, 5, 10, 14, 0)
-    );
-    for (const entry of entries) {
-      expect(entry.props.lockLine).toBe(
-        'Come to Me, all you who are weary and burdened, and I will give you rest.'
-      );
-      expect(entry.props.scriptureReference).toBe('Matthew 11:28-29');
-    }
-  });
-
-  it('keeps the day read today on the Lock Screen until midnight, though advanceDay moved currentDay on', () => {
+  it('keeps the day read today until midnight, though advanceDay moved currentDay on', () => {
     const readAt = new Date(2026, 5, 10, 9, 0).toISOString();
     const d = devo(
       [
@@ -197,24 +176,22 @@ describe('buildWidgetTimelineEntries', () => {
       new Date(2026, 5, 10, 14, 0)
     );
     expect(today.props).toMatchObject({
-      lockDayNumber: 3,
-      lockDaysRead: 3,
-      lockReadToday: true,
-      lockReference: 'Psalm 23:1-2',
-      lockLine: 'The LORD is my shepherd; I shall not want.',
+      dayNumber: 3,
+      seriesDaysRead: 3,
+      seriesReadToday: true,
+      scriptureReference: 'Psalm 23:1-2',
       hasReadToday: true,
     });
     expect(midnight.props).toMatchObject({
-      lockDayNumber: 4,
-      lockDaysRead: 3,
-      lockReadToday: false,
-      lockReference: 'Psalm 46:10',
-      lockLine: 'Be still, and know that I am God.',
+      dayNumber: 4,
+      seriesDaysRead: 3,
+      seriesReadToday: false,
+      scriptureReference: 'Psalm 46:10',
       hasReadToday: false,
     });
   });
 
-  it('marks the Lock Screen read today only for a reading in this series', () => {
+  it('marks this series read today only for a reading in it', () => {
     // Read another series this morning: the streak says read, this series has not been.
     const d = devo(
       [day({ dayNumber: 1, isRead: true, readAt: new Date(2026, 5, 8, 9, 0).toISOString() }), day({ dayNumber: 2 })],
@@ -225,10 +202,10 @@ describe('buildWidgetTimelineEntries', () => {
       new Date(2026, 5, 10, 14, 0),
       'now'
     );
-    expect(p).toMatchObject({ hasReadToday: true, lockReadToday: false });
+    expect(p).toMatchObject({ hasReadToday: true, seriesReadToday: false });
   });
 
-  it('fills the Lock Screen ring only with days inside the series boundary', () => {
+  it('counts only days read inside the series boundary', () => {
     // A repaired three-day plan can keep a stored day 4; Today does not count it.
     const d = devo(
       [
@@ -239,10 +216,10 @@ describe('buildWidgetTimelineEntries', () => {
       { totalDays: 7, currentDay: 2, seriesArc: { totalDaysPlanned: 3 } }
     );
     const p = buildWidgetSharedProps(slice({ currentDevotional: d }), new Date(2026, 5, 10, 14, 0), 'now');
-    expect(p.lockDaysRead).toBe(1);
+    expect(p.seriesDaysRead).toBe(1);
   });
 
-  it('keeps the series day on the Lock Screen while that day has no content yet', () => {
+  it('keeps the series day while that day has no content yet', () => {
     const d = devo(
       [day({ dayNumber: 1, isRead: true, readAt: new Date(2026, 5, 8, 9, 0).toISOString() })],
       { totalDays: 7, currentDay: 2 }
@@ -251,7 +228,7 @@ describe('buildWidgetTimelineEntries', () => {
       slice({ currentDevotional: d, allDevotionals: [d] }),
       new Date(2026, 5, 10, 14, 0)
     );
-    expect(entry.props).toMatchObject({ lockDayNumber: 2, lockReference: '', lockLine: '' });
+    expect(entry.props).toMatchObject({ dayNumber: 2, scriptureReference: '' });
   });
 });
 
@@ -293,7 +270,6 @@ describe('the Today and Dashboard widgets name the day Today shows', () => {
       scriptureText: 'Verse 5.',
       quotableLine: 'Line 5',
       nextDayTitle: '',
-      lockDayNumber: 5,
     });
   });
 
@@ -302,7 +278,7 @@ describe('the Today and Dashboard widgets name the day Today shows', () => {
     const last = [...readDays(new Date(2026, 9, 7, 8, 0).toISOString()), seriesDay(6, { isRead: true, readAt: readThisMorning })];
     const d = devo(last, { totalDays: 6, currentDay });
     const done = {
-      dayTitle: WIDGET_SERIES_DONE_LINE, dayReadyLine: '', dayNumber: 6, scriptureText: 'Verse 6.', lockDayNumber: 6, lockReference: 'Psalm 6:1',
+      dayTitle: WIDGET_SERIES_DONE_LINE, dayNumber: 6, scriptureText: 'Verse 6.', scriptureReference: 'Psalm 6:1',
     };
     const at = (when: Date) => buildWidgetTimelineEntries(
       slice({ currentDevotional: d, allDevotionals: [d], streakLastReadDate: readThisMorning }),
@@ -325,20 +301,16 @@ describe('the Today and Dashboard widgets name the day Today shows', () => {
   });
 
   it('names the next day at midnight, never "isn’t available" or "Start your series"', () => {
-    const [today, midnight] = entriesFor(readDays(readThisMorning));
+    const [, midnight] = entriesFor(readDays(readThisMorning));
     const readyLines = WIDGET_DAY_READY_LINES.map((line) => line(6));
     expect(readyLines).toContain(midnight.props.dayTitle);
     expect(midnight.props.dayTitle).not.toContain('available');
     expect(midnight.props).toMatchObject({
-      dayReadyLine: midnight.props.dayTitle,
       dayNumber: 6,
       scriptureReference: '',
       scriptureText: '',
       quotableLine: '',
-      lockDayNumber: 6,
-      lockLine: '',
     });
-    expect(today.props.dayReadyLine).toBe('');
   });
 
   it('draws a different ready line on consecutive mornings for one series', () => {
@@ -353,17 +325,16 @@ describe('the Today and Dashboard widgets name the day Today shows', () => {
   it('builds the sync key fields from the same entries the timeline pushes', () => {
     const d = devo(readDays(readThisMorning), { totalDays: 7, currentDay: 6 });
     const entries = buildWidgetTimelineEntries(slice({ currentDevotional: d, allDevotionals: [d] }), now);
-    const { reading, totalDays, weeklyProgress, lock } = getWidgetSeriesFields(d, [d], now);
+    const { reading, totalDays, weeklyProgress, read } = getWidgetSeriesFields(d, [d], now);
     expect(reading).toHaveLength(entries.length);
     reading.forEach(({ dayTitle, readyLineShows, ...props }, i) => {
       const pushed = entries[i].props;
       expect(pushed).toMatchObject(props);
       // The ready line counts only as shown or not shown: its text stays out of the key.
-      expect(readyLineShows).toBe(pushed.dayReadyLine !== '');
       expect(dayTitle).toBe(readyLineShows ? '' : pushed.dayTitle);
     });
     expect(reading.map(({ readyLineShows }) => readyLineShows)).toEqual([false, true]);
-    expect(entries[0].props).toMatchObject({ ...lock, totalDays, weeklyProgress });
+    expect(entries[0].props).toMatchObject({ ...read, totalDays, weeklyProgress });
   });
 
   it('keeps the sync key fields the same each day while the next day stays off the device', () => {
@@ -388,7 +359,6 @@ describe('the Today and Dashboard widgets name the day Today shows', () => {
       scriptureReference: 'Psalm 5:1',
       quotableLine: 'Line 5',
       nextDayTitle: 'Title 6',
-      lockDayNumber: 5,
     });
     expect(midnight.props).toMatchObject({
       dayTitle: 'Title 6',
@@ -396,7 +366,6 @@ describe('the Today and Dashboard widgets name the day Today shows', () => {
       scriptureReference: 'Psalm 6:1',
       quotableLine: 'Line 6',
       nextDayTitle: '',
-      lockDayNumber: 6,
     });
   });
 
@@ -406,11 +375,9 @@ describe('the Today and Dashboard widgets name the day Today shows', () => {
     const [today] = entriesFor(readDays(readYesterday), readYesterday);
     expect(today.props).toMatchObject({
       dayTitle: 'Day 6 isn’t available yet',
-      dayReadyLine: '',
       dayNumber: 6,
       scriptureReference: '',
       quotableLine: '',
-      lockDayNumber: 6,
     });
   });
 });

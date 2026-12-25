@@ -13,6 +13,7 @@ import UnfoldVerseWidget from '@/widgets/ios/UnfoldVerse';
 import { useUnfoldStore } from '@/lib/store';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { loadDayWords } from '@/lib/load-day-words';
+import { hourVerses } from '@/lib/widget-hours';
 import { buildWidgetTimelineEntries, getWidgetSeriesFields, widgetPassages } from '@/lib/widget-timeline';
 import { hasReadTodayGlobal } from './home-devotional-state';
 
@@ -28,11 +29,12 @@ import { hasReadTodayGlobal } from './home-devotional-state';
 //   3. current day id — the series and the day it is on
 //   4. the series fields (getWidgetSeriesFields), built as the timeline
 //      builds them and shared with Today's sync key: the reading of BOTH
-//      entries, the day total, the M-Su "read" dots, and the Lock Screen
-//      fields. One exception: the midnight line counts only as shown or not
+//      entries, the day total, the M-Su "read" dots, and the days read in
+//      this series. One exception: the midnight line counts only as shown or not
 //      (readyLineShows), and its text and the dayTitle that carries it stay
 //      out, so a day that stays off the device does not push each morning
 //   5. readingMinutes — the reader's reading length
+//   6. translation — the verses of The hours come in the reader's own
 //
 // The fingerprint is a JSON-stringified plain object of these values. It is
 // intentionally NOT a hash — the string compare is cheap and human-readable
@@ -44,13 +46,19 @@ let lastWidgetSyncFingerprint: string | null = null;
 /**
  * The single native push shared by syncWidgets() and clearWidgets()
  * (RT-WIDGETS-5: every widget receives the same multi-entry timeline; vault
- * rule deterministic-twin-paths-must-share-one-helper).
+ * rule deterministic-twin-paths-must-share-one-helper). UnfoldVerse, "The
+ * hours", also gets its week of verses in the translation the reader reads.
  */
 function pushTimelineToAllWidgets(entries: ReturnType<typeof buildWidgetTimelineEntries>): void {
   UnfoldStreakWidget.updateTimeline(entries);
   UnfoldTodayWidget.updateTimeline(entries);
   UnfoldDashboardWidget.updateTimeline(entries);
-  UnfoldVerseWidget.updateTimeline(entries);
+  const hours = hourVerses(readerTranslation());
+  UnfoldVerseWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: { ...props, hours } })));
+}
+
+function readerTranslation(): BibleTranslation {
+  return useUnfoldStore.getState().bibleReaderSettings.translation as BibleTranslation;
 }
 
 /** Build the fingerprint string for the current store state. */
@@ -70,6 +78,7 @@ function buildSyncFingerprint(now: Date): string {
     // omitted from the fingerprint, so changing reading duration in settings never
     // triggered a widget sync.
     readingMinutes: state.user?.readingDuration ?? 5,
+    translation: readerTranslation(),
   });
 }
 
@@ -98,7 +107,7 @@ async function pushBibleWords(): Promise<void> {
   try {
     const state = useUnfoldStore.getState();
     const passages = widgetPassages(state.getCurrentDevotional(), new Date());
-    if (await loadDayWords(passages, state.bibleReaderSettings.translation as BibleTranslation)) pushIfChanged();
+    if (await loadDayWords(passages, readerTranslation())) pushIfChanged();
   } catch (error) {
     logger.log('[Widgets] passage error (non-fatal):', error);
   }

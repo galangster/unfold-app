@@ -114,7 +114,7 @@ export function syncDesignDoc(source: string, { dark, light, accents }: TokenCol
 }
 
 export const TOKEN_COPIES: readonly { file: string; sync: (source: string, colors: TokenColors) => string }[] = [
-  ...['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard'].map((name) => ({ file: `src/widgets/ios/${name}.tsx`, sync: syncWidget })),
+  ...['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard', 'UnfoldVerse'].map((name) => ({ file: `src/widgets/ios/${name}.tsx`, sync: syncWidget })),
   { file: 'modules/unfold-editor/ios/UnfoldColors.swift', sync: syncSwift },
   { file: 'app.json', sync: syncAppJson },
   { file: 'DESIGN.md', sync: syncDesignDoc },

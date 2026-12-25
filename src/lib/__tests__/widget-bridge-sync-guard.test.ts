@@ -199,6 +199,20 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     expect(totalUpdateTimelineCalls()).toBe(8);
   });
 
+  it('another translation → fires again, and only The hours gets its verses', () => {
+    syncWidgets();
+    mockStoreState.bibleReaderSettings.translation = 'KJV';
+    syncWidgets();
+    mockStoreState.bibleReaderSettings.translation = 'BSB';
+    const sent = (widget: unknown) =>
+      (widget as { updateTimeline: jest.Mock }).updateTimeline.mock.calls.map(([entries]) => entries[0].props.hours);
+    const [bsb, kjv] = sent(UnfoldVerseDefault);
+    expect(bsb).toHaveLength(42);
+    expect(bsb[0]).toEqual(['Psalm 63:6', 'When I remember You on my bed, I think of You through the watches of the night.']);
+    expect(kjv[0]).toEqual(['Psalm 63:6', 'When I remember thee upon my bed, and meditate on thee in the night watches.']);
+    expect(sent(UnfoldTodayDefault)).toEqual([undefined, undefined]);
+  });
+
   it('state change (current day scripture) → second sync fires updateTimeline again (UnfoldVerse)', () => {
     const day = {
       dayNumber: 1,
@@ -232,7 +246,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     expect(totalUpdateTimelineCalls()).toBe(12);
   });
 
-  it('finishing the last day after reading another series that day → fires again (UnfoldVerse ring)', () => {
+  it('finishing the last day after reading another series that day → fires again (days read in this series)', () => {
     jest.useFakeTimers({ now: new Date(2026, 5, 10, 14, 0) });
     try {
       // Series b was read this morning, so the streak and the week already show today.
