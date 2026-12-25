@@ -35,3 +35,15 @@ it.each([['every', false], ['two', false], ['none', true]] as const)('knows who 
   const nothing = { devotionals: [], currentDevotionalId: null, checkIns: [], bibleHighlights: [] } as unknown as Kept;
   expect(doorReader(nothing, keep).leavesYear).toBe(leaves);
 });
+
+it('takes only what they said about how they were', () => {
+  const at = '2026-05-01T00:00:00Z';
+  const reader = doorReader({
+    devotionals: [], currentDevotionalId: null, bibleHighlights: [],
+    checkIns: [
+      { mood: 7, moodLabel: 'Grateful', createdAt: at }, { mood: 3, moodLabel: 'completed', timeOfDay: 'evening', createdAt: at },
+      { mood: 2, moodLabel: 'No', chipAnswer: 'day1-pulse:not-for-me', createdAt: at },
+    ],
+  } as unknown as Kept, 'every');
+  expect(reader.moods).toEqual([7]);
+});

@@ -2,7 +2,10 @@ import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { BackHandler, View } from 'react-native';
 
 const mockRouter = { replace: jest.fn() };
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockFocused = true;
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useIsFocused: () => mockFocused }));
+let mockForegrounded = true;
+jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => mockForegrounded }));
 jest.mock('react-native-reanimated', () => {
   const { View: Box } = jest.requireActual<typeof import('react-native')>('react-native');
   const { useRef } = jest.requireActual<typeof import('react')>('react');
@@ -61,6 +64,7 @@ import { Doors } from '../Doors';
 
 let tree: ReactTestRenderer;
 let pressBack: () => unknown;
+const mockNoBack = jest.fn();
 const draw = (from?: string) => act(() => { tree = renderer.create(<Doors from={from} />); });
 const pass = (ms: number) => act(() => { for (let gone = 0; gone < ms; gone += Flow.frame) mockScene.step(Flow.frame, false); });
 const button = (label: string) => tree.root.findAll((node) => node.props.label === label && node.props.onPress)[0];
@@ -71,10 +75,12 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2027, 4, 12) });
   jest.clearAllMocks();
   mockPlayed.length = 0;
+  mockFocused = true;
+  mockForegrounded = true;
   mockAllowed = true;
   mockPicked = false;
   mockPolicy = 'granted';
-  jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((_: string, back: () => unknown) => { pressBack = back; return { remove: jest.fn() }; }) as never);
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((_: string, back: () => unknown) => { pressBack = back; return { remove: mockNoBack }; }) as never);
 });
 afterEach(() => { act(() => tree.unmount()); jest.useRealTimers(); });
 
@@ -180,4 +186,32 @@ it('still lets them choose a word', () => {
   draw();
   press('Choose a word instead');
   expect(mockRouter.replace).toHaveBeenCalledWith('/new-series');
+});
+
+const redraw = () => act(() => tree.update(<Doors />));
+
+it('goes quiet under Premium, and leaves the back button to it', () => {
+  draw();
+  pass(6000);
+  press('Open this door');
+  mockFocused = false;
+  redraw();
+  expect(mockPlayed.at(-1)).toEqual(['letGo']);
+  expect(mockNoBack).toHaveBeenCalledTimes(1);
+  mockPlayed.length = 0;
+  mockFocused = true;
+  redraw();
+  expect(mockPlayed.map(([name]) => name)).toEqual(['hold', 'ready', 'follow']);
+  act(() => { pressBack(); });
+  expect(button('Open this door')).toBeTruthy();
+});
+
+it('sounds again after another app was in front', () => {
+  draw();
+  mockForegrounded = false;
+  redraw();
+  mockPlayed.length = 0;
+  mockForegrounded = true;
+  redraw();
+  expect(mockPlayed.map(([name]) => name)).toEqual(['hold', 'ready', 'follow']);
 });

@@ -9,6 +9,9 @@ type Kept = Pick<ReturnType<typeof useUnfoldStore.getState>, 'devotionals' | 'cu
 const LATELY = 14;
 const PSALMS = 19;
 
+/** A finished evening and the answer about a first day are kept as check-ins too, but nobody said there how they were. */
+const saysHow = ({ moodLabel, chipAnswer }: Kept['checkIns'][number]) => moodLabel !== 'completed' && !chipAnswer?.startsWith('day1-pulse:');
+
 /** What the phone knows about a reader that has to do with which series comes next. */
 export function doorReader({ devotionals, currentDevotionalId, checkIns, bibleHighlights }: Kept, year: YearKeep): DoorReader {
   const newest = <T extends { createdAt: string }>(rows: readonly T[]) => [...rows].sort((one, other) => Date.parse(other.createdAt) - Date.parse(one.createdAt));
@@ -20,7 +23,7 @@ export function doorReader({ devotionals, currentDevotionalId, checkIns, bibleHi
   )));
   return {
     series: newest(devotionals).map(({ title, themeCategory, devotionalType, studySubject }) => ({ title, theme: themeCategory, type: devotionalType, subject: studySubject })),
-    moods: newest(checkIns).slice(0, LATELY).map(({ mood }) => mood),
+    moods: newest(checkIns.filter(saysHow)).slice(0, LATELY).map(({ mood }) => mood),
     psalms: marked.size,
     next: current && pick ? { theme: pick.theme, after: current.title } : null,
     leavesYear: year === 'none',

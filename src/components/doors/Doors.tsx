@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { Measure, Page, Size, Spacing } from '@/constants/spacing';
 import { Veil } from '@/constants/tint';
 import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useAppForegrounded } from '@/hooks/useAppForegrounded';
 import { useCreationGate } from '@/hooks/useCreationGate';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useBeforeNewSeries } from '@/hooks/useStartNewSeries';
@@ -140,12 +141,17 @@ export function Doors({ from }: {
   useEffect(() => scene.resize(room), [room, scene]);
   useEffect(() => { scene.setStill(reducedMotion); }, [reducedMotion, scene]);
 
+  // Premium can open over the doors, and after a purchase they may stay under the app: they sound only while in front.
+  const inFront = useIsFocused();
+  const foregrounded = useAppForegrounded();
+  const heard = inFront && foregrounded;
   useEffect(() => {
+    if (!heard) return;
     pathSounds.hold();
     return () => pathSounds.letGo();
-  }, []);
-  useEffect(() => { pathSounds.ready(DOOR_SOUNDS[door.place]); }, [door.place]);
-  useEffect(() => { if (stage !== 'through') pathSounds.follow(FULLER[stage]); }, [stage]);
+  }, [heard]);
+  useEffect(() => { if (heard) pathSounds.ready(DOOR_SOUNDS[door.place]); }, [door.place, heard]);
+  useEffect(() => { if (heard && stage !== 'through') pathSounds.follow(FULLER[stage]); }, [heard, stage]);
 
   // ── What can be done ──
   const walking = useRef(false);
@@ -195,9 +201,10 @@ export function Doors({ from }: {
   const goBack = useRef(back);
   useEffect(() => { goBack.current = back; });
   useEffect(() => {
+    if (!inFront) return;
     const pressed = BackHandler.addEventListener('hardwareBackPress', () => { goBack.current(); return true; });
     return () => pressed.remove();
-  }, []);
+  }, [inFront]);
 
   // ── By hand ──
   const turning = Gesture.Pan()
