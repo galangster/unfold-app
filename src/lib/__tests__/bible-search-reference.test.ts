@@ -69,7 +69,7 @@ it('resolves the reported lowercase Micah reference', async () => {
 
 it('resolves an exact reference through searchBible instead of FTS', async () => {
   await expect(searchBible('John 3:16', 'BSB')).resolves.toEqual([
-    expect.objectContaining({ bookId: 43, chapter: 3, verse: 16, snippet: john316.text }),
+    expect.objectContaining({ bookId: 43, chapter: 3, verse: 16, marked: john316.text }),
   ]);
   expect(mockGetAllAsync).toHaveBeenCalledWith(
     expect.stringContaining('WHERE book_id = ?'),
@@ -104,21 +104,21 @@ it('returns a complete long chapter without applying the text-search limit', asy
   expect(result.at(-1)?.verse).toBe(176);
 });
 
-it.each(['John', 'Jn'])('shows the complete first chapter for book lookup %s', async (query) => {
-  mockGetAllAsync.mockResolvedValueOnce(Array.from({ length: 51 }, (_, index) => ({
-    ...john316, id: index + 1, chapter: 1, verse: index + 1,
-  })));
-  const result = await searchBible(query, 'BSB', 5);
-  expect(result).toHaveLength(51);
-  expect(result.at(-1)).toMatchObject({ bookId: 43, chapter: 1, verse: 51 });
-  expect(mockGetAllAsync).toHaveBeenCalledWith(expect.not.stringContaining('LIMIT'), [43, 1, 'BSB']);
+it.each(['John', 'Mark', 'Job'])('looks for the word %s, which is the name of a book too', async (query) => {
+  await searchBible(query, 'BSB');
+  expect(mockGetAllAsync).toHaveBeenCalledWith(expect.stringContaining('verses_fts MATCH ?'), [`"${query}"`, 'BSB', 50, 0]);
+});
+
+it('says so when the search fails, and does not pass it off as nothing found', async () => {
+  mockGetAllAsync.mockRejectedValueOnce(new Error('disk'));
+  await expect(searchBible('love', 'BSB')).rejects.toThrow('disk');
 });
 
 it.each(['steadfast-love', 'steadfast–love', 'steadfast—love'])(
   'searches words separated by punctuation: %s', async (query) => {
-    mockGetAllAsync.mockResolvedValueOnce([{ ...john316, snippet: john316.text }]);
+    mockGetAllAsync.mockResolvedValueOnce([{ ...john316, marked: john316.text }]);
     expect(await searchBible(query, 'BSB')).toHaveLength(1);
-    expect(mockGetAllAsync).toHaveBeenCalledWith(expect.stringContaining('verses_fts MATCH ?'), ['steadfast love', 'BSB', 50]);
+    expect(mockGetAllAsync).toHaveBeenCalledWith(expect.stringContaining('verses_fts MATCH ?'), ['"steadfast" "love"', 'BSB', 50, 0]);
   },
 );
 

@@ -313,6 +313,7 @@ describe('performFullLocalReset', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('onboarding-completed-reported-v1');
     expect(FULL_RESET_MMKV_KEYS).toContain('sound-effects-enabled');
     expect(FULL_RESET_MMKV_KEYS).toContain('success-cue-ledger');
+    expect(FULL_RESET_MMKV_KEYS).toContain('@unfold_bible_recent_searches');
   });
 
   it('forgets the profile snapshot the server refused as older', () => {

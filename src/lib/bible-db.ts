@@ -26,7 +26,8 @@ import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { MMKV } from 'react-native-mmkv';
 import { logger } from '@/lib/logger';
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from '@/lib/api-config';
-import { referenceToRoute, resolveBookName, type ParsedReference } from '@/lib/bible-constants';
+import { referenceToRoute, resolveBookName } from '@/lib/bible-constants';
+import { booksOf, fullTextQuery, LIT_FROM, LIT_TO, type BookCount, type SearchOrder, type SearchPlace } from '@/lib/bible-search';
 import { expectedVerseNumbers, versesMatchExpected } from '@/lib/bible-verse-integrity';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -51,8 +52,8 @@ export interface BibleSearchResult {
   verse: number;
   text: string;
   translation: BibleTranslation;
-  /** Highlighted snippet from FTS5 with <b> tags around matches */
-  snippet: string;
+  /** The text, with the words that were found between `LIT_FROM` and `LIT_TO`. */
+  marked: string;
 }
 
 export interface BibleDbMeta {
@@ -570,29 +571,36 @@ export async function getVersesAt(
 
 // ─── Query: FTS5 Search ──────────────────────────────────────────────────────
 
+interface SearchOptions {
+  place?: SearchPlace;
+  order?: SearchOrder;
+  /** How many matches to pass over, to read on where the last ones ended. */
+  offset?: number;
+}
+
+/** "Micah 6:" and "John 99:1" are not words to look for. */
+function isBrokenReference(query: string): boolean {
+  const start = query.trim().match(/^((?:[123]\s*)?[A-Za-z][A-Za-z\s.]*?)\s*\d/);
+  return start !== null && resolveBookName(start[1]) !== null;
+}
+
 /**
- * Full-text search across all Bible verses using FTS5.
- * Uses the Porter stemmer for English-aware matching (e.g., "love" matches "loved", "loving").
- *
- * @param query       - Search query string (supports FTS5 syntax: AND, OR, NOT, "phrase")
- * @param translation - Filter to a specific translation, or undefined for both
- * @param limit       - Maximum results (defaults to 50)
- * @returns Array of search results with highlighted snippets
+ * The verses of a reference, or else the verses that have these words. English
+ * endings don't matter: "love" finds "loved" too. Throws when the search fails.
  */
 export async function searchBible(
   query: string,
   translation?: BibleTranslation,
   limit: number = 50,
+  { place = 'all', order = 'best', offset = 0 }: SearchOptions = {},
 ): Promise<BibleSearchResult[]> {
-  if (!query || !query.trim()) return [];
+  if (!query.trim()) return [];
 
   try {
     const db = await openBibleDb();
     if (!db) return [];
 
-    const bookId = resolveBookName(query);
-    const reference: ParsedReference | null = referenceToRoute(query)
-      ?? (bookId === null ? null : { bookId, chapter: 1 });
+    const reference = referenceToRoute(query);
     if (reference) {
       const clauses = ['book_id = ?', 'chapter = ?'];
       const params: (string | number)[] = [reference.bookId, reference.chapter];
@@ -640,56 +648,23 @@ export async function searchBible(
         verse: row.verse,
         text: row.text,
         translation: row.translation as BibleTranslation,
-        snippet: row.text,
+        marked: row.text,
       }));
     }
 
-    const referenceLike = query.trim().match(
-      /^((?:[123]\s*)?[A-Za-z][A-Za-z\s.]*?)\s*\d/,
-    );
-    if (referenceLike && resolveBookName(referenceLike[1]) !== null) return [];
+    const words = fullTextQuery(query);
+    if (!words || isBrokenReference(query)) return [];
 
-    // Sanitize query for FTS5 — remove characters that break FTS5 syntax
-    // Keep alphanumeric, spaces, quotes, and basic operators
-    const sanitized = query
-      .replace(/[-–—]/g, ' ')
-      .replace(/[^\w\s"*-]/g, '')
-      .trim();
-
-    if (!sanitized) return [];
-
-    // Build the query — join FTS table with verses table for metadata
-    // Use snippet() to get highlighted matches
-    let sql: string;
-    let params: (string | number)[];
-
+    const clauses = ['verses_fts MATCH ?'];
+    const params: (string | number)[] = [words];
     if (translation) {
-      sql = `
-        SELECT
-          v.id, v.book_id, v.chapter, v.verse, v.text, v.translation,
-          snippet(verses_fts, 0, '<b>', '</b>', '...', 32) as snippet
-        FROM verses_fts fts
-        JOIN verses v ON v.id = fts.rowid
-        WHERE verses_fts MATCH ?
-          AND v.translation = ?
-        ORDER BY rank
-        LIMIT ?
-      `;
-      params = [sanitized, translation, limit];
-    } else {
-      sql = `
-        SELECT
-          v.id, v.book_id, v.chapter, v.verse, v.text, v.translation,
-          snippet(verses_fts, 0, '<b>', '</b>', '...', 32) as snippet
-        FROM verses_fts fts
-        JOIN verses v ON v.id = fts.rowid
-        WHERE verses_fts MATCH ?
-        ORDER BY rank
-        LIMIT ?
-      `;
-      params = [sanitized, limit];
+      clauses.push('v.translation = ?');
+      params.push(translation);
     }
-
+    if (place !== 'all') {
+      clauses.push('v.book_id BETWEEN ? AND ?');
+      params.push(...booksOf(place));
+    }
     const rows = await db.getAllAsync<{
       id: number;
       book_id: number;
@@ -697,8 +672,17 @@ export async function searchBible(
       verse: number;
       text: string;
       translation: string;
-      snippet: string;
-    }>(sql, params);
+      marked: string;
+    }>(
+      `SELECT v.id, v.book_id, v.chapter, v.verse, v.text, v.translation,
+         highlight(verses_fts, 0, '${LIT_FROM}', '${LIT_TO}') AS marked
+       FROM verses_fts
+       JOIN verses v ON v.id = verses_fts.rowid
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY ${order === 'best' ? 'rank, v.id' : 'v.book_id, v.chapter, v.verse, v.translation'}
+       LIMIT ? OFFSET ?`,
+      [...params, limit, offset],
+    );
 
     return rows.map(row => ({
       id: row.id,
@@ -707,12 +691,33 @@ export async function searchBible(
       verse: row.verse,
       text: row.text,
       translation: row.translation as BibleTranslation,
-      snippet: row.snippet,
+      marked: row.marked,
     }));
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    logger.error('[BibleDB] searchBible failed:', message, { query });
-    return [];
+    logger.error('[BibleDB] searchBible failed:', error instanceof Error ? error.message : 'Unknown error');
+    throw error;
+  }
+}
+
+/** How many verses of each book have these words, in the order of the Bible. Throws when that fails. */
+export async function countMatches(query: string, translation: BibleTranslation): Promise<BookCount[]> {
+  const words = fullTextQuery(query);
+  if (!words || isBrokenReference(query)) return [];
+  try {
+    const db = await openBibleDb();
+    if (!db) return [];
+    return await db.getAllAsync<BookCount>(
+      `SELECT v.book_id AS bookId, COUNT(*) AS count
+       FROM verses_fts
+       JOIN verses v ON v.id = verses_fts.rowid
+       WHERE verses_fts MATCH ? AND v.translation = ?
+       GROUP BY v.book_id
+       ORDER BY v.book_id`,
+      [words, translation],
+    );
+  } catch (error: unknown) {
+    logger.error('[BibleDB] countMatches failed:', error instanceof Error ? error.message : 'Unknown error');
+    throw error;
   }
 }
 

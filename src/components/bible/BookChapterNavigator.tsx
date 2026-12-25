@@ -10,14 +10,11 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
-import { Spinner } from '@/components/ui/Spinner';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import {
   MagnifyingGlassIcon,
-  BookBookmarkIcon,
-  ArrowBendUpRightIcon,
 } from '@/components/icons';
 import { FontFamily } from '@/constants/fonts';
 import { useTheme } from '@/lib/theme';
@@ -28,13 +25,12 @@ import {
   citationBookName,
   OT_BOOKS,
   NT_BOOKS,
-  referenceToRoute,
   type BibleBookInfo,
 } from '@/lib/bible-constants';
 import { alpha } from '@/components/ui';
 import { Corner } from '@/constants/radius';
-import { Spacing, IconSize, IconWeight, Size, Stroke, Layer } from '@/constants/spacing';
-import { labelReference } from '@/lib/bible-translations';
+import { Spacing, Page, Size, Stroke, Layer } from '@/constants/spacing';
+import { SearchResults, submitSearch } from '@/components/bible/search/SearchResults';
 import { useBibleSearch } from '@/hooks/useBibleSearch';
 import { getChapterVerseCount } from '@/lib/bible-db';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -52,7 +48,7 @@ import { Input } from '@/components/ui/Input';
 import { selectedAccentSurface } from '@/constants/contrast';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { Touch } from '@/lib/haptics';
-import { Tint, Veil } from '@/constants/tint';
+import { Tint } from '@/constants/tint';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -100,7 +96,8 @@ export function BookChapterNavigator({
   const [selectedBook, setSelectedBook] = useState<BibleBookInfo | null>(null);
   /** How many verses the open chapter has, once it is known. */
   const [verseCount, setVerseCount] = useState(0);
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const search = useBibleSearch({ translation: translation as BibleTranslation });
+  const { setQuery } = search;
   const [bookGridWidth, setBookGridWidth] = useState(0);
   const prevVisibleRef = useRef(false);
 
@@ -115,10 +112,10 @@ export function BookChapterNavigator({
       // Just closed — reset everything so next open starts clean (no stale frame)
       setMode('books');
       setSelectedBook(null);
-      setSearchQuery('');
+      setQuery('');
     }
     prevVisibleRef.current = visible;
-  }, [visible, currentBookId]);
+  }, [visible, currentBookId, setQuery]);
 
   // ── The verses of the open chapter ────────────────────────────────────
   useEffect(() => {
@@ -130,32 +127,6 @@ export function BookChapterNavigator({
       .catch(() => {});
     return () => { current = false; };
   }, [visible, currentBookId, currentChapter, translation]);
-
-  // ── Search: reference parsing ─────────────────────────────────────────
-  const parsedRef = useMemo(() => {
-    if (!searchQuery.trim()) return null;
-    return referenceToRoute(searchQuery.trim());
-  }, [searchQuery]);
-
-  // ── Search: book name autocomplete ────────────────────────────────────
-  const bookMatches = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-    return BIBLE_BOOKS.filter(
-      (b) =>
-        b.name.toLowerCase().startsWith(q) ||
-        b.abbreviation.toLowerCase().startsWith(q),
-    ).slice(0, 5);
-  }, [searchQuery]);
-
-  // ── Search: FTS5 full-text search ─────────────────────────────────────
-  const shouldSearch =
-    searchQuery.trim().length >= 2 && !parsedRef && bookMatches.length === 0;
-  const { results: searchResults, isSearching } = useBibleSearch(
-    shouldSearch ? searchQuery : '',
-    translation as BibleTranslation,
-    20,
-  );
 
   // ── Tab index ─────────────────────────────────────────────────────────
   const tabIndex = mode === 'books' ? 0 : mode === 'chapters' ? 1 : 2;
@@ -193,17 +164,6 @@ export function BookChapterNavigator({
     onSelect(currentBookId, currentChapter, verse);
   }, [currentBookId, currentChapter, onSelect]);
 
-  const handleGoToRef = useCallback(() => {
-    if (!parsedRef) return;
-    Touch.tap();
-    Keyboard.dismiss();
-    onSelect(parsedRef.bookId, parsedRef.chapter, parsedRef.verse);
-  }, [parsedRef, onSelect]);
-
-  const handleClearSearch = useCallback(() => {
-    setSearchQuery('');
-  }, []);
-
   const handleBookGridLayout = useCallback((event: LayoutChangeEvent) => {
     const measuredWidth = event.nativeEvent.layout.width;
     setBookGridWidth((currentWidth) =>
@@ -213,20 +173,27 @@ export function BookChapterNavigator({
 
   const handleTabPress = useCallback((index: number) => {
     Touch.tap();
-    setSearchQuery('');
+    setQuery('');
     if (index === 0) setMode('books');
     else if (index === 1) setMode('chapters');
     else setMode('verses');
-  }, []);
+  }, [setQuery]);
+
+  const handleFoundBook = useCallback((book: BibleBookInfo) => {
+    handleBookSelect(book);
+    setQuery('');
+  }, [handleBookSelect, setQuery]);
+
+  const handleFound = useCallback((bookId: number, chapter: number, verse?: number) => {
+    Keyboard.dismiss();
+    onSelect(bookId, chapter, verse);
+  }, [onSelect]);
 
   // ── Early return ──────────────────────────────────────────────────────
   if (!visible) return null;
 
   // ── Derived values ────────────────────────────────────────────────────
-  const isSearch = searchQuery.trim() !== '';
-  const hasSuggestions = parsedRef !== null || bookMatches.length > 0;
-  const hasSearchResults = shouldSearch && searchResults.length > 0;
-  const showSearchLoading = shouldSearch && isSearching;
+  const isSearch = search.query.trim() !== '';
 
   const bookChipBg = alpha(colors.text, Tint.whisper);
 
@@ -236,9 +203,9 @@ export function BookChapterNavigator({
     <Input
       testID="bible-navigator-search"
       placeholder="Search"
-      value={searchQuery}
-      onChangeText={setSearchQuery}
-      onSubmitEditing={handleGoToRef}
+      value={search.query}
+      onChangeText={setQuery}
+      onSubmitEditing={() => submitSearch(search, handleFound)}
       autoCorrect={false}
       autoCapitalize="none"
       returnKeyType="go"
@@ -246,76 +213,9 @@ export function BookChapterNavigator({
       icon={<MagnifyingGlassIcon />}
       clearable
       clearLabel="Clear search"
-      onClear={handleClearSearch}
       wrapperStyle={styles.searchBarContainer}
     />
   );
-
-  // ── Render: Search suggestions ────────────────────────────────────────
-
-  const renderSuggestions = () => {
-    if (!hasSuggestions && !hasSearchResults && !showSearchLoading) return null;
-
-    return (
-      <View style={styles.suggestionsContainer}>
-        {parsedRef && (
-          <PressFade
-            accessibilityRole="button"
-            onPress={handleGoToRef}
-            style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
-            testID="bible-navigator-goto"
-            accessibilityLabel={`Go to ${BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} ${parsedRef.chapter}`}
-          >
-            <ArrowBendUpRightIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} style={styles.suggestionIcon} />
-            <Text maxFontSizeMultiplier={0} style={[styles.suggestionText, { color: colors.text }]}>
-              Go to {BIBLE_BOOKS.find((b) => b.id === parsedRef.bookId)?.name} {parsedRef.chapter}
-              {parsedRef.verse ? `:${parsedRef.verse}` : ''}
-            </Text>
-          </PressFade>
-        )}
-
-        {!parsedRef &&
-          bookMatches.map((book) => (
-            <PressFade
-              accessibilityRole="button"
-              key={book.id}
-              onPress={() => { handleBookSelect(book); setSearchQuery(''); }}
-              style={[styles.suggestionRow, { backgroundColor: colors.fillSubtle }]}
-              accessibilityLabel={`Navigate to ${book.name}`}
-            >
-              <BookBookmarkIcon size={IconSize.lg} color={colors.textSubtle} weight={IconWeight.base} style={styles.suggestionIcon} />
-              <Text maxFontSizeMultiplier={0} style={[styles.suggestionText, { color: colors.text }]}>{book.name}</Text>
-            </PressFade>
-          ))}
-
-        {hasSearchResults &&
-          searchResults.map((result) => (
-            <PressFade
-              accessibilityRole="button"
-              key={result.id}
-              onPress={() => {
-                Touch.tap();
-                Keyboard.dismiss();
-                onSelect(result.bookId, result.chapter, result.verse);
-              }}
-              style={[styles.searchResultRow, { borderBottomColor: colors.border }]}
-              accessibilityLabel={`${labelReference(result.reference, result.translation)}: ${result.text}`}
-            >
-              <Text maxFontSizeMultiplier={0} style={[styles.searchRef, { color: colors.accent }]}>{labelReference(result.reference, result.translation)}</Text>
-              <Text maxFontSizeMultiplier={0} style={[styles.searchSnippet, { color: colors.text }]}>
-                {result.text}
-              </Text>
-            </PressFade>
-          ))}
-
-        {showSearchLoading && (
-          <View style={styles.searchLoadingRow}>
-            <Spinner accessible accessibilityLabel="Searching" color={colors.textSubtle} />
-          </View>
-        )}
-      </View>
-    );
-  };
 
   // ── Render: Book grid ─────────────────────────────────────────────────
 
@@ -431,11 +331,9 @@ export function BookChapterNavigator({
         <SegmentTabs tabs={STEP_TABS} value={STEP_TABS[tabIndex].id} onChange={(id) => handleTabPress(STEP_TABS.findIndex((tab) => tab.id === id))} haptic={false} inset={false} style={styles.tabs} />
       )}
 
-      <Animated.View key={isSearch ? 'search' : mode} entering={entering(Arrive.quick())} style={styles.contentArea}>
+      <Animated.View key={isSearch ? 'search' : mode} entering={entering(Arrive.quick())} style={[styles.contentArea, isSearch && styles.results]}>
         {isSearch ? (
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={scrollContentStyle}>
-            {renderSuggestions()}
-          </ScrollView>
+          <SearchResults search={search} onOpen={handleFound} onOpenBook={handleFoundBook} bottom={scrollContentStyle.paddingBottom} />
         ) : null}
         {!isSearch && mode === 'books' ? renderBooksContent() : null}
         {!isSearch && mode === 'chapters' ? renderChaptersContent() : null}
@@ -468,31 +366,10 @@ const styles = StyleSheet.create({
   // Search bar
   searchBarContainer: { flex: 1 },
 
-  // Suggestions
-  suggestionsContainer: { marginBottom: Spacing['3'] },
-  suggestionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing['3'],
-    paddingHorizontal: Spacing['3'],
-    borderRadius: Corner.row,
-    marginBottom: Spacing[1],
-  },
-  suggestionIcon: { marginRight: Spacing['2.5'] },
-  suggestionText: { ...Type.block.text.subhead, flex: 1 },
-
-  // Search results
-  searchResultRow: {
-    paddingVertical: Spacing['2.5'],
-    paddingHorizontal: Spacing[1],
-    borderBottomWidth: Stroke.hair,
-  },
-  searchRef: { ...Type.line.medium.footnote, marginBottom: Spacing[1] },
-  searchSnippet: { ...Type.block.text.sm, opacity: Veil.strong },
-  searchLoadingRow: { paddingVertical: Spacing['4'], alignItems: 'center' },
-
   // Content area
   contentArea: { flex: 1 },
+  // The results bring the page margin with them.
+  results: { marginHorizontal: -Page.gutter },
   gridTitle: { ...Type.line.title['2xl'], marginTop: Spacing['2'], marginBottom: Spacing['4'] },
 
   // Book sections

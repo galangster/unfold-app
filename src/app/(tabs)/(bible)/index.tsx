@@ -3,8 +3,6 @@ import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
-import { Spinner } from '@/components/ui/Spinner';
-import { Button } from '@/components/ui/Button';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -21,8 +19,6 @@ import {
   NT_BOOKS,
   getBookCategory,
   CATEGORY_LABELS,
-  resolveBookName,
-  BOOK_BY_ID,
   type BibleBookInfo,
   type BibleCategory,
 } from '@/lib/bible-constants';
@@ -61,12 +57,13 @@ import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { Type, Typography } from '@/constants/typography';
-import { useBibleSearch, type BibleSearchResultWithMeta } from '@/hooks/useBibleSearch';
+import { SearchPrompt } from '@/components/bible/search/SearchPrompt';
+import { SearchResults, submitSearch } from '@/components/bible/search/SearchResults';
+import { useBibleSearch } from '@/hooks/useBibleSearch';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { Input } from '@/components/ui/Input';
 import { SideRailAmbient } from '@/components/SideRail';
 import { Touch } from '@/lib/haptics';
-import { labelReference } from '@/lib/bible-translations';
 
 // Persisted once the user has ever seen the Bible home screen (book grid +
 // search). Non-sensitive, so this doesn't need encryption — same pattern as
@@ -131,12 +128,13 @@ export default function BibleHomeScreen() {
   const chaptersRead = useUnfoldStore((s) => s.bibleChaptersRead);
   const read = useMemo(() => chaptersReadByBook(chaptersRead), [chaptersRead]);
   const bibleReaderSettings = useUnfoldStore((s) => s.bibleReaderSettings);
-  const { query, setQuery, results, isSearching, error: searchError, retry: retrySearch } = useBibleSearch({
+  const search = useBibleSearch({
     databaseReady: isReady,
     translation: bibleReaderSettings.translation as BibleTranslation,
   });
   const [selectedBook, setSelectedBook] = useState<BibleBookInfo | null>(null);
-  const searchedBookId = resolveBookName(query);
+  const isSearch = search.query.trim() !== '';
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [viewMode, setViewMode] = useState<BibleHubView>(() =>
     parseBibleHubViewPreference(bibleHomeMeta.getString(BIBLE_HUB_VIEW_STORAGE_KEY)),
   );
@@ -198,8 +196,8 @@ export default function BibleHomeScreen() {
     router.push(`/(tabs)/(bible)/reader?bookId=${lastPosition.bookId}&chapter=${lastPosition.chapter}&verse=${lastPosition.verse ?? 1}`);
   }, [lastPosition, router]);
 
-  const handleSearchResultPress = useCallback((result: BibleSearchResultWithMeta) => {
-    router.push(`/(tabs)/(bible)/reader?bookId=${result.bookId}&chapter=${result.chapter}&verse=${result.verse}&fromSearch=true`);
+  const handleFound = useCallback((bookId: number, chapter: number, verse = 1) => {
+    router.push(`/(tabs)/(bible)/reader?bookId=${bookId}&chapter=${chapter}&verse=${verse}&fromSearch=true`);
   }, [router]);
 
   const renderBook = useCallback((book: BibleBookInfo) => {
@@ -346,8 +344,11 @@ export default function BibleHomeScreen() {
       </View>
 
       <Input
-        value={query}
-        onChangeText={setQuery}
+        value={search.query}
+        onChangeText={search.setQuery}
+        onSubmitEditing={() => submitSearch(search, handleFound)}
+        onFocus={() => setIsSearchFocused(true)}
+        onBlur={() => setIsSearchFocused(false)}
         placeholder="Search"
         autoCapitalize="none"
         autoCorrect={false}
@@ -359,43 +360,16 @@ export default function BibleHomeScreen() {
         wrapperStyle={styles.searchBar}
       />
 
+      {isSearch ? (
+        <SearchResults search={search} onOpen={handleFound} onOpenBook={handleBookPress} bottom={ambientPlayerPadding} />
+      ) : (
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: ambientPlayerPadding }]}
+        contentContainerStyle={{ paddingBottom: ambientPlayerPadding }}
         keyboardShouldPersistTaps="handled"
       >
-        {query.trim().length > 0 ? (
-          <View accessibilityLabel="Bible search results">
-            {searchedBookId !== null && results.length > 0 && (
-              <Text maxFontSizeMultiplier={0} accessibilityRole="header" style={[styles.searchResultRef, { color: colors.textMuted }]}>
-                {BOOK_BY_ID[searchedBookId].name} · Chapter 1
-              </Text>
-            )}
-            {isSearching ? (
-              <Spinner accessible accessibilityLabel="Searching" style={styles.searchStatus} />
-            ) : searchError ? (
-              <View style={styles.searchFailed}>
-                <Text maxFontSizeMultiplier={0} accessibilityRole="alert" style={[styles.searchMessage, { color: colors.textMuted }]}>Search didn’t work.</Text>
-                <Button variant="soft" label="Try again" onPress={retrySearch} />
-              </View>
-            ) : results.length === 0 ? (
-              <Text maxFontSizeMultiplier={0} style={[styles.searchMessage, { color: colors.textMuted }]}>No verses found</Text>
-            ) : results.map((result) => (
-              <PressFade
-                key={`${result.translation}-${result.bookId}-${result.chapter}-${result.verse}`}
-                onPress={() => handleSearchResultPress(result)}
-                style={[styles.searchResult, { borderBottomColor: colors.border }]}
-                accessibilityRole="button"
-                accessibilityLabel={`${labelReference(result.reference, result.translation)}. ${result.text}`}
-                accessibilityHint="Opens the chapter at this verse"
-              >
-                <Text maxFontSizeMultiplier={0} style={[styles.searchResultRef, { color: colors.accent }]}>{labelReference(result.reference, result.translation)}</Text>
-                <Text maxFontSizeMultiplier={0} style={[styles.searchResultText, { color: colors.text }]}>{result.text}</Text>
-              </PressFade>
-            ))}
-          </View>
-        ) : (
-          <>
+        {isSearchFocused ? <SearchPrompt onlyRecent onPick={search.setQuery} /> : null}
+        <View style={styles.scrollContent}>
         {practiceReturn ? null : <WayBackRow style={styles.wayBack} />}
         {lastPosition && (
           <Animated.View entering={reducedMotion ? undefined : Arrive.rise()}>
@@ -437,9 +411,9 @@ export default function BibleHomeScreen() {
           New Testament
         </Text>
         {viewMode === 'grid' ? renderCanonicalGrid(NT_BOOKS) : renderCategorizedBooks(NT_BOOKS)}
-          </>
-        )}
+        </View>
       </ScrollView>
+      )}
       </View>
 
       <Sheet visible={selectedBook !== null} onClose={() => setSelectedBook(null)} bottomPadding={Spacing['6']}>
@@ -486,26 +460,6 @@ const styles = StyleSheet.create({
     gap: Spacing['3'],
   },
   searchBar: { marginHorizontal: Page.gutter, marginBottom: Spacing[5] },
-  searchStatus: {
-    marginTop: Spacing['8'],
-  },
-  searchFailed: { alignItems: 'center' },
-  searchMessage: {
-    ...Type.block.text.subhead,
-    paddingVertical: Spacing['8'],
-    textAlign: 'center',
-  },
-  searchResult: {
-    paddingVertical: Spacing['3.5'],
-    borderBottomWidth: Stroke.hair,
-  },
-  searchResultRef: {
-    ...Type.line.medium.footnote,
-    marginBottom: Spacing[1],
-  },
-  searchResultText: {
-    ...Type.block.text.subhead,
-  },
   scrollContent: {
     paddingHorizontal: Page.gutter,
   },

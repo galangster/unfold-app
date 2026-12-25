@@ -22,6 +22,7 @@ import BibleHomeScreen from '../../../app/(tabs)/(bible)/index';
 
 const renderer = jest.requireActual('react-test-renderer');
 const { act } = renderer;
+import type { FoundVerse } from '@/hooks/useBibleSearch';
 
 const mockBibleWindow = { width: 402, height: 874, scale: 3, fontScale: 1 };
 const mockRouter = { push: jest.fn(), replace: jest.fn() };
@@ -33,9 +34,12 @@ const mockStoreState = {
 };
 const mockBibleSearchState = {
   query: '',
-  results: [] as { id: number; bookId: number; chapter: number; verse: number; text: string; translation: 'BSB'; snippet: string; bookName: string; reference: string }[],
+  results: [] as Partial<FoundVerse>[],
+  reference: null,
+  books: [],
+  counts: [],
   isSearching: false,
-  error: null as string | null,
+  isError: false,
 };
 const mockSetBibleQuery = jest.fn((query: string) => { mockBibleSearchState.query = query; });
 
@@ -43,6 +47,7 @@ jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions').mockImplem
   ...mockBibleWindow,
 }));
 
+jest.mock('@shopify/flash-list', () => ({ FlashList: jest.requireActual('react-native').FlatList }));
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
   useRouter: () => mockRouter,
@@ -280,7 +285,7 @@ describe('Bible hub overview restoration', () => {
     mockBibleSearchState.query = '';
     mockBibleSearchState.results = [];
     mockBibleSearchState.isSearching = false;
-    mockBibleSearchState.error = null;
+    mockBibleSearchState.isError = false;
     mockSetBibleQuery.mockClear();
     bibleHomeMeta().clear();
   });
@@ -510,8 +515,7 @@ describe('Bible hub overview restoration', () => {
       verse: 16,
       text: 'For God so loved the world.',
       translation: 'BSB',
-      snippet: 'For God so loved the world.',
-      bookName: 'John',
+      runs: [{ text: 'For God so loved the world.', isLit: false }],
       reference: 'John 3:16',
     }];
     const tree = createHome();
