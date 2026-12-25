@@ -20,6 +20,11 @@
  * The wire format (`JSON.stringify({ state, version })` under the same key)
  * is byte-compatible with `createJSONStorage` — no migration needed in
  * either direction.
+ *
+ * A state with all the same parts as the one in storage needs no write: opening
+ * the app, or changing only what isn't saved, writes nothing. Store updates
+ * replace what they change, so the same objects mean the same library. A saved
+ * list changed in place would go unsaved; development builds and tests throw on it.
  */
 import type { StateStorage, PersistStorage, StorageValue } from 'zustand/middleware';
 
@@ -27,12 +32,34 @@ export const STORE_PERSIST_DEBOUNCE_MS = 1000;
 export const STORE_PERSIST_MAX_WAIT_MS = 3000;
 
 export type DebouncedPersistStorage<S> = PersistStorage<S> & {
-  /** Serialize + write any pending value immediately. Returns true if a write happened. */
+  /** Save any pending value immediately. Returns true if there was one and storage now holds it. */
   flushPendingWrites: () => boolean;
   /** Serialize + await any pending write. Rejects when the storage write fails. */
   flushPendingWritesAsync: () => Promise<boolean>;
   hasPendingWrites: () => boolean;
 };
+
+const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
+
+const CHANGED_IN_PLACE = 'Saved state was changed in place, so the change would not be saved. Replace the object instead.';
+
+/** What storage holds. `texts`, in development only, has the JSON of each part as it was then. */
+type Stored<S> = { name: string; value: StorageValue<S>; texts?: Record<string, string | undefined> };
+
+function asStored<S>(name: string, value: StorageValue<S>): Stored<S> {
+  if (!__DEV__ || !isObject(value.state)) return { name, value };
+  return { name, value, texts: Object.fromEntries(Object.entries(value.state).map(([key, part]) => [key, JSON.stringify(part)])) };
+}
+
+// The store's actions stay in the state it saves, and JSON leaves them out.
+const saved = (part: unknown) => (typeof part === 'function' ? undefined : part);
+
+/** Whether every part of the state is the same object or value as before. */
+function hasSameParts<S>(a: StorageValue<S>, b: StorageValue<S>): boolean {
+  if (a.version !== b.version || !isObject(a.state) || !isObject(b.state)) return false;
+  const [before, after] = [a.state as Record<string, unknown>, b.state as Record<string, unknown>];
+  return Object.keys({ ...before, ...after }).every((key) => Object.is(saved(before[key]), saved(after[key])));
+}
 
 export function createDebouncedJSONStorage<S>(
   inner: StateStorage,
@@ -45,6 +72,9 @@ export function createDebouncedJSONStorage<S>(
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
   let inFlightOperation: Promise<void> | null = null;
+  // Unknown until a read or a write has succeeded. A key removed behind this
+  // adapter's back goes unseen until the state changes.
+  let stored: Stored<S> | null = null;
 
   // A pending persist window must not hold a Node process (Jest) open. On
   // React Native timers are plain numbers, so unref doesn't exist and this
@@ -62,12 +92,12 @@ export function createDebouncedJSONStorage<S>(
     maxWaitTimer = null;
   };
 
-  const takePendingWrite = (): { name: string; serialized: string } | null => {
+  const takePendingWrite = (): { name: string; value: StorageValue<S> } | null => {
     if (!pending) return null;
-    const { name, value } = pending;
+    const write = pending;
     pending = null;
     clearTimers();
-    return { name, serialized: JSON.stringify(value) };
+    return write;
   };
 
   const trackOperation = (operation: Promise<void>): Promise<void> => {
@@ -99,8 +129,27 @@ export function createDebouncedJSONStorage<S>(
     return null;
   };
 
-  const startWrite = ({ name, serialized }: { name: string; serialized: string }): Promise<void> | null =>
-    startOperation(() => inner.setItem(name, serialized));
+  const startWrite = (write: { name: string; value: StorageValue<S> }): Promise<void> | null => {
+    // An operation in flight may still change what storage holds.
+    if (!inFlightOperation && stored?.name === write.name && hasSameParts(stored.value, write.value)) {
+      const { texts } = stored;
+      if (texts && Object.entries(write.value.state as object).some(([key, part]) => texts[key] !== JSON.stringify(part))) {
+        throw new Error(CHANGED_IN_PLACE);
+      }
+      return null;
+    }
+    const serialized = JSON.stringify(write.value);
+    const written = asStored(write.name, write.value);
+    return startOperation(() => {
+      stored = null;
+      const result = inner.setItem(write.name, serialized);
+      if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+        return Promise.resolve(result).then(() => { stored = written; });
+      }
+      stored = written;
+      return result;
+    });
+  };
 
   const writeNow = (): boolean => {
     const write = takePendingWrite();
@@ -127,8 +176,12 @@ export function createDebouncedJSONStorage<S>(
       if (pending && pending.name === name) return pending.value;
 
       const parse = (raw: string | null): StorageValue<S> | null => {
+        stored = null;
         if (raw == null) return null;
-        return JSON.parse(raw) as StorageValue<S>;
+        const value = JSON.parse(raw) as StorageValue<S>;
+        // A copy: loading may put repaired parts into the state it is given.
+        stored = value && isObject(value.state) ? asStored(name, { ...value, state: { ...value.state } }) : null;
+        return value;
       };
 
       const raw = inner.getItem(name);
@@ -153,7 +206,10 @@ export function createDebouncedJSONStorage<S>(
         pending = null;
         clearTimers();
       }
-      startOperation(() => inner.removeItem(name));
+      startOperation(() => {
+        stored = null;
+        return inner.removeItem(name);
+      });
     },
 
     flushPendingWrites: writeNow,

@@ -257,4 +257,22 @@ describe('store bookmark identity', () => {
     await useUnfoldStore.persist.rehydrate();
     expect(useUnfoldStore.getState().hasSeenScriptureHighlightHint).toBe(true);
   });
+
+  it('writes nothing after loading until something saved changes', async () => {
+    useUnfoldStore.getState().setHasSeenScriptureHighlightHint();
+    flushUnfoldStorePersist();
+    const persisted = getMockMmkvStore().get('unfold-storage')!;
+    // A space the store would not write itself shows whether it wrote.
+    getMockMmkvStore().set('unfold-storage', ` ${persisted}`);
+
+    await useUnfoldStore.persist.rehydrate();
+    flushUnfoldStorePersist();
+    useUnfoldStore.setState({ nudgeShownThisSession: true });
+    flushUnfoldStorePersist();
+    expect(getMockMmkvStore().get('unfold-storage')).toBe(` ${persisted}`);
+
+    useUnfoldStore.setState({ hasSeenScriptureHighlightHint: false });
+    flushUnfoldStorePersist();
+    expect(JSON.parse(getMockMmkvStore().get('unfold-storage')!).state.hasSeenScriptureHighlightHint).toBe(false);
+  });
 });
