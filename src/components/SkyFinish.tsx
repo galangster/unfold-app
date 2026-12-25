@@ -29,6 +29,8 @@ import { TextCap, Type, Typography } from '@/constants/typography';
 export interface FinishSky {
   /** The series, which decides the picture. */
   seriesId: string;
+  /** When it was made, which decides how many pictures there were to choose from. */
+  begun?: string;
   /** The day just read, from 1. */
   day: number;
   /** One for each day of the series, with this one. */
@@ -91,7 +93,7 @@ export function SkyFinish({
   // A series can end with an earlier day still unread. Its picture is told only when it is whole,
   // and a day that syncs in during the scene does not start it again.
   const [whole] = useState(() => last && sky.kept.every(Boolean));
-  const figure = skyFigureFor(sky.seriesId);
+  const figure = skyFigureFor(sky.seriesId, sky.begun);
 
   const seen = readSkyFrame({ width, height });
   const sceneHeight = Math.min(

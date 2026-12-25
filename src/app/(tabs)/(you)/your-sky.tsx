@@ -6,16 +6,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StarIcon } from '@/components/icons';
 import { WayBackRow } from '@/components/WayBackRow';
 import { DaySky } from '@/components/light/DaySky';
+import { StarTouch } from '@/components/light/StarTouch';
 import { SkyPicture } from '@/components/light/SkyPicture';
 import { AppText as Text } from '@/components/ui/AppText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PressScale } from '@/components/ui/PressScale';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
-import { Measure, Page, Spacing } from '@/constants/spacing';
+import { Layer, Measure, Page, Spacing } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
+import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { Touch } from '@/lib/haptics';
+import { skyGeometry, touchSky } from '@/lib/sky-figures';
 import { smartQuotes } from '@/lib/smart-quotes';
+import { starDay } from '@/lib/star-days';
 import { useUnfoldStore } from '@/lib/store';
 import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { useTheme } from '@/lib/theme';
@@ -36,6 +40,16 @@ export default function YourSkyScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const { drawn, different, drawing } = useMemo(() => yourSky(devotionals, currentDevotionalId), [devotionals, currentDevotionalId]);
+  const now = useCalendarNow();
+  const touchable = useMemo(() => {
+    if (!drawing) return null;
+    const next = drawing.kept.indexOf(false);
+    return {
+      ...touchSky(drawing.figure, drawing.kept.map((read, day) => read || day === next), false, skyGeometry(width, SKY_HEIGHT).place),
+      dayOf: (day: number) => starDay(drawing.series, day, now),
+      onOpen: (day: number) => router.push({ pathname: resolveStackRoute(hostTab, 'reading'), params: { devotionalId: drawing.series.id, dayNumber: String(day) } }),
+    };
+  }, [drawing, hostTab, now, router, width]);
   const columns = width >= THREE_FROM ? 3 : 2;
   const picture = Math.floor((width - Page.gutter * 2) / columns) - Spacing['4'];
 
@@ -61,14 +75,17 @@ export default function YourSkyScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
     <View>
       {drawing ? (
         <>
-          <DaySky
-            width={width}
-            height={SKY_HEIGHT}
-            figure={drawing.figure}
-            kept={drawing.kept}
-            next={drawing.kept.indexOf(false)}
-            dawn="rests"
-          />
+          <View style={styles.sky}>
+            <DaySky
+              width={width}
+              height={SKY_HEIGHT}
+              figure={drawing.figure}
+              kept={drawing.kept}
+              next={drawing.kept.indexOf(false)}
+              dawn="rests"
+            />
+            {touchable ? <StarTouch key={drawing.series.id} width={width} height={SKY_HEIGHT} {...touchable} /> : null}
+          </View>
           <View style={styles.words} accessible>
             <Text style={[styles.title, { color: colors.text }]}>{smartQuotes(drawing.series.title)}</Text>
             <Text style={[styles.line, { color: colors.textMuted }]}>{drawingLine(drawing.read, drawing.kept.length)}</Text>
@@ -112,6 +129,8 @@ export default function YourSkyScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
 }
 
 const styles = StyleSheet.create({
+  // What a star says may reach over the words below.
+  sky: { zIndex: Layer.above },
   screen: { flex: 1 },
   content: { paddingBottom: Spacing['24'] },
   empty: { flex: 1, justifyContent: 'center' },

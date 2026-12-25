@@ -19,10 +19,13 @@ const space = ({ width, height }: { width: number; height: number }) => {
   const { horizon, clear } = skyGeometry(width, height, ABOVE);
   return { width, horizon, deep: ABOVE + height - horizon, clear };
 };
-const starsOn = ({ width, height }: { width: number; height: number }) => {
-  const { place } = skyGeometry(width, height, ABOVE);
-  return SKY_FIGURES.flatMap((figure) => [3, 7, 14, 30].flatMap((days) => planSky(figure, days).stars.map((star) => ({ key: `${figure.key}, ${days} days`, ...place(star) }))));
-};
+/** Found once for each page: there are hundreds of pictures. */
+const PLANS = SKY_FIGURES.flatMap((figure) => [3, 7, 14, 30].flatMap((days) => planSky(figure, days).stars.map((star) => ({ key: `${figure.key}, ${days} days`, star }))));
+const skies = new Map(PAGES.map((page) => {
+  const { place } = skyGeometry(page.width, page.height, ABOVE);
+  return [page, PLANS.map(({ key, star }) => ({ key, ...place(star) }))];
+}));
+const starsOn = (page: typeof PAGES[number]) => skies.get(page)!;
 /** Small enough to be quick, large enough to tell a slope from the sky over it. */
 const SCALE = 0.2;
 

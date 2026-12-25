@@ -151,6 +151,14 @@ export const Ripple = {
   apart: { time: 700, way: 44 },
 } as const;
 
+/** A star that is asked for its day: `StarTouch`. */
+export const StarPreview = {
+  /** A finger that stays this long can go from star to star (ms). */
+  hold: 180,
+  /** How far the rest of the sky steps back. */
+  veil: 0.62,
+} as const;
+
 /** A night sky. */
 export const Night = {
   /** The one star that falls, once, after the rest are out (ms). */

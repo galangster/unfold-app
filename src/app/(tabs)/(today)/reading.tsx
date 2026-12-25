@@ -1734,6 +1734,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     const read = new Set(days.filter((day) => day.isRead).map((day) => day.dayNumber)).add(viewingDay);
     return {
       seriesId: effectiveDevotionalId,
+      begun: currentDevotional?.createdAt,
       day: viewingDay,
       kept: Array.from({ length: totalDays }, (_, index) => read.has(index + 1)),
       streak: streakCurrent,

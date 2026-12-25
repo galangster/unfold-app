@@ -225,5 +225,5 @@ it.each([[200, 280], [96, 140]])("stamps the picture its days drew only once eve
   expect(picture()).toHaveLength(0);
   expect(picture(6 / 7)).toHaveLength(0);
   const [stamped] = picture(1);
-  expect(stamped.findAll((node) => (node.type as unknown) === "Path")[0].props.d).toBe(figureOutline(skyFigureFor("s1")));
+  expect(stamped.findAll((node) => (node.type as unknown) === "Path")[0].props.d).toBe(figureOutline(skyFigureFor("s1", "2026-12-21T00:00:00.000Z")));
 });

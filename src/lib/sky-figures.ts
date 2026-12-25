@@ -5,6 +5,7 @@
  */
 
 import { Spacing } from '@/constants/spacing';
+import { DRAWINGS, type Drawing } from './sky-drawings';
 
 type Point = readonly [number, number];
 
@@ -21,7 +22,8 @@ export interface SkyFigure {
 const along = (count: number): [number, number][] => Array.from({ length: count - 1 }, (_, i) => [i, i + 1]);
 const around = (count: number): [number, number][] => [...along(count), [count - 1, 0]];
 
-export const SKY_FIGURES: readonly SkyFigure[] = [
+/** The ones there were at first. Every series begun before `GREW` draws one of these. */
+const FIRST: readonly SkyFigure[] = [
   { key: 'lamp', name: 'a lamp', reference: 'Psalm 119:105', points: [[6, 12], [10, 28], [24, 44], [40, 56], [62, 56], [80, 46], [94, 30], [82, 20], [58, 26], [36, 28]], lines: [...along(10), [9, 1]] },
   { key: 'anchor', name: 'an anchor', reference: 'Hebrews 6:19', points: [[50, 4], [50, 20], [34, 20], [66, 20], [50, 44], [50, 66], [28, 58], [14, 40], [72, 58], [86, 40]], lines: [[0, 1], [1, 2], [1, 3], [1, 4], [4, 5], [5, 6], [6, 7], [5, 8], [8, 9]] },
   { key: 'fish', name: 'a fish', reference: 'Matthew 4:19', points: [[4, 12], [16, 24], [30, 40], [48, 52], [70, 52], [88, 42], [97, 32], [86, 20], [68, 12], [48, 14], [30, 28], [16, 44], [4, 56]], lines: along(13) },
@@ -39,6 +41,35 @@ export const SKY_FIGURES: readonly SkyFigure[] = [
   { key: 'door', name: 'an open door', reference: 'Revelation 3:8', points: [[28, 67], [28, 44], [28, 22], [38, 7], [50, 2], [62, 7], [72, 22], [72, 44], [72, 67]], lines: along(9) },
 ];
 
+/** Reads the strokes of a picture. The same point twice is one star. */
+export function readStrokes(strokes: string, both = false): Pick<SkyFigure, 'points' | 'lines'> {
+  const half = strokes.split('/').map((stroke) => stroke.trim().split(' ').map((point) => point.split(',').map(Number) as [number, number]));
+  const all = both ? [...half, ...half.map((stroke) => stroke.map(([x, y]): [number, number] => [100 - x, y]))] : half;
+  const points: Point[] = [];
+  const lines: [number, number][] = [];
+  const star = ([x, y]: Point) => {
+    const known = points.findIndex((point) => point[0] === x && point[1] === y);
+    return known >= 0 ? known : points.push([x, y]) - 1;
+  };
+  for (const stroke of all) {
+    const stars = stroke.map(star);
+    for (let i = 1; i < stars.length; i += 1) {
+      const [a, b] = [stars[i - 1], stars[i]];
+      if (!lines.some(([c, d]) => (c === a && d === b) || (c === b && d === a))) lines.push([a, b]);
+    }
+  }
+  return { points, lines };
+}
+
+/** Hundreds of pictures cost nothing at launch: each is read the first time it is asked for. */
+function drawn([key, name, reference, strokes, both]: Drawing): SkyFigure {
+  let read: ReturnType<typeof readStrokes> | undefined;
+  const figure = () => (read ??= readStrokes(strokes, both === 'both'));
+  return { key, name, reference, get points() { return figure().points; }, get lines() { return figure().lines; } };
+}
+
+export const SKY_FIGURES: readonly SkyFigure[] = [...FIRST, ...DRAWINGS.map(drawn)];
+
 /** For the first run, which says that the days draw a picture. No series draws this one, so it gives nothing away. */
 export const TOUR_FIGURE: SkyFigure = {
   key: 'harp', name: 'a harp', reference: 'Psalm 33:2',
@@ -51,11 +82,15 @@ export function figureOutline({ points, lines }: SkyFigure): string {
   return lines.map(([a, b]) => `M${points[a].join(' ')} L${points[b].join(' ')}`).join(' ');
 }
 
-/** The same series always draws the same picture. */
-export function skyFigureFor(seriesId: string): SkyFigure {
+/** When there came to be more pictures than the first ones. A series begun before this keeps the picture it is drawing. */
+export const GREW = Date.parse('2026-12-26T00:00:00Z');
+
+/** The same series always draws the same picture. `begun` is when it was made. */
+export function skyFigureFor(seriesId: string, begun?: string): SkyFigure {
   let hash = 7;
   for (let i = 0; i < seriesId.length; i += 1) hash = (hash * 31 + seriesId.charCodeAt(i)) >>> 0;
-  return SKY_FIGURES[hash % SKY_FIGURES.length];
+  const figures = begun && Date.parse(begun) < GREW ? FIRST : SKY_FIGURES;
+  return figures[hash % figures.length];
 }
 
 /** A finished series draws its picture only when every one of its days was read. */
@@ -142,6 +177,45 @@ const WIDEST_FIGURE = 320;
 export const horizonDrop = (width: number) => (width * CURVE) / 2;
 
 export interface SkyPlace { x: number; y: number }
+
+/** Room around the figure for the light of its outer stars, in its own units. */
+const EDGE = 12;
+const ACROSS = FIGURE.width + EDGE * 2;
+const DOWN = FIGURE.height + EDGE * 2;
+
+/** A finished picture as `SkyPicture` draws it. */
+export const PICTURE_BOX = `${-EDGE} ${-EDGE} ${ACROSS} ${DOWN}`;
+
+/** How tall a picture this wide is, and where a place in the figure's box falls on it. */
+export function pictureGeometry(width: number) {
+  const scale = width / ACROSS;
+  return { height: DOWN * scale, place: ({ x, y }: SkyPlace): SkyPlace => ({ x: (x + EDGE) * scale, y: (y + EDGE) * scale }) };
+}
+
+/** The stars of a sky as a finger finds them. */
+export interface TouchSky {
+  /** Where each day's star is, the first day first. */
+  stars: SkyPlace[];
+  /** The stars that are out. One that is not would give the picture away. */
+  shown: boolean[];
+  /** For each star, where the lines that hold it end. */
+  threads: SkyPlace[][];
+}
+
+/** Until the picture is whole its lines run from star to star; then they are the figure's own. */
+export function touchSky(figure: SkyFigure, shown: boolean[], whole: boolean, place: (at: SkyPlace) => SkyPlace): TouchSky {
+  const { stars, lines } = planSky(figure, shown.length);
+  const threads = stars.map((star, day) => {
+    if (!whole) return lines.flatMap(({ from, to }) => (from === day && shown[to] ? [stars[to]] : to === day && shown[from] ? [stars[from]] : []));
+    return figure.lines.flatMap(([a, b]) => {
+      const ends = [figure.points[a], figure.points[b]];
+      const [one, other] = ends.map((end) => Math.hypot(end[0] - star.x, end[1] - star.y));
+      if (one + other > length(ends[0], ends[1]) + 0.01) return [];
+      return ends.filter((_, i) => (i ? other : one) > 0.01).map(([x, y]) => ({ x, y }));
+    });
+  });
+  return { stars: stars.map(place), shown, threads: threads.map((ends) => ends.map(place)) };
+}
 
 /** Where everything stands in a sky of this size. Today and the finish share it, so the sun lands where Today keeps its star. */
 export function skyGeometry(width: number, height: number, above = 0) {

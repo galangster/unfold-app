@@ -11,7 +11,7 @@ import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
  * Extracted from (tabs)/(today)/index.tsx for single-responsibility and testability.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated, {
@@ -26,7 +26,7 @@ import Animated, {
 
 import { Tracking } from '@/constants/fonts';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, Stroke, Page, Measure } from '@/constants/spacing';
+import { Spacing, PressOpacity, Stroke, Page, Measure, Layer } from '@/constants/spacing';
 import { Duration, Ease, Delay, beat, Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { alpha } from '@/components/ui';
@@ -50,7 +50,9 @@ import { Unveil } from '@/components/light/Unveil';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { lineToCarry } from '@/lib/reading-ending';
 import { titleWithPeriod } from '@/lib/display-title';
-import { isPictureWhole, skyFigureFor } from '@/lib/sky-figures';
+import { StarTouch } from '@/components/light/StarTouch';
+import { isPictureWhole, skyFigureFor, skyGeometry, touchSky } from '@/lib/sky-figures';
+import type { StarDay } from '@/lib/star-days';
 import { publishSkyFrame, skyHeight } from '@/lib/today-sky-frame';
 import { TextCap, Type } from '@/constants/typography';
 import { PressScale } from '@/components/ui/PressScale';
@@ -88,7 +90,17 @@ interface Props {
   readDays?: readonly number[];
   /** How many days this series has. */
   totalDays?: number;
+  /** What the stars know of their series, so a finger can ask one for its day. */
+  stars?: SeriesStars;
 }
+
+interface SeriesStars {
+  /** When the series was made. */
+  begun?: string;
+  dayOf?: (day: number) => StarDay;
+  onOpenDay?: (day: number) => void;
+}
+const Stars = createContext<SeriesStars>({});
 
 // ─── Character reveal for "Unfold" title (empty state) ──────────
 
@@ -594,6 +606,7 @@ function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation
   total: number;
 }) {
   const pictured = isPictureWhole(total, room.readDays);
+  const { begun } = useContext(Stars);
   return (
     <View>
       <QuietScene
@@ -602,7 +615,7 @@ function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation
         daysRead={room.readDays?.length ?? total}
         dawn="rests"
         whole={pictured}
-        title={pictured ? `Your ${total === 1 ? 'day' : 'days'} drew ${skyFigureFor(room.seriesKey).name}.` : seriesTitle}
+        title={pictured ? `Your ${total === 1 ? 'day' : 'days'} drew ${skyFigureFor(room.seriesKey, begun).name}.` : seriesTitle}
         line={subtitle}
       />
       {/* The recommendation carries the next step, with one link to create a
@@ -850,12 +863,18 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   const { reducedMotion } = useAccessibleAnimation();
   const place = useRef<View>(null);
   const shown = useSharedValue(1);
-  const kept = Array.from({ length: total }, (_, i) => (readDays ? readDays.includes(i + 1) : i < daysCompleted));
+  const { begun, dayOf, onOpenDay } = useContext(Stars);
+  const figure = skyFigureFor(seriesKey, begun);
+  const kept = useMemo(() => Array.from({ length: total }, (_, i) => (readDays ? readDays.includes(i + 1) : i < daysCompleted)), [daysCompleted, readDays, total]);
+  // The stars that are out, and the ring that waits for the next one.
+  const touchable = useMemo(() => touchSky(figure, kept.map((read, day) => read || day === next - 1), Boolean(whole), skyGeometry(width, height).place),
+    [figure, height, kept, next, whole, width]);
   const latest = readDays ? readDays.at(-1) ?? 0 : daysCompleted;
   const awake = landDay !== undefined;
   const lastLand = dawn === 'rests' && latest > 0 ? landFor(seriesKey, latest) : null;
   const land = lastLand && awake ? landAfter(seriesKey, landDay, lastLand) : lastLand;
   return (
+    <View style={styles.heroSky}>
     <View
       ref={place}
       collapsable={false}
@@ -868,12 +887,13 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
         accessibilityValue: { min: 0, max: 100, now: Math.round(progress) },
       } : null)}
       onLayout={() => place.current?.measureInWindow?.((x, y, w, h) => publishSkyFrame({ x, y, width: w, height: h }))}
-      style={styles.heroSky}
     >
-      <DaySky width={width} height={height} figure={skyFigureFor(seriesKey)} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined} open={land !== null && landEffect(land) !== null}>
+      <DaySky width={width} height={height} figure={figure} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined} open={land !== null && landEffect(land) !== null}>
         {/* The land the last sun came up over, with a little of its light. Once the series is finished its lines go on. */}
         {land ? <DayLand key={land} name={land} width={width} height={height} over still={!awake || reducedMotion} quiet={!awake} /> : null}
       </DaySky>
+    </View>
+      {dayOf && onOpenDay && total > 0 ? <StarTouch key={seriesKey} width={width} height={height} {...touchable} dayOf={dayOf} onOpen={onOpenDay} /> : null}
     </View>
   );
 }
@@ -884,6 +904,8 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
 const CHROME = 200;
 /** A title on two lines, its day and the button. */
 const WORDS_MIN_HEIGHT = 200;
+
+const NO_STARS: SeriesStars = {};
 
 export function DevotionalCard({
   state,
@@ -902,6 +924,7 @@ export function DevotionalCard({
   readDays,
   totalDays = 0,
   pageHeight,
+  stars = NO_STARS,
 }: Props) {
   const { entering } = useAccessibleAnimation();
   const appForegrounded = useAppForegrounded();
@@ -957,6 +980,7 @@ export function DevotionalCard({
   });
 
   return (
+    <Stars.Provider value={stars}>
     <Animated.View
       entering={entering(Arrive.soft(Delay.sm))}
       style={[inStack ? styles.rootInStack : styles.root, parallaxStyle,
@@ -1023,14 +1047,15 @@ export function DevotionalCard({
         />
       )}
     </Animated.View>
+    </Stars.Provider>
   );
 }
 
 // ─── Styles ─────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  // The sky reaches both sides of its column.
-  heroSky: { marginHorizontal: -Page.gutter, alignSelf: 'stretch' },
+  // The sky reaches both sides of its column, and what a star says may reach over the words below.
+  heroSky: { marginHorizontal: -Page.gutter, alignSelf: 'stretch', zIndex: Layer.above },
   heroWords: { alignItems: 'center', width: '100%', maxWidth: Measure.card, alignSelf: 'center' },
   heroDayTitle: { ...Type.block.title['4xl'], letterSpacing: Tracking.snug, textAlign: 'center' },
   heroDayTitleCompact: { ...Type.block.title.hero },
