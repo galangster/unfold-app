@@ -1,4 +1,4 @@
-import { isFromToday, lastSevenDays, partOfDay, pickLookBack } from '../journal-days';
+import { isFromToday, lastSevenDays, partOfDay, pickLookBack, writtenPages } from '../journal-days';
 import { pageTitle } from '../journal-pages';
 import { entryTexts, entryWords, openingWords } from '../journal-words';
 import type { JournalEntry, Note } from '../store';
@@ -72,7 +72,8 @@ describe('the older page', () => {
   });
 
   it('is never a note of invisible characters', () => {
-    expect(pickLookBack([], [note('n', at(-30), '<p>\u200b&zwnj;</p>')], NOW)).toBeNull();
+    expect(pickLookBack([], [note('n', at(-30), '<p>\u200b&zwnj;\u00ad</p>')], NOW)).toBeNull();
+    expect(writtenPages([], [{ ...note('n', at(-30), ''), title: '\u200b' }])).toEqual([]);
     expect(pickLookBack([], [{ ...note('n', at(-30), '<p>\u200b</p>'), title: 'A sermon worth coming back to' }], NOW)?.words).toBe('A sermon worth coming back to');
   });
 

@@ -889,12 +889,12 @@ export default function JournalHubScreen() {
       }
       lastScrollY.current = currentY;
 
-      if (activeSegment !== 'reflections' || entriesShown >= writtenEntries.length) return;
+      if (showSearch || activeSegment !== 'reflections' || entriesShown >= writtenEntries.length) return;
       const { contentSize, layoutMeasurement } = e.nativeEvent;
       const screensLeft = (contentSize.height - currentY) / layoutMeasurement.height - 1;
       if (screensLeft < 2) setEntriesShown(entriesShown + ENTRIES_AT_ONCE);
     },
-    [activeSegment, entriesShown, writtenEntries.length],
+    [activeSegment, entriesShown, showSearch, writtenEntries.length],
   );
 
   const reflectionsSwipeX = useSharedValue(0);

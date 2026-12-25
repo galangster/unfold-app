@@ -3,8 +3,12 @@ import { AccessibilityInfo } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 
 const mockPush = jest.fn();
+const mockSaveCopy = jest.fn();
+const mockRouter = { push: mockPush, setParams: jest.fn() };
+let mockParams: { save?: string } = {};
 let mockPanes: object | null = null;
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
+jest.mock('@/components/journal/SaveCopy', () => ({ SaveCopy: (props: object) => { mockSaveCopy(props); return null; } }));
 jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => jest.fn() }));
 jest.mock('@/hooks/useCalendarNow', () => ({ useCalendarNow: () => mockNow }));
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => ({}) }));
@@ -79,6 +83,18 @@ describe('the journal calendar', () => {
   const open = () => act(() => { tree = renderer.create(<JournalCalendarScreen />); });
   beforeEach(() => { mockPush.mockClear(); mockPanes = null; });
   afterEach(() => act(() => tree.unmount()));
+
+  it('offers a copy, at once when it was asked for elsewhere, and asks only once', () => {
+    open();
+    expect(mockSaveCopy.mock.lastCall[0].asked).toBe(false);
+    act(() => tree.unmount());
+    mockParams = { save: 'true' };
+    open();
+    expect(mockSaveCopy.mock.lastCall[0].asked).toBe(true);
+    mockSaveCopy.mock.lastCall[0].onAsked();
+    expect(mockRouter.setParams).toHaveBeenCalledWith({ save: '' });
+    mockParams = {};
+  });
 
   it.each([['on a phone', null], ['beside the month on an iPad', { axis: 'row', lead: 0, first: 400, gutter: 40, second: 400 }]])('shows the day %s, with this day in earlier years', (_, panes) => {
     mockPanes = panes;

@@ -1,6 +1,7 @@
 /** The journal, prayers, notes and what was saved. */
 import { appendJournalContent } from '@/lib/companion-journal';
 import { getTodayReaderDayNumber } from '@/lib/devotional-day-access';
+import { hasPages } from '@/lib/exported-pages';
 import { DAYS_KEPT } from '@/lib/note-merge';
 import { useUnfoldStore } from '@/lib/store';
 import { currentSeries } from './readings';
@@ -130,6 +131,19 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
     run: () => ({
       state: 'opened', go: true, text: 'Pick a day to see what you wrote on it.', title: 'Calendar',
       open: { label: 'Open', href: { pathname: '/(tabs)/(journal)/calendar' } }, form: 'book',
+    }),
+  },
+  {
+    id: 'journal.export',
+    group: 'journal',
+    icon: 'book',
+    title: 'Save a copy of my journal',
+    example: 'Export my journal',
+    run: () => (!hasPages(state().journalEntries, state().notes) ? {
+      state: 'dismissed', text: 'Nothing is written yet. Once something is, you can keep a copy of all of it.', title: 'Save a copy',
+    } : {
+      state: 'opened', go: true, text: 'Choose a PDF or a text file, and it’s yours to keep.', title: 'Save a copy',
+      open: { label: 'Open', href: { pathname: '/(tabs)/(journal)/calendar', params: { save: 'true' } } }, form: 'book',
     }),
   },
   {

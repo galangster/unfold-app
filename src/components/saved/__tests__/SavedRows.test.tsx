@@ -142,3 +142,11 @@ it.each([
     },
   });
 });
+
+it('keeps a whole highlight while searching, however late the match', () => {
+  const text = `${'Wait for the Lord. '.repeat(20)}Be strong.`;
+  const item = { id: 'a', source: 'bible', kind: 'highlight', text, color: 'yellow', createdAt: '', contextLabel: 'Psalm 27:14 (BSB)' } as unknown as SavedItem;
+  const view = render(<SavedRow item={item} colors={colors} isDark={false} query="strong" onPress={jest.fn()} />);
+  expect(view.queryByText(/…/)).toBeNull();
+  expect(view.getByText(new RegExp(`^"${text}"$`))).toBeTruthy();
+});

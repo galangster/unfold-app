@@ -12,14 +12,14 @@ export const NOTE_ORDERS = [
 
 export type NoteOrder = (typeof NOTE_ORDERS)[number]['id'];
 
-const KEY = 'unfold-note-order';
+export const NOTE_ORDER_KEY = 'unfold-note-order';
 
 export function readNoteOrder(): NoteOrder {
-  const kept = mmkvStorage.getItem(KEY);
+  const kept = mmkvStorage.getItem(NOTE_ORDER_KEY);
   return NOTE_ORDERS.find(({ id }) => id === kept)?.id ?? 'edited';
 }
 
-export const keepNoteOrder = (order: NoteOrder) => mmkvStorage.setItem(KEY, order);
+export const keepNoteOrder = (order: NoteOrder) => mmkvStorage.setItem(NOTE_ORDER_KEY, order);
 
 /** The date a note goes by in this order. */
 export const noteDate = (note: Note, order: NoteOrder) => (order === 'created' ? note.createdAt : note.updatedAt);

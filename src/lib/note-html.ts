@@ -7,15 +7,17 @@
  * NoteEditor component so list surfaces don't import a full editor.
  */
 
+import { listCounter, noteTokens } from '@/lib/note-lists';
+
 /** `&`, `<`, `>` are the three that can change the parsed structure. */
 export function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-const NAMED_ENTITIES = new Map([['nbsp', ' '], ['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"], ['zwnj', '\u200c'], ['zwj', '\u200d']]);
+const NAMED_ENTITIES = new Map([['nbsp', ' '], ['amp', '&'], ['lt', '<'], ['gt', '>'], ['quot', '"'], ['apos', "'"], ['zwnj', '\u200c'], ['zwj', '\u200d'], ['mdash', '—'], ['ndash', '–'], ['hellip', '…'], ['lsquo', '‘'], ['rsquo', '’'], ['ldquo', '“'], ['rdquo', '”']]);
 
 /** Reads each entity once, so words about "&lt;" are not read twice. */
-function decodeEntities(text: string): string {
+export function decodeEntities(text: string): string {
   return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, decimal, hex, name) => {
     if (name) return NAMED_ENTITIES.get(name.toLowerCase()) ?? whole;
     const code = decimal ? parseInt(decimal, 10) : parseInt(hex, 16);
@@ -35,40 +37,19 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
-const INVISIBLE = /[\u00a0\u200b-\u200d\u2060\ufeff]/g;
+const INVISIBLE = /[\u00a0\u00ad\u200b-\u200d\u2060\ufeff]/g;
 
 /** Whether nothing in the text can be seen. */
 export const isBlank = (text: string) => !text.replace(INVISIBLE, '').trim();
-/** Further in than anyone indents. A damaged note cannot ask for more. */
-const DEEPEST_ITEM = 20;
 const BLOCK_TAGS = /^(p|li|h[1-6]|blockquote|div|pre|ul|ol)$/;
 
 /** One line of a note. The mark is what a list puts in front of it, never what the reader typed. */
 interface NoteLine { mark: string; text: string }
 
-const ROMAN: [number, string][] = [[10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
-
-function roman(count: number): string {
-  let left = count;
-  return ROMAN.map(([value, letters]) => {
-    const times = Math.floor(left / value);
-    left -= times * value;
-    return letters.repeat(times);
-  }).join('');
-}
-
-/** A numbered item as the editor shows it. The iOS editor counts in letters, then in roman numerals, further in. */
-function itemNumber(count: number, depth: number, isFlatList: boolean): string {
-  if (!isFlatList || depth % 3 === 0) return `${count}.`;
-  if (depth % 3 === 1) return `${String.fromCharCode(97 + ((count - 1) % 26))}.`;
-  return `${roman(count)}.`;
-}
-
 function noteLines(content: string): NoteLine[] {
   if (!isHtmlContent(content)) return content.trim().split('\n').map((text) => ({ mark: '', text }));
   const lines: NoteLine[] = [];
-  // `counts` is how many items a list has had, by how far in they are.
-  const lists: { ordered: boolean; before: number; counts: number[] }[] = [];
+  const lists = listCounter();
   let text = '';
   let mark = '';
   let inPre = false;
@@ -81,8 +62,7 @@ function noteLines(content: string): NoteLine[] {
     text = '';
   };
 
-  const tokens = content.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([a-z][a-z0-9]*)\b([^<>]*)>|[^<]+|</gi);
-  for (const [token, slash, rawName, attributes] of tokens) {
+  for (const [token, slash, rawName, attributes] of noteTokens(content)) {
     if (!rawName) {
       const words = decodeEntities(inPre ? token : token.replace(/\s+/g, ' '));
       if (!words.trim() && !text) continue;
@@ -100,28 +80,15 @@ function noteLines(content: string): NoteLine[] {
     endLine();
     if (name === 'pre') inPre = !slash;
     if (name === 'ul' || name === 'ol') {
-      const start = Number(/\bstart="(\d+)"/i.exec(attributes)?.[1] ?? 1);
-      if (slash) lists.pop();
-      else lists.push({ ordered: name === 'ol', before: start - 1, counts: [] });
+      if (slash) lists.end();
+      else lists.start(name, attributes);
     } else if (name === 'li') {
       mark = '';
       if (slash) continue;
-      const list = lists[lists.length - 1];
-      // Lists written on iOS are flat and say how deep each item is. The editor
-      // stores an item that is not indented as level 2.
-      const level = /data-level="(\d+)"/i.exec(attributes)?.[1];
-      const depth = Math.min(Math.max(level === undefined ? lists.length - 1 : Number(level) - 2, 0), DEEPEST_ITEM);
-      const checked = /data-checked="(true|false)"/i.exec(attributes)?.[1];
-      let bullet = '•';
-      if (checked) bullet = checked === 'true' ? '☑' : '☐';
-      else if (list?.ordered) {
-        list.counts[depth] = (list.counts[depth] ?? (depth === lists.length - 1 ? list.before : 0)) + 1;
-        list.counts.length = depth + 1;
-        bullet = itemNumber(list.counts[depth], depth, level !== undefined);
-      }
-      mark = `${'  '.repeat(depth)}${bullet} `;
+      const item = lists.item(attributes);
+      mark = `${'  '.repeat(item.depth)}${item.mark} `;
     } else if (name === 'p') {
-      if (slash && paragraphIsEmpty && lists.length === 0) lines.push({ mark: '', text: '' });
+      if (slash && paragraphIsEmpty && lists.open === 0) lines.push({ mark: '', text: '' });
       paragraphIsEmpty = !slash;
     }
   }

@@ -683,6 +683,7 @@ describe('performFullLocalReset', () => {
     mockCacheEntries.push(
       'share-card-1700000000000.png',
       'My Devotional.pdf',
+      'Unfold journal 2026-12-25.md',
       'Devotional.PDF',
       // Survivors: TTS cache (owned by clearAudioCache), bug-report export,
       // expo-print's scratch directory, unrelated files.
@@ -699,6 +700,7 @@ describe('performFullLocalReset', () => {
     const deleted = deletedPaths();
     expect(deleted).toContain('file:///cache/share-card-1700000000000.png');
     expect(deleted).toContain('file:///cache/My Devotional.pdf');
+    expect(deleted).toContain('file:///cache/Unfold journal 2026-12-25.md');
     expect(deleted).toContain('file:///cache/Devotional.PDF');
     for (const survivor of ['tts_abc123.mp3', 'unfold-bug-report-2026-09-02.json', 'Print', 'some-image.jpg', 'SQLite']) {
       expect(deleted).not.toContain(`file:///cache/${survivor}`);
