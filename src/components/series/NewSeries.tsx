@@ -15,6 +15,7 @@ import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useChapteredSeriesSwitch } from '@/hooks/useChapteredSeriesEnabled';
 import { useFrozenWhile } from '@/hooks/useFrozenWhile';
 import { generateDiagnosticQuestions } from '@/lib/devotional-service';
+import { doorAt } from '@/lib/doors/catalog';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
 import { Touch } from '@/lib/haptics';
 import { canSaveLifeContext, hasLifeContextAnswer } from '@/lib/life-context';
@@ -48,8 +49,8 @@ const WAITS_STILL = 2600;
  */
 export function NewSeries() {
   const router = useRouter();
-  /** `feeling`: a word just picked on the feelings page. `again`: the answers just given, to be changed. */
-  const { feeling, again } = useLocalSearchParams<{ feeling?: string; again?: string }>();
+  /** `feeling`: a word just picked on the feelings page. `again`: the answers just given, to be changed. `door`: the one they came in through. */
+  const { feeling, again, door } = useLocalSearchParams<{ feeling?: string; again?: string; door?: string }>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -57,11 +58,13 @@ export function NewSeries() {
   const session = useRef(captureSyncSession());
 
   const [before] = useState(() => (again ? useUnfoldStore.getState().user : null));
-  const [stop, setStop] = useState<Stop>('word');
+  // What stands behind the door is chosen already, so they come in at the next question.
+  const [through] = useState(() => doorAt(door));
+  const [stop, setStop] = useState<Stop>(through ? 'tell' : 'word');
   // A word or a study, never both: an idea from Today is kept as a theme with the ordinary kind of series.
-  const [studied] = useState<Study | undefined>(() => (before?.selectedType && before.selectedType !== 'personal' ? { type: before.selectedType, subject: before.selectedStudySubject } : undefined));
-  const [theme, setTheme] = useState(studied ? undefined : before?.selectedTheme);
-  const [set, setSet] = useState(() => Math.max(0, WORD_SETS.findIndex((words) => words.some((word) => word.id === before?.selectedTheme))));
+  const [studied] = useState<Study | undefined>(() => (through?.type ? { type: through.type, subject: through.subject } : before?.selectedType && before.selectedType !== 'personal' ? { type: before.selectedType, subject: before.selectedStudySubject } : undefined));
+  const [theme, setTheme] = useState(through ? through.theme : studied ? undefined : before?.selectedTheme);
+  const [set, setSet] = useState(() => Math.max(0, WORD_SETS.findIndex((words) => words.some((word) => word.id === theme))));
   const [study, setStudy] = useState(studied);
   const [studying, setStudying] = useState(false);
   const [situation, setSituation] = useState(() => {
@@ -303,13 +306,16 @@ export function NewSeries() {
     if (giving) setGiving(false);
     else if (stop === 'far') goTo(asked ? 'ask' : 'tell');
     else if (stop === 'ask') goTo('tell');
-    else if (stop === 'tell') goTo('word');
+    else if (stop === 'tell' && through) {
+      if (owns()) forgetReplacedSeriesUnlessPending();
+      router.replace({ pathname: '/doors', params: { from: through.place } });
+    } else if (stop === 'tell') goTo('word');
     else {
       // Leaving before a new series is asked for keeps the current one.
       if (owns()) forgetReplacedSeriesUnlessPending();
       router.dismissTo('/(tabs)/(today)');
     }
-  }, [asked, giving, goTo, going, owns, router, settle, stop]);
+  }, [asked, giving, goTo, going, owns, router, settle, stop, through]);
   useEffect(() => {
     const pressed = BackHandler.addEventListener('hardwareBackPress', () => { back(); return true; });
     return () => pressed.remove();

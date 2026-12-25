@@ -240,6 +240,7 @@ function RootLayoutNav() {
         <Stack.Screen name="feelings" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         {/* One land goes on through these two, so nothing moves between them. */}
         <Stack.Screen name="new-series" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
+        <Stack.Screen name="doors" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen name="generating" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen
@@ -250,6 +251,7 @@ function RootLayoutNav() {
             contentStyle: { backgroundColor: Fixed.black },
           }}
         />
+        <Stack.Screen name="pass-light" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen
           name="paywall"
           options={{
@@ -282,6 +284,15 @@ function RootLayoutNav() {
           options={{
             presentation: 'fullScreenModal',
             animation: 'fade',
+          }}
+        />
+        <Stack.Screen
+          name="year"
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'fade',
+            // A sideways drag turns the ring.
+            gestureEnabled: false,
           }}
         />
         <Stack.Screen

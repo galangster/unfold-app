@@ -4,6 +4,7 @@ import { disposeAmbientAudio } from './ambient-audio';
 import { AMBIENT_AUDIO_PERSIST_NAME, AMBIENT_AUDIO_INITIAL_STATE, useAmbientAudioState } from './ambient-audio-state';
 import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
 import { leaveMeditation } from './meditation/player';
+import { YEAR_CHOICE_DEFAULTS, YEAR_CHOICE_KEY, useYearChoice } from './church-year-choice';
 import { MEDITATION_DEFAULTS, MEDITATION_STORAGE_KEY, useMeditationChoices } from './meditation/state';
 /**
  * Canonical full data reset.
@@ -111,6 +112,7 @@ import {
   clearVoiceCheckInLocalData,
 } from '@/lib/voice-check-ins';
 import { NOTE_ORDER_KEY } from '@/lib/note-order';
+import { UNNAMED_KEY } from '@/lib/light-link';
 import { applyTouchSetting, TOUCH_ENABLED_KEY } from '@/lib/touch-setting';
 import { WRITING_DRAFTS_KEY } from '@/lib/writing-drafts';
 import { WRITING_HELD_SINCE_KEY, WRITING_SYNC_BASES_KEY } from '@/lib/writing-sync-base';
@@ -128,6 +130,7 @@ import {
 export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   AMBIENT_AUDIO_PERSIST_NAME,
   MEDITATION_STORAGE_KEY,
+  YEAR_CHOICE_KEY,
   FEATURE_ANNOUNCEMENTS_KEY,
   'unfold-storage',
   'unfold-companion-chat',
@@ -177,6 +180,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   SUCCESS_CUE_LEDGER_KEY,
   RECENT_SEARCHES_KEY,
   TOUCH_ENABLED_KEY,
+  UNNAMED_KEY,
   // The read-aloud player of older versions kept the last day it played.
   'audio-player-state',
   // NOTE: 'unfold-trial-notification' is an MMKV INSTANCE id, not a key here — cleared via clearTrialNotificationMirror() below (REVM-8).
@@ -296,6 +300,7 @@ export function performFullLocalReset(options: FullResetOptions = {}): Promise<F
   useAmbientAudioState.getState().patch({ ...AMBIENT_AUDIO_INITIAL_STATE });
   leaveMeditation();
   useMeditationChoices.setState(MEDITATION_DEFAULTS);
+  useYearChoice.setState(YEAR_CHOICE_DEFAULTS);
   invalidateRevenueCatIdentityReadiness();
   useUIState.getState().clearRevenueCatResolved();
   let tracked: Promise<FullResetResult>;

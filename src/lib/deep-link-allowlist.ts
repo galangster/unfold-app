@@ -17,8 +17,12 @@
  *   - Notification taps never travel as URLs (expo-notifications response
  *     listener → router.replace in src/lib/push-notification-helpers.ts), so
  *     they bypass this layer entirely.
- *   - No universal links / associated domains and no Android VIEW intent
- *     filters are configured; no share flow emits an `unfold://` URL.
+ *   - The one universal link is `https://unfoldapp.co/v#…`, a verse sent as a
+ *     light. `+native-intent` reads it with `src/lib/light-link.ts` before this
+ *     layer, which turns away every other web link: a page of the website must
+ *     not open a page of the app because the two share a path.
+ *     No Android VIEW intent filters are configured; no share flow emits an
+ *     `unfold://` URL.
  *   - Info.plist registers a second scheme, `com.unfoldapp.ios`; the parser
  *     is scheme-agnostic so it is treated exactly like `unfold`.
  *
@@ -126,6 +130,7 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
   // plain paywall only.
   '/paywall': { params: {} },
   '/life-update': { params: {} },
+  '/year': { params: {} },
   // Any id, not the current list: the screen ignores ids it does not know, so a
   // link built from newer content still opens the list.
   '/feelings': { params: { feeling: id() } },
@@ -180,6 +185,7 @@ export const EXTERNAL_ROUTE_ALLOWLIST: Readonly<Record<string, RouteSchema>> = {
 /** File routes that exist but must never be opened from outside the app. */
 export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
   '/unfolded', // the recap; opened from a finished series' page once there are days to look back on
+  '/pass-light', // the reader's own share; a verse someone sent opens in the Bible reader
   '/generating', // transitional screen, meaningful only mid-flow
   '/day-menu', // in-reader sheet that needs reader context
   // Guided meditation, not open to readers yet
@@ -187,6 +193,7 @@ export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
   '/method', // a study method over the reading it belongs to
   '/qa-ambient-sound', // Future sound QA; explicit in-app entry only
   '/new-series', // Today's New Series runs the creation gate and the end-series confirm first
+  '/doors', // the way to a new series from Today, with the same steps before it
   // Onboarding is gated by its in-app callers. A finished reader skips
   // its paywall step, and ?startAt= can pass it. `/` sends a finished reader to
   // Today and shows a new one the welcome screen that leads into onboarding.
@@ -219,6 +226,7 @@ const PUBLIC_GROUP_ONLY_ROUTES: ReadonlyMap<string, string> = new Map([
 export type DeepLinkRejectionReason =
   | 'malformed'
   | 'too-long'
+  | 'web-link'
   | 'unknown-group'
   | 'blocked-route'
   | 'unknown-route'
@@ -239,7 +247,8 @@ interface ParsedExternalUrl {
 
 const SCHEME_PATTERN = /^([a-z][a-z0-9+.-]*):(.*)$/i;
 /** Schemes whose first component is an authority (host[:port]) rather than a path segment. */
-const AUTHORITY_SCHEMES: ReadonlySet<string> = new Set(['http', 'https', 'exp', 'exps']);
+const AUTHORITY_SCHEMES: ReadonlySet<string> = new Set(['exp', 'exps']);
+const WEB_LINK = /^https?:/i;
 
 function safeDecode(value: string): string | null {
   try {
@@ -252,8 +261,8 @@ function safeDecode(value: string): string | null {
 /**
  * Reduce a URL to its path + query. Custom schemes (`unfold://reveal?…`,
  * `unfold:///reveal`, `com.unfoldapp.ios://paywall`) keep the "host" as the
- * first path segment — that is how expo-router reads them; web / Expo Go
- * URLs drop their authority. Plain paths pass through unchanged.
+ * first path segment — that is how expo-router reads them; Expo Go URLs
+ * drop their authority. Plain paths pass through unchanged.
  */
 function stripSchemeAndAuthority(url: string): string {
   const match = SCHEME_PATTERN.exec(url);
@@ -352,6 +361,7 @@ function isValidParam(schema: ParamSchema, value: string): boolean {
 export function resolveExternalDeepLink(url: string): DeepLinkDecision {
   if (typeof url !== 'string') return { allowed: false, reason: 'malformed' };
   if (url.length > MAX_URL_LENGTH) return { allowed: false, reason: 'too-long' };
+  if (WEB_LINK.test(url)) return { allowed: false, reason: 'web-link' };
 
   const parsed = parseExternalUrl(url);
   if (typeof parsed === 'string') return { allowed: false, reason: parsed };

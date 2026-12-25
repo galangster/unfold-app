@@ -29,7 +29,7 @@ import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Fixed } from '@/constants/colors';
 import { Touch } from '@/lib/haptics';
 
-interface ScriptureTextStyle {
+export interface ScriptureTextStyle {
   fontFamily: string;
   fontSize: number;
   lineHeight: number;

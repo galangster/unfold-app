@@ -82,7 +82,7 @@ import {
   type UnfoldEditorChangeHtmlEvent,
   type UnfoldEditorScriptureRefsEvent,
 } from 'unfold-editor';
-import { referenceToRoute, routeToReference } from '@/lib/bible-constants';
+import { parseCitationSpans, referenceToRoute, routeToReference } from '@/lib/bible-constants';
 import {
   NOTEBOOK_TOOLBAR_BOTTOM_PADDING_IOS,
   NOTEBOOK_TOOLBAR_TOTAL_HEIGHT,
@@ -311,6 +311,11 @@ type NoteParams = {
   /** Tells one new note from the next begun on the same screen. */
   begun?: string;
 };
+
+/** The verses a new note was begun on, so that they lead to it. "John 3:16, 18" is two places. */
+const refsOf = (reference = ''): ScriptureRef[] => (parseCitationSpans(reference) ?? []).map(({ bookId, chapter, verse, verseEnd }) => ({
+  reference: routeToReference({ bookId, chapter, verse, verseEnd }) ?? reference, bookId, chapter, verse, verseEnd,
+}));
 
 /** What a note was opened with. The next one on the same screen has none of it. */
 const OPENED_WITH = {
@@ -575,7 +580,7 @@ function NoteEditor({ ref, params, creation, beside, onFirstSave, onGone, onLigh
     text: string;
   } | null>(null);
   const [scriptureRefs, setScriptureRefs] = useState<ScriptureRef[]>(
-    existingNote?.scriptureRefs ?? [],
+    () => existingNote?.scriptureRefs ?? (params.noteId ? [] : refsOf(params.reference)),
   );
 
   // Convert legacy plain-text/markdown to HTML for TipTap

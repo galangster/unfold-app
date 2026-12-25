@@ -1,4 +1,4 @@
-import { FIELD_KIT, lineEffect } from '@/components/light/light-lines';
+import { DUST_KIT, FIELD_KIT, lineEffect } from '@/components/light/light-lines';
 
 /**
  * The sky behind a reader's library: stars at three depths, and one river of
@@ -6,21 +6,10 @@ import { FIELD_KIT, lineEffect } from '@/components/light/light-lines';
  * nearer a thing is, the more it moves with the finger.
  */
 const SOURCE = `${FIELD_KIT}
+${DUST_KIT}
 uniform float u_x;        // how far the sky has been moved
 uniform float u_told;     // how far the light has come: 0 to 1
 
-float hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
-
-// One star in some of the squares of a grid.
-float dust(float2 p, float size, float far) {
-  float2 cell = floor(p / size);
-  float much = hash(cell + far);
-  if (much < 0.52) { return 0.0; }
-  float2 spot = (cell + 0.15 + 0.7 * float2(hash(cell + far + 3.1), hash(cell + far + 7.7))) * size;
-  float r = length(p - spot);
-  float beat = 0.72 + 0.28 * sin(u_t * (0.5 + much) + much * 40.0);
-  return ink(r, 1.0 + (much - 0.52) * 2.8) * (much - 0.2) * beat;
-}
 float river(float x) { return 0.50 + 0.105 * sin(x * 0.0061 + 0.8) + 0.045 * sin(x * 0.0139 + 2.1); }
 
 half4 main(float2 p) {

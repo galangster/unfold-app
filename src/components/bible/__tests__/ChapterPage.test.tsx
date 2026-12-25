@@ -161,6 +161,39 @@ describe('ChapterPage', () => {
     expect(onReadTo).toHaveBeenCalledWith(PSALM_117, 2);
   });
 
+  it('marks today’s reading as a thread and an older one where it begins, one for each place', () => {
+    const reading = (key: string, from: number, to: number, today: boolean) => ({ kind: 'reading' as const, key, from, to, today, now: today, at: 0, devotionalId: 'd', series: '', dayNumber: 1, title: '', words: '' });
+    const place = (secondBottom: number) => act(() => {
+      mockBlock.onPlace!(mockBlock.contentKey!, 'phone', [
+        { verse: 1, opens: true, top: 0, bottom: 400 },
+        { verse: 2, opens: true, top: 400, bottom: secondBottom },
+      ], STANDS);
+      jest.advanceTimersByTime(1_000);
+    });
+    const marks = () => tree!.root.findAll((node) => typeof node.props.now === 'boolean' && typeof node.type !== 'string').map(({ props: { now, top, bottom } }) => ({ now, top, bottom }));
+    draw({ story: [reading('today', 2, Infinity, true), reading('old', 2, 2, false), reading('older', 1, 1, false)] });
+    expect(marks()).toEqual([]);
+    place(460);
+    expect(marks()).toEqual([{ now: true, top: 400, bottom: 460 - 12 }, { now: false, top: 18, bottom: 400 - 12 }]);
+    // The verses moved, as when a larger type arrives.
+    place(520);
+    expect(marks()[0].bottom).toBe(520 - 12);
+  });
+
+  it('marks a reading that begins or ends on a verse this translation leaves out by the verses that are here', () => {
+    const reading = (key: string, from: number, to: number) => ({ kind: 'reading' as const, key, from, to, today: true, now: true, at: 0, devotionalId: 'd', series: '', dayNumber: 1, title: '', words: '' });
+    draw({ story: [reading('ends', 2, 3), reading('begins', 5, 6)] });
+    act(() => {
+      mockBlock.onPlace!(mockBlock.contentKey!, 'phone', [
+        { verse: 1, opens: true, top: 0, bottom: 400 }, { verse: 2, opens: true, top: 400, bottom: 460 },
+        { verse: 4, opens: true, top: 460, bottom: 500 }, { verse: 6, opens: true, top: 500, bottom: 600 },
+      ], STANDS);
+      jest.advanceTimersByTime(1_000);
+    });
+    const marks = tree!.root.findAll((node) => typeof node.props.now === 'boolean' && typeof node.type !== 'string').map(({ props: { top, bottom } }) => [top, bottom]);
+    expect(marks).toEqual([[400, 460 - 12], [500, 600 - 12]]);
+  });
+
   it('takes the verses a held finger goes over, and goes along at the foot of the screen', () => {
     const onHoldVerse = jest.fn();
     draw({ onHoldVerse, contentStyle: { paddingTop: 60 } });

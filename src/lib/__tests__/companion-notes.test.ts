@@ -4,8 +4,9 @@ const note = (id: string, text: string, at = 1) => ({ id, text, at });
 
 describe('reading back what the companion remembers', () => {
   it('is on with nothing kept until something is stored', () => {
-    expect(resolveCompanionMemory(undefined)).toEqual({ on: true, notes: [] });
-    expect(resolveCompanionMemory({ on: false })).toEqual({ on: false, notes: [] });
+    expect(resolveCompanionMemory(undefined)).toEqual({ on: true, readsNotes: true, notes: [] });
+    expect(resolveCompanionMemory({ on: false })).toEqual({ on: false, readsNotes: true, notes: [] });
+    expect(resolveCompanionMemory({ readsNotes: false })).toEqual({ on: true, readsNotes: false, notes: [] });
   });
 
   it('leaves out what is malformed, and keeps the newest when there are too many', () => {

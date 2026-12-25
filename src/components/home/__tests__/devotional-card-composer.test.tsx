@@ -94,15 +94,9 @@ jest.mock('expo-router', () => ({
   },
 }));
 
-// Cuts off the whole empty/journey-complete subtree (store, api-config,
-// qa-tools, expo-haptics, expo-router's useRouter). The journey-complete tests
-// render the card's fallback to stand in for a recommendation that failed.
-let mockRecommendationFailed = false;
+// Cuts off what these cards lead to (store, expo-image, expo-router's useRouter).
 jest.mock('@/components/journal/CrisisHelp', () => ({ CrisisHelp: 'CrisisHelp' }));
-jest.mock('../RecommendedSeriesCard', () => ({
-  RecommendedSeriesCard: ({ renderFallback }: { renderFallback?: () => React.ReactNode }) =>
-    (mockRecommendationFailed && renderFallback ? renderFallback() : null),
-}));
+jest.mock('../DoorsCard', () => ({ DoorsCard: 'DoorsCard' }));
 
 jest.mock('@/components/ui', () => ({
   alpha: (color: string, opacity: number) => `${color}:${opacity}`,
@@ -279,10 +273,6 @@ function findByLabel(tree: any, label: string) {
 // ─── Tests ──────────────────────────────────────────────────────
 
 describe('DevotionalCard journey-complete next steps', () => {
-  afterEach(() => {
-    mockRecommendationFailed = false;
-  });
-
   function journeyCompleteState(onCreateNew = jest.fn()): DevotionalCardState {
     return {
       type: 'journey-complete',
@@ -292,10 +282,10 @@ describe('DevotionalCard journey-complete next steps', () => {
     };
   }
 
-  it('leaves the next step to the recommendation instead of a second Create series button', () => {
-    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} />);
-    expect(findByLabel(tree, 'Create series')).toHaveLength(0);
-    expect(textContent(tree.root)).not.toContain('Create series');
+  it('leads to the doors, with the way to create a series beside them', () => {
+    const onCreateNew = jest.fn();
+    const tree = renderInAct(<DevotionalCard state={journeyCompleteState(onCreateNew)} />);
+    expect(tree.root.findByType('DoorsCard' as any).props.onChooseOther).toBe(onCreateNew);
     act(() => tree.unmount());
   });
 
@@ -339,18 +329,6 @@ describe('DevotionalCard journey-complete next steps', () => {
     expect(at(20_001).name).not.toBe(at(20_000).name);
   });
 
-  it('keeps Create series as the one next step when no recommendation can show', () => {
-    mockRecommendationFailed = true;
-    const onCreateNew = jest.fn();
-    const tree = renderInAct(<DevotionalCard state={journeyCompleteState(onCreateNew)} />);
-    expect(textContent(tree.root).match(/Create series/g)).toHaveLength(1);
-    act(() => findByLabel(tree, 'Create series')[0].props.onPress());
-    expect(onCreateNew).toHaveBeenCalledTimes(1);
-    act(() => tree.unmount());
-  });
-});
-
-describe('DevotionalCard composer integration', () => {
   it('opens the same next reading without assigning it to yesterday', () => {
     const onReveal = jest.fn();
     const state = makeRevealReadyState({ dayLabel: 'Overdue', onReveal });

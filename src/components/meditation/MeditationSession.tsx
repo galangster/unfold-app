@@ -117,7 +117,9 @@ function Progress({ session }: { session: Session }) {
 }
 
 /** The meditation itself: a line at a time over the sky, and controls that go out when they aren't needed. */
-export function MeditationSession({ calm, seconds, breath, lane, insetTop, insetBottom, onLeave }: {
+export function MeditationSession({ calm, seconds, breath, lane, insetTop, insetBottom, onLeave, onWrite }: {
+  /** It began at a reading, so what came up can be written on that day's page. */
+  onWrite?: () => void;
   /** How far the sky has cleared. The session clears it as it goes. */
   calm: SharedValue<number>;
   /** The clock of the sky, and how far its breath is moved to breathe with the words. */
@@ -200,6 +202,7 @@ export function MeditationSession({ calm, seconds, breath, lane, insetTop, inset
         <Text accessibilityRole="header" style={[styles.endTitle, { color: colors.text }]}>{meditation.title}</Text>
         <Text style={[styles.endLine, { color: colors.textMuted }]}>{`${spoken(session.seconds)} with ${meditation.reference}`}</Text>
         <Button size="hero" fullWidth lit label="Amen" onPress={() => { leaveMeditation(); onLeave(true); }} style={styles.amen} testID="meditation-amen" />
+        {onWrite ? <Button variant="ghost" label="Write a line" onPress={() => { leaveMeditation(); onWrite(); }} style={styles.write} /> : null}
       </Animated.View>
     );
   }
@@ -298,5 +301,6 @@ const styles = StyleSheet.create({
   end: { position: 'absolute', bottom: 0, paddingHorizontal: Spacing['6'], alignItems: 'center' },
   endTitle: { ...Typography.displayLg, textAlign: 'center' },
   endLine: { ...Type.block.text.base, textAlign: 'center', marginTop: Spacing['2'] },
+  write: { marginTop: Spacing['2'] },
   amen: { marginTop: Spacing['8'], maxWidth: Measure.action },
 });

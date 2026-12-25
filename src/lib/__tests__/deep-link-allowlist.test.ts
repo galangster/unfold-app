@@ -31,6 +31,7 @@ function expectRejected(url: string, reason?: string) {
 describe('deep-link allowlist — legitimate producers', () => {
   it('opens life updates without accepting an external generation shortcut', () => {
     expectAllowed('unfold://life-update', '/life-update');
+    expectAllowed('unfold://year', '/year');
     expectRejected('unfold://life-update?next=series');
   });
 
@@ -92,11 +93,18 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold:paywall', '/paywall');
   });
 
-  it('accepts forward-compatible web / Expo Go forms by dropping the authority', () => {
-    expectAllowed('https://unfoldapp.co/paywall', '/paywall');
-    expectAllowed('https://unfoldapp.co:443/how-it-works?', '/how-it-works');
+  it('accepts the Expo Go form by dropping the authority', () => {
     expectAllowed('exp://192.168.1.20:8081/--/reader?bookId=43&chapter=3', '/reader');
   });
+
+  it.each([
+    'https://unfoldapp.co/paywall',
+    'https://unfoldapp.co:443/how-it-works?',
+    'https://unfoldapp.co/',
+    'HTTPS://unfoldapp.co/settings?section=data',
+    'http://unfoldapp.co/reader?bookId=43&chapter=3',
+    'https:paywall',
+  ])('turns away the web link %s', (url) => expectRejected(url, 'web-link'));
 
   it('accepts the devotional-ready reveal shape (notification payload params)', () => {
     expectAllowed(

@@ -20,7 +20,7 @@ export const PATH_FOOT = Size.action + Size.touch + Spacing[3] + Spacing[4];
  * When its words change, the new ones come up over the old, which stay until
  * they are covered, so the gold never dims.
  */
-export function PathFoot({ label, onPress, disabled, over, under, away = false }: {
+export function PathFoot({ label, onPress, disabled, over, under, away = false, lane: given }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
@@ -28,9 +28,12 @@ export function PathFoot({ label, onPress, disabled, over, under, away = false }
   under?: ReactNode;
   /** Nothing can be done just now. */
   away?: boolean;
+  /** Where it stands when the picture leaves it a side of the page. */
+  lane?: ReturnType<typeof usePathFootLane>;
 }) {
   const insets = useSafeAreaInsets();
-  const lane = usePathFootLane();
+  const middle = usePathFootLane();
+  const lane = given ?? middle;
   const { entering, exiting } = useAccessibleAnimation();
   return (
     <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }} style={styles.sticks} pointerEvents="box-none">

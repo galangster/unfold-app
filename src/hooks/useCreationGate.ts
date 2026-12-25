@@ -38,13 +38,14 @@ export function useCreationGate() {
     );
   }, []);
 
-  const gate = useCallback((): boolean => {
-    const hasSeenOffer = mmkvStorage.getItem(EXCLUSIVE_OFFER_SEEN_KEY) === 'true';
-    const action = getChurnedCreationGateAction({
-      policy,
-      hasSeenExclusiveOffer: hasSeenOffer,
-    });
+  /** What the gate would do now, without doing it. */
+  const decide = useCallback(() => getChurnedCreationGateAction({
+    policy,
+    hasSeenExclusiveOffer: mmkvStorage.getItem(EXCLUSIVE_OFFER_SEEN_KEY) === 'true',
+  }), [policy]);
 
+  const gate = useCallback((): boolean => {
+    const action = decide();
     if (action === 'allow') return true;
     if (action === 'blocked') {
       notifyPendingSubscriptionCheck();
@@ -59,7 +60,7 @@ export function useCreationGate() {
     // PUSH would append a new key for every denied Journal text event.
     router.navigate('/paywall');
     return false;
-  }, [policy, router, notifyPendingSubscriptionCheck]);
+  }, [decide, router, notifyPendingSubscriptionCheck]);
 
   // Burn the once-ever offer only when the sheet actually put one on screen.
   // Writing the flag unconditionally meant a sheet that failed to load a package
@@ -86,6 +87,7 @@ export function useCreationGate() {
   return {
     policy,
     isPremium,
+    decide,
     gate,
     showExclusiveOffer,
     dismissOffer,

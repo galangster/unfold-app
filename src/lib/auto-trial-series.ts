@@ -27,9 +27,9 @@ export function namesNextPick(d?: { seriesArc?: { seriesKind?: unknown } | null 
 }
 
 /**
- * The series picked for after this one, which comes with its last day. Today
- * offers the stored pick after a trial's series and the free first days only,
- * and asks the server for one after any other, so nothing else may name it.
+ * The series picked for after this one, which comes with its last day. It
+ * leads the doors after a trial's series and the free first days only, so
+ * nothing may name it after any other.
  */
 export function getStoredNextPick(devotional: Devotional): NextPick | null {
   if (!namesNextPick(devotional)) return null;

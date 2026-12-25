@@ -30,10 +30,6 @@ describe('debug seed routes', () => {
     path.join(__dirname, '../../app/(tabs)/(today)/index.tsx'),
     'utf-8',
   );
-  const recommendedSeriesCardSource = fs.readFileSync(
-    path.join(__dirname, '../../components/home/RecommendedSeriesCard.tsx'),
-    'utf-8',
-  );
   const qaTodayMarkerSource = fs.readFileSync(
     path.join(__dirname, '../qa-today-marker.ts'),
     'utf-8',
@@ -49,7 +45,7 @@ describe('debug seed routes', () => {
       'Seeded Today-screen runtime QA profile',
     ];
 
-    for (const source of [todayTabSource, recommendedSeriesCardSource, qaTodayMarkerSource]) {
+    for (const source of [todayTabSource, qaTodayMarkerSource]) {
       for (const bannedMarker of bannedMarkers) {
         expect(source).not.toContain(bannedMarker);
       }
