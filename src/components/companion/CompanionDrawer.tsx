@@ -278,7 +278,7 @@ function ConversationActionPanel({
           {mode === 'actions' && (
             <PressScale
               activeOpacity={PressOpacity.default}
-              onPress={dismiss}
+              onPress={() => { Touch.tap(); dismiss(); }}
               style={styles.headerClose}
               accessibilityRole="button"
               accessibilityLabel="Close options"
@@ -610,7 +610,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
 
   const handleConfirmDelete = useCallback(() => {
     if (!activeActionConversation) return;
-    Touch.success();
+    Touch.gone();
     glideRows();
     if (activeActionConversation.id === activeId) {
       onWillSwitchConversation?.();

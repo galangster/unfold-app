@@ -42,7 +42,7 @@ jest.mock('@/components/ui/ActionSheet', () => ({
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
 jest.mock('@/hooks/useCrossTabBack', () => ({ useCrossTabBack: () => ({ handleBack: jest.fn(), isFromHome: false }) }));
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => mockPolicy }));
-jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn(), select: jest.fn(), soft: jest.fn() } }));
+jest.mock('@/lib/haptics');
 jest.mock('@/lib/sentry', () => ({ addAppBreadcrumb: jest.fn() }));
 jest.mock('@/lib/pdf-export', () => ({ exportDevotionalToPDF: (...args: unknown[]) => mockExport(...args), isPDFExportSupported: () => true }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: jest.requireActual('@/constants/colors').DarkColors }) }));

@@ -69,7 +69,7 @@ jest.mock('@/lib/store', () => ({ useUnfoldStore: { getState: () => ({ bibleRead
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => jest.requireActual('@/lib/adaptive-layout').resolveAdaptiveLayout(mockWindow) }));
 jest.mock('@/lib/mmkv-storage', () => ({ mmkvStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: new Proxy({}, { get: () => '#888888' }) }) }));
-jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn(), select: jest.fn(), soft: jest.fn() } }));
+jest.mock('@/lib/haptics');
 jest.mock('@/lib/qa-tools', () => ({ isQaToolsEnabled: () => mockQa }));
 // Its sound has tests of its own.
 jest.mock('expo-audio', () => ({
@@ -85,11 +85,14 @@ jest.mock('@/lib/audio-session-registry', () => ({
 
 import { BackHandler } from 'react-native';
 import Meditate from '@/app/meditate';
+import { Touch } from '@/lib/haptics';
+import * as meditation from '@/lib/meditation/assemble';
 import { MEDITATIONS } from '@/lib/meditation/library';
 import { DOOR_PLACES, meditationsIn, SKY_PLACES } from '@/lib/meditation/places';
 import { leaveMeditation, useMeditationPlayer } from '@/lib/meditation/player';
 import { MEDITATION_DEFAULTS, useMeditationChoices } from '@/lib/meditation/state';
 
+let mockTurn = -1;
 let page: renderer.ReactTestRenderer;
 const all = (testID: string) => page.root.findAll((node) => node.props.testID === testID && typeof node.type === 'string');
 const has = (testID: string) => all(testID).length > 0;
@@ -242,4 +245,29 @@ test('choosing another one while the first waits for its passage starts neither'
   await press('meditate-options');
   await act(async () => { jest.advanceTimersByTime(5_000); });
   expect(playing().status).toBe('idle');
+});
+
+test('the hand feels a breath turn, not the one it is taken up in again, and Amen adds nothing to the tap of its button', async () => {
+  jest.spyOn(meditation, 'breathTurnAt').mockImplementation(() => mockTurn);
+  mockTurn = 0;
+  await open();
+  await press('meditate-sky-weary');
+  await press('meditate-begin');
+  await act(async () => { jest.advanceTimersByTime(3_000); });
+  jest.clearAllMocks();
+  const said = (status: 'playing' | 'paused' | 'ended') => act(async () => { useMeditationPlayer.setState({ status }); jest.advanceTimersByTime(1_500); });
+  await said('paused');
+  expect(Touch.still).toHaveBeenCalledTimes(1);
+  jest.clearAllMocks();
+  await said('playing');
+  expect(Touch.breathIn).not.toHaveBeenCalled();
+  mockTurn = 1;
+  await act(async () => { jest.advanceTimersByTime(1_500); });
+  expect(Touch.breathOut).toHaveBeenCalledTimes(1);
+  await said('ended');
+  expect(Touch.blooms).toHaveBeenCalledTimes(1);
+  jest.clearAllMocks();
+  await press('meditation-amen');
+  // Button gives the tap by itself, and here it is a plain stand-in.
+  expect(Object.values(Touch).reduce((felt, touch) => felt + jest.mocked(touch).mock.calls.length, 0)).toBe(0);
 });

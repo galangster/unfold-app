@@ -84,7 +84,7 @@ function Praying({ experience, draft, reference, ...screen }: ShapedScreenProps<
     setAsking(null);
     const to = next.filter(Boolean).length / swaps.length;
     calm.value = still ? to : withTiming(to, LightMove.turn);
-    if (to === 1) Touch.soft(); else Touch.press();
+    if (to === 1) Touch.arrives(); else Touch.kept();
   };
   const again = () => {
     setPut(swaps.map(() => null));

@@ -23,6 +23,7 @@ import type { LectioExperience } from '@/lib/method-experience';
 import { useReadingFont } from '@/lib/useReadingFont';
 import { useTheme } from '@/lib/theme';
 import { MethodEnd, MethodTop, useStage, type MethodScreenProps } from './MethodChrome';
+import { useHum } from './kit/useHum';
 import { fieldEffect } from './method-shaders';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -71,10 +72,13 @@ export function LectioScreen({ experience, reference, ...screen }: MethodScreenP
   /** The button to hold has faded out, and stays out until other words are chosen. */
   const [spent, setSpent] = useState(false);
   const [slipped, setSlipped] = useState(false);
+  /** A finger is on the button, and the light hasn't opened yet. */
+  const [holding, setHolding] = useState(false);
   /** On the way back to the whole passage, when nothing can be pressed. */
   const [leaving, setLeaving] = useState(false);
   const travel = useSharedValue(0);
   const held = useSharedValue(0);
+  useHum(held, holding);
   const rest = useSharedValue(0);
   /** When the rest began, on the lines' clock, or below zero. */
   const restedAt = useSharedValue(-1);
@@ -119,6 +123,7 @@ export function LectioScreen({ experience, reference, ...screen }: MethodScreenP
   }, [restedAt]);
   const goBack = () => {
     returning.current = true;
+    setHolding(false);
     pressed.current = false;
     if (still) {
       held.value = 0;
@@ -138,7 +143,8 @@ export function LectioScreen({ experience, reference, ...screen }: MethodScreenP
     // Other words were asked for just as the hold filled.
     if (opened.current || returning.current) return;
     opened.current = true;
-    Touch.success();
+    Touch.blooms();
+    setHolding(false);
     setResting(true);
     restedAt.value = seconds.value;
     rest.value = still ? 1 : withTiming(1, LightMove.rise);
@@ -156,10 +162,12 @@ export function LectioScreen({ experience, reference, ...screen }: MethodScreenP
     pressed.current = true;
     since.current = Date.now();
     Touch.soft();
+    setHolding(true);
     // The time is the point here, so it runs in full under Reduce Motion too. Only the ring on the button fills.
     held.value = withTiming(1, { ...Study.hold, duration: Study.hold.duration * (1 - held.value), reduceMotion: ReduceMotion.Never }, (done) => { if (done) runOnJS(settle)(); });
   };
   const lift = () => {
+    setHolding(false);
     // A finger that slid off never presses, and the next press may come from a keyboard.
     forgets.current = setTimeout(() => { pressed.current = false; }, 0);
     if (opened.current) return;

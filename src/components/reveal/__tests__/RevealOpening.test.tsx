@@ -1,33 +1,38 @@
 import type { ComponentProps } from 'react';
 import renderer, { act } from 'react-test-renderer';
 import { AccessibilityInfo } from 'react-native';
+import { Touch } from '@/lib/haptics';
 import type { DevotionalDay } from '@/lib/store';
 
 let mockTick: ((info: { timeSincePreviousFrame: number }) => void) | null = null;
 let mockRunning = false;
+/** Holds what the drawing side has to say, for as long as it is a list. */
+let mockLate: (() => void)[] | null = null;
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: 'View' },
   Easing: new Proxy({}, { get: () => () => 0 }),
-  runOnJS: (run: unknown) => run,
+  runOnJS: (run: (...said: unknown[]) => void) => (...said: unknown[]) => { if (mockLate) mockLate.push(() => run(...said)); else run(...said); },
   runOnUI: (run: unknown) => run,
   useAnimatedStyle: (make: () => object) => make(),
   useDerivedValue: (make: () => unknown) => ({ get value() { return make(); } }),
   useFrameCallback: (tick: never) => { mockTick = tick; return require('react').useMemo(() => ({ setActive: (on: boolean) => { mockRunning = on; } }), []); },
   useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
 }));
+const mockHand: Record<string, (event: object, manager: object) => void> = {};
 jest.mock('react-native-gesture-handler', () => {
   const chain: Record<string, unknown> = {};
-  for (const name of ['enabled', 'onTouchesDown', 'onTouchesMove', 'onTouchesUp', 'onTouchesCancelled']) chain[name] = () => chain;
+  for (const name of ['enabled', 'onTouchesDown', 'onTouchesMove', 'onTouchesUp', 'onTouchesCancelled']) chain[name] = (does: never) => { mockHand[name] = does; return chain; };
   return { Gesture: { Manual: () => chain }, GestureDetector: ({ children }: { children: unknown }) => children };
 });
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, right: 0, bottom: 34, left: 0 }) }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { background: '#000000', text: '#ffffff', textMuted: '#888888' }, isDark: true }) }));
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => ({ availableWidth: 402 }) }));
-jest.mock('@/hooks/useRevealActivity', () => ({ useRevealActivity: () => true }));
+jest.mock('@/hooks/useRevealActivity', () => ({ useRevealActivity: () => mockActive }));
 jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => true }));
-jest.mock('@/lib/haptics', () => ({ Touch: { select: jest.fn(), soft: jest.fn(), press: jest.fn() } }));
+jest.mock('@/lib/haptics');
 let mockDraws = true;
+let mockActive = true;
 jest.mock('../RevealScene', () => ({ RevealScene: 'RevealScene', revealEffect: () => (mockDraws ? {} : null) }));
 jest.mock('../PageToCome', () => ({ PageToCome: 'PageToCome' }));
 const mockHear = jest.fn();
@@ -85,6 +90,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockPictures.length = 0;
   mockDraws = true;
+  mockActive = true;
+  mockLate = null;
   mockTaken = 'taken';
   jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
 });
@@ -193,4 +200,35 @@ it('says what it is to a screen reader, and opens from its action', () => {
   act(() => scene.onAccessibilityAction({ nativeEvent: { actionName: 'activate' } }));
   expect(onOpen).toHaveBeenCalledTimes(1);
   expect(mockRunning).toBe(true);
+});
+
+it('sets down what the hand holds when the app is left, as well as when it closes', () => {
+  const props = draw();
+  expect(Touch.letGo).not.toHaveBeenCalled();
+  mockActive = false;
+  act(() => tree.now.update(<RevealOpening {...props} />));
+  expect(Touch.letGo).toHaveBeenCalledTimes(1);
+});
+
+it.each([[true], [false]])('hums under a hand that holds the sun, and not once it is gone (still there: %s)', (stays) => {
+  draw();
+  run(6);
+  mockLate = [];
+  act(() => mockHand.onTouchesDown({ changedTouches: [{ id: 1, x: 201, y: 560 }] }, { activate: jest.fn() }));
+  run(0.2);
+  if (!stays) act(() => tree.now.unmount());
+  act(() => mockLate!.forEach((say) => say()));
+  expect(jest.mocked(Touch.hold).mock.calls.length > 0).toBe(stays);
+});
+
+it('stops humming when the hand lifts', () => {
+  draw();
+  run(6);
+  const touch = { changedTouches: [{ id: 1, x: 201, y: 560 }], numberOfTouches: 0 };
+  act(() => mockHand.onTouchesDown(touch, { activate: jest.fn() }));
+  run(0.1);
+  expect(Touch.letGo).not.toHaveBeenCalled();
+  act(() => mockHand.onTouchesUp(touch, { end: jest.fn() }));
+  run(0.1);
+  expect(Touch.letGo).toHaveBeenCalledTimes(1);
 });

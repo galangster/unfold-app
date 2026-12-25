@@ -57,7 +57,6 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
 
   const handleSave = useCallback(async () => {
     if (!user || isSaving) return;
-    Touch.tap();
     setIsSaving(true);
     const result = await savePersonalContextDraft({
       draft,
@@ -200,7 +199,6 @@ export function PersonalContextSection({ children }: { children?: ReactNode }) {
               />
               <Button
                 size="md"
-                haptic={false}
                 label="Save"
                 loading={isSaving}
                 loadingLabel="Saving…"

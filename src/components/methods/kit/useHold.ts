@@ -4,12 +4,13 @@ import { ReduceMotion, cancelAnimation, runOnJS, useAnimatedReaction, useSharedV
 import { Duration, Ease } from '@/constants/animations';
 import { Study } from '@/constants/light';
 import { Touch } from '@/lib/haptics';
+import { useHum } from './useHum';
 
 /**
  * A thumb that rests until something is full, and then lets go. Lifting early
  * only lets it slip back a little at a time, so it can be taken up again.
- * Whoever can't hold taps, and it fills by itself. `beats` is how many soft
- * touches the hand feels on the way.
+ * Whoever can't hold taps, and it fills by itself. `beats` is how many small
+ * steps the hand feels on the way, over a hum that grows.
  */
 export function useHold({ still, beats, onLetGo }: { still: boolean; beats: number; onLetGo: () => void }) {
   const held = useSharedValue(0);
@@ -26,11 +27,12 @@ export function useHold({ still, beats, onLetGo }: { still: boolean; beats: numb
     if (isFull.current) return;
     isFull.current = true;
     setFull(true);
-    Touch.press();
+    Touch.arrives();
   }, []);
-  const beat = useCallback(() => { Touch.soft(); }, []);
+  useHum(held, holding && !full);
+  const beat = useCallback((passed: number) => { Touch.notch(passed / beats); }, [beats]);
   useAnimatedReaction(() => Math.floor(held.value * beats), (now, before) => {
-    if (before !== null && now > before && held.value < 1) runOnJS(beat)();
+    if (before !== null && now > before && held.value < 1) runOnJS(beat)(now);
   }, [beat, beats]);
 
   const fill = useCallback(() => {
@@ -39,7 +41,7 @@ export function useHold({ still, beats, onLetGo }: { still: boolean; beats: numb
   }, [filled, held, still]);
   const release = useCallback(() => {
     setSpent(true);
-    Touch.soft();
+    Touch.blooms();
     letGo.current();
   }, []);
   const down = useCallback(() => {

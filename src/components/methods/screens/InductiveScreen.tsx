@@ -63,9 +63,9 @@ export function InductiveScreen({ experience, reference, ...screen }: ShapedScre
     setFound(now);
     grow(now.length);
     if (now.length === hidden.length) {
-      Touch.soft();
+      Touch.lit();
       setPart(0);
-    } else Touch.select();
+    } else Touch.notch(now.length / hidden.length);
   };
   const open = (index: number) => {
     Touch.select();

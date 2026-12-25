@@ -62,7 +62,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
 
   const open = useCallback(({ series }: LibrarySeries) => {
     Keyboard.dismiss();
-    Touch.tap();
+    Touch.opens();
     addAppBreadcrumb('history', 'opened-series');
     router.push({
       pathname: hostTab ? resolveStackRoute(hostTab, 'series-detail') : isFromHome ? '/(tabs)/(today)/series-detail' : '/(tabs)/(you)/series-detail',

@@ -123,7 +123,7 @@ function CountUp({
         rafId = requestAnimationFrame(animate);
       } else if (!hasCompleted.current) {
         hasCompleted.current = true;
-        Touch.press();
+        Touch.soft();
         onComplete?.();
       }
     };
@@ -747,7 +747,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
   const shareCardRef = useRef<View>(null);
 
   useEffect(() => {
-    Touch.success();
+    Touch.blooms();
   }, []);
 
   const handleShare = useCallback(async () => {
@@ -1005,7 +1005,7 @@ function Recap() {
   const handleClose = useCallback(() => {
     if (isClosing) return;
     setIsClosing(true);
-    Touch.press();
+    Touch.tap();
     // Unmount heavy particle animations before exit transition to prevent freeze
     setTimeout(() => {
       try {

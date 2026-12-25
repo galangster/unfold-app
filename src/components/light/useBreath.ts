@@ -78,12 +78,15 @@ export const stepBreath = (was: Breath, passed: number, active: boolean, still: 
  * together, sixty times a second, so nothing can part and nothing is drawn more
  * often. Under Reduce Motion the ring stands still and is only lit.
  */
-export function useBreath(active: boolean, still: boolean, onTurn: (cue: BreathCue, first: boolean) => void) {
+export function useBreath(active: boolean, still: boolean, onTurn: (cue: BreathCue) => void) {
   const now = useSharedValue<Breath>(atRest(still));
   const wants = useSharedValue({ active, still, ask: 0 });
   const owed = useSharedValue(0);
   const asked = useRef(0);
   const stop = useRef(() => {});
+  // A turn can still be on its way when someone rests or leaves. Nobody is told of that one.
+  const follows = useRef(active);
+  const turn = useCallback((cue: BreathCue) => { if (follows.current) onTurn(cue); }, [onTurn]);
   // It can be tapped again while the word that it has come to rest is on its way.
   const rest = useCallback((ask: number) => { if (asked.current === ask) stop.current(); }, []);
 
@@ -93,18 +96,22 @@ export function useBreath(active: boolean, still: boolean, onTurn: (cue: BreathC
     // A screen that is drawn twice as often waits for its second frame.
     if (owed.value < Flow.frame * 0.75) return;
     const was = now.value;
-    const { active: follows, still: stands, ask } = wants.value;
-    const next = stepBreath(was, owed.value, follows, stands);
+    const { active: goes, still: stands, ask } = wants.value;
+    const next = stepBreath(was, owed.value, goes, stands);
     owed.value = 0;
     now.value = next;
-    if (next.cue && next.cue !== was.cue) runOnJS(onTurn)(next.cue, was.cue === null);
-    if (next.lit === (follows ? 1 : 0) && (stands || !follows)) runOnJS(rest)(ask);
-  }, [now, onTurn, owed, rest, wants]);
+    if (next.cue && next.cue !== was.cue) runOnJS(turn)(next.cue);
+    if (next.lit === (goes ? 1 : 0) && (stands || !goes)) runOnJS(rest)(ask);
+  }, [now, owed, rest, turn, wants]);
   const flow = useFrameCallback(step, false);
   useEffect(() => {
     stop.current = () => flow.setActive(false);
     return () => flow.setActive(false);
   }, [flow]);
+  useEffect(() => {
+    follows.current = active;
+    return () => { follows.current = false; };
+  }, [active]);
   useEffect(() => {
     asked.current += 1;
     wants.value = { active, still, ask: asked.current };

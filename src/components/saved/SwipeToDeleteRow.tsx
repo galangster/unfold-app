@@ -6,6 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   clamp,
   interpolate,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -63,7 +64,7 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
   }, [actionWidth, translateX, contextX]);
 
   const handleDelete = useCallback(() => {
-    Touch.press();
+    Touch.gone();
     translateX.value = withTiming(0, TIMING_CONFIG);
     onDelete();
   }, [onDelete, translateX]);
@@ -90,6 +91,8 @@ export const SwipeToDeleteRow = memo(function SwipeToDeleteRow({
         })
         .onEnd((e) => {
           const open = actionsRestOpen(translateX.value, e.velocityX, snapThreshold);
+          // The row catches where it will stay.
+          if (open && contextX.value > -actionWidth) runOnJS(Touch.notch)(0);
           translateX.value = withTiming(open ? -actionWidth : 0, TIMING_CONFIG);
         }),
     [contextX, translateX, snapThreshold, actionWidth],

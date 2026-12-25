@@ -116,7 +116,7 @@ export const SwipeableNoteCard = memo(function SwipeableNoteCard({
   }, [note, onMove, close]);
 
   const handleDelete = useCallback(() => {
-    Touch.press();
+    Touch.gone();
     close();
     onDelete(note);
   }, [note, onDelete, close]);

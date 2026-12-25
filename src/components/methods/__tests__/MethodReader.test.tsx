@@ -3,6 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 import { impactAsync } from 'expo-haptics';
 import { METHOD_SAMPLES } from '@/lib/method-experience-samples';
 import { INDUCTIVE_LETTERS, SHAPED_METHODS, readShaped, schemaOf, shapedFault, type AnyShaped, type ShapedMethod } from '@/lib/method-shapes';
+import { Touch } from '@/lib/haptics';
 import { MethodReader } from '../MethodReader';
 
 let mockScreenReader = false;
@@ -283,6 +284,20 @@ describe('lectio divina', () => {
     mockHeldBack = [];
     for (const event of ['pressIn', 'pressOut']) fireEvent(getByTestId('lectio-hold'), event);
     expect(getByText('Rest here as long as you like.')).toBeTruthy();
+  });
+  it('hums under the thumb for as long as it holds', () => {
+    const hold = jest.spyOn(Touch, 'hold');
+    const letGo = jest.spyOn(Touch, 'letGo');
+    const { getByTestId } = open('lectio');
+    fireEvent.press(getByTestId('lectio-phrase-0'));
+    mockHeldBack = [];
+    fireEvent(getByTestId('lectio-hold'), 'pressIn');
+    expect(hold).toHaveBeenCalled();
+    expect(letGo).not.toHaveBeenCalled();
+    fireEvent(getByTestId('lectio-hold'), 'pressOut');
+    expect(letGo).toHaveBeenCalledTimes(1);
+    hold.mockRestore();
+    letGo.mockRestore();
   });
   it('asks again when a longer hold slips a second time', () => {
     const { getByTestId, queryByText } = open('lectio');

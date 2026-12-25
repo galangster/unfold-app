@@ -107,7 +107,8 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
       setIsEditing(false);
       return;
     }
-    Touch.success();
+    if (trimmed) Touch.kept();
+    else Touch.gone();
     onSave(active.id, trimmed);
     setIsEditing(false);
     Keyboard.dismiss();
@@ -124,7 +125,6 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            Touch.warning();
             onDelete(active.id);
             slideOut(onClose);
           },

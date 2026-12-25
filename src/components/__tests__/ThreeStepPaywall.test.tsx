@@ -204,6 +204,8 @@ import {
 } from '@/lib/paywall-guardrails';
 // eslint-disable-next-line import/first -- same ordering constraint as above.
 import * as Haptics from 'expo-haptics';
+// eslint-disable-next-line import/first -- same ordering constraint as above.
+import { Touch } from '@/lib/haptics';
 
 const mockGetPermissionsAsync = jest.fn(async (..._args: unknown[]) => ({ status: 'granted' }));
 jest.mock('expo-notifications', () => ({
@@ -435,6 +437,7 @@ describe('ThreeStepPaywall purchase advances exactly once', () => {
 
   it('advances without Restore when the entitlement arrives late through the bounded wait', async () => {
     mockPurchasePackage.mockResolvedValue({ ok: true, data: unentitledCustomerInfo });
+    const amen = jest.spyOn(Touch, 'amen');
     const wait = deferredEntitlementWait();
     const { tree, props } = await renderOnFinalPage();
 
@@ -444,7 +447,8 @@ describe('ThreeStepPaywall purchase advances exactly once', () => {
     await wait.resolve(entitledCustomerInfo);
 
     expect(props.onPurchaseSuccess).toHaveBeenCalledTimes(1);
-    expect(notificationHaptics()).toEqual(['success']);
+    expect(amen).toHaveBeenCalledTimes(1);
+    expect(notificationHaptics()).toEqual([]);
     expect(findText(tree, PAYWALL_ENTITLEMENT_PENDING_CUE)).toHaveLength(0);
   });
 

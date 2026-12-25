@@ -26,12 +26,13 @@ import { useReveal } from './useReveal';
 import { useRevealSound } from './useRevealSound';
 import { WaitingWords, type WordsPlace } from './WaitingWords';
 
-const FEEL: Record<Felt, () => void> = {
-  tick: Touch.select,
+/** `far` is how far open it is, 0 to 1. */
+const FEEL: Record<Felt, (far: number) => void> = {
+  tick: Touch.notch,
   soft: Touch.soft,
   knock: Touch.press,
-  firm: Touch.press,
-  bloom: Touch.soft,
+  firm: Touch.opens,
+  bloom: Touch.blooms,
 };
 
 /** The title waits here, and with everything under it stays above the scene (shares of the page). */
@@ -123,12 +124,26 @@ export function RevealOpening({ name, series, title, dayLabel, day, devotionalId
   const begun = useRef(false);
   const [opening, setOpening] = useState(false);
   const { hear, share } = useRevealSound(name, active);
+  const far = useRef(0);
+  const holding = useRef(false);
+  const here = useRef(active);
+  // Its clock stops with it, so nobody else would say that the hand is gone.
+  useEffect(() => {
+    here.current = active;
+    if (active) return () => { here.current = false; Touch.letGo(); };
+    holding.current = false;
+  }, [active]);
   const keepPage = page.keep;
   const onAnswers = useCallback((answers: RevealAnswer[]) => {
     for (const answer of answers) {
-      if ('felt' in answer) FEEL[answer.felt]();
-      else if ('share' in answer) share(answer.share);
-      else if ('heard' in answer) {
+      if ('felt' in answer) FEEL[answer.felt](far.current);
+      else if ('share' in answer) {
+        far.current = answer.share;
+        share(answer.share);
+        if (answer.held && here.current) Touch.hold(answer.share);
+        else if (holding.current) Touch.letGo();
+        holding.current = answer.held;
+      } else if ('heard' in answer) {
         hear(answer.heard, answer.at);
         if (answer.heard === 'open') setOpening(true);
       } else if (!opened.current) {

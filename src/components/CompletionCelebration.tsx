@@ -107,20 +107,10 @@ function SunFinish({
 
   useEffect(() => {
     if (!visible || AppState.currentState !== 'active') return;
-    void Touch.soft();
-    const secondTap = setTimeout(() => {
-      if (AppState.currentState === 'active') {
-        void Touch.tap();
-      }
-    }, 100);
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') clearTimeout(secondTap);
-    });
-    return () => {
-      clearTimeout(secondTap);
-      subscription.remove();
-    };
-  }, [visible]);
+    if (type === 'series') Touch.amen();
+    else Touch.lit();
+    return Touch.still;
+  }, [type, visible]);
 
   useEffect(() => {
     if (visible) {

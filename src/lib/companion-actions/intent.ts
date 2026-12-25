@@ -228,6 +228,8 @@ const RULES: Rule[] = [
   [re(`(?:${SET}) (?:the |my )?(?:text|font) size`), 'look.size'],
   [re(`(?:${OFF}) (?:the |all |app )?(?:sounds?|sound effects|audio|noises?)|be quiet`), 'look.sound', flag(false)],
   [re(`(?:${ON}) (?:the |app )?(?:sounds?|sound effects|audio)`), 'look.sound', flag(true)],
+  [re(`(?:${OFF}) (?:the |all |app )?(?:vibrations?|vibrating|haptics?|haptic feedback)|(?:do not|don[\'’]?t|stop) vibrat(?:e|ing)`), 'look.touch', flag(false)],
+  [re(`(?:${ON}) (?:the |app )?(?:vibrations?|haptics?|haptic feedback)`), 'look.touch', flag(true)],
 
   // Bible
   [re(`(?:${SET}|read)(?: (?:my |the )?(?:bible|bible translation|translation|bible version|version))?(?: to| in| the| into)* (?:kjv|bsb|king james(?: version| bible)?|berean(?: standard(?: bible)?)?)(?: (?:bible|translation|version))?`), 'bible.translation', (_m, whole): ActionArgs => ({ value: /kjv|king james/i.test(whole) ? 'KJV' : 'BSB' })],

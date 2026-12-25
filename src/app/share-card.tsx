@@ -292,7 +292,7 @@ export default function ShareCardScreen() {
       }
       await MediaLibrary.createAssetAsync(uri);
       setSaved(true);
-      Touch.success();
+      Touch.kept();
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSaved(false), 2000);
     } catch {
@@ -318,7 +318,7 @@ export default function ShareCardScreen() {
             router.push('/paywall');
             return;
           }
-          Touch.tap();
+          Touch.select();
           if (item.id === activeTheme.id) return;
           setLastTheme(activeTheme);
           setChosenTheme(item.id);

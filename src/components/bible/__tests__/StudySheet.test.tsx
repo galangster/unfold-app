@@ -15,7 +15,7 @@ jest.mock('@/lib/arrive', () => ({ Arrive: { soft: () => undefined } }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true, entering: () => undefined }) }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: false, colors: new Proxy({}, { get: () => '#888888' }) }) }));
 jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'Serif' }) }));
-jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn() } }));
+jest.mock('@/lib/haptics');
 jest.mock('@/components/icons', () => new Proxy({}, { get: (_target, name) => (name === '__esModule' ? true : () => null) }));
 jest.mock('@/components/ui/EmptyState', () => {
   const { Text, TouchableOpacity } = jest.requireActual('react-native');

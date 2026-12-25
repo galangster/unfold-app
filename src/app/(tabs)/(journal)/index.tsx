@@ -341,7 +341,6 @@ function FolderActionsSheet({
   const isRenameEnabled = draftName.trim().length > 0;
 
   const handleStartRename = useCallback(() => {
-    Touch.tap();
     setIsRenaming(true);
     setTimeout(() => renameInputRef.current?.focus(), 120);
   }, []);
@@ -390,6 +389,7 @@ function FolderActionsSheet({
           <Button
             onPress={handleSubmitRename}
             disabled={!isRenameEnabled}
+            haptic={false}
             label="Save"
             accessibilityLabel="Save folder name"
           />
@@ -777,7 +777,7 @@ export default function JournalHubScreen() {
       if (!noteToMove) return;
       moveNoteToFolder(noteToMove.id, folderId);
       setNoteToMove(null);
-      Touch.success();
+      Touch.kept();
     },
     [noteToMove, moveNoteToFolder],
   );
@@ -790,7 +790,7 @@ export default function JournalHubScreen() {
       if (!gate()) return;
       const folderId = addFolder(name, color, parentId);
       if (noteForNewFolder.current) moveNoteToFolder(noteForNewFolder.current, folderId);
-      Touch.success();
+      Touch.kept();
     },
     [addFolder, gate, moveNoteToFolder],
   );
@@ -815,7 +815,7 @@ export default function JournalHubScreen() {
       if (!folderForActions) return;
       if (!gate()) return;
       updateFolder(folderForActions.id, { name: newName });
-      Touch.success();
+      Touch.kept();
       setFolderForActions(null);
       setFolderActionsStartRenaming(false);
     },
@@ -847,7 +847,7 @@ export default function JournalHubScreen() {
 
     setUndoActions((prev) => [...prev, plan.undoAction]);
     storeDeleteFolder(folder.id, false);
-    Touch.press();
+    Touch.gone();
 
     if (plan.navigation.activeFolderId !== activeFolderId) {
       setActiveFolderId(plan.navigation.activeFolderId);
@@ -906,7 +906,7 @@ export default function JournalHubScreen() {
     useUnfoldStore.setState((state) => undoJournalDeletions(state, undoActions, clientUpdatedAt));
     flushUnfoldStorePersist();
     setUndoActions([]);
-    Touch.success();
+    Touch.kept();
   }, [undoActions]);
 
   const handleUndoDismiss = useCallback(() => {

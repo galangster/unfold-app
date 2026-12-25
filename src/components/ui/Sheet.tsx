@@ -32,6 +32,7 @@ import { Touch } from '@/lib/haptics';
 interface SheetProps {
   visible: boolean;
   onClose: () => void;
+  /** `dismiss` closes the sheet and is not felt: whatever is pressed plays its own touch. */
   children: React.ReactNode | ((dismiss: () => void) => React.ReactNode);
   /** Content horizontal padding. Default: 24, the page margin */
   contentPadding?: number;
@@ -64,12 +65,17 @@ export function Sheet({
     if (visible) dismissing.current = false;
   }, [visible]);
 
-  const dismissSheet = useCallback(() => {
+  /** What is in the sheet closes it with this. Its own button has answered the finger already. */
+  const leave = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
-    Touch.tap();
     slideOut(onClose);
   }, [onClose, slideOut]);
+  /** Dragged away, or closed from outside. */
+  const dismissSheet = useCallback(() => {
+    if (!dismissing.current) Touch.tap();
+    leave();
+  }, [leave]);
 
   const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
@@ -91,11 +97,11 @@ export function Sheet({
         style={{ flexShrink: 1 }}
         contentContainerStyle={[styles.content, { paddingHorizontal: contentPadding }]}
       >
-        {typeof children === 'function' ? children(dismissSheet) : children}
+        {typeof children === 'function' ? children(leave) : children}
       </ScrollView>
       {footer ? (
         <View style={[styles.footer, { borderTopColor: colors.border, paddingHorizontal: contentPadding }]}>
-          {typeof footer === 'function' ? footer(dismissSheet) : footer}
+          {typeof footer === 'function' ? footer(leave) : footer}
         </View>
       ) : null}
     </SheetFrame>

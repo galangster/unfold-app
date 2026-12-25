@@ -60,7 +60,7 @@ export function SwedishScreen({ experience, reference, ...screen }: ShapedScreen
     setAsked(inHand);
     const free = next.findIndex((held) => held === null);
     if (free >= 0) setInHand(free);
-    if (free < 0) Touch.soft(); else Touch.press();
+    if (free < 0) Touch.arrives(); else Touch.kept();
   };
   const pick = (mark: number) => {
     Touch.select();

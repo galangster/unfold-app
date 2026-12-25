@@ -119,6 +119,7 @@ export function FinishedSeries({ devotional, onOpenDay }: { devotional: Devotion
         variant="ghost"
         quiet
         size="lg"
+        haptic={false}
         label={`Read again from Day ${firstDay}`}
         onPress={() => onOpenDay(firstDay)}
         style={styles.again}

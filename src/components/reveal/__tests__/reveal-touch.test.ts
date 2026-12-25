@@ -240,3 +240,16 @@ it('lays the words of the title inside the page', () => {
     expect(piece.box[2] + piece.off[0]).toBeLessThanOrEqual(SMALL.right);
   }
 });
+
+it.each(NAMES)('%s: a hand feels the weight of the sun and the doors, and always sets it down', (name) => {
+  const { s, all, wait, place } = begin(name);
+  const held = () => all.flatMap((answer) => ('held' in answer ? [answer.held as boolean] : []));
+  wait(3);
+  expect(held()).not.toContain(true);
+  touch.pressReveal(s, place, 0, 201, 600);
+  wait(0.1);
+  expect(held().includes(true)).toBe(name === 'first' || name === 'door');
+  touch.liftReveal(s, 0, true);
+  wait(0.1);
+  expect(held().pop() ?? false).toBe(false);
+});

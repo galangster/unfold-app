@@ -175,7 +175,6 @@ function ReminderPage({ kind }: { kind: ReminderKind }) {
   }, [setByDay]);
 
   const handleToggleCustomize = useCallback(() => {
-    Touch.tap();
     setActivePicker(null);
     if (byDay) {
       lastByDay.current = byDay;
@@ -204,7 +203,6 @@ function ReminderPage({ kind }: { kind: ReminderKind }) {
 
   const handleToggleDaySkip = useCallback((day: string) => {
     if (!byDay) return;
-    Touch.tap();
     // A day that comes back takes the shared time.
     if (byDay[day] === null) following.current.add(day);
     saveDays({ ...byDay, [day]: byDay[day] === null ? defaultTime : null });

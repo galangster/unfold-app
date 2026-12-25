@@ -302,7 +302,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       const base = valueRef.current;
       const separator = base.trim() ? ' ' : '';
       onChangeRef.current(base + separator + transcript);
-      if (outcome !== 'failed') Touch.success();
+      if (outcome !== 'failed') Touch.heard();
     }
     resetRecordingState();
     if (!mountedRef.current) return;
@@ -392,6 +392,8 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
     speechRecognitionLease = lease;
     speechRecognitionLeaseOwner = instanceId.current;
 
+    // Before the microphone opens: iOS holds the phone still while it records.
+    Touch.listens();
     try {
       const ready = await lease.configure();
       if (!ready || !lease.isActive() || !mountedRef.current || generation !== startGenerationRef.current || activeRecorder !== instanceId.current) {
@@ -415,7 +417,6 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
 
     ExpoSpeechRecognitionModule.start(RECOGNITION_OPTIONS);
 
-    Touch.press();
     timerRef.current = setInterval(() => {
       setElapsedSeconds((s) => {
         const next = s + 1;
@@ -467,6 +468,7 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
       return (
         <Button
           variant="soft"
+          haptic={false}
           label={value.trim() ? 'Add by voice' : 'Speak'}
           icon={<MicrophoneIcon />}
           onPress={startRecording}

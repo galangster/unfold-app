@@ -823,7 +823,7 @@ export function CheckInSheet({
         setNotSaved({ words, copied: false });
         return;
       }
-      Touch.success();
+      Touch.kept();
       setSavedWords(words);
       setShowCelebration(true);
     },

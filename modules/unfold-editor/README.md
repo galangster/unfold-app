@@ -4,6 +4,8 @@ Native iOS rich text editor for Unfold's Notebook, built on [Proton](https://git
 
 Replaces the WebView-based `@10play/tentap-editor`. See `spike-notebook-native/SPEC.md` for full rationale and feature contract.
 
+The pod also holds `UnfoldTouch`, the app's vibrations (`ios/UnfoldTouchModule.swift`). It has nothing to do with the editor; it lives here so that it needs no pod of its own. Use it through `src/lib/haptics.ts`.
+
 ## Usage
 
 ```tsx

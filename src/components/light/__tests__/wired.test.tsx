@@ -4,16 +4,15 @@ import { AppState, Dimensions, StyleSheet, Text } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { SKY_FIGURES } from '@/lib/sky-figures';
 import { Daybreak, LightMove } from '@/constants/light';
+import { Touch } from '@/lib/haptics';
 
 const real = <T, >(piece: string) => jest.requireActual(`../${piece}`) as T;
 
 let mockReduced = false;
-const mockSoft = jest.fn();
-const mockSuccess = jest.fn();
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced, entering: () => undefined }) }));
 jest.mock('@/hooks/useAppForegrounded', () => ({ useAppForegrounded: () => true }));
 jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => false }));
-jest.mock('@/lib/haptics', () => ({ Touch: { soft: () => mockSoft(), tap: jest.fn(), press: jest.fn(), success: () => mockSuccess() } }));
+jest.mock('@/lib/haptics');
 jest.mock('@/lib/arrive', () => ({ Arrive: { soft: () => undefined } }));
 jest.mock('expo-router/react-navigation', () => ({ NavigationContext: require('react').createContext(undefined) }));
 jest.mock('react-native-svg', () => ({
@@ -172,27 +171,38 @@ describe('DayFinish', () => {
     expect(land().still).toBe(true);
   });
 
-  it('says it is done once, when the star is in its place', () => {
-    draw(scene());
-    act(() => { jest.advanceTimersByTime(Daybreak.lands - 1); });
-    expect(mockSuccess).not.toHaveBeenCalled();
-    act(() => { jest.advanceTimersByTime(1); });
-    expect(mockSuccess).toHaveBeenCalledTimes(1);
+  it('is felt as one sunrise, begun with the scene and ended with it', () => {
+    const { tree } = draw(scene());
+    expect(Touch.sunrise).toHaveBeenCalledTimes(1);
+    expect(Touch.sunrise).toHaveBeenCalledWith(false);
+    act(() => { jest.advanceTimersByTime(Daybreak.over); });
+    expect(Touch.lit).not.toHaveBeenCalled();
+    expect(Touch.still).not.toHaveBeenCalled();
+    act(() => { tree.unmount(); });
+    expect(Touch.still).toHaveBeenCalledTimes(1);
   });
 
-  it('goes to the end when it is skipped, and says it once', () => {
+  it('goes to the end when it is skipped, and the star is felt once', () => {
     const { show } = draw(scene());
     show(scene({ hurried: true }));
     expect(clock.value).toBe(Daybreak.over);
     act(() => { jest.advanceTimersByTime(Daybreak.pictured); });
-    expect(mockSuccess).toHaveBeenCalledTimes(1);
+    expect(Touch.still).toHaveBeenCalledTimes(1);
+    expect(Touch.lit).toHaveBeenCalledTimes(1);
+  });
+
+  it('still ends on a touch when the last day is skipped before its picture is lit', () => {
+    const { show } = draw(scene({ last: true }));
+    act(() => { jest.advanceTimersByTime(Daybreak.pictured - 500); });
+    show(scene({ last: true, hurried: true }));
+    expect(Touch.lit).toHaveBeenCalledTimes(1);
   });
 
   it('stays quiet when the screen reader comes on after it is done', () => {
     const { show } = draw(scene());
     act(() => { jest.advanceTimersByTime(Daybreak.over); });
     show(scene({ settled: true, hurried: true }));
-    expect(mockSuccess).toHaveBeenCalledTimes(1);
+    expect(Touch.lit).not.toHaveBeenCalled();
   });
 
   it('holds the sky still once it has settled', () => {

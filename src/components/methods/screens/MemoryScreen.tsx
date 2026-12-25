@@ -62,7 +62,7 @@ export function MemoryScreen({ experience, reference, ...screen }: ShapedScreenP
   const turn = (to: number) => {
     setRound(to);
     learned.value = still ? to : withTiming(to, LightMove.travel);
-    if (to === ROUNDS) Touch.soft(); else Touch.tap();
+    if (to === ROUNDS) Touch.arrives(); else if (to) Touch.tap();
   };
   const look = (on: boolean) => {
     setPeeking(on);

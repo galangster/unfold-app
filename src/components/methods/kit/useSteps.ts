@@ -40,6 +40,8 @@ export function useSteps({ count, way, reach, still, onEnd }: StepsOptions) {
   const ended = useRef(onEnd);
   ended.current = onEnd;
   const where = useRef(0);
+  /** It has come to its end, which the hand is told once each time through. */
+  const landed = useRef(false);
 
   useEffect(() => {
     if (still || touched) return;
@@ -53,12 +55,14 @@ export function useSteps({ count, way, reach, still, onEnd }: StepsOptions) {
     if (where.current === next) return;
     where.current = next;
     setStep(next);
-    // Going back to the start passes every step, but it is one move.
-    if (!back.current) Touch.select();
+    // Going back to the start passes every step, but it is one move. A last step taken at once is there already.
+    if (!back.current && !(still && next === last && !landed.current)) Touch.notch(next / last);
     if (next === 0) back.current = false;
-  }, []);
+  }, [last, still]);
   const finished = useCallback(() => {
     setDone(true);
+    if (!landed.current) Touch.arrives();
+    landed.current = true;
     ended.current?.();
   }, []);
   useAnimatedReaction(
@@ -87,6 +91,7 @@ export function useSteps({ count, way, reach, still, onEnd }: StepsOptions) {
   const previous = useCallback(() => go(Math.round(at.value) - 1), [at, go]);
   const again = useCallback(() => {
     setDone(false);
+    landed.current = false;
     back.current = where.current !== 0;
     go(0);
   }, [go]);

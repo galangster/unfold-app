@@ -77,11 +77,14 @@ export default function StayScreen() {
   const fontSizes = FONT_SIZE_VALUES[user?.fontSize ?? 'medium'];
   const primaryFontSize = Math.round(fontSizes.scripture * 1.2);
 
-  const handleDone = () => {
-    Touch.tap();
+  const leave = () => {
     // With no reading there is nothing to go back to, so the button says where it leads.
     if (!day) router.replace('/(tabs)/(today)');
     else dismissOr(router, '/(tabs)/(today)');
+  };
+  const handleDone = () => {
+    Touch.tap();
+    leave();
   };
 
   // Says what this is, for someone who comes back to a device left standing.
@@ -163,7 +166,7 @@ export default function StayScreen() {
         <MissingContent
           title={MISSING_TITLE[focus]}
           actionLabel={day ? 'Back' : 'Go to Today'}
-          onAction={handleDone}
+          onAction={leave}
           testID="stay-missing"
         />
       </SafeAreaView>

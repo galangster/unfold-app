@@ -76,7 +76,7 @@ function Psalm({ experience, reference, ...screen }: Props) {
   }, [split, still]);
 
   const arrive = useCallback((morning: boolean) => {
-    if (morning) Touch.success();
+    if (morning) Touch.blooms();
     setRisen(morning);
   }, []);
   const settle = useCallback((to: number) => {

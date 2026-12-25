@@ -34,12 +34,12 @@ export interface RevealPlace {
 
 /** What the hand feels. */
 export type Felt = 'tick' | 'soft' | 'knock' | 'firm' | 'bloom';
-/** What the ear hears. `share` goes with the light: 0 to 1. */
+/** What the ear hears. `share` goes with the light: 0 to 1. `held` is whether a hand is holding something with weight, which it feels. */
 export type Heard = 'touch' | 'drop' | 'back' | 'knock' | 'step' | 'open';
 export type RevealAnswer =
   | { felt: Felt }
   | { heard: Heard; at: number }
-  | { share: number }
+  | { share: number; held: boolean }
   | { arrived: true };
 
 interface Hand {
@@ -111,6 +111,8 @@ export interface RevealState {
   open: number;
   ask: number;
   lastShare: number;
+  /** The hand was told that it holds something. */
+  weighs: boolean;
   /** What to feel and hear, until someone takes it. */
   answers: RevealAnswer[];
 }
@@ -183,7 +185,7 @@ export function beginReveal(name: Reveal, place: Pick<RevealPlace, 'middle' | 'h
     finger: [place.middle, place.height * 0.6], from: [place.middle, place.height * from],
     drops: [], beat: 0, sinceKnock: 9, knocks: name === 'door' ? [2.3, 2.72, 3.14] : [], calls: 1, taps: 0,
     found: [0, 0, 0, 0], seen: [false, false, false, false],
-    idle: 0, mark: 0, byItself: false, openedAt: 0, opened: 0, fades: still, fade: 0, bloomed: false, open: 0, ask: 0, lastShare: -1, answers: [],
+    idle: 0, mark: 0, byItself: false, openedAt: 0, opened: 0, fades: still, fade: 0, bloomed: false, open: 0, ask: 0, lastShare: -1, weighs: false, answers: [],
   };
 }
 
@@ -521,9 +523,12 @@ export const stepReveal = (s: RevealState, place: RevealPlace, dt: number, ready
   feelSteps(s, place);
   s.ask = s.phase === 'wait' ? calm((s.t - Dayspring.asks.after) / Dayspring.asks.over) * (1 - calm(s.g * 5)) : 0;
   if (s.still && s.phase === 'wait') s.ask = 1 - calm(s.g * 5);
-  if (Math.abs(s.g - s.lastShare) > 0.02) {
+  // The sun and the doors have weight. Water, paper and a lamp are felt in small steps only.
+  const held = s.phase === 'wait' && s.hands.length > 0 && (s.name === 'first' || s.name === 'door');
+  if (Math.abs(s.g - s.lastShare) > 0.02 || held !== s.weighs) {
     s.lastShare = s.g;
-    s.answers.push({ share: s.g });
+    s.weighs = held;
+    s.answers.push({ share: s.g, held });
   }
   if (s.phase === 'open') unveil(s, dt, ready);
 };

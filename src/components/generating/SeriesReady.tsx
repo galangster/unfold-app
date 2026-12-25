@@ -64,7 +64,7 @@ export function SeriesReady({ title, totalDays, firstDay, newToTheSky, onBegin, 
           </Animated.View>
         ) : null}
         <Animated.View entering={entering(Arrive.linger(Narrative.reveal))}>
-          <Button lit size="hero" haptic={false} label="Begin Day 1" onPress={onBegin} disabled={disabled} />
+          <Button lit size="hero" haptic="medium" label="Begin Day 1" onPress={onBegin} disabled={disabled} />
         </Animated.View>
         {newToTheSky && totalDays > 1 ? (
           <Animated.View entering={entering(Arrive.linger(SUNRISE + beat(8)))} style={styles.stars}>

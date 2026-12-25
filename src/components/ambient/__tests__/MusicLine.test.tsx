@@ -16,7 +16,7 @@ jest.mock('@/lib/ambient-audio', () => ({ seekAmbientSound: (second: number) => 
 jest.mock('@/lib/ambient-audio-state', () => ({
   useAmbientAudioState: Object.assign((pick: (state: object) => unknown) => pick(mockAudio), { getState: () => mockAudio }),
 }));
-jest.mock('@/lib/haptics', () => ({ Touch: { tap: jest.fn() } }));
+jest.mock('@/lib/haptics');
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { accent: '#C8A55C', background: '#0A0A0A', backgroundElevated: '#141210', text: '#FFFFFF', textMuted: '#999999' } }) }));
 jest.mock('@/components/ui/PressScale', () => ({ PressScale: 'PressScale' }));
 jest.mock('@/components/light/LightField', () => ({ LightField: 'LightField' }));

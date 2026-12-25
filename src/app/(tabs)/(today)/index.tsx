@@ -1396,7 +1396,7 @@ export default function HomeScreen() {
 
   const handleReveal = useCallback(() => {
     if (!currentDevotional || !currentDayData) return;
-    Touch.tap();
+    Touch.opens();
     router.push({
       pathname: '/reveal',
       params: {

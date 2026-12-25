@@ -1185,7 +1185,7 @@ export default function NoteDetailScreen() {
       return;
     }
 
-    Touch.warning();
+    Touch.gone();
     // Cancel any pending autosave BEFORE deleting — the unmount flush would
     // otherwise write the note again as a new one.
     autoSaveControllerRef.current?.cancel();
@@ -1207,7 +1207,7 @@ export default function NoteDetailScreen() {
     async (folderId: string | null) => {
       const id = await ensureNoteSaved();
       moveNoteToFolder(id, folderId);
-      Touch.success();
+      Touch.kept();
     },
     [ensureNoteSaved, moveNoteToFolder],
   );
@@ -1227,7 +1227,7 @@ export default function NoteDetailScreen() {
       const folderId = addFolder(name, color, parentId);
       const id = await ensureNoteSaved();
       moveNoteToFolder(id, folderId);
-      Touch.success();
+      Touch.kept();
     },
     [addFolder, ensureNoteSaved, moveNoteToFolder, gate],
   );

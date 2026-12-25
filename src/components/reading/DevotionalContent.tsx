@@ -403,6 +403,7 @@ export function DevotionalContent({
     <Button
       testID="reading-go-to-prayer"
       variant="soft"
+      haptic={false}
       label="Go on to the prayer"
       onPress={() => {
         onGoToPrayer();
@@ -424,7 +425,7 @@ export function DevotionalContent({
                   shape="pill"
                   haptic={false}
                   label="I did it"
-                  onPress={() => { Touch.success(); onActOutcome('done'); }}
+                  onPress={() => { Touch.lit(); onActOutcome('done'); }}
                 />
                 <Button
                   variant="secondary"
@@ -558,7 +559,6 @@ export function DevotionalContent({
         <Button
           variant="soft"
           size="md"
-          haptic={false}
           label="Stay with this passage"
           accessibilityHint="Opens this passage on its own, full screen"
           onPress={onStayWithPassage}
@@ -776,7 +776,6 @@ export function DevotionalContent({
         <Button
           variant="soft"
           size="md"
-          haptic={false}
           label="Stay with this prayer"
           accessibilityHint="Opens this prayer on its own, full screen"
           onPress={onStayWithPrayer}

@@ -82,7 +82,7 @@ function Ignatian({ experience, reference, ...screen }: ShapedScreenProps<'ignat
   /** Everything has been seen, and the reader asks for the light. Until then each place can be read again. */
   const light = () => {
     setDone(true);
-    Touch.soft();
+    Touch.blooms();
     aim.value = NOTHING;
     calm.value = still ? 1 : withDelay(beat(2), withTiming(1, LightMove.turn));
   };

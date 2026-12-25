@@ -3,7 +3,7 @@ import { buildSavedEntries } from '@/lib/saved-items';
 import { useUnfoldStore, type BibleHighlight, type Bookmark, type Highlight } from '@/lib/store';
 import { useSavedUndo } from '../SavedSegment';
 
-jest.mock('@/lib/haptics', () => ({ Touch: { success: jest.fn() } }));
+jest.mock('@/lib/haptics');
 jest.mock('@/lib/sync-outbox', () => ({ enqueueSyncChanges: jest.fn(), removeSyncChangesForRecords: jest.fn() }));
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 jest.mock('@/lib/theme', () => ({ useTheme: jest.fn() }));

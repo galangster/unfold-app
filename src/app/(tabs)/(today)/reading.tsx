@@ -908,7 +908,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   }, [openJournalForDay]);
 
   const handleOpenJournal = useCallback((focusQuestion?: number) => {
-    Touch.tap();
     if (isViewingActiveSeries && effectiveDevotionalId && currentDevotional) {
       setResumeContext({
         route: 'journal',
@@ -930,7 +929,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   const openStay = useCallback((focus: 'prayer' | 'passage') => {
     if (!effectiveDevotionalId) return;
-    Touch.tap();
     router.push({
       pathname: '/stay',
       params: { devotionalId: effectiveDevotionalId, dayNumber: String(viewingDay), focus },
@@ -1290,7 +1288,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     if (day >= 1 && day <= availableDays) {
       cancelContinuation();
       addAppBreadcrumb('reading', 'changed-day');
-      Touch.tap();
       // Quick fade out → change day → fade in. Start fade-in only after the
       // fade-out callback runs; assigning a second animation immediately can
       // cancel the callback before setViewingDay fires.
@@ -1304,12 +1301,14 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   const handlePrevious = useCallback(() => {
     if (viewingDay > 1) {
+      Touch.tap();
       goToDay(viewingDay - 1);
     }
   }, [viewingDay, goToDay]);
 
   const handleNext = useCallback(() => {
     if (viewingDay < availableDays) {
+      Touch.tap();
       goToDay(viewingDay + 1);
     }
   }, [viewingDay, availableDays, goToDay]);
@@ -1377,6 +1376,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       if (event.reason === 'replay') return;
       const name = event.reason === 'heal' ? AnalyticsEvents.HIGHLIGHT_HEALED : AnalyticsEvents.HIGHLIGHT_UNDONE;
       logEvent(name, { added: event.added.length, removed: event.removed.length });
+      if (event.reason === 'undo') Touch.kept();
       if (event.reason === 'heal') addAppBreadcrumb('highlights', 'Re-anchored highlights after text change', { devotionalId: effectiveDevotionalId, day: viewingDay, count: event.added.length });
       return;
     }
@@ -1387,7 +1387,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     } else {
       logEvent(AnalyticsEvents.HIGHLIGHT_CREATED, { color: primary?.color ?? 'yellow', chars: primary?.text.length ?? 0, recolor: event.reason === 'recolor' });
     }
-    Touch.success();
+    if (event.reason === 'remove') Touch.gone();
+    else Touch.kept();
     const message = { create: 'Highlighted', remove: 'Highlight removed', recolor: 'Color changed', undo: '', heal: '', replay: '' }[event.reason];
     const page = highlightPageRef.current;
     offerUndo(message, () => {
@@ -1471,7 +1472,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   );
 
   const handleShare = useCallback(() => {
-    Touch.tap();
     // Navigate to share-card route (same design as scripture share)
     const quoteText = currentDayData?.quotableLine || currentDayData?.title || '';
     const dayLabel = currentDayData?.title || '';
@@ -1556,7 +1556,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       .find((row) => row.id === effectiveDevotionalId)?.days?.find((row) => row.dayNumber === viewingDay);
     if (!existingDay || existingDay.isRead) return;
     const soundEnding = endAmbientReflection();
-    Touch.success();
+    // The sunrise after it is felt too, so this is only the press.
+    Touch.press();
     setIsCompleted(true);
 
     if (effectiveDevotionalId) {
@@ -1984,7 +1985,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     if (source === 'manual') {
       setRetryError(null);
       setHasAttemptedSyncCheck(true);
-      Touch.tap();
     }
 
     const session = captureSyncSession();
@@ -2024,7 +2024,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           source,
         });
         if (source === 'manual') {
-          Touch.success();
+          Touch.arrives();
         }
         return 'found';
       }
@@ -2552,6 +2552,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           return;
         }
 
+        Touch.press();
         const session = captureSyncSession();
         const outcome = await recoverSyncedDay('manual');
         if (!isSyncSessionCurrent(session)) return;
@@ -2564,7 +2565,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         setIsRetrying(true);
         setRetryError(null);
         setIsWaitingForConnection(false);
-        Touch.press();
 
         try {
           const targetTotalDays = Math.max(currentDevotional.totalDays, user.devotionalLength, viewingDay);

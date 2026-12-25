@@ -218,9 +218,32 @@ Screens ask for a value by what it is for. The size scales below and above only 
 | Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`) |
 | What sits on top, how wide it grows, how far a tap reaches | `Layer`, `Measure`, `Reach` (`constants/spacing`) |
 | A mark or drawing held at one strength | `Tint` for a wash, `Veil` for something quieter (`constants/tint`) |
-| Vibration | `Touch.tap()`, `Touch.success()` … (`lib/haptics`) |
+| Vibration | `Touch.tap()`, `Touch.kept()`, `Touch.lit()` … (`lib/haptics`), see Touch below |
 | Coming and going | `Arrive.soft()`, `Leave.quick()` … (`lib/arrive`) |
 | Timed moves, screen changes | `Move`, `ScreenChange` (`constants/animations`) |
+
+## Touch
+
+Source: `src/constants/touch.ts` (the numbers), `src/lib/haptics.ts` (the names). Feel them all on an iPhone at `/dev/touch-kit`.
+
+| When | Use |
+| --- | --- |
+| A button, row or link answers; a choice moves on; something with weight begins | `tap`, `select`, `press` |
+| A finger on the land or the water; the one big moment on a screen that has no light of its own | `soft`; `heavy` |
+| A step passed while dragging; a hum under a finger that holds something with weight | `notch(share)`; `hold(share)`, always ended by `letGo`. The ways to study get both from `useSteps`, `useHold` and `useHum` |
+| Anything small is safe: saved, copied, highlighted, restored. Taken off or deleted | `kept`, `gone` |
+| A mark fills with light. Something opens from the finger. The chosen place is there. A day opens wide | `lit`, `opens`, `arrives`, `blooms` |
+| The end of a day, in step with `DayFinish` | `sunrise(last)` |
+| A series finished, Premium begun or the tour of Today seen to its end, and nothing smaller | `amen` |
+| Before the microphone opens, and after it closes | `listens`, `heard` |
+| A slow breath to follow | `breathIn`, `breathOut` |
+| A long task is done, a limit was met, something failed | `success`, `warning`, `error` |
+
+- Nothing is felt that the reader didn't cause or can't see. Lines that only appear, typing and scrolling are silent.
+- One moment, one touch. `Button`, `Chip`, `Card`, `OptionCard`, `SegmentTabs`, `ActionRow` and a dialog's answers play their own; closing a `Sheet` from inside it isn't felt again. Where a `Button`'s action has a better one, pass it `haptic={false}`.
+- A `Toggle` vibrates by itself, as every switch on the phone does, also while Vibration is off. Don't add a touch to it.
+- A touch longer than a moment stops with its scene: call `still` when it is left. Leaving the app does the same.
+- Readers can switch vibration off and an iPad has none, so nothing is told by touch alone.
 
 ## Radius
 

@@ -54,7 +54,6 @@ export function ProfileSettingsSections({ only }: ProfileSettingsSectionsProps) 
 
   const eraseEverything = useCallback(async () => {
     setIsErasing(true);
-    Touch.press();
     try {
       const { serverErase } = await performFullLocalReset();
       router.dismissAll();

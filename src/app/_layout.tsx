@@ -1,4 +1,6 @@
 import { initializeAudioInterruptionHandling } from '@/lib/audio-interruption-events';
+import { Touch } from '@/lib/haptics';
+import { applyTouchSetting } from '@/lib/touch-setting';
 import { DialogHost } from '@/components/ui/DialogHost';
 import { RevealHandoffOverlay } from '@/components/reveal/RevealHandoffOverlay';
 import { ThemeProvider as NavigationThemeProvider } from 'expo-router/react-navigation';
@@ -89,8 +91,11 @@ const queryClient = new QueryClient({
 onlineManager.setEventListener((setOnline) =>
   NetInfo.addEventListener((state) =>
     setOnline(Boolean(state.isConnected && state.isInternetReachable !== false))));
+applyTouchSetting();
 AppState.addEventListener('change', (status) => {
   if (Platform.OS !== 'web') focusManager.setFocused(status === 'active');
+  // What the hand feels belongs to the screen it is looking at.
+  if (status !== 'active') Touch.still();
 });
 
 /**

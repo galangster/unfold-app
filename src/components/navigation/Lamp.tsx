@@ -51,12 +51,12 @@ const NAME_HEIGHT = 88;
 const SIGN_HEIGHT = Spacing['10'];
 /** What a move of the lamp is, to the hand, to the ear and to the tour of Today, which teaches it. */
 const felt = {
-  open: () => { Touch.soft(); LampSound.open(); useTodayTour.getState().lampDid('open'); },
+  open: () => { Touch.opens(); LampSound.open(); useTodayTour.getState().lampDid('open'); },
   close: () => { LampSound.close(); useTodayTour.getState().lampDid('close'); },
   /** The light is by no place any more. */
   apart: () => useTodayTour.getState().lampDid({ near: -1 }),
-  near: (index: number) => { Touch.select(); LampSound.near(index); useTodayTour.getState().lampDid({ near: index }); },
-  choose: (index: number) => { Touch.tap(); LampSound.arrive(index); useTodayTour.getState().lampDid('choose'); },
+  near: (index: number) => { Touch.notch(index / (PLACES.length - 1)); LampSound.near(index); useTodayTour.getState().lampDid({ near: index }); },
+  choose: (index: number) => { Touch.arrives(); LampSound.arrive(index); useTodayTour.getState().lampDid('choose'); },
 };
 const AnimatedText = Animated.createAnimatedComponent(Text);
 const PLACES = [0, 1, 2, 3, 4] as const;

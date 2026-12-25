@@ -37,7 +37,7 @@ export function Kindled({ visible, size = 28, onLit, haptic = true }: {
       ring.value = 0;
       return;
     }
-    if (haptic) void Touch.soft();
+    if (haptic) Touch.lit();
     if (reducedMotion) {
       full.value = 1;
       heard.current?.();

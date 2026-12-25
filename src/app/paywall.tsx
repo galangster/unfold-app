@@ -245,7 +245,7 @@ export default function PaywallScreen() {
     }
     finishVerifiedPaywallFlow({
       complete: () => {
-        Touch.success();
+        Touch.amen();
         void recordPaywallDiagnosticLazy(`paywall.${exit.source}.entitlement_active`, () => ({
           customerInfo: summarizeCustomerInfo(exit.customerInfo),
         }));
