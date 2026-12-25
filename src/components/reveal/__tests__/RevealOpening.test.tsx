@@ -6,6 +6,8 @@ import type { DevotionalDay } from '@/lib/store';
 
 let mockTick: ((info: { timeSincePreviousFrame: number }) => void) | null = null;
 let mockRunning = false;
+/** A shared value changed in place has said so. */
+const mockChanged = jest.fn();
 /** Holds what the drawing side has to say, for as long as it is a list. */
 let mockLate: (() => void)[] | null = null;
 jest.mock('react-native-reanimated', () => ({
@@ -17,7 +19,7 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedStyle: (make: () => object) => make(),
   useDerivedValue: (make: () => unknown) => ({ get value() { return make(); } }),
   useFrameCallback: (tick: never) => { mockTick = tick; return require('react').useMemo(() => ({ setActive: (on: boolean) => { mockRunning = on; } }), []); },
-  useSharedValue: (value: unknown) => require('react').useRef({ value }).current,
+  useSharedValue: (value: unknown) => require('react').useRef({ value, modify: () => mockChanged(value) }).current,
 }));
 const mockHand: Record<string, (event: object, manager: object) => void> = {};
 jest.mock('react-native-gesture-handler', () => {
@@ -231,4 +233,20 @@ it('stops humming when the hand lifts', () => {
   act(() => mockHand.onTouchesUp(touch, { end: jest.fn() }));
   run(0.1);
   expect(Touch.letGo).toHaveBeenCalledTimes(1);
+});
+
+it('tells the drawing of every change while a finger moves, and is silent once all is still', () => {
+  draw({ still: true });
+  run(6);
+  mockChanged.mockClear();
+  run(1);
+  expect(mockChanged).not.toHaveBeenCalled();
+  act(() => mockHand.onTouchesDown({ changedTouches: [{ id: 1, x: 201, y: 560 }] }, { activate: jest.fn() }));
+  for (let step = 1; step <= 10; step += 1) {
+    act(() => mockHand.onTouchesMove({ changedTouches: [{ id: 1, x: 201 + step * 8, y: 560 }] }, {}));
+    run(1 / 60);
+  }
+  expect(mockChanged).toHaveBeenCalledTimes(10);
+  // It is the scene's own state that says so.
+  expect(mockChanged.mock.lastCall![0]).toBe(all('RevealScene')[0].props.state.value);
 });

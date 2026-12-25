@@ -61,7 +61,9 @@ export function CrossReferenceScreen({ experience, reference, ...screen }: Shape
     return [old.build(), late.build()];
   }, [line, row.width, row.x]);
   const high = Math.min(row.height - LABELS - 60, row.width * 0.62);
-  const x = useDerivedValue(() => interpolate(at.value, xs.map((_, index) => index), xs, 'clamp'), [xs]);
+  // Counted out here: React Compiler lifts a small function like this one out of a worklet, to where the drawing thread can't call it.
+  const order = useMemo(() => xs.map((_, index) => index), [xs]);
+  const x = useDerivedValue(() => interpolate(at.value, order, xs, 'clamp'), [order, xs]);
 
   return (
     <MethodFrame screen={screen} cue={steps.done ? `${thread}, from one end to the other.` : 'Swipe through the Bible, verse to verse.'} says={pages[step].map((said) => said.text).join('. ')} done={steps.done} onAgain={steps.again} testID="crossref-screen">

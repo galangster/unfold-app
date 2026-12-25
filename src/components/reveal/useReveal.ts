@@ -24,7 +24,8 @@ const LONGEST = 0.05;
 /**
  * One way of opening the day, running. Its state lives on the UI thread and is
  * stepped there, so the light stays under the finger whatever the rest of the
- * app is doing. `frame` changes whenever there is something new to draw.
+ * app is doing. It is changed in place, so `state.modify()` is what tells the
+ * drawing that there is something new in it.
  */
 export function useReveal({ name, place, still, active, flowing, enabled, ready, onAnswers }: {
   name: Reveal;
@@ -44,7 +45,6 @@ export function useReveal({ name, place, still, active, flowing, enabled, ready,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const begun = useMemo(() => beginReveal(name, place.value, still), []);
   const state = useSharedValue<RevealState>(begun);
-  const frame = useSharedValue(0);
   const flow = useSharedValue(still ? Flow.still / 1000 : 0);
   const left = useSharedValue(0);
 
@@ -65,7 +65,7 @@ export function useReveal({ name, place, still, active, flowing, enabled, ready,
       runOnJS(onAnswers)(s.answers);
       s.answers = [];
     }
-    if (flows || !isResting(s)) frame.value += 1;
+    if (flows || !isResting(s)) state.modify();
   }, false);
 
   useEffect(() => {
@@ -99,5 +99,5 @@ export function useReveal({ name, place, still, active, flowing, enabled, ready,
     })();
   }, [state]);
 
-  return { state, frame, flow, gesture, open };
+  return { state, flow, gesture, open };
 }

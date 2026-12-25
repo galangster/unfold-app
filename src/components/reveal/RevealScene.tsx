@@ -46,12 +46,11 @@ export interface RevealSetting {
  * Draws one way of opening the day from the state `useReveal` keeps: the lines,
  * the light, and the words out of the two pictures.
  */
-export function RevealScene({ name, width, height, state, frame, flow, place, setting, wordsPicture, pagePicture }: {
+export function RevealScene({ name, width, height, state, flow, place, setting, wordsPicture, pagePicture }: {
   name: Reveal;
   width: number;
   height: number;
   state: SharedValue<RevealState>;
-  frame: SharedValue<number>;
   flow: SharedValue<number>;
   place: SharedValue<RevealPlace>;
   setting: RevealSetting;
@@ -72,8 +71,6 @@ export function RevealScene({ name, width, height, state, frame, flow, place, se
   }, [colors.text, height, name, pagePicture, words, wordsPicture]);
   const seconds = useDerivedValue(() => FLOW_FROM + flow.value);
   const uniforms = useDerivedValue(() => {
-    // The state is changed in place; `frame` says when.
-    void frame.value;
     const s = state.value;
     const { middle, pieces } = place.value;
     const up = risen(s);
