@@ -100,8 +100,8 @@ export function getNativeListCommand(
 
 export function getNativeBlockTypeCommand(
   activeBlockType: string,
-  requestedType: 'h1' | 'h2' | 'h3',
-): 'p' | 'h1' | 'h2' | 'h3' {
+  requestedType: 'h1' | 'h2' | 'h3' | 'blockquote',
+): 'p' | 'h1' | 'h2' | 'h3' | 'blockquote' {
   return activeBlockType === requestedType ? 'p' : requestedType;
 }
 

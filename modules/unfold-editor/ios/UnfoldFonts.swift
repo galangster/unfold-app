@@ -22,6 +22,12 @@ enum UnfoldFonts {
     return dynamic ? UIFontMetrics(forTextStyle: .body).scaledFont(for: base) : base
   }
 
+  /// Bold body words grow with the reader's text size, so a heading can't be
+  /// told by its size alone.
+  static func isLargerThanBody(_ font: UIFont) -> Bool {
+    font.pointSize > body().pointSize + 0.5
+  }
+
   static func bodyItalic(_ size: CGFloat = 16, dynamic: Bool = true) -> UIFont {
     let base = UIFont(name: "Inter-Italic", size: size)
       ?? UIFont.italicSystemFont(ofSize: size)

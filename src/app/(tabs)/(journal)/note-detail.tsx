@@ -26,16 +26,6 @@ import {
   ArrowUpRightIcon,
   StarIcon,
   FolderSimpleIcon,
-  ListBulletsIcon,
-  ListNumbersIcon,
-  CheckSquareIcon,
-  TextBIcon,
-  TextItalicIcon,
-  ArrowLineLeftIcon,
-  ArrowLineRightIcon,
-  TextHOneIcon,
-  TextHTwoIcon,
-  TextHThreeIcon,
   ArrowsInSimpleIcon,
   ArrowCounterClockwiseIcon,
   ArrowClockwiseIcon,
@@ -54,7 +44,6 @@ import {
 } from '@10play/tentap-editor';
 import { FontFamily, Tracking } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
-import { DISABLED_OPACITY } from '@/components/ui/utils';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -72,7 +61,9 @@ import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
 import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { NoteDetailSaveIndicator } from '@/components/notebook/NoteDetailSaveIndicator';
 import { CompactEditorToolbar } from '@/components/notebook/CompactEditorToolbar';
-import { isHtmlContent, stripHtml } from '@/lib/note-html';
+import { EditorFormatting, type EditorFormat } from '@/components/notebook/EditorFormatting';
+import { countWords } from '@/lib/bridge-text';
+import { isHtmlContent, plainNoteWords, stripHtml } from '@/lib/note-html';
 import { shareNote } from '@/lib/share-note';
 import { logger } from '@/lib/logger';
 import { alpha } from '@/components/ui';
@@ -112,13 +103,11 @@ import {
   type AutosaveController,
 } from '@/lib/autosave-controller';
 import { reflectionBodyPx, type ReflectionFontSize } from '@/lib/reflection-typography';
-import { selectedAccentSurface } from '@/constants/contrast';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Tint, Veil } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 import { labelReference } from '@/lib/bible-translations';
-
 
 /* ─────────────────────────────────────────────────────────
  * Helpers
@@ -132,7 +121,6 @@ function formatDate(dateStr: string): string {
     year: 'numeric',
   });
 }
-
 
 /**
  * Reading-font preference → web font family for the tentap WebView editor.
@@ -245,7 +233,6 @@ function buildEditorCSS(colors: any, fontSize: ReflectionFontSize, webFontFamily
     }
   `;
 }
-
 
 /**
  * iOS uses the native unfold-editor module (Proton + TextKit 1).
@@ -683,7 +670,6 @@ export default function NoteDetailScreen() {
     };
   }, []);
 
-
   showHtmlRef.current = (html) => {
     if (IS_NATIVE_EDITOR) {
       setReplacedContent(html);
@@ -725,7 +711,6 @@ export default function NoteDetailScreen() {
       showHtmlRef.current(reload.html);
     }
   }, [existingNote, initialContent, editor, reloadChecks]);
-
 
   /* ───── Scripture insertion via pending prop ───── */
 
@@ -796,7 +781,6 @@ export default function NoteDetailScreen() {
     setPendingScriptureInsert(null);
     scheduleAutoSave();
   }, [pendingScriptureInsert, editorState.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
-
 
   /* ───── Debounced auto-save ───── */
 
@@ -1008,7 +992,6 @@ export default function NoteDetailScreen() {
     [scheduleAutoSave],
   );
 
-
   /* ───── Keyboard dismissal ───── */
 
   const handleDismissKeyboard = useCallback(async () => {
@@ -1036,7 +1019,6 @@ export default function NoteDetailScreen() {
     // persisted immediately; editing chrome follows keyboard visibility.
     autoSaveControllerRef.current?.flush();
   }, [editor]);
-
 
   /* ───── Navigation ───── */
 
@@ -1117,7 +1099,6 @@ export default function NoteDetailScreen() {
       logger.error('[NoteDetail] Failed to minimize note:', error);
     }
   }, [editor, gate, getCurrentEditorHtml, persistCurrentSnapshot, exitToJournal, setDraftDock]);
-
 
   /* ───── Menu actions ───── */
 
@@ -1233,7 +1214,6 @@ export default function NoteDetailScreen() {
     [addFolder, ensureNoteSaved, moveNoteToFolder, gate],
   );
 
-
   /* ───── Scripture actions ───── */
 
   const handleScripturePress = useCallback(() => {
@@ -1323,7 +1303,6 @@ export default function NoteDetailScreen() {
     [scriptureRefs, noteId, updateNote],
   );
 
-
   /* ───── Toolbar actions ───── */
 
   const handleUndo = useCallback(() => {
@@ -1336,88 +1315,69 @@ export default function NoteDetailScreen() {
     IS_NATIVE_EDITOR ? editorRef.current?.redo() : editor.redo();
   }, [editor]);
 
-  const handleBold = useCallback(() => {
+  const handleFormat = useCallback((format: EditorFormat) => {
     Touch.tap();
-    IS_NATIVE_EDITOR ? editorRef.current?.toggleBold() : editor.toggleBold();
-  }, [editor]);
-
-  const handleItalic = useCallback(() => {
-    Touch.tap();
-    IS_NATIVE_EDITOR ? editorRef.current?.toggleItalic() : editor.toggleItalic();
-  }, [editor]);
-
-  const handleBulletList = useCallback(() => {
-    Touch.tap();
-    if (IS_NATIVE_EDITOR) {
+    if (!IS_NATIVE_EDITOR) {
+      ({
+        bold: editor.toggleBold,
+        italic: editor.toggleItalic,
+        underline: editor.toggleUnderline,
+        strikethrough: editor.toggleStrike,
+        h1: () => editor.toggleHeading(1),
+        h2: () => editor.toggleHeading(2),
+        h3: () => editor.toggleHeading(3),
+        blockquote: editor.toggleBlockquote,
+        bullet: editor.toggleBulletList,
+        ordered: editor.toggleOrderedList,
+        checklist: editor.toggleTaskList,
+        indent: editor.sink,
+        outdent: editor.lift,
+      })[format]();
+      return;
+    }
+    const native = editorRef.current;
+    if (!native) return;
+    if (format === 'bold') void native.toggleBold();
+    else if (format === 'italic') void native.toggleItalic();
+    else if (format === 'underline') void native.toggleUnderline();
+    else if (format === 'strikethrough') void native.toggleStrikethrough();
+    else if (format === 'indent') void native.indentList();
+    else if (format === 'outdent') void native.outdentList();
+    else {
       // Pull fresh state from native — `didChangeSelectionAt` doesn't
       // always fire on tap-to-reposition, so the cached selectionState
       // can be stale. This guarantees correct toggle direction.
-      editorRef.current?.getSelectionState().then((state) => {
-        const command = getNativeListCommand(state.listType, 'bullet');
-        command.kind === 'clear-list'
-          ? editorRef.current?.clearList()
-          : editorRef.current?.setList(command.value);
+      void native.getSelectionState().then((state) => {
+        if (format === 'bullet' || format === 'ordered' || format === 'checklist') {
+          const command = getNativeListCommand(state.listType, format);
+          return command.kind === 'clear-list' ? native.clearList() : native.setList(command.value);
+        }
+        return native.setBlockType(getNativeBlockTypeCommand(state.blockType, format));
       });
-    } else {
-      editor.toggleBulletList();
     }
   }, [editor]);
 
-  const handleOrderedList = useCallback(() => {
-    Touch.tap();
-    if (IS_NATIVE_EDITOR) {
-      editorRef.current?.getSelectionState().then((state) => {
-        const command = getNativeListCommand(state.listType, 'ordered');
-        command.kind === 'clear-list'
-          ? editorRef.current?.clearList()
-          : editorRef.current?.setList(command.value);
-      });
-    } else {
-      editor.toggleOrderedList();
-    }
-  }, [editor]);
-
-  const handleTaskList = useCallback(() => {
-    Touch.tap();
-    if (IS_NATIVE_EDITOR) {
-      editorRef.current?.getSelectionState().then((state) => {
-        const command = getNativeListCommand(state.listType, 'checklist');
-        command.kind === 'clear-list'
-          ? editorRef.current?.clearList()
-          : editorRef.current?.setList(command.value);
-      });
-    } else {
-      editor.toggleTaskList();
-    }
-  }, [editor]);
-
-  const handleHeading = useCallback((level: 'h1' | 'h2' | 'h3') => {
-    Touch.tap();
-    if (IS_NATIVE_EDITOR) {
-      editorRef.current?.getSelectionState().then((state) => {
-        const next = getNativeBlockTypeCommand(state.blockType, level);
-        editorRef.current?.setBlockType(next);
-      });
-    } else {
-      const numericLevel = level === 'h1' ? 1 : level === 'h2' ? 2 : 3;
-      editor.toggleHeading(numericLevel);
-    }
-  }, [editor]);
-
-  const handleH1 = useCallback(() => handleHeading('h1'), [handleHeading]);
-  const handleH2 = useCallback(() => handleHeading('h2'), [handleHeading]);
-  const handleH3 = useCallback(() => handleHeading('h3'), [handleHeading]);
-
-  const handleIndent = useCallback(() => {
-    Touch.tap();
-    IS_NATIVE_EDITOR ? editorRef.current?.indentList() : editor.sink();
-  }, [editor]);
-
-  const handleOutdent = useCallback(() => {
-    Touch.tap();
-    IS_NATIVE_EDITOR ? editorRef.current?.outdentList() : editor.lift();
-  }, [editor]);
-
+  const activeFormats = useMemo(() => new Set<EditorFormat>(IS_NATIVE_EDITOR ? [
+    ...(['bold', 'italic', 'underline', 'strikethrough'] as const).filter((format) => selectionState[format]),
+    ...(['h1', 'h2', 'h3', 'blockquote'] as const).filter((format) => selectionState.blockType === format),
+    ...(['bullet', 'ordered', 'checklist'] as const).filter((format) => selectionState.listType === format),
+  ] : ([
+    ['bold', editorState.isBoldActive],
+    ['italic', editorState.isItalicActive],
+    ['underline', editorState.isUnderlineActive],
+    ['strikethrough', editorState.isStrikeActive],
+    ['h1', editorState.headingLevel === 1],
+    ['h2', editorState.headingLevel === 2],
+    ['h3', editorState.headingLevel === 3],
+    ['blockquote', editorState.isBlockquoteActive],
+    ['bullet', editorState.isBulletListActive],
+    ['ordered', editorState.isOrderedListActive],
+    ['checklist', editorState.isTaskListActive],
+  ] as const).filter(([, isActive]) => isActive).map(([format]) => format)), [editorState, selectionState]);
+  const disabledFormats = useMemo(() => new Set<EditorFormat>(IS_NATIVE_EDITOR ? [] : [
+    ...(editorState.canSink || editorState.canSinkTaskListItem ? [] : ['indent' as const]),
+    ...(editorState.canLift || editorState.canLiftTaskListItem ? [] : ['outdent' as const]),
+  ]), [editorState]);
 
   /* ───── Derived data ───── */
 
@@ -1438,11 +1398,12 @@ export default function NoteDetailScreen() {
     },
     [liveNote, params.folderId, folders],
   );
+  const wordCount = useMemo(() => countWords(plainNoteWords(liveNote?.content ?? '')), [liveNote?.content]);
+  const wordsLabel = wordCount > 0 ? ` \u00B7 ${wordCount.toLocaleString('en-US')} ${wordCount === 1 ? 'word' : 'words'}` : '';
   const isFavorite = liveNote?.isFavorite ?? existingNote?.isFavorite ?? false;
 
   // Get live scripture refs from the store
   const liveScriptureRefs = liveNote?.scriptureRefs ?? existingNote?.scriptureRefs ?? [];
-
 
   /* ───── Render: Note not found ───── */
 
@@ -1459,7 +1420,6 @@ export default function NoteDetailScreen() {
       </View>
     );
   }
-
 
   /* ───── Render: Main screen ───── */
 
@@ -1560,7 +1520,7 @@ export default function NoteDetailScreen() {
         <Hush quiet={writing}>
         <View style={styles.metadataRow}>
           <Text style={[styles.metadataText, { color: colors.textMuted }]}>
-            {currentDate}
+            {currentDate}{wordsLabel}
           </Text>
           {currentFolder && (
             <View style={styles.metadataGroup}>
@@ -1766,91 +1726,7 @@ export default function NoteDetailScreen() {
             ]}
           >
             <View style={clusterFrameStyle}>
-            {showFormatting ? (
-              <View
-                style={[
-                  styles.formattingPanel,
-                  { borderBottomColor: colors.border },
-                ]}
-              >
-                <View style={styles.formattingHeadingRow}>
-                  <Text accessibilityRole="header" style={[styles.formattingTitle, { color: colors.text }]}>Formatting</Text>
-                  <Text style={[styles.formattingDescription, { color: colors.textMuted }]}>Selected text</Text>
-                </View>
-                <View style={styles.formattingGrid}>
-          <ToolbarButton
-            onPress={handleBold}
-            active={IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive}
-            label="Bold"
-          >
-            <TextBIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.bold : editorState.isBoldActive) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleItalic}
-            active={IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive}
-            label="Italic"
-          >
-            <TextItalicIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.italic : editorState.isItalicActive) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleH1}
-            active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1}
-            label="Heading 1"
-          >
-            <TextHOneIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h1' : editorState.headingLevel === 1) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleH2}
-            active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2}
-            label="Heading 2"
-          >
-            <TextHTwoIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h2' : editorState.headingLevel === 2) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleH3}
-            active={IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3}
-            label="Heading 3"
-          >
-            <TextHThreeIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.blockType === 'h3' : editorState.headingLevel === 3) ? colors.accent : colors.textMuted} weight={IconWeight.firm} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleBulletList}
-            active={IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive}
-            label="Bullets"
-          >
-            <ListBulletsIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'bullet' : editorState.isBulletListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleOrderedList}
-            active={IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive}
-            label="Numbered"
-          >
-            <ListNumbersIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'ordered' : editorState.isOrderedListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleTaskList}
-            active={IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive}
-            label="Checklist"
-          >
-            <CheckSquareIcon size={IconSize.xl} color={(IS_NATIVE_EDITOR ? selectionState.listType === 'checklist' : editorState.isTaskListActive) ? colors.accent : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleIndent}
-            label="Indent"
-            disabled={IS_NATIVE_EDITOR ? false : (!editorState.canSink && !editorState.canSinkTaskListItem)}
-          >
-            <ArrowLineRightIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canSink && !editorState.canSinkTaskListItem ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-          <ToolbarButton
-            onPress={handleOutdent}
-            label="Outdent"
-            disabled={IS_NATIVE_EDITOR ? false : (!editorState.canLift && !editorState.canLiftTaskListItem)}
-          >
-            <ArrowLineLeftIcon size={IconSize.xl} color={!IS_NATIVE_EDITOR && !editorState.canLift && !editorState.canLiftTaskListItem ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
-          </ToolbarButton>
-                </View>
-              </View>
-            ) : null}
+            {showFormatting ? <EditorFormatting active={activeFormats} disabled={disabledFormats} onPress={handleFormat} /> : null}
             <CompactEditorToolbar
               formattingExpanded={showFormatting}
               onOpenFormatting={() => setShowFormatting((visible) => !visible)}
@@ -1947,48 +1823,6 @@ export default function NoteDetailScreen() {
     </View>
   );
 }
-
-
-/* ─────────────────────────────────────────────────────────
- * ToolbarButton
- * ───────────────────────────────────────────────────────── */
-
-function ToolbarButton({
-  onPress,
-  active,
-  label,
-  disabled,
-  children,
-}: {
-  onPress: () => void;
-  active?: boolean;
-  label: string;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  const { colors } = useTheme();
-  return (
-    <PressFade
-      onPress={onPress}
-      disabled={!!disabled}
-      style={[
-        styles.toolbarButton,
-        active && { backgroundColor: selectedAccentSurface(colors.accent) },
-      ]}
-      activeOpacity={disabled ? PressOpacity.none : PressOpacity.default}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: !!active, disabled: !!disabled }}
-    >
-      {/* The icon fades and the name stays readable. */}
-      <View style={disabled ? styles.toolbarIconDisabled : undefined}>{children}</View>
-      <Text style={[styles.toolbarButtonLabel, { color: active ? colors.accent : colors.textMuted }]}>
-        {label}
-      </Text>
-    </PressFade>
-  );
-}
-
 
 /* ─────────────────────────────────────────────────────────
  * Styles
@@ -2102,48 +1936,5 @@ const styles = StyleSheet.create({
   toolbar: {
     borderTopWidth: Stroke.hair,
     paddingBottom: Platform.OS === 'ios' ? NOTEBOOK_TOOLBAR_BOTTOM_PADDING_IOS : 0,
-  },
-  formattingPanel: {
-    borderBottomWidth: Stroke.hair,
-    paddingHorizontal: Spacing['3'],
-    paddingTop: Spacing['2'],
-    paddingBottom: Spacing['2'],
-  },
-  formattingHeadingRow: {
-    minHeight: Size.small,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: Spacing['3'],
-  },
-  formattingTitle: {
-    ...Type.block.title.xl,
-  },
-  formattingDescription: {
-    flexShrink: 1,
-    ...Type.read.text.xs,
-    textAlign: 'right',
-  },
-  formattingGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing['2'],
-  },
-  toolbarButton: {
-    width: '31%',
-    minHeight: 66,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing['1'],
-    borderRadius: Corner.well,
-    paddingHorizontal: Spacing['1'],
-  },
-  toolbarIconDisabled: {
-    opacity: DISABLED_OPACITY,
-  },
-  toolbarButtonLabel: {
-    flexShrink: 1,
-    ...Type.block.medium.xs,
-    textAlign: 'center',
   },
 });
