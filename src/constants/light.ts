@@ -187,6 +187,25 @@ export const Flow = {
   frame: 1000 / 60,
 } as const;
 
+/**
+ * The skies and doors of the meditations (`components/meditation`), in ms. Slow on
+ * purpose: words and buttons are there long before, so nobody waits for them.
+ */
+export const SceneMove = {
+  /** Every tile on the page, one after another. */
+  tiles: { duration: 3600, easing: Ease.steady },
+  /** A sky spreading out from the touch that chose it. */
+  sky: { duration: 3800, easing: Ease.glide },
+  door: { duration: 2200, easing: Ease.glide },
+  /** A door stands for a moment, and opens. */
+  opens: { duration: 5200, easing: Ease.glide },
+  stands: 800,
+  /** Walking in, and coming back out. */
+  through: { duration: 3400, easing: Ease.glide },
+  /** The sky clearing, a little at a time. */
+  clears: { duration: 3200, easing: Ease.loop },
+} as const;
+
 /** How a new day opens: `RevealScene` (seconds, as its clock counts them). */
 export const Dayspring = {
   /** The light comes into the scene over this long. */
