@@ -48,7 +48,7 @@ it('takes the marks from around a word and keeps those inside it', () => {
 });
 
 describe('the study data in the app', () => {
-  const db = new Database(path.join(__dirname, '../../../assets/bible/bible-study-v1.db'), { readonly: true });
+  const db = new Database(path.join(__dirname, '../../../assets/bible/bible-study-v2.db'), { readonly: true });
   afterAll(() => db.close());
   const column = (sql: string, ...params: unknown[]) => db.prepare(sql).pluck().get(...params) as string;
 

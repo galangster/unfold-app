@@ -24,6 +24,7 @@ import {
 } from 'expo-file-system/legacy';
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { MMKV } from 'react-native-mmkv';
+import { repairBibleText } from '@/lib/bible-text-repairs';
 import { logger } from '@/lib/logger';
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from '@/lib/api-config';
 import { referenceToRoute, resolveBookName } from '@/lib/bible-constants';
@@ -91,6 +92,7 @@ const bibleMeta = new MMKV({ id: 'unfold-bible-meta' });
 // ─── Singleton DB connection ─────────────────────────────────────────────────
 
 let dbInstance: SQLiteDatabase | null = null;
+let opening: Promise<SQLiteDatabase | null> | null = null;
 
 // ─── In-process download ─────────────────────────────────────────────────────
 
@@ -99,6 +101,14 @@ let dbInstance: SQLiteDatabase | null = null;
 let activeDownload: Promise<boolean> | null = null;
 const downloadProgressListeners = new Set<(progress: number) => void>();
 const statusListeners = new Set<() => void>();
+
+/**
+ * The file, and the notes SQLite keeps beside it: old ones would write over the next download.
+ * All are asked for at once, so that none is left to fall on a download that starts meanwhile.
+ */
+async function deleteBibleFile(): Promise<void> {
+  await Promise.all(['', '-wal', '-shm'].map((ending) => deleteAsync(`${DB_FILE_PATH}${ending}`, { idempotent: true })));
+}
 
 // ─── Status management ───────────────────────────────────────────────────────
 
@@ -181,7 +191,7 @@ export async function verifyBibleDb(): Promise<BibleDbStatus> {
         if (activeDownload) return 'downloading';
         if (!verified) {
           logger.warn('[BibleDB] Existing DB file failed verification — deleting partial file');
-          try { await deleteAsync(DB_FILE_PATH, { idempotent: true }); } catch {}
+          try { await deleteBibleFile(); } catch {}
           if (activeDownload) return 'downloading';
           setStoredStatus('not_downloaded');
           return 'not_downloaded';
@@ -259,7 +269,7 @@ async function runBibleDbDownload(): Promise<boolean> {
     // Remove any partial previous download
     const existingFile = await getInfoAsync(DB_FILE_PATH);
     if (existingFile.exists) {
-      await deleteAsync(DB_FILE_PATH, { idempotent: true });
+      await deleteBibleFile();
     }
 
     // Download with progress tracking via legacy API. Include the same app headers
@@ -319,7 +329,7 @@ async function runBibleDbDownload(): Promise<boolean> {
 
     // Clean up partial download
     try {
-      await deleteAsync(DB_FILE_PATH, { idempotent: true });
+      await deleteBibleFile();
     } catch {
       // Ignore cleanup errors
     }
@@ -372,6 +382,7 @@ async function verifyDownloadedDb(): Promise<boolean> {
  * Useful for re-downloading or debugging.
  */
 export async function deleteBibleDb(): Promise<void> {
+  if (opening) await opening;
   // Close any open connection first
   if (dbInstance) {
     try {
@@ -383,7 +394,7 @@ export async function deleteBibleDb(): Promise<void> {
   }
 
   try {
-    await deleteAsync(DB_FILE_PATH, { idempotent: true });
+    await deleteBibleFile();
   } catch {
     // Ignore if file doesn't exist
   }
@@ -404,7 +415,12 @@ export async function deleteBibleDb(): Promise<void> {
  */
 export async function openBibleDb(): Promise<SQLiteDatabase | null> {
   if (dbInstance) return dbInstance;
+  // Nobody reads before the text is mended.
+  opening ??= openAndMend().finally(() => { opening = null; });
+  return opening;
+}
 
+async function openAndMend(): Promise<SQLiteDatabase | null> {
   const status = await verifyBibleDb();
   if (status !== 'ready') {
     logger.warn('[BibleDB] Cannot open — status is', status);
@@ -412,11 +428,11 @@ export async function openBibleDb(): Promise<SQLiteDatabase | null> {
   }
 
   try {
-    dbInstance = await openDatabaseAsync(DB_FILENAME);
+    const db = await openDatabaseAsync(DB_FILENAME);
 
     // Performance PRAGMAs — optimized for read-heavy Bible queries
     try {
-      await dbInstance.execAsync(`
+      await db.execAsync(`
         PRAGMA journal_mode = WAL;
         PRAGMA synchronous = NORMAL;
         PRAGMA cache_size = -8000;
@@ -430,12 +446,19 @@ export async function openBibleDb(): Promise<SQLiteDatabase | null> {
       logger.warn('[BibleDB] PRAGMA setup failed (non-fatal):', msg);
     }
 
+    try {
+      await repairBibleText(db);
+    } catch (error: unknown) {
+      // The Bible still opens. The next start tries again.
+      logger.warn('[BibleDB] Text repair failed (non-fatal):', error instanceof Error ? error.message : 'Unknown error');
+    }
+
+    dbInstance = db;
     logger.log('[BibleDB] Database opened');
-    return dbInstance;
+    return db;
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     logger.error('[BibleDB] Failed to open database:', message);
-    dbInstance = null;
     return null;
   }
 }

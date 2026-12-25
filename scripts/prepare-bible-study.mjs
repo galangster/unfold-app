@@ -1,7 +1,7 @@
 /**
  * Bible study data preparation
  *
- * Writes assets/bible/bible-study-v1.db, which the app opens beside the Bible:
+ * Writes assets/bible/bible-study-v2.db, which the app opens beside the Bible:
  * linked passages, the translators' notes, and the Hebrew or Greek word behind
  * the words of the Berean Standard Bible.
  *
@@ -24,10 +24,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { REWORDED } from './bible-study-meanings.mjs';
+import { openMendedBible } from './mended-bible.mjs';
 
 const [usfmDir, linksPath, greekPath, hebrewPath, biblePath] = process.argv.slice(2);
 if (!biblePath) throw new Error('Usage: prepare-bible-study.mjs <usfm> <links> <greek> <hebrew> <bible database>');
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '../assets/bible/bible-study-v1.db');
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '../assets/bible/bible-study-v2.db');
 
 /** A passage this close is on the page already. */
 const BESIDE = 2;
@@ -50,7 +51,7 @@ const curly = (text) => text.replace(/(\w)'(\w)/g, '$1’$2').replace(/(^|[\s(])
 
 // ─── The Bible the app holds ─────────────────────────────────────────────────
 
-const bible = new DatabaseSync(biblePath, { readOnly: true });
+const bible = openMendedBible(biblePath);
 const stored = new Map();
 const known = new Set();
 for (const row of bible.prepare('SELECT book_id, chapter, verse, text, translation FROM verses').all()) {
@@ -119,7 +120,7 @@ const noteText = (raw) => named(curly(tidy(raw
   .replace(/\|[^\\]*(?=\\)/g, '')
   .replace(/\\\+?[a-z]+\d*\*?/g, '')
   .replace(/\s+([.,;:)])/g, '$1')
-  .replace(/”\.\s+(?=from\b)/g, '” ')
+  .replace(/”\.\s+(?=(?:from|or)\b)/g, '” ')
   .replace(/”:;/g, '”;'))).replace(/[,;:]$/, ''));
 
 /** What a verse is made of: words, each with the number behind it, and the notes between them. */
