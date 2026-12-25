@@ -108,6 +108,8 @@ interface DevotionalContentProps {
   onStayWithPrayer?: () => void;
   /** Opens a full-screen session for the day's passage. */
   onStayWithPassage?: () => void;
+  /** Today's study method as something to move by hand. It takes the place of staying with the passage. */
+  methodEntry?: { label: string; onOpen: () => void };
   /**
    * What the reading ends with (lib/reading-ending): one thing, then the
    * prayer, which the reader's Amen follows. Without it, every section shows,
@@ -199,6 +201,7 @@ export function DevotionalContent({
   reflectionAnimateEntrance,
   onStayWithPrayer,
   onStayWithPassage,
+  methodEntry,
   oneThing,
   actComesBack,
   ownWords,
@@ -537,7 +540,18 @@ export function DevotionalContent({
           onBegin={onBeginPractice}
         />
       ) : null}
-      {displayScripture && onStayWithPassage ? (
+      {displayScripture && methodEntry ? (
+        <Button
+          variant="soft"
+          size="md"
+          haptic={false}
+          label={methodEntry.label}
+          accessibilityHint="Opens this passage full screen, to read by touch or as a page"
+          onPress={methodEntry.onOpen}
+          style={dcStyles.stayButton}
+          testID="reading-method-entry"
+        />
+      ) : displayScripture && onStayWithPassage ? (
         <Button
           variant="soft"
           size="md"

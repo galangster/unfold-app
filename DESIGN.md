@@ -285,6 +285,7 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 - The wait for the first reading shows it taking shape with the reader's name on it (`NamedReading`). When it is here, its own title and passage stand in that place.
 - A series that has just been written opens on its own sky (`SeriesReady`): the light waits, and only the first day's place is marked. It says that the days draw a picture, never which one.
 - A finished series keeps its picture: in light on its own page (`SkyPicture`), with its name and passage, and in foil on the cover of its book. Before the last day is read neither shows it.
+- A study method can be read by hand (`components/methods`, samples at `/dev/methods`): lectio divina is held, a psalm's morning is drawn over its night, a story is pulled tight and let go. Each has one gesture, one line that says what to do, and one field of moving lines behind it (`LightField`), drawn in a single pass. The words never depend on it: `Plain page` holds all of them, and VoiceOver and very large text start there. Every quote is checked against the Bible on the phone first (`lib/method-experience`), and if one fails the reading page stays as it is.
 - `Your sky` keeps every picture in one place, under the one being drawn. It counts the pictures and never shows or names one that is still to come.
 
 ### Moving lines
@@ -373,7 +374,7 @@ Source: `src/components/ui`.
 | `VoiceSheetParts` | Header, microphone, recording, playback and error parts of the voice sheets (`src/components/voice`) |
 
 `Input` takes `invalid` for a field that failed.
-Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` gives the shared components inside it dark colors.
+Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` gives the shared components inside it dark colors, and `FixedTheme` gives them either theme.
 
 ## Enforcement
 

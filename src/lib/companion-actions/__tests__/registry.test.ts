@@ -56,6 +56,8 @@ const SCREENS: Record<string, string | null> = {
   'share-card': null,
   // The publishers' notices, one step inside Settings.
   '(tabs)/(you)/bible-translations': null,
+  // Test builds only, and only from a reading that has one.
+  method: null,
   reveal: null,
   // The way in, before there is anything to ask about.
   index: null,

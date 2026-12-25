@@ -145,5 +145,16 @@ export const Night = {
   behindWords: 0.3,
 } as const;
 
+/** What a finger does in a way to study (components/methods). */
+export const Study = {
+  /** A thumb held until the light opens, and what happens if it lifts early. */
+  hold: { duration: 3200, easing: Ease.steady },
+  slip: { duration: 900, easing: Ease.out },
+  /** A string let go comes back to rest. */
+  settles: { duration: 1900, easing: Ease.loop },
+  /** The clock its slow swell is drawn from. */
+  swell: { duration: 6000, easing: Ease.steady },
+} as const;
+
 /** The ring of light around the field being written in (points). */
 export const FOCUS_RING = 4;

@@ -270,6 +270,13 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
+          name="method"
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'fade',
+          }}
+        />
+        <Stack.Screen
           name="streak-settings"
           options={{
             animation: 'slide_from_right',

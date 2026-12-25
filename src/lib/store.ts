@@ -316,6 +316,8 @@ export interface DevotionalDay {
   eveningScriptureRef?: string;
   // Study method used for this day
   studyMethod?: string;
+  /** What that method needs to be read by hand, as it came. Read it through lib/method-experience, never directly. */
+  experience?: unknown;
   // Progressive generation metadata
   generatedAt?: string;
   contextSignals?: string[];
