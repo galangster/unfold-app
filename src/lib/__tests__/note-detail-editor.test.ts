@@ -123,6 +123,11 @@ describe('note-detail editor helpers', () => {
     expect(getNativeBlockTypeCommand('p', 'h3')).toBe('h3');
   });
 
+  it('makes a quote of plain words, and plain words of a quote', () => {
+    expect(getNativeBlockTypeCommand('p', 'blockquote')).toBe('blockquote');
+    expect(getNativeBlockTypeCommand('blockquote', 'blockquote')).toBe('p');
+  });
+
   it('normalizes empty native html to truly empty content so placeholder starts on first body line', () => {
     expect(normalizeNativeInitialHtml('<p></p>')).toBe('');
     expect(normalizeNativeInitialHtml('<p><br></p>')).toBe('');

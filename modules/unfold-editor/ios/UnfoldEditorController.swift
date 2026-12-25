@@ -122,6 +122,9 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     editor.translatesAutoresizingMaskIntoConstraints = false
     editor.backgroundColor = UnfoldColors.background
     editor.tintColor = UnfoldColors.accent
+    // The font of the first words of a new note. Proton's own is the system
+    // font a size larger, which reads as a small heading once it is bold.
+    editor.font = UnfoldFonts.body()
     editor.listFormattingProvider = formattingProvider
     editor.registerProcessor(ListTextProcessor())
     editor.delegate = self
@@ -274,15 +277,43 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
   }
 
   func toggleUnderline() {
-    UnderlineCommand().execute(on: editor)
+    toggleLine(.underlineStyle)
     scheduleHtmlEmit()
     refreshSelectionState()
   }
 
   func toggleStrikethrough() {
-    StrikethroughCommand().execute(on: editor)
+    toggleLine(.strikethroughStyle)
     scheduleHtmlEmit()
     refreshSelectionState()
+  }
+
+  /// Underlines or strikes the selection, or stops doing so, going by its
+  /// first character as bold and italic do. Proton's own command turns every
+  /// run around by itself, so a mixed selection never ends up all one way.
+  private func toggleLine(_ key: NSAttributedString.Key) {
+    let selection = editor.selectedRange
+    let current = selection.length > 0
+      ? editor.attributedText.attributes(at: selection.location, effectiveRange: nil)
+      : editor.typingAttributes
+    // The line under a link is the link's own.
+    let isLinkLine = key == .underlineStyle && current[.link] != nil
+    let isOn = !isLinkLine && (current[key] as? Int ?? 0) != 0
+    if selection.length > 0 {
+      if isOn {
+        editor.removeAttribute(key, at: selection)
+      } else {
+        editor.addAttribute(key, value: NSUnderlineStyle.single.rawValue, at: selection)
+      }
+      return
+    }
+    var typing = editor.typingAttributes
+    if isOn {
+      typing.removeValue(forKey: key)
+    } else {
+      typing[key] = NSUnderlineStyle.single.rawValue
+    }
+    editor.typingAttributes = typing
   }
 
   // MARK: - Public commands — inline insertion
@@ -333,8 +364,8 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     let attributed = HtmlDecoder.decode(html)
     let selectedRange = editor.selectedRange
     editor.replaceCharacters(in: selectedRange, with: attributed)
-    editor.typingAttributes = blockTypeAttributes("p")
     editor.selectedRange = NSRange(location: selectedRange.location + attributed.length, length: 0)
+    editor.typingAttributes = blockTypeAttributes("p")
     refreshScriptureChips()
     lineDecorationOverlay.invalidate()
     needsCaretVisibilityAfterLayout = true
@@ -431,11 +462,8 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
   // MARK: - Public commands — block types
 
   /// Applies a block type to the current paragraph. Accepted values:
-  /// `"p"`, `"h1"`, `"h2"`, `"h3"`, `"pre"`. Unknown values are silently
-  /// ignored so JS callers can't crash the bridge by typoing. Blockquote
-  /// isn't exposed as a toolbar block type — blockquotes only enter the
-  /// document via scripture-insert HTML, and the round-trip path preserves
-  /// them via `.unfoldBlockType = "blockquote"`.
+  /// `"p"`, `"h1"`, `"h2"`, `"h3"`, `"blockquote"`, `"pre"`. Unknown values
+  /// are silently ignored so JS callers can't crash the bridge by typoing.
   func setBlockType(_ type: String) {
     let paraRange = currentParagraphRange()
 
@@ -446,9 +474,20 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
       if attrs.isEmpty { return }
       DispatchQueue.main.async { [weak self] in
         self?.editor.typingAttributes = attrs
+        self?.refreshSelectionState()
       }
       scheduleHtmlEmit()
       return
+    }
+
+    // Bold and italic are part of the font, so plain words and quotes keep
+    // theirs, and only the font of a heading or code goes.
+    if type == "p" || type == "blockquote" { restoreBodyFont(in: paraRange) }
+
+    // A heading or a quote is not a list item.
+    if type != "p" {
+      clearCheckedLine(in: paraRange)
+      editor.removeAttribute(.listItem, at: paraRange)
     }
 
     // Always clear previous block-type marker so switching between
@@ -459,15 +498,10 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     }
 
     switch type {
-    case "p":
-      let paragraph = NSMutableParagraphStyle()
-      paragraph.paragraphSpacing = 4
-      paragraph.paragraphSpacingBefore = 0
-      editor.addAttributes([
-        .font: UnfoldFonts.body(),
-        .foregroundColor: UnfoldColors.text,
-        .paragraphStyle: paragraph,
-      ], at: paraRange)
+    case "p", "blockquote":
+      var attrs = blockTypeAttributes(type)
+      attrs[.font] = nil
+      editor.addAttributes(attrs, at: paraRange)
 
     case "h1", "h2", "h3":
       let (font, spacingBefore): (UIFont, CGFloat) = {
@@ -527,6 +561,8 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
       self.refreshSelectionState()
     }
 
+    // The bar beside a quote comes and goes with it.
+    lineDecorationOverlay.invalidate()
     scheduleHtmlEmit()
   }
 
@@ -546,6 +582,7 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     let lineRange = currentLineRange()
     if lineRange.length > 0,
        let existingValue = firstAttribute(.listItem, in: editor.attributedText, range: lineRange) {
+      clearCheckedLine(in: lineRange)
       if sameListKind(existingValue, value) {
         ListCommand().execute(on: editor, attributeValue: nil)
       } else {
@@ -575,7 +612,15 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
       let p = NSMutableParagraphStyle()
       p.paragraphSpacing = 4
       attrs[.paragraphStyle] = p
+      attrs[.unfoldBlockType] = nil
       editor.typingAttributes = attrs
+    } else if detectedBlockType(in: editor.attributedText, range: paraRange) == "blockquote" {
+      // The indent of a quote would count as a level of the list.
+      var attrs = blockTypeAttributes("p")
+      attrs[.font] = nil
+      editor.removeAttribute(.unfoldBlockType, at: paraRange)
+      editor.addAttributes(attrs, at: paraRange)
+      lineDecorationOverlay.invalidate()
     }
 
     ListCommand().execute(on: editor, attributeValue: value)
@@ -594,6 +639,7 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
       return
     }
 
+    clearCheckedLine(in: currentLineRange())
     ListCommand().execute(on: editor, attributeValue: nil)
     normalizeCurrentLineMetricsAfterListChange()
     scheduleHtmlEmit()
@@ -608,7 +654,26 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     toggleChecklist(at: lineRange.location)
   }
 
+  /// Whether every selected line is a list item. Proton turns other lines in
+  /// the selection into empty items, which loses their words.
+  private func selectionIsList() -> Bool {
+    let lines = currentLineRange()
+    guard lines.length > 0 else { return editor.typingAttributes[.listItem] != nil }
+    let text = editor.attributedText
+    var isList = true
+    text.enumerateAttribute(.listItem, in: lines, options: []) { value, run, stop in
+      // The break after an item doesn't always carry the item.
+      let isOnlyBreaks = text.attributedSubstring(from: run).string.allSatisfy(\.isNewline)
+      if value == nil, !isOnlyBreaks {
+        isList = false
+        stop.pointee = true
+      }
+    }
+    return isList
+  }
+
   func indentList() {
+    guard selectionIsList() else { return }
     ListIndentCommand().execute(on: editor)
     normalizeCurrentLineMetricsAfterListChange()
     scheduleHtmlEmit()
@@ -621,6 +686,7 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
       refreshSelectionState()
       return
     }
+    guard selectionIsList() else { return }
 
     if editor.selectedRange.length == 0 {
       let lineRange = currentLineRange()
@@ -726,8 +792,8 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
   /// pressing Enter in an H1/H2/H3 keeps the heading font + paragraph style
   /// on the new line; pressing Enter in body that followed a heading leaves
   /// the heading's `paragraphSpacingBefore` on the new empty paragraph
-  /// (visible as an outsized gap). Skips list + code-block paragraphs since
-  /// those have their own continuation/style rules.
+  /// (visible as an outsized gap). Skips list + code-block paragraphs, and the
+  /// inside of a quote, since those have their own continuation/style rules.
   func editor(
     _ editor: EditorView,
     shouldHandle key: EditorKey,
@@ -739,9 +805,19 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
 
     let text = editor.attributedText
     let nsString = text.string as NSString
-    guard nsString.length > 0 else { return }
-
     let paraRange = nsString.paragraphRange(for: range)
+
+    // An empty quote at the end of the note has no character to carry it, only
+    // the typing attributes. Enter there ends it without another line.
+    if paraRange.length == 0, editor.typingAttributes[.unfoldBlockType] as? String == "blockquote" {
+      handled = true
+      DispatchQueue.main.async { [weak self] in
+        guard let self = self else { return }
+        self.editor.typingAttributes = self.blockTypeAttributes("p")
+        self.refreshSelectionState()
+      }
+      return
+    }
     guard paraRange.length > 0 else { return }
 
     // Skip list paragraphs — Proton's ListTextProcessor owns their
@@ -760,7 +836,12 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
 
     let isHeading = blockType == "h1" || blockType == "h2" || blockType == "h3"
 
-    if isHeading {
+    // Enter after the last word of a quote leaves it, as after a heading.
+    let endsWithBreak = nsString.substring(with: paraRange).hasSuffix("\n")
+    let lastPosition = NSMaxRange(paraRange) - (endsWithBreak ? 1 : 0)
+    let leavesQuote = blockType == "blockquote" && range.length == 0 && range.location >= lastPosition
+
+    if isHeading || leavesQuote {
       handled = true
 
       let insertionLocation = range.location + range.length
@@ -784,12 +865,18 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
         self.editor.addAttributes(bodyAttrs, at: bodyParagraphRange)
       }
 
-      self.editor.typingAttributes = bodyAttrs
       self.editor.selectedRange = NSRange(location: bodyParagraphStart, length: 0)
+      // Moving the caret takes the attributes of the character before it, which
+      // at the end of a note is still the quote's.
+      self.editor.typingAttributes = bodyAttrs
+      self.lineDecorationOverlay.invalidate()
       self.refreshSelectionState()
       self.scheduleHtmlEmit()
       return
     }
+
+    // Inside a quote, Enter makes two paragraphs of the same quote.
+    if blockType == "blockquote" { return }
 
     let bodyPStyle = NSMutableParagraphStyle()
     bodyPStyle.paragraphSpacing = 4
@@ -1003,6 +1090,14 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
       p.paragraphSpacingBefore = 0
       p.lineHeightMultiple = 0
       return [.font: UnfoldFonts.body(), .foregroundColor: UnfoldColors.text, .paragraphStyle: p]
+    case "blockquote":
+      // As HtmlDecoder draws one.
+      let p = NSMutableParagraphStyle()
+      p.firstLineHeadIndent = 16
+      p.headIndent = 16
+      p.paragraphSpacing = 8
+      p.paragraphSpacingBefore = 8
+      return [.font: UnfoldFonts.body(), .foregroundColor: UnfoldColors.textMuted, .paragraphStyle: p, .unfoldBlockType: "blockquote"]
     case "h1":
       let p = NSMutableParagraphStyle(); p.paragraphSpacing = 2; p.paragraphSpacingBefore = 16; p.lineHeightMultiple = 1.15
       return [.font: UnfoldFonts.h1, .foregroundColor: UnfoldColors.text, .paragraphStyle: p, .unfoldBlockType: "h1"]
@@ -1052,7 +1147,7 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
         || font.fontName.lowercased().contains("semibold")
         || font.fontName.lowercased().contains("bold")
 
-      if isBoldish {
+      if isBoldish, UnfoldFonts.isLargerThanBody(font) {
         if font.pointSize >= 26 { return "h1" }
         if font.pointSize >= 20 { return "h2" }
         if font.pointSize >= 17 { return "h3" }
@@ -1135,8 +1230,15 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
       }
       self.editor.typingAttributes = normalizedAttrs
 
+      if isEmptyListLine {
+        // The filler has the font of the line above, and the first word typed
+        // would take it.
+        self.editor.addAttribute(.font, value: UnfoldFonts.body(), at: lineRange)
+      } else {
+        self.restoreBodyFont(in: lineRange)
+      }
+      if listValue == nil { self.clearCheckedLine(in: lineRange) }
       self.editor.removeAttribute(.unfoldBlockType, at: lineRange)
-      self.editor.addAttribute(.font, value: UnfoldFonts.body(), at: lineRange)
       self.editor.addAttribute(.foregroundColor, value: UnfoldColors.text, at: lineRange)
       self.editor.addAttribute(.paragraphStyle, value: normalizedParagraph, at: lineRange)
       if let listValue {
@@ -1147,11 +1249,50 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     }
   }
 
+  /// Takes away the font of a heading or code. Other words only come back to
+  /// the size of the body, since bold and italic are part of the font.
+  private func restoreBodyFont(in range: NSRange) {
+    let body = UnfoldFonts.body()
+    var changes: [(font: UIFont, range: NSRange)] = []
+    editor.attributedText.enumerateAttributes(in: range, options: []) { attrs, run, _ in
+      let marker = attrs[.unfoldBlockType] as? String
+      guard let font = attrs[.font] as? UIFont, marker == nil || marker == "blockquote" else {
+        changes.append((body, run))
+        return
+      }
+      guard UnfoldFonts.isLargerThanBody(font) else { return }
+      var restored = body
+      if font.contains(trait: .traitBold) { restored = restored.adding(trait: .traitBold) }
+      if font.contains(trait: .traitItalic) { restored = restored.adding(trait: .traitItalic) }
+      changes.append((restored, run))
+    }
+    for change in changes { editor.addAttribute(.font, value: change.font, at: change.range) }
+  }
+
+  /// A checked item is drawn with a line through it in a color of its own.
+  /// The writer never chose that line, so it goes when the words stop being
+  /// that item.
+  private func clearCheckedLine(in range: NSRange) {
+    guard range.length > 0 else { return }
+    var ranges: [NSRange] = []
+    editor.attributedText.enumerateAttribute(.strikethroughColor, in: range, options: []) { value, run, _ in
+      if value != nil { ranges.append(run) }
+    }
+    guard !ranges.isEmpty else { return }
+    for run in ranges { editor.removeAttributes([.strikethroughStyle, .strikethroughColor], at: run) }
+    var typing = editor.typingAttributes
+    typing.removeValue(forKey: .strikethroughStyle)
+    typing.removeValue(forKey: .strikethroughColor)
+    editor.typingAttributes = typing
+  }
+
   @discardableResult
   private func normalizeIndentedParagraphWithoutListIfNeeded() -> Bool {
     let lineRange = currentLineRange()
     guard lineRange.length > 0 else { return false }
     guard firstAttribute(.listItem, in: editor.attributedText, range: lineRange) == nil else { return false }
+    // Quotes and code are indented on purpose.
+    guard firstAttribute(.unfoldBlockType, in: editor.attributedText, range: lineRange) == nil else { return false }
 
     let attrs = editor.attributedText.attributes(at: lineRange.location, effectiveRange: nil)
     guard let paragraphStyle = attrs[.paragraphStyle] as? NSParagraphStyle,
@@ -1160,7 +1301,10 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     }
 
     let bodyAttrs = blockTypeAttributes("p")
-    editor.addAttributes(bodyAttrs, at: lineRange)
+    var lineAttrs = bodyAttrs
+    lineAttrs[.font] = nil
+    restoreBodyFont(in: lineRange)
+    editor.addAttributes(lineAttrs, at: lineRange)
     editor.removeAttribute(.listItem, at: lineRange)
 
     var typing = editor.typingAttributes
@@ -1432,10 +1576,8 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
         .foregroundColor: UnfoldColors.textMuted,
       ], at: lineRange)
     } else {
-      editor.addAttributes([
-        .strikethroughStyle: 0,
-        .foregroundColor: UnfoldColors.text,
-      ], at: lineRange)
+      clearCheckedLine(in: lineRange)
+      editor.addAttribute(.foregroundColor, value: UnfoldColors.text, at: lineRange)
     }
     lineDecorationOverlay.invalidate()
     scheduleHtmlEmit()
