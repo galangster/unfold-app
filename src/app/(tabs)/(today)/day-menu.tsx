@@ -178,7 +178,8 @@ export function DayMenuScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom', 'left', 'right']}>
+    // The road runs to the foot of the screen. The room under day 1 is taller than any home indicator.
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'left', 'right']}>
       <View style={[sheetFrameStyle, { flex: 1 }]}>
       {/* Header */}
       <Animated.View entering={reducedMotion ? undefined : Arrive.soft()} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingLeft: Spacing['8'], paddingRight: Spacing['5'], paddingTop: Spacing['5'], paddingBottom: Spacing['5'] }}>
