@@ -32,7 +32,8 @@ interface VerseActionsProps {
   onRemoveHighlight: () => void;
   onLockedColor: () => void;
   onExplain: () => void;
-  onStudy: () => void;
+  /** Left out while Study is open beside the page. */
+  onStudy?: () => void;
   onNote: () => void;
   onCopy: () => void;
   onShare: () => void;
@@ -89,7 +90,7 @@ export function VerseActions({
   const { entering, exiting } = useAccessibleAnimation();
   const actions = [
     { label: 'Explain', Icon: BookOpenIcon, onPress: onExplain },
-    { label: 'Study', Icon: BooksIcon, onPress: onStudy, testID: 'bible-verse-action-study' },
+    ...(onStudy ? [{ label: 'Study', Icon: BooksIcon, onPress: onStudy, testID: 'bible-verse-action-study' }] : []),
     { label: 'Note', Icon: NotePencilIcon, onPress: onNote, testID: 'bible-verse-action-note' },
     { label: 'Copy', Icon: CopyIcon, onPress: onCopy, testID: 'bible-verse-action-copy' },
     { label: 'Share', Icon: UploadSimpleIcon, onPress: onShare },
