@@ -17,7 +17,9 @@ import { Type, Typography } from '@/constants/typography';
 import { Spacing, Page, Measure } from '@/constants/spacing';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
+import { requeueHeldDayRead } from '@/lib/devotional-read-sync';
 import { useUnfoldStore } from '@/lib/store';
+import { drainSyncOutbox } from '@/lib/sync-outbox';
 import type { ColorTheme } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
@@ -57,10 +59,23 @@ export function ReadDevotionalStep({
     return () => clearTimeout(timer);
   }, [devotionalDay]);
 
+  // The read has to be sent from here: the reading screen skips a day that is
+  // already read, so nothing later would tell the server. Only the day is queued.
+  // This series has one day, and a series row moved on to day 2 would come back
+  // in a pull and make the finished reading look paused.
+  const finishFirstReading = () => {
+    const storedRow = () => useUnfoldStore.getState().devotionals.find((row) => row.id === devotionalId);
+    if (storedRow()?.days.find((row) => row.dayNumber === 1)?.isRead) return;
+
+    markDayAsRead(devotionalId, 1);
+    // Setup never waits for the push, and one that fails stays queued.
+    if (requeueHeldDayRead(storedRow(), 1)) void drainSyncOutbox();
+  };
+
   const handleComplete = () => {
     Touch.press();
     persistOnboardingFirstReading({ id: devotionalId, day: devotionalDay });
-    markDayAsRead(devotionalId, 1);
+    finishFirstReading();
     onComplete();
   };
 
