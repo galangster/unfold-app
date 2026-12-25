@@ -59,8 +59,6 @@ const SIGNS = {
   bush: 'Exodus 3:2',
   /** "Deep calls to deep in the roar of Your waterfalls." */
   falls: 'Psalm 42:7',
-  /** "Make seven lamps and set them up on the lampstand." */
-  lampstand: 'Exodus 25:37',
   /** "The heavens declare the glory of God." */
   aurora: 'Psalm 19:1',
   /** "Their workmanship looked like a wheel within a wheel." */

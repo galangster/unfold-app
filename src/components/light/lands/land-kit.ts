@@ -14,11 +14,36 @@ float fit(float h) {
   float w = min(1.35, u_size.x / 393.0);
   return u_tall < 1.0 || w < 1.2 ? min(w, u_tall * 90.0 / h) : w;
 }
+// As come, for things with a body: they are there from the first, dim and round, and never only black.
+float wake(float at) { return 0.24 + 0.76 * come(at); }
 // A phone may draw nothing at all for a power of a number under zero, so nothing here is squared with pow.
 float sq(float x) { return x * x; }
 float seg(float2 p, float2 a, float2 b) {
   float2 v = b - a;
   return length(p - a - v * clamp(dot(p - a, v) / dot(v, v), 0.0, 1.0));
+}
+// How lit a round thing is at n, from -1 to 1 across it, with the sun on that side of it.
+float round_(float2 n, float sun) { return clamp(dot(float3(n, sqrt(max(0.0, 1.0 - dot(n, n)))), float3(0.62 * sun, 0.52, 0.42)), 0.0, 1.0); }
+// A leaf along x from 0 to size. A fold runs down it, so one half takes the sun and the other lies in shade:
+// sun says which, from -1 to 1, and may pass through 0 as the leaf turns.
+float4 leaf(float4 c, float2 v, float size, float wide, float unit, float sun, float lit) {
+  float h = size * 0.5;
+  if (abs(v.x - h) > h + 2.0 || abs(v.y) > wide + 2.0) { return c; }
+  float bow = (h * h - wide * wide) / (2.0 * wide);
+  float d = (length(float2(v.x - h, abs(v.y) + bow)) - bow - wide) * unit;
+  float u = clamp(v.x / size, 0.0, 1.0); float e = abs(v.y) / wide; float day = 0.5 + (v.y < 0.0 ? -0.5 : 0.5) * sun;
+  float body = within(d);
+  c = solid(c, dim(mix(0.07 + 0.12 * u + 0.05 * e, 0.30 + 0.26 * u + 0.20 * e, day) * lit), body);
+  float vein = abs(fract((v.x - abs(v.y) * 1.1) / size * 6.0) - 0.5) * size / 6.0 * 0.67 * unit;
+  float l = ink(abs(d), 0.9) * mix(0.42, 0.95, day) + ink(abs(v.y) * unit, 0.7) * body * 0.55;
+  return shine(c, (l + ink(vein, 0.5) * body * 0.13 * smoothstep(8.0, 20.0, size * unit)) * lit * u_lit);
+}
+// A long blade, w to each side of its middle line, folded the same way. d is how far across it, u how far up.
+float4 blade(float4 c, float d, float w, float u, float sun, float lit) {
+  float part = within(abs(d) - w) * step(0.0, u) * step(u, 1.0);
+  c = solid(c, dim((d * sun > 0.0 ? 0.20 + 0.34 * u : 0.05 + 0.12 * u) * lit), part);
+  float l = ink(abs(d - w * sun), 0.8) * 0.85 + ink(abs(d + w * sun), 0.7) * 0.30 + ink(abs(d), 0.6) * 0.30;
+  return shine(c, l * step(0.0, u) * step(u, 1.0) * lit * u_lit);
 }
 // The light along line i. Neighbours go opposite ways.
 float runs(float s, float i, float pace) { return comet(s * (mod(i, 2.0) < 1.0 ? 1.0 : -1.0) - u_t * pace + i * 0.381, 5.0); }
@@ -30,9 +55,12 @@ float4 ground(float4 c, float2 p, float y, float steep, float lit, float i) {
   if (under < -8.0) { return c; }
   float x = (p.x - u_size.x * 0.5) / u_size.x;
   float near = exp(-x * x * 9.0);
-  c = solid(c, dim(exp(-max(under, 0.0) / 22.0) * (0.06 + 0.22 * near) * lit), within(-under));
+  // A slope that is turned to the sun is lighter than one turned away.
+  lit *= 1.0 - 0.42 * clamp(steep * clamp(x * 8.0, -1.0, 1.0) * 2.6, -1.0, 1.0);
+  c = solid(c, dim((exp(-max(under, 0.0) / 14.0) * (0.05 + 0.20 * near) + exp(-max(under, 0.0) / 52.0) * (0.03 + 0.09 * near)) * lit), within(-under));
   float l = strand(abs(under), 1.0, 0.20 + 0.34 * near, runs(p.x / u_size.x * 0.6, i, 0.06) * 0.8);
   l += ink(abs(under - 7.0), 0.7) * (0.07 + 0.12 * near + runs(p.x / u_size.x * 0.6 - 0.05, i, 0.06) * 0.35);
+  l += ink(abs(under - 15.5), 0.6) * (0.03 + 0.06 * near + runs(p.x / u_size.x * 0.6 - 0.10, i, 0.06) * 0.22);
   return shine(c, l * lit * u_lit);
 }
 // Still water from top to low. The sun lies in the middle of it, as wide as broad says.

@@ -28,9 +28,18 @@ half4 main(float2 p) {
       float drawn = come(i / 9.0);
       l += strand(d, 0.9, 0.30 - i * 0.018, comet(s - u_t * 0.045 + i * 0.045, 4.0) * 0.9) * drawn;
     }
+    // The light it holds, between its first ring and its last.
+    float outer = length(v) - wide; float inner = length(v - float2(wide * -0.2768, 0.0)) - wide * 0.7232;
+    l += clamp(-outer / 3.0, 0.0, 1.0) * clamp(inner / 3.0, 0.0, 1.0) * (0.10 + 0.13 * exp(-sq(max(-outer, 0.0) / 14.0))) * come(0.8);
     c = shine(c, min(l, 1.0) * 0.62 * u_sky);
   }
   float lake = u_horizon - 4.0;
+  // Hills so far away that they are only a paler air.
+  if (p.y < lake) {
+    float y = lake - (30.0 + 9.0 * sin(x * 3.1 + 1.0) + 4.0 * sin(x * 7.3)) * u_tall;
+    float steep = -(27.9 * cos(x * 3.1 + 1.0) + 29.2 * cos(x * 7.3)) * u_tall * 2.0 / u_size.x; float under = (p.y - y) / sqrt(1.0 + steep * steep);
+    c = shine(c, (ink(abs(under), 0.8) * 0.26 + within(-under) * 0.10 * exp(-max(under, 0.0) / 16.0)) * come(0.15) * u_lit);
+  }
   for (int k = 0; k < 2; k++) {
     float i = float(k);
     float high = mix(74.0, 46.0, i) * u_tall;
@@ -47,13 +56,13 @@ half4 main(float2 p) {
 `,
   lilies: `
 // Lilies that open in a meadow, and a few birds a long way off.
-float petal(float2 q, float lean, float curl, float size) {
+float3 petal(float2 q, float lean, float curl, float size) {
   float s = sin(lean); float k = cos(lean);
   float2 v = float2(q.x * k - q.y * s, q.x * s + q.y * k) / size;
-  // One leaf-shaped petal, standing on its foot, with its tip curling out.
+  // One leaf-shaped petal, standing on its foot, with its tip curling out. How far off, and where across and up it is.
   float u = clamp(v.y, 0.0, 1.0);
-  float w = 0.17 * sin(3.14159 * pow(u, 1.15));
-  return max((abs(v.x - curl * u * u * u * u) - w) / sqrt(1.0 + sq(4.0 * curl * u * u * u)), max(-v.y, v.y - 1.0)) * size;
+  float w = 0.225 * sin(3.14159 * pow(u, 1.15)); float off = v.x - curl * u * u * u * u;
+  return float3(max((abs(off) - w) / sqrt(1.0 + sq(4.0 * curl * u * u * u)), max(-v.y, v.y - 1.0)) * size, clamp(off / max(w, 0.01), -1.0, 1.0), u);
 }
 half4 main(float2 p) {
   float mid = p.x - u_size.x * 0.5; float x = mid / u_size.x * 2.0;
@@ -73,7 +82,18 @@ half4 main(float2 p) {
     float i = float(k); float n = i / 3.0;
     float a = x * (1.5 + n) + i * 1.7;
     float y = u_horizon + mix(-26.0 * u_tall, u_deep * 0.55, n) - x * x * mix(20.0, 8.0, n) * u_tall - sin(a) * 5.0;
-    c = ground(c, p, y, -(x * 4.0 * mix(20.0, 8.0, n) * u_tall + cos(a) * (1.5 + n) * 10.0) / u_size.x, come(n * 0.5), i);
+    c = ground(c, p, y, -(x * 4.0 * mix(20.0, 8.0, n) * u_tall + cos(a) * (1.5 + n) * 10.0) / u_size.x, wake(n * 0.5), i);
+  }
+  // Grass, and small lilies a long way off, all leaning in one wind.
+  for (int k = 0; k < 3; k++) {
+    float i = float(k); float high = mix(0.4, 1.0, u_tall) * unit;
+    float foot = u_horizon + (i - 1.4) * 9.0 * u_tall + i * u_deep * 0.22 - x * x * 14.0 * u_tall; float h = foot - p.y; if (h < -6.0 || h > (22.0 + 6.0 * i) * high) { continue; }
+    // One wind bends them all, so it is taken off before a blade is looked for, and none is cut in two.
+    float at = mid - (0.8 + 0.6 * sin(u_t * 0.5 - mid * 0.016 + i)) * 1.8 * sq(max(h, 0.0) / ((9.0 + 5.0 * i) * high));
+    float cell = (2.6 + i * 1.5) * unit; float m = at / cell; float id = floor(m + 0.5); float own = fract(sin(id * 12.9898 + i * 6.3) * 43758.5453);
+    float v = h / ((5.0 + 5.0 * i + 9.0 * own * (0.5 + abs(x))) * high); float d = abs(m - id - (own - 0.5) * (0.24 + 0.24 * v * abs(v))) * cell;
+    float l = ink(d, 1.1 * (1.0 - 0.6 * clamp(v, 0.0, 1.0))) * smoothstep(-0.3, 0.6, v) * step(v, 1.0) * (0.20 + 0.12 * i);
+    c = shine(c, l * (0.55 + 0.45 * exp(-x * x * 2.0)) * come(0.1 + 0.2 * i) * u_lit);
   }
   for (int k = 0; k < 10; k++) {
     if (p.y < u_horizon - 126.0 * unit) { break; }
@@ -86,19 +106,18 @@ half4 main(float2 p) {
     float size = mix(21.0, 34.0, n) * unit * (0.85 + own * 0.3);
     if (abs(mid - from) > size * 1.5 + 16.0) { continue; }
     float sway = (sin(u_t * 0.55 + own * 6.0 - side * n) * 4.0 - side * 5.0) * unit;
-    float h = foot - p.y; float u = clamp(h / tall, 0.0, 1.0);
-    float stem = abs(mid - from - sway * u * u) / sqrt(1.0 + sq(2.0 * sway * u / tall));
-    float lit = come(n * 0.55 + 0.1);
-    float l = ink(stem, 1.0) * step(h, tall) * step(0.0, h) * smoothstep(0.1, 0.5, u) * (0.38 + comet(u * 0.7 - u_t * 0.09 + own, 4.0) * 0.6);
-    c = solid(c, dim(0.04), within(stem - 0.6) * step(h, tall) * step(0.0, h));
+    float h = foot - p.y; if (h > tall + size * 1.3) { continue; } float u = clamp(h / tall, 0.0, 1.0);
+    float across = (mid - from - sway * u * u) / sqrt(1.0 + sq(2.0 * sway * u / tall)); float sun = -side; float thick = mix(1.7, 1.0, u) * unit; float stem = abs(across - thick * sun);
+    float lit = wake(n * 0.55 + 0.1);
+    float l = ink(stem, 0.8) * step(h, tall) * step(0.0, h) * smoothstep(0.1, 0.5, u) * (0.60 + comet(u * 0.7 - u_t * 0.09 + own, 4.0) * 0.6);
+    c = solid(c, dim((0.10 + 0.40 * smoothstep(-thick, thick, across * sun)) * lit * smoothstep(0.0, 0.4, u)), within(abs(across) - thick) * step(h, tall) * step(0.0, h));
     c = shine(c, l * lit * u_lit);
     float open = mix(0.12, 1.0, smoothstep(0.2 + n * 0.3, 0.75 + n * 0.25, u_told));
-    // Two slim leaves on the stem.
-    for (int j = 0; j < 2; j++) {
-      float way = j == 0 ? 1.0 : -1.0; float2 v = float2((mid - from - sway * u * u) * way, h - tall * (0.42 + 0.13 * float(j) + 0.1 * own)) / size;
-      float2 w = float2(v.x * 0.80 + v.y * 0.60, v.y * 0.80 - v.x * 0.60) - float2(0.62, 0.0); w.y += w.x * w.x * 0.22;
-      float leaf = (max(length(w - float2(0.0, 1.05)), length(w + float2(0.0, 1.05))) - 1.22) * size;
-      c = solid(c, dim(0.10 * lit), within(leaf)); c = shine(c, ink(abs(leaf), 0.8) * 0.5 * lit * u_lit);
+    // Slim leaves on the stem, each lifting and then falling away.
+    for (int j = 0; j < 3; j++) {
+      float way = mod(float(j) + (own > 0.5 ? 1.0 : 0.0), 2.0) < 1.0 ? 1.0 : -1.0; float2 v = float2((mid - from - sway * u * u) * way, h - tall * (0.30 + 0.15 * float(j) + 0.06 * own));
+      float2 w = float2(v.x * 0.74 + v.y * 0.67, v.y * 0.74 - v.x * 0.67); w.y += w.x * w.x * 0.012 / unit;
+      c = leaf(c, w, size * (1.55 - 0.22 * float(j)), size * 0.17, 1.0, 1.0, lit * (way * sun > 0.0 ? 0.85 : 0.55));
     }
     // The flower bows a little toward the middle.
     float2 q = float2(mid - from - sway, h - tall + 1.0); float bow = -side * (0.20 + 0.16 * own);
@@ -108,10 +127,12 @@ half4 main(float2 p) {
     // The petals behind come first, and the middle one stands before them all.
     for (int j = 0; j < 5; j++) {
       float way = j == 4 ? 0.0 : (j < 2 ? -1.0 : 1.0); float far = mod(float(j), 2.0) < 1.0 ? 1.0 : 0.0;
-      float d = petal(q, way * mix(0.10, 0.26, far) * open, way * mix(0.24, 0.62, far) * open, size * (j == 4 ? 0.86 : mix(0.98, 0.92, far)));
-      float tone = 0.10 + 0.34 * clamp(q.y / size, 0.0, 1.0);
+      float3 a = petal(q, way * mix(0.10, 0.26, far) * open, way * mix(0.24, 0.62, far) * open, size * (j == 4 ? 0.86 : mix(0.98, 0.92, far))); float d = a.x;
+      // Hollow like a hand: bright where it turns to the sun, dark in its heart, with fine veins to the tip.
+      float day = round_(float2(a.y, a.z * 1.3 - 0.65) * 0.8, sun); float tone = 0.08 + (0.42 + 0.62 * sqrt(a.z)) * (0.25 + 0.75 * day) * (j == 4 ? 0.95 : mix(0.72, 0.46, far));
       c = solid(c, dim(tone * lit), within(d));
-      c = shine(c, ink(abs(d), 1.0) * (0.55 + 0.35 * comet(q.y / size * 0.5 - u_t * 0.10 + own, 4.0)) * lit * u_lit);
+      c = shine(c, ink(abs(fract(a.y * 2.0 + 0.5) - 0.5) * 0.09 * size, 0.6) * within(d + 1.0) * 0.16 * a.z * lit * u_lit);
+      c = shine(c, ink(abs(d), 0.9) * (0.72 + 0.28 * a.y * sun) * (0.55 + 0.35 * comet(q.y / size * 0.5 - u_t * 0.10 + own, 4.0)) * lit * u_lit);
     }
   }
   return gone(c, p);
@@ -119,6 +140,20 @@ half4 main(float2 p) {
 `,
   vines: `
 // Rows of vines going away on both sides, their fruit filling with light.
+// One leaf of a span: five points, cupped, with a vein to each.
+float4 vine(float4 c, float2 q, float k, float id, float size, float lit, float there) {
+  float own = fract(sin(k * 12.9898 + id * 4.7) * 43758.5453); float two = fract(own * 9.7);
+  float2 at = k < 5.0 ? float2((k - 2.0) * 3.1 + 1.5 + (own - 0.5) * 1.2, -2.6 - 1.6 * two - abs(k - 2.0) * 0.4) : float2((k - 6.0) * 3.6 + 1.0 + (own - 0.5) * 1.4, -1.2 + 0.8 * two);
+  float r0 = (k < 5.0 ? 2.7 : 2.3) + 0.8 * two; float2 v = q - at; if (dot(v, v) > r0 * r0 * 2.2) { return c; }
+  float turn = (own - 0.5) * 1.6 + 0.06 * sin(u_t * 0.6 + k * 2.0 + id); v = float2(v.x * cos(turn) - v.y * sin(turn), v.x * sin(turn) + v.y * cos(turn));
+  float r = length(v); float a = atan(v.x, v.y + 0.0001);
+  float five = cos(a * 5.0); float edge = r0 * (0.86 + 0.20 * five + 0.035 * cos(a * 25.0)) * (1.0 - 0.55 * smoothstep(2.5, 3.1416, abs(a)));
+  float d = (r - edge) * 0.80 * size; if (d > 2.0) { return c; }
+  float day = clamp(0.5 - 0.30 * (v.x * cos(turn) + v.y * sin(turn)) / r0 - 0.30 * (v.y * cos(turn) - v.x * sin(turn)) / r0, 0.0, 1.0);
+  c = solid(c, dim((0.09 + 0.68 * day * (0.55 + 0.45 * abs(sin(a * 2.5))) * (k < 5.0 ? 0.75 : 1.0)) * lit), within(d) * there);
+  float part = abs(mod(a + 0.6283, 1.2566) - 0.6283);
+  return shine(c, (ink(abs(d), 0.7) * (0.25 + 0.50 * day) + ink(r * sin(part) * size, 0.6) * within(d + 1.5) * 0.30) * lit * u_lit);
+}
 half4 main(float2 p) {
   float mid = p.x - u_size.x * 0.5; float dir = mid < 0.0 ? -1.0 : 1.0;
   float base = u_horizon - 6.0 * u_tall;
@@ -132,93 +167,117 @@ half4 main(float2 p) {
     float d = abs(m - id) * 0.85 * max(down, 1.0) / sqrt(1.0 + slope * slope);
     c = shine(c, strand(d, 0.8, 0.14, comet(near * 0.8 - u_t * 0.07 + id * 0.381, 4.0) * 0.5) * smoothstep(0.05, 0.3, near) * smoothstep(3.0, 8.0, 0.85 * max(down, 1.0) / sqrt(1.0 + slope * slope)) * u_lit);
   }
-  float l = 0.0; float dark = 0.0; float fill = 0.0;
   // One row to a side, tallest at the edge of the page.
   float dx = max(abs(mid), 1.0); float wide = u_size.x * 0.5;
   float z = log(dx / wide) * 1.55 + 0.30; float id = floor(z); float f = z - id;
-  float lit = come(clamp(dx / wide, 0.0, 1.0) * 0.7) * smoothstep(6.0, 40.0, dx);
+  float lit = wake(clamp(dx / wide, 0.0, 1.0) * 0.7) * smoothstep(6.0, 40.0, dx);
   float up = (base - p.y) / dx; float top = 0.40 * u_tall; float sag = 4.0 * f * (1.0 - f);
+  float seen = smoothstep(8.0, 34.0, dx);
+  // The posts, round, with their light on the side of the sun.
+  float post = min(f, 1.0 - f) * dx / 1.55; float half_ = max(0.8, 0.014 * dx); float over_ = (f < 0.5 ? f : f - 1.0) * dx / 1.55;
+  float stands = step(up, top + 0.035) * step(-0.24, up) * smoothstep(-0.24, -0.08, up);
+  c = solid(c, dim((0.08 + 0.42 * smoothstep(-half_, half_, -over_)) * lit), within(post - half_) * stands * seen);
+  c = shine(c, ink(abs(over_ + half_), 0.8) * 0.75 * stands * lit * u_lit);
+  // The canes, wound about one another from post to post.
   for (int j = 0; j < 3; j++) {
     float w = float(j);
-    float y = top - w * 0.042 - sag * (0.050 + 0.018 * w) + 0.004 * sin(u_t * 0.5 + w * 2.0 + id) * sag;
-    l += strand(abs(up - y) * dx * 0.92, 0.9, 0.34 - w * 0.06, runs(z * 0.4, w, 0.05) * 0.9) * lit;
+    float y = top - w * 0.030 - sag * (0.050 + 0.018 * w) + (0.004 * sin(u_t * 0.5 + w * 2.0 + id) + 0.010 * sin(z * 15.0 + w * 2.1)) * sag;
+    float d = (up - y) * dx * 0.92; float thick = max(0.5, (0.008 - 0.0018 * w) * dx);
+    c = solid(c, dim((0.10 + 0.46 * smoothstep(-thick, thick, d)) * lit), within(abs(d) - thick) * seen);
+    c = shine(c, strand(abs(d - thick), 0.8, 0.50 - w * 0.08, runs(z * 0.4, w, 0.05) * 0.9) * lit * u_lit);
   }
-  // The posts.
-  float post = min(f, 1.0 - f) * dx / 1.55;
-  l += ink(post, 1.5) * step(up, top + 0.03) * step(-0.20, up) * 0.55 * lit;
-  // The fruit under every span, and the leaves it hangs from.
-  float at = wide * exp((id + 0.5 - 0.30) / 1.55);
-  float size = 0.031 * at; float hang = sin(u_t * 0.6 + id * 2.0) * 0.4;
-  float2 q = float2(dx - at, (base - p.y) - (top - 0.155) * at) / size;
-  q.y = -q.y; q.x += hang * clamp(q.y, 0.0, 9.0) * 0.12;
-  float fruit = smoothstep(14.0, 44.0, at) * step(at, wide - 6.0) * lit;
-  for (int j = 0; j < 5; j++) {
-    float row = float(j); float count = j == 0 ? 3.0 : 5.0 - row;
-    float shift = mod(count, 2.0) < 1.0 ? 0.5 : 0.0;
-    float one = clamp(floor(q.x / 1.9 + shift + 0.5) - shift, -(count - 1.0) * 0.5, (count - 1.0) * 0.5);
-    float d = (length(float2(q.x - one * 1.9, q.y - row * 1.62)) - 0.93) * size;
-    float ripe = smoothstep(0.30 + 0.09 * row, 0.62 + 0.09 * row, u_told);
-    dark = max(dark, within(d) * fruit);
-    fill = max(fill, within(d) * (0.16 + ripe * (0.34 + 0.16 * sin(u_t * 0.5 + row + one * 2.0))) * fruit);
-    l = max(l, ink(abs(d), 0.8) * (0.40 + 0.45 * ripe) * fruit);
+  // The leaves of every span, then its fruit, then the leaves that lie over it.
+  float at = wide * exp((id + 0.5 - 0.30) / 1.55); float size = 0.031 * at; float hang = sin(u_t * 0.5 + id * 2.0) * 0.35;
+  float2 q = float2(dx - at, (top - 0.150) * at - (base - p.y)) / size;
+  float there = smoothstep(14.0, 44.0, at) * step(at, wide * 1.2); float fruit = there * lit;
+  if (fruit > 0.01 && abs(q.x) < 14.0 && q.y > -11.0 && q.y < 13.0) {
+    for (int j = 0; j < 5; j++) { c = vine(c, q, float(j), id, size, fruit, there); }
+    float2 g = q; g.x += hang * clamp(q.y, 0.0, 11.0) * 0.12;
+    for (int j = 0; j < 8; j++) {
+      float row = float(j); float count = j == 0 ? 3.0 : j < 3 ? 5.0 : j < 5 ? 4.0 : j < 6 ? 3.0 : 8.0 - row;
+      float shift = mod(count, 2.0) < 1.0 ? 0.5 : 0.0; float pace = 1.62; float level = row * 1.30;
+      if (abs(g.y - level) > 1.3) { continue; }
+      float one = clamp(floor(g.x / pace + shift + 0.5) - shift, -(count - 1.0) * 0.5, (count - 1.0) * 0.5);
+      // Those in front hang over those behind.
+      for (int m = 0; m < 3; m++) {
+        float to = m == 0 ? one - 1.0 : m == 1 ? one + 1.0 : one; if (abs(to) > (count - 1.0) * 0.5) { continue; }
+        float own = fract(sin(to * 12.9898 + row * 7.1 + id * 3.3) * 43758.5453);
+        float2 b = (g - float2(to * pace + (own - 0.5) * 0.35, level + (own - 0.5) * 0.30)) / (1.02 + 0.10 * own); float d = length(b) - 1.0; if (d > 0.4) { continue; }
+        float ripe = smoothstep(0.26 + 0.07 * row, 0.58 + 0.07 * row, u_told);
+        // Round and clear: lit on the side of the sun, and holding a little of it on the other.
+        float day = round_(float2(b.x, -b.y) * 0.95, -1.0); float held = exp(-dot(b - float2(0.38, 0.42), b - float2(0.38, 0.42)) * 3.0);
+        c = solid(c, dim((0.06 + (0.26 + 0.50 * ripe) * day + 0.30 * ripe * held * (0.8 + 0.2 * sin(u_t * 0.5 + own * 6.0))) * (0.80 + 0.20 * own) * lit), within(d * size) * there);
+        c = shine(c, (ink(abs(d) * size, 0.8) * (0.30 + 0.35 * ripe * day) + exp(-dot(b + float2(0.42, 0.46), b + float2(0.42, 0.46)) * 22.0) * 0.8 * ripe) * within(d * size - 0.5) * fruit * u_lit);
+      }
+    }
+    for (int j = 5; j < 8; j++) { c = vine(c, q, float(j), id, size, fruit, there); }
   }
-  for (int j = 0; j < 2; j++) {
-    float2 v = q + float2(j == 0 ? 2.2 : -2.2, 1.7); v.x = j == 0 ? -v.x : v.x;
-    v = float2(v.x * 0.88 + v.y * 0.47, v.y * 0.88 - v.x * 0.47) / float2(3.1, 1.5);
-    float leaf = max(length(v - float2(0.0, 0.55)), length(v + float2(0.0, 0.55))) - 1.14;
-    l = max(l, ink(abs(leaf) * 1.6 * size, 0.9) * 0.62 * fruit);
-    l = max(l, ink(abs(v.y) * 1.5 * size, 0.7) * step(abs(v.x), 0.8) * 0.36 * fruit);
-  }
-  c = solid(c, dim(0.05), dark);
-  c = shine(c, max(min(l, 0.95), fill) * u_lit);
   return gone(c, p);
 }
 `,
   reeds: `
 // Reeds at the water's edge. One of them is bent, and it is not broken: it is slowly lifted up.
 half4 main(float2 p) {
-  float mid = p.x - u_size.x * 0.5;
-  float unit = min(1.5, u_size.x / 393.0);
-  float lake = u_horizon - 12.0 * u_tall;
-  float x = mid / u_size.x * 2.0;
+  float mid = p.x - u_size.x * 0.5; float unit = min(1.5, u_size.x / 393.0); float up = mix(0.04, 1.0, u_tall);
+  float lake = u_horizon - 12.0 * u_tall; float x = mid / u_size.x * 2.0;
   float4 c = float4(0.0);
-  float far = lake - (9.0 + 9.0 * sin(x * 2.2 + 0.8)) * u_tall;
-  if (p.y < lake + 1.0) { c = ground(c, p, far, -(9.0 * cos(x * 2.2 + 0.8) * 4.4) * u_tall / u_size.x, come(0.1), 1.0); }
+  for (int k = 0; k < 2; k++) {
+    if (p.y > lake + 1.0) { break; }
+    float i = float(k); float a = x * (1.5 + i * 0.7) + 0.8 + i * 2.2; float high = 13.0 - i * 5.0;
+    c = ground(c, p, lake - (high * 0.8 + high * sin(a)) * u_tall, -high * cos(a) * (1.5 + i * 0.7) * 2.0 * u_tall / u_size.x, wake(0.1) * (0.6 + 0.4 * i), 1.0 + i);
+  }
   c = water(c, p, lake, u_horizon + u_deep, 1.25);
+  // A far bed of them, thin as mist, on the other side of the water.
+  for (int k = 0; k < 2; k++) {
+    float i = float(k); float cell = (6.0 + i * 4.0) * unit; float rise = lake + 2.0 + i * 5.0 * u_tall - p.y; if (rise < -40.0 * unit || rise > 60.0 * unit) { continue; } float wind = sin(u_t * 0.45 + mid * 0.02) * 1.6 * rise * abs(rise) / sq((20.0 + 12.0 * i) * up * unit); float id = floor((mid - wind) / cell + 0.5); float own = fract(sin(id * 12.9898 + i * 5.1) * 43758.5453);
+    float at = (id + (own - 0.5) * 0.25) * cell; float n = abs(at) / u_size.x * 2.0; float foot = lake + 2.0 + i * 5.0 * u_tall; float tall = (14.0 + 12.0 * i + 20.0 * n * own) * up * unit; float h = foot - p.y; float v = h / tall;
+    if (n < 0.34 + 0.1 * own || v > 1.1 || v < -0.8) { continue; }
+    float d = abs(mid - wind - at - (own - 0.5) * 0.28 * cell * v * abs(v));
+    float rod = length(float2(d, max(max(0.72 - v, v - 0.92), 0.0) * tall)) - (0.9 + 0.5 * i) * unit;
+    c = shine(c, (ink(d, 0.7) * 0.26 * step(v, 1.05) + within(rod) * 0.34) * (v < 0.0 ? 0.35 * (1.0 + v) : 1.0) * come(0.2) * u_lit);
+  }
   for (int k = 0; k < 14; k++) {
     float i = float(k); float side = mod(i, 2.0) < 1.0 ? -1.0 : 1.0;
-    float n = floor(i / 2.0) / 6.0; float own = fract(i * 0.618 + 0.2);
+    float n = floor(i / 2.0) / 6.0; float own = fract(i * 0.618 + 0.2); float two = fract(i * 0.381 + 0.4);
     // The bent one stands alone, nearer the middle.
     bool bent = k == 0;
-    float from = (bent ? -0.34 : side * (0.50 + 0.46 * n + (own - 0.5) * 0.06)) * u_size.x * 0.5;
-    float foot = u_horizon + u_deep * mix(0.25, 0.8, own);
-    float tall = ((bent ? 84.0 : 62.0 + 46.0 * n + 26.0 * own) * mix(0.12, 1.0, u_tall) + u_deep * 0.4) * unit;
-    float h = foot - p.y; float u = h / tall;
-    if (h < -12.0 || u > 1.12 || abs(mid - from) > 74.0 * unit) { continue; }
-    float gust = sin(u_t * 0.5 + own * 5.0 - side * n) + 0.4 * sin(u_t * 0.83 + own * 9.0);
-    float lean = (gust * 4.0 - side * (4.0 + 6.0 * own)) * unit + (bent ? mix(62.0, 14.0, smoothstep(0.15, 1.0, u_told)) * unit : 0.0);
-    float curve = bent ? 2.6 : 2.0;
-    float uu = clamp(u, 0.0, 1.0);
-    float bend = bent ? pow(max(uu, 0.001), 1.6) : uu; float steep = curve * lean * bend / tall;
-    float d = abs(mid - from - lean * bend * uu) / sqrt(1.0 + steep * steep);
-    float lit = come(0.15 + n * 0.5) * (bent ? 1.25 : 0.72 + 0.28 * own);
-    float l = strand(d, 1.1, 0.42, comet(u * 0.6 - u_t * 0.08 + own, 4.0) * 0.6) * step(0.0, u) * step(u, 1.0) * smoothstep(0.0, 0.25, u);
-    // The head: a smooth velvet rod below the tip.
-    float low = tall * 0.74; float top = tall * 0.93;
-    float head = length(float2(d, max(max(low - h, h - top), 0.0))) - 3.3 * unit;
-    c = solid(c, dim(0.04), within(d - 0.6) * smoothstep(0.0, 0.12, u) * step(u, 1.0));
-    c = shine(c, l * lit * u_lit);
-    c = solid(c, dim((0.30 + 0.45 * clamp((h - low) / (top - low), 0.0, 1.0)) * lit), within(head));
-    c = shine(c, ink(abs(head), 0.9) * 0.85 * lit * u_lit);
-    // One long leaf from the foot.
-    float reach = tall * 0.62; float v = clamp(h / reach, 0.0, 1.0);
-    float off = side * (own > 0.5 ? 1.0 : -1.0) * 26.0 * unit * v * v + gust * 2.0 * v;
-    float leaf = abs(mid - from - off) / sqrt(1.0 + sq(52.0 * unit * v / reach));
-    c = shine(c, ink(leaf, 1.6 * (1.0 - v) + 0.5) * step(0.0, h) * step(h, reach) * 0.34 * lit * u_lit * smoothstep(0.0, 0.3, v));
-    // Where it stands in the water, a ring opens now and then.
-    float2 q = float2(mid - from, (p.y - foot) * 3.4); float r = length(q);
-    float go = fract(u_t * 0.07 + own);
+    float from = (bent ? -0.34 : side * (0.48 + 0.48 * n + (own - 0.5) * 0.07)) * u_size.x * 0.5;
+    float foot = u_horizon + u_deep * mix(0.12, 0.72, bent ? 0.4 : own);
+    float tall = ((bent ? 86.0 : 56.0 + 42.0 * n + 34.0 * two) * up + u_deep * 0.4) * unit;
+    float size = (bent ? 1.0 : 0.72 + 0.42 * own) * unit;
+    float h = foot - p.y; float u = h / tall; float off0 = mid - from;
+    if (h < -26.0 * unit || u > 1.14 || abs(off0) > (bent ? 84.0 : 50.0) * unit) { continue; }
+    float gust = sin(u_t * 0.5 + two * 5.0 - side * n) + 0.4 * sin(u_t * 0.83 + own * 9.0);
+    float lean = (gust * 3.6 - side * (3.0 + 9.0 * two)) * unit + (bent ? mix(62.0, 15.0, smoothstep(0.15, 1.0, u_told)) * unit : 0.0);
+    float lit = wake(0.15 + n * 0.5) * (bent ? 1.2 : 0.55 + 0.45 * own); float sun = -side;
+    if (h < 0.0) {
+      // It stands on its own likeness in the water, and a ring opens round it now and then.
+      float wave = sin(h * 0.9 / unit + u_t * 1.1 + i) * (0.6 - h * 0.05);
+      c = shine(c, ink(abs(off0 + wave), 1.3 * size) * 0.42 * (1.0 + h / (26.0 * unit)) * lit * u_lit);
+    }
+    float2 q = float2(off0, h * 3.4); float r = length(q); float go = fract(u_t * 0.05 + own);
     c = shine(c, ink(abs(r - go * 34.0) * 0.6, 0.8) * (1.0 - go) * go * 1.6 * u_lit * lit);
+    if (h < 0.0) { continue; }
+    // Its leaves: long straps that lean out from the foot, one of them folded over at the top.
+    for (int j = 0; j < 3; j++) {
+      float f = float(j); float to = (j == 0 ? 1.0 : j == 1 ? -1.0 : 0.35) * (own > 0.5 ? 1.0 : -1.0); float reach = tall * (0.84 - 0.17 * f + 0.10 * two); float v = h / reach; if (v > 1.0) { continue; }
+      float wide = to * (24.0 + 12.0 * two - f * 3.0) * size; float at = wide * v * v + gust * 1.8 * v; float steep = (2.0 * wide * v + gust * 1.8) / reach;
+      c = blade(c, (off0 - at) / sqrt(1.0 + steep * steep), (2.5 - 0.3 * f) * size * smoothstep(0.0, 0.12, v + 0.05) * sqrt(max(1.0 - v, 0.0)), v, sun, lit * 0.80 * smoothstep(0.0, 0.25, v));
+    }
+    float uu = clamp(u, 0.0, 1.0); float curve = bent ? 2.6 : 2.0;
+    float bend = bent ? pow(max(uu, 0.001), 1.6) : uu; float steep = curve * lean * bend / tall;
+    float d = (off0 - lean * bend * uu) / sqrt(1.0 + steep * steep); float e = abs(d); float w = mix(1.25, 0.7, uu) * size;
+    float part = within(e - w) * step(u, 1.0);
+    c = solid(c, dim((0.16 + 0.44 * smoothstep(-w, w, d * sun)) * lit), part);
+    c = shine(c, (strand(abs(d - w * sun), 0.8, 0.60, comet(u * 0.6 - u_t * 0.07 + own, 4.0) * 0.6)) * step(u, 1.0) * smoothstep(0.0, 0.25, u) * lit * u_lit);
+    // The head: a round velvet rod below the tip, darker away from the sun.
+    float low = tall * 0.75; float top = tall * 0.94; float thick = 3.7 * size;
+    float head = length(float2(d, max(max(low - h, h - top), 0.0))) - thick; float along = clamp((h - low) / (top - low), 0.0, 1.0);
+    float cap = max(max(low - h, h - top), 0.0) / thick * (h > top ? 1.0 : -1.0);
+    float day = round_(float2(clamp(d / thick, -1.0, 1.0), cap) * 0.96, sun);
+    float nap = 0.94 + 0.06 * sin(h * 2.6 / size + sin(d * 2.0 / size) * 1.2);
+    c = solid(c, dim((0.08 + 0.78 * day * nap + 0.06 * along) * lit), within(head));
+    c = shine(c, ink(abs(head), 0.8) * (0.42 + 0.40 * clamp(d * sun / thick, -1.0, 1.0)) * lit * u_lit);
   }
   return gone(c, p);
 }
@@ -231,7 +290,7 @@ half4 main(float2 p) {
   // Everything falls the same way. v is along it, w across.
   float2 way = float2(-0.5, 0.8660254);
   float v = dot(p, way); float w = dot(p, float2(way.y, -way.x));
-  float gap = 27.0; float m = w / gap; float l = 0.0;
+  float gap = 23.0; float m = w / gap; float l = 0.0;
   for (int k = 0; k < 2; k++) {
     float id = floor(m) + float(k);
     float own = fract(sin(id * 12.9898) * 43758.5453);
@@ -243,20 +302,20 @@ half4 main(float2 p) {
     float tail = pow(s, 9.0) * step(s, 0.95);
     float ahead = (0.95 - s) * span;
     float bright = mix(0.45, 1.0, fract(own * 5.3)) * smoothstep(0.0, 0.25, u_told);
-    l += ink(d, 0.9) * (0.035 + tail * 0.85) * bright;
+    l += (ink(d, 0.9) * (0.05 + tail * 1.0) + exp(-d * d / 12.0) * tail * 0.34) * bright;
     float r2 = d * d + ahead * ahead;
-    l += (exp(-r2 / 3.0) * 1.1 + exp(-r2 / 60.0) * 0.36) * bright;
+    l += (exp(-r2 / 4.0) * 1.4 + exp(-r2 / 90.0) * 0.52) * bright;
     // Four fine points of light on every star.
     float2 q = p - (p + way * ahead - float2(way.y, -way.x) * (m - at) * gap);
-    l += (ink(abs(q.x), 0.7) * exp(-abs(q.y) / 5.0) + ink(abs(q.y), 0.7) * exp(-abs(q.x) / 5.0)) * 0.55 * bright * step(r2, 400.0);
+    l += (ink(abs(q.x), 0.7) * exp(-abs(q.y) / 6.5) + ink(abs(q.y), 0.7) * exp(-abs(q.x) / 6.5)) * 0.80 * bright * step(r2, 400.0);
   }
   float up = clamp((u_horizon + 4.0 - p.y) / 74.0, 0.0, 1.0);
-  c = shine(c, min(l, 1.0) * 0.64 * u_sky * up * up);
+  c = shine(c, min(l, 1.0) * 0.66 * u_sky * up);
   float lake = u_horizon - 2.0;
   for (int k = 0; k < 3; k++) {
     float i = float(k); float side = mod(i, 2.0) < 1.0 ? 1.0 : -1.0;
     float a = x * (2.0 + i * 0.7) * side + i * 1.4;
-    float high = mix(58.0, 26.0, i / 2.0) * u_tall;
+    float high = mix(72.0, 30.0, i / 2.0) * u_tall;
     float e = smoothstep(-0.75, 1.25, x * side);
     float y = lake + 1.5 - high * e * (0.92 + 0.08 * sin(a * 3.0));
     if (p.y > lake + 1.0) { continue; }
@@ -271,44 +330,50 @@ half4 main(float2 p) {
 // The smallest seed, grown into a tree that the birds come to.
 half4 main(float2 p) {
   float mid = p.x - u_size.x * 0.5; float x = mid / u_size.x * 2.0;
-  float unit = fit(96.0);
+  float unit = fit(107.0);
   float brow = u_horizon - (8.0 - x * x * 16.0) * u_tall;
   float4 c = float4(0.0);
   float2 q = float2(mid + sin(u_t * 0.35) * 0.6, u_horizon - 6.0 * u_tall - p.y) / unit;
   q.x += sin(u_t * 0.45 + q.y * 0.02) * clamp(q.y, 0.0, 80.0) * 0.016;
-  if (abs(q.x) < 96.0 && q.y < 112.0 && q.y > -8.0) {
-    // The trunk: strands that part into the branches.
-    float l = 0.0;
+  if (abs(q.x) < 104.0 && q.y < 112.0 && q.y > -8.0) {
+    // The trunk, solid and round, parting into boughs that go up into the leaves.
     for (int k = 0; k < 9; k++) {
-      float n = float(k) / 4.0 - 1.0;
-      float u = clamp(q.y / 74.0, 0.0, 1.0);
-      float at = n * (3.6 + 7.0 * exp(-u * 12.0) + 62.0 * u * u * (1.0 - 0.45 * abs(n) * u));
-      float steep = n * (124.0 * u - 83.7 * abs(n) * u * u - 84.0 * exp(-u * 12.0)) / 74.0;
-      l += strand(abs(q.x - at) * unit / sqrt(1.0 + steep * steep), 0.9, 0.36, comet(u * 0.7 - u_t * 0.10 + n * 3.1, 4.0) * 0.8) * step(0.0, q.y) * (1.0 - smoothstep(50.0 + 22.0 * (1.0 - abs(n)), 60.0 + 22.0 * (1.0 - abs(n)), q.y)) * smoothstep(0.0, 0.4, u_told * 1.4 - u * 0.4);
+      // The outermost first, so the trunk stands before them.
+      float i = float(k); float n = (4.0 - floor(i * 0.5 + 0.01)) / 4.0 * (mod(i, 2.0) < 1.0 ? 1.0 : -1.0); if (k == 8) { n = 0.0; }
+      float u = clamp(q.y / 74.0, 0.0, 1.0); float e = abs(n);
+      float at = n * (2.4 + 7.0 * exp(-u * 12.0) + 82.0 * u * u * (1.0 - 0.45 * e * u)) + sin(u * 9.0 + i * 1.7) * 1.3 * u;
+      float steep = (n * (164.0 * u - 110.7 * e * u * u - 84.0 * exp(-u * 12.0)) + cos(u * 9.0 + i * 1.7) * 11.7 * u) / 74.0;
+      float w = mix(3.5, 0.5, sqrt(u)) + 1.5 * exp(-u * 14.0); float d = (q.x - at) / sqrt(1.0 + steep * steep); if (abs(d) > w + 6.0) { continue; }
+      float there = step(0.0, q.y) * (1.0 - smoothstep(50.0 + 22.0 * (1.0 - e), 60.0 + 22.0 * (1.0 - e), q.y)) * smoothstep(0.0, 0.4, u_told * 1.4 - u * 0.4);
+      float day = round_(float2(clamp(d / w, -1.0, 1.0), 0.2) * 0.9, 0.7);
+      c = solid(c, dim(0.06 + 0.50 * day), within((abs(d) - w) * unit) * there);
+      c = shine(c, (strand(abs(d - w) * unit, 0.8, 0.52, comet(u * 0.7 - u_t * 0.08 + n * 3.1, 4.0) * 0.7) + ink(abs(d + w * 0.2 + sin(q.y * 0.35 + i) * w * 0.25) * unit, 0.6) * step(1.0, w) * 0.22) * there * u_lit);
     }
-    c = shine(c, l * u_lit);
-    // The crown: leaf by leaf, each turned the way its branch goes, and lit when its turn comes.
-    float2 o = q - float2(0.0, 58.0); float cell = 9.4;
-    // The rows bend down at the sides, as branches do under their leaves.
-    float2 g = float2(o.x / cell, (o.y + 0.0036 * o.x * o.x) / (cell * 0.86)); g.x += 0.5 * mod(floor(g.y + 0.5), 2.0);
-    float2 near = floor(g + 0.5);
-    for (int k = 0; k < 9; k++) {
-      float2 id = near + float2(mod(float(k), 3.0) - 1.0, floor(float(k) / 3.0) - 1.0);
-      float2 at = float2((id.x - 0.5 * mod(id.y, 2.0)) * cell, id.y * cell * 0.86);
-      float2 own = fract(sin(float2(dot(id, float2(127.1, 311.7)), dot(id, float2(269.5, 183.3)))) * 43758.5453);
-      at.y -= 0.0036 * at.x * at.x; at += (own - 0.5) * 3.4;
-      // A wide crown with a soft edge, a little lower at its sides.
-      float arch = at.y + 0.0036 * at.x * at.x; float2 e = float2(at.x / 66.0, arch / (arch > 0.0 ? 30.0 : 11.0)); float far = length(e);
-      if (far > 0.94 + 0.10 * own.x) { continue; }
-      float grown = smoothstep(0.0, 0.22, u_told * 1.35 - 0.30 - far * 0.6); if (grown < 0.01) { continue; }
-      float2 way = normalize(at + float2(0.0, 40.0) + (own - 0.5) * 34.0); float turn = 0.10 * sin(u_t * 0.8 + own.x * 6.0);
-      way = float2(way.x * cos(turn) - way.y * sin(turn), way.x * sin(turn) + way.y * cos(turn));
-      float2 v = o - at; v = float2(dot(v, way), dot(v, float2(-way.y, way.x)));
-      float size = mix(3.6, 4.7, own.y) * grown; float bow = size * 0.95;
-      float leaf = max(length(v - float2(0.0, bow)), length(v + float2(0.0, bow))) - sqrt(size * size + bow * bow);
-      float day = clamp((at.y + 14.0) / 44.0, 0.0, 1.0); float turn_ = comet(own.x * 0.4 + far * 0.4 - u_t * 0.06, 4.0);
-      c = solid(c, dim(0.10 + 0.34 * day + 0.40 * turn_), within(leaf * unit) * grown);
-      c = shine(c, (ink(abs(leaf) * unit, 0.8) * (0.50 + 0.40 * day) + ink(abs(v.y) * unit, 0.6) * step(abs(v.x), size * 0.8) * 0.30) * grown * u_lit);
+    // The crown, leaf by leaf, in five round heaps: each is light on top and dark underneath. The far ones first.
+    float2 o = q - float2(0.0, 58.0);
+    for (int r = 0; r < 2; r++) {
+      float cell = r == 0 ? 7.6 : 7.0; float2 g = float2(o.x / cell, (o.y + 0.0020 * o.x * o.x) / (cell * 0.80)) + float(r) * float2(0.37, 0.5); g.x += 0.5 * mod(floor(g.y + 0.5), 2.0);
+      if (abs(o.y) > 46.0) { break; }
+      float2 near = floor(g + 0.5);
+      for (int k = 0; k < 9; k++) {
+        float2 id = near + float2(mod(float(k), 3.0) - 1.0, 1.0 - floor(float(k) / 3.0));
+        float2 own = fract(sin(float2(dot(id, float2(127.1, 311.7)), dot(id, float2(269.5, 183.3))) + float(r) * 2.7) * 43758.5453);
+        float2 at = float2((id.x - 0.5 * mod(id.y, 2.0) - float(r) * 0.37) * cell, (id.y - float(r) * 0.5) * cell * 0.80);
+        at.y -= 0.0020 * at.x * at.x; at += (own - 0.5) * 4.2; float2 v = o - at; if (dot(v, v) > 40.0) { continue; }
+        // Which heap it is in, and how high in it.
+        float far = 9.0; float day = 0.0;
+        for (int h = 0; h < 5; h++) {
+          float2 m = h == 0 ? float2(0.0, 16.0) : h == 1 ? float2(-36.0, 8.0) : h == 2 ? float2(37.0, 7.0) : h == 3 ? float2(-65.0, -5.0) : float2(66.0, -6.0); float2 b = (at - m) / (h == 0 ? float2(31.0, 17.0) : h < 3 ? float2(28.0, 16.0) : float2(23.0, 12.0));
+          float to = length(b); if (to < far) { far = to; day = clamp(0.46 + 0.52 * b.y - 0.004 * m.x * b.x, 0.0, 1.0); }
+        }
+        if (far > 0.98 + 0.12 * own.x) { continue; }
+        float grown = smoothstep(0.0, 0.22, u_told * 1.35 - 0.30 - length(at / float2(88.0, 34.0)) * 0.6); if (grown < 0.01) { continue; }
+        float2 way = normalize(at + float2(0.0, 34.0) + (own - 0.5) * 46.0); float turn = 0.10 * sin(u_t * 0.7 + own.x * 6.0);
+        way = float2(way.x * cos(turn) - way.y * sin(turn), way.x * sin(turn) + way.y * cos(turn));
+        float size = mix(6.6, 9.0, own.y) * grown; float2 w = float2(dot(v, way) + size * 0.5, dot(v, float2(-way.y, way.x)));
+        float pass_ = comet(own.x * 0.4 + at.x * 0.006 - u_t * 0.05, 4.0);
+        c = leaf(c, w, size, size * 0.25, unit, clamp(way.x * 4.0, -1.0, 1.0), (r == 0 ? 0.62 : 0.85) * (0.34 + 0.95 * day) + 0.35 * pass_);
+      }
     }
   }
   float under = p.y - brow;
@@ -318,8 +383,8 @@ half4 main(float2 p) {
   for (int k = 0; k < 5; k++) {
     float i = float(k); float side = mod(i, 2.0) < 1.0 ? 1.0 : -1.0;
     float t = clamp(u_told * 1.9 - i * 0.2, 0.0, 1.0); t = t * t * (3.0 - 2.0 * t);
-    float2 rest = (k == 0 ? float2(24.0, 83.4) : k == 1 ? float2(-19.0, 84.0) : k == 2 ? float2(46.0, 70.6) : k == 3 ? float2(-44.0, 71.6) : float2(1.0, 87.0)) * unit;
-    float2 home = float2(u_size.x * 0.5 + rest.x, u_horizon - 6.0 * u_tall - rest.y);
+    float2 rest = (k == 0 ? float2(23.0, 86.6) : k == 1 ? float2(-20.0, 88.0) : k == 2 ? float2(48.0, 78.0) : k == 3 ? float2(-45.0, 78.6) : float2(1.0, 92.0)) * unit;
+    float2 home = float2(u_size.x * 0.5 + rest.x, u_horizon - 6.0 * u_tall - rest.y - 1.6);
     float2 at = mix(home + float2(side * 9.0, -22.0 - 2.0 * i), home, t);
     float2 b = p - at;
     if (abs(b.x) > 11.0 || abs(b.y) > 11.0) { continue; }
