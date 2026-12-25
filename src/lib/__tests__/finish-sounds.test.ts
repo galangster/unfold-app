@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { acquireAudioSession, getAudioSessionSnapshot } from '../audio-session-registry';
 import { LANDS } from '../day-lands';
-import { FINISH_SOUNDS, PLAIN_SUNRISE } from '../finish-sound-assets';
+import { FINISH_SOUNDS } from '../finish-sound-assets';
 import { JOINS_WITHIN, playFinishSound, type FinishSound } from '../finish-sounds';
 import { getSoundEffectsEnabled } from '../success-cues';
 
@@ -45,8 +45,8 @@ afterEach(async () => {
 it('has a file for every land', async () => {
   await begin();
   const files = fs.readdirSync(path.join(__dirname, '../../../assets/audio/finish'));
-  LANDS.forEach((land) => expect(FINISH_SOUNDS[land]).toBeDefined());
-  expect(files.filter((name) => name.endsWith('.m4a')).sort()).toEqual([...Object.keys(FINISH_SOUNDS), 'sunrise'].map((name) => `${name}.m4a`).sort());
+  expect(files.filter((name) => name.endsWith('.m4a')).sort()).toEqual(LANDS.map((land) => `${land}.m4a`).sort());
+  expect(Object.keys(FINISH_SOUNDS).sort()).toEqual([...LANDS].sort());
 });
 
 it('starts from the top with the scene, and lets other apps play on', async () => {
@@ -56,11 +56,6 @@ it('starts from the top with the scene, and lets other apps play on', async () =
   expect(player.play).toHaveBeenCalledTimes(1);
   expect(player.seekTo).not.toHaveBeenCalled();
   expect(player.volume).toBe(1);
-});
-
-it('gives a land without a sound of its own a plain sunrise', async () => {
-  await begin('somewhere new' as never);
-  expect(createAudioPlayer).toHaveBeenCalledWith(PLAIN_SUNRISE, expect.anything());
 });
 
 it('waits for the reader’s own music, then joins the scene where the light is', async () => {

@@ -1,5 +1,7 @@
+import type { LandName } from './day-lands';
+
 /** The sound of each land in `day-lands`, by its name. Each follows the times of `Daybreak` and of its own land. */
-export const FINISH_SOUNDS: Readonly<Record<string, number>> = {
+export const FINISH_SOUNDS: Readonly<Record<LandName, number>> = {
   hills: require('../../assets/audio/finish/hills.m4a'),
   lake: require('../../assets/audio/finish/lake.m4a'),
   city: require('../../assets/audio/finish/city.m4a'),
@@ -40,6 +42,3 @@ export const FINISH_SOUNDS: Readonly<Record<string, number>> = {
   fish: require('../../assets/audio/finish/fish.m4a'),
   dunes: require('../../assets/audio/finish/dunes.m4a'),
 };
-
-/** Only the light coming up: for a land that has no sound of its own yet. */
-export const PLAIN_SUNRISE: number = require('../../assets/audio/finish/sunrise.m4a');
