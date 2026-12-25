@@ -42,16 +42,15 @@ export function useReaderBars({ choosing, hasSideRail, fixed, inFront }: {
   }, [hidden, setTabBarHidden]);
 
   const onHidden = useCallback((next: boolean) => {
+    // A scroll says where the lamp stands now, whatever it did before verses were chosen.
+    wasScrolledAwayRef.current = false;
     applyTabBar(next);
     setIsAway(next);
     away.value = reducedMotionRef.current ? Number(next) : withTiming(Number(next), Move.settle);
   }, [applyTabBar, away]);
 
   /** Another chapter begins, so both bars are back. */
-  const bringBack = useCallback(() => {
-    wasScrolledAwayRef.current = false;
-    onHidden(false);
-  }, [onHidden]);
+  const bringBack = useCallback(() => onHidden(false), [onHidden]);
 
   // Leaving the page raises what this reader put away, sunk or gone, also while verses are still chosen.
   // As a cleanup it comes before the next page takes the lamp away for itself.

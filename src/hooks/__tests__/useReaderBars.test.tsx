@@ -110,3 +110,14 @@ it('does not take the tray for a scroll when a screen reader goes on and off ove
   reader.rerender({ inFront: true, choosing: false });
   expect(lamp()).toBe('up');
 });
+
+it('comes back to a lamp that a scroll has raised since verses were let go', () => {
+  const reader = openReader();
+  act(() => reader.result.current.chrome.onHidden(true));
+  reader.rerender({ inFront: true, choosing: true });
+  reader.rerender({ inFront: true, choosing: false });
+  act(() => reader.result.current.chrome.onHidden(false));
+  reader.rerender({ inFront: false, choosing: false });
+  reader.rerender({ inFront: true, choosing: false });
+  expect(lamp()).toBe('up');
+});
