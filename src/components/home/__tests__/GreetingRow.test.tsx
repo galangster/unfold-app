@@ -87,3 +87,16 @@ it('leads to You from the reader’s name, with the ring once today is read', ()
   expect(tree.root.findByType('ProfileEntryButton' as never).props).toMatchObject({ from: 'home', testID: 'home-avatar-button', lit: true });
   act(() => tree.unmount());
 });
+
+it('says what is still theirs under the greeting, on the day a reader comes back', () => {
+  let tree!: Tree;
+  act(() => { tree = renderer.create(<GreetingRow now={new Date(2026, 9, 16, 7, 30)} kept="31 days read, all still yours" />); });
+  const line = tree.root.findAllByType(Text)[1];
+  expect(line.props.children).toBe('31 days read, all still yours');
+  // One line that reaches into the row's own padding, so the sky under the row stays where it is.
+  expect(line.props.numberOfLines).toBe(1);
+  expect(JSON.stringify(tree.toJSON())).toContain('"marginVertical":-12');
+  act(() => tree.update(<GreetingRow now={new Date(2026, 9, 16, 7, 30)} />));
+  expect(tree.root.findAllByType(Text)).toHaveLength(1);
+  act(() => tree.unmount());
+});

@@ -64,6 +64,9 @@ jest.mock('../gift-storage', () => ({
 const mockResetJournalLock = jest.fn();
 jest.mock('../journal-lock', () => ({ JOURNAL_LOCK_KEY: 'journal-lock-enabled', resetJournalLock: () => mockResetJournalLock() }));
 
+const mockForgetReturn = jest.fn();
+jest.mock('../welcome-back', () => ({ WELCOME_BACK_KEY: 'welcome-back', forgetReturn: () => mockForgetReturn() }));
+
 jest.mock('../mmkv-storage', () => ({
   mmkvStorage: {
     getItem: jest.fn((key: string) => mockStore.get(key) ?? null),
@@ -322,6 +325,12 @@ describe('performFullLocalReset', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('journal-lock-enabled');
     await performFullLocalReset();
     expect(mockResetJournalLock).toHaveBeenCalled();
+  });
+
+  it('forgets when the reader was last here', async () => {
+    expect(FULL_RESET_MMKV_KEYS).toContain('welcome-back');
+    await performFullLocalReset();
+    expect(mockForgetReturn).toHaveBeenCalled();
   });
 
   it('forgets the profile snapshot the server refused as older', () => {

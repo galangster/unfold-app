@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { render, type RenderResult } from '@testing-library/react-native';
+import { fireEvent, render, type RenderResult } from '@testing-library/react-native';
 
 jest.mock('@/components/FeelingDoor', () => ({ FeelingDoor: () => 'FeelingDoor' }));
 jest.mock('react-native-reanimated', () => {
@@ -262,5 +262,41 @@ describe('computeDevotionalState carries the weeks', () => {
     void _planning;
     const legacy = computeDevotionalState(input(legacyArc));
     expect('weeks' in legacy).toBe(false);
+  });
+});
+
+describe('The day a reader comes back', () => {
+  const back = (away: 'days' | 'weeks' | 'months') => ({ away, onLookBack: jest.fn(), onBeginNew: jest.fn() });
+  const read = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const show = (state: DevotionalCardState, given: ReturnType<typeof back> | null, readDays: number[] = read) =>
+    render(<DevotionalCard state={state} readDays={readDays} totalDays={28} back={given} availableWidth={393} />);
+
+  it.each([unread(null), revealReady(null)])('says the day is where they left it for $type', state => {
+    expect(show(state, back('days')).getByText('Day 10, right where you left it.')).toBeTruthy();
+    expect(show(state, null).queryByText(/right where you left it/)).toBeNull();
+  });
+
+  it('never says a first day was left', () => {
+    const first = Object.assign(unread(null), { dayData: day(1), daysCompleted: 0 });
+    expect(show(first, back('weeks'), []).queryByText(/right where you left it/)).toBeNull();
+    expect(show(first, back('weeks'), []).queryByText(/Look back/)).toBeNull();
+  });
+
+  it.each([unread(null), revealReady(null)])('offers the last day after weeks, and something new after months, for $type', state => {
+    const few = show(state, back('days'));
+    expect([few.queryByText(/Look back/), few.queryByText('Begin something new')]).toEqual([null, null]);
+    const weeks = back('weeks');
+    fireEvent.press(show(state, weeks).getByText('Look back at day 9'));
+    expect(weeks.onLookBack).toHaveBeenCalledWith(9);
+    const months = back('months');
+    const screen = show(state, months);
+    expect(screen.getByText('Look back at day 9')).toBeTruthy();
+    fireEvent.press(screen.getByText('Begin something new'));
+    expect(months.onBeginNew).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing about it once the day is read', () => {
+    const screen = show(completeToday(null), back('months'));
+    expect(screen.queryByText(/right where you left it|Look back|Begin something new/)).toBeNull();
   });
 });

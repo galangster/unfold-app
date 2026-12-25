@@ -339,6 +339,10 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 
 Lines that never stop flowing, over the land of a finished day (`DayLand`) and in the six ways a new one opens (`RevealScene`, which draws whatever `reveal-touch.ts` says a finger has done; the title and the page come up inside it from pictures of the real views). For the next screen that wants them, such as a way to study, `LightField` draws a shader over an area, `useFlow` is its clock, and `light-lines.ts` has the hand they share (`LINE_KIT`, `FIELD_KIT`, `lineEffect`).
 
+The four welcomes after days away (`components/welcome`) are drawn the same way: the sky, the road, the wick and the field. `welcome-touch.ts` says what a hand has done, `useWelcomeScene` runs it, and each scene ends on Today's own horizon with every star in its place, so the page never has to cut. `lib/welcome-back.ts` picks one by how long it was, and none comes back until all four have been seen. The longer someone was away, the more there is to see. Words here say what is still there. They never say "missed", never count the days away and never mention a streak that ended.
+
+A state that is changed in place has to be changed inside `state.modify(…)`. React Compiler drops a value that a worklet only touches, and then nothing that draws it hears of the change.
+
 How they move:
 
 - Everything stands in its place from the first frame, and light comes into it (`reached`). Nothing slides in from a side, grows out of the ground, bursts, falls or springs past its end. The one exception is what a passage itself tells: a seed that grows, a cloud that gets larger, a stone rolled from a door. It happens once, over two seconds or more, and starts and ends at rest.

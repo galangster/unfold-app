@@ -292,6 +292,27 @@ export const Dayspring = {
   fades: 0.5,
 } as const;
 
+/** Coming back after days away: `WelcomeScene` (seconds, as its clock counts them). */
+export const Homecoming = {
+  /** The page gives way to the scene. */
+  covers: 0.9,
+  /** The light comes into it. */
+  comes: 3,
+  /** Someone who only watches is taken along from here on, once their hand has been still this long. */
+  leads: { after: 5.5, idle: 2.2 },
+  /** The light has come all the way, and the verse follows it. */
+  meets: 2.4,
+  verse: { after: 0.7, over: 2.8 },
+  /** How long the verse can be read before the page comes by itself. A touch brings it sooner. */
+  stays: 8,
+  /** The scene goes home: each star takes its place, and then Today is there. */
+  goes: 2.6,
+  star: { after: 0.4, apart: 0.24, over: 1.1 },
+  clears: { after: 1.7, over: 1.5 },
+  /** The same after Skip. */
+  skips: 0.7,
+} as const;
+
 /** The lamp (`components/navigation/Lamp`). Springs that take up a finger's speed and never swing past. */
 export const LampMove = {
   /** The roads opening, and going once a place is chosen or let be. */

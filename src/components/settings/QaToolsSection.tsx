@@ -9,6 +9,7 @@ import { Spacing, PressOpacity } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import { QA_TRIAL_LENGTH_OPTIONS, simulateTrialPurchase } from '@/lib/qa-simulated-trial';
+import { pretendAway } from '@/lib/welcome-back';
 import { resolveLaterEntryExit } from '@/lib/auto-trial-exit';
 import { useUnfoldStore, ThemeMode } from '@/lib/store';
 import { debugFireTrialEndingNotification } from '@/lib/trial-notification';
@@ -89,6 +90,12 @@ export function QaToolsSection() {
       <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/dev/methods')}>
         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Try the study methods</Text>
       </TouchableOpacity>
+      {([[5, 'a few days'], [25, 'a few weeks'], [100, 'a few months']] as const).map(([days, label]) => (
+        <TouchableOpacity key={days} activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE}
+          onPress={() => { pretendAway(days); router.navigate('/(tabs)/(today)'); }}>
+          <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>{`Come back after ${label}`}</Text>
+        </TouchableOpacity>
+      ))}
       <TouchableOpacity activeOpacity={PressOpacity.default} accessibilityRole="button" style={QA_ROW_STYLE} onPress={() => router.push('/meditate')}>
         <Text style={{ fontFamily: FontFamily.uiMedium, fontSize: FontSize.sm, color: colors.accent }}>Try guided meditation</Text>
       </TouchableOpacity>
