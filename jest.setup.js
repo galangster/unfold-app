@@ -120,6 +120,11 @@ for (const [piece, isOn, testID] of [
 jest.doMock('@/lib/lamp-read', () => ({ lampRead: { value: 0 }, useLampRead: () => {} }));
 // There is no graphics chip here to make a land for.
 jest.doMock('@/components/light/land-shaders', () => ({ landEffect: jest.fn(() => ({})) }));
+// A breath to follow. Its clock needs all of Reanimated.
+jest.doMock('@/components/light/BreathRing', () => ({ BreathRing: () => null }));
+jest.doMock('@/components/light/useBreath', () => ({
+  useBreath: () => ({ breath: { value: 0 }, on: { value: 0 }, seconds: { value: 0 }, words: { value: 1 } }),
+}));
 // Words that arrive or climb are plain words.
 jest.doMock('@/components/light/Unveil', () => ({
   Unveil: ({ text, style, containerStyle, maxFontSizeMultiplier, testID }) => require('react').createElement(

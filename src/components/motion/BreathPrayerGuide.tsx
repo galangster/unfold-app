@@ -1,45 +1,32 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { useEffect, useState } from 'react';
-import Animated, {
-  cancelAnimation,
-  runOnJS,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import { alpha } from '@/components/ui/utils/alpha';
-import { Ease } from '@/constants/animations';
+import { BreathRing } from '@/components/light/BreathRing';
+import { useBreath } from '@/components/light/useBreath';
+import { Swap } from '@/components/motion/Swap';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
-import {
-  BREATH_BUTTON_CLEARANCE,
-  BREATH_HALF_MS,
-  BREATH_PEAK_SCALE,
-  BREATH_RESERVED_SIZE,
-  BREATH_RING_SIZES,
-  breathCueFromPhaseDelta,
-  type BreathCue,
-} from '@/lib/meaningful-motion';
-import { PressOpacity, Spacing, Stroke } from '@/constants/spacing';
+import { useIdleKeepAwake } from '@/hooks/useIdleKeepAwake';
+import { Touch } from '@/lib/haptics';
+import { BREATH_BUTTON_CLEARANCE, BREATH_RESERVED_SIZE, type BreathCue } from '@/lib/meaningful-motion';
+import { PressOpacity, Spacing } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 
-const RING_OPACITIES = [0.5, 0.68, 0.86] as const;
+/** The screen would sleep after a few breaths, and the guide with it. */
+const AWAKE = { tag: 'unfold-breath', forMs: 15 * 60 * 1000 };
 
 interface BreathPrayerGuideProps {
   phrase?: string;
   visible?: boolean;
   colors: {
-    accent: string;
-    background: string;
     text: string;
     textMuted: string;
   };
 }
 
+/** A ring of light to breathe with. It opens and fills as a breath comes in and closes as it goes out, with a soft touch at each turn for eyes that are shut. */
 export function BreathPrayerGuide({
   phrase = '',
   visible = true,
@@ -50,11 +37,7 @@ export function BreathPrayerGuide({
   const [userStarted, setUserStarted] = useState(false);
   const [pressed, setPressed] = useState(false);
   const [cue, setCue] = useState<BreathCue>('in');
-  const scale = useSharedValue(1);
-  const cuePhase = useSharedValue(1);
-  const motionLive = useSharedValue(0);
   const active = userStarted && appActive && visible;
-  const animateRings = active && !reducedMotion;
   const trimmedPhrase = phrase.trim();
 
   useEffect(() => {
@@ -64,51 +47,17 @@ export function BreathPrayerGuide({
     }
   }, [appActive, visible]);
 
-  useEffect(() => {
-    if (!animateRings) {
-      motionLive.value = 0;
-      cancelAnimation(scale);
-      scale.value = 1;
-      cuePhase.value = 1;
-      return;
-    }
-
-    motionLive.value = 1;
-    cuePhase.value = 1;
-    scale.value = 1;
-    scale.value = withRepeat(
-      withTiming(BREATH_PEAK_SCALE, { duration: BREATH_HALF_MS, easing: Ease.loop }),
-      -1,
-      true,
-    );
-    return () => {
-      motionLive.value = 0;
-      cancelAnimation(scale);
-    };
-  }, [animateRings, cuePhase, motionLive, scale]);
-
-  useEffect(() => {
-    if (!active || reducedMotion) {
-      setCue('in');
-    }
-  }, [active, reducedMotion]);
-
-  useAnimatedReaction(
-    () => scale.value,
-    (current, previous) => {
-      if (motionLive.value !== 1) return;
-      const nextCue = breathCueFromPhaseDelta(current, previous);
-      if (nextCue == null) return;
-      const nextPhase = nextCue === 'in' ? 1 : 0;
-      if (cuePhase.value === nextPhase) return;
-      cuePhase.value = nextPhase;
-      runOnJS(setCue)(nextCue);
-    },
-  );
-
-  const ringStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  // A turn can still be on its way when someone pauses.
+  const breathing = useRef(active);
+  useEffect(() => { breathing.current = active; }, [active]);
+  const turn = useCallback((next: BreathCue, first: boolean) => {
+    if (!breathing.current) return;
+    setCue(next);
+    if (!first) void Touch.soft();
+  }, []);
+  const { breath, on, seconds, words } = useBreath(active, reducedMotion, turn);
+  useIdleKeepAwake({ ...AWAKE, active });
+  const wordsStyle = useAnimatedStyle(() => ({ opacity: words.value }));
 
   const cueLabel = !active
     ? 'Begin'
@@ -139,7 +88,10 @@ export function BreathPrayerGuide({
             : 'Starts an optional breathing pace. You can pause at any time.'
         }
         disabled={false}
-        onPress={() => setUserStarted((current) => !current)}
+        onPress={() => {
+          if (!active) setCue('in');
+          setUserStarted((current) => !current);
+        }}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
         style={[styles.control, { opacity: pressed ? PressOpacity.default : 1 }]}
@@ -149,39 +101,28 @@ export function BreathPrayerGuide({
           pointerEvents="none"
           style={styles.frame}
         >
-          {BREATH_RING_SIZES.map((size, index) => (
-            <Animated.View
-              key={size}
-              pointerEvents="none"
-              accessible={false}
-              testID="breath-prayer-ring"
-              style={[
-                styles.ring,
-                {
-                  width: size,
-                  height: size,
-                  borderRadius: size / 2,
-                  borderColor: alpha(colors.accent, RING_OPACITIES[index]),
-                },
-                ringStyle,
-              ]}
-            />
-          ))}
+          <BreathRing size={BREATH_RESERVED_SIZE} breath={breath} on={on} seconds={seconds} />
           <View pointerEvents="none" style={styles.cueBlock}>
-            <Text
-              testID="breath-prayer-cue"
-              accessible={false}
-              style={[styles.cue, { color: colors.textMuted }]}
-            >
-              {cueLabel}
-            </Text>
-            <Text
-              testID="breath-prayer-hint"
-              accessible={false}
-              style={[styles.hint, { color: colors.textMuted }]}
-            >
-              {active ? 'Tap to pause' : ' '}
-            </Text>
+            <Swap id={active ? 'following' : 'waiting'} style={styles.words}>
+              <Animated.View style={active ? wordsStyle : null}>
+                <Text
+                  testID="breath-prayer-cue"
+                  accessible={false}
+                  style={[styles.cue, { color: colors.text }]}
+                >
+                  {cueLabel}
+                </Text>
+              </Animated.View>
+              {active ? (
+                <Text
+                  testID="breath-prayer-hint"
+                  accessible={false}
+                  style={[styles.hint, { color: colors.textMuted }]}
+                >
+                  Tap to pause
+                </Text>
+              ) : null}
+            </Swap>
           </View>
         </View>
       </Pressable>
@@ -206,16 +147,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ring: {
-    position: 'absolute',
-    borderWidth: Stroke.line,
-  },
   cueBlock: {
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing[5],
     width: '100%',
+  },
+  words: {
+    alignSelf: 'stretch',
   },
   cue: {
     ...Type.block.text.footnote,
@@ -224,7 +164,11 @@ const styles = StyleSheet.create({
   hint: {
     ...Type.block.text.xs,
     textAlign: 'center',
+    // Under the cue, which keeps the very middle.
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
     marginTop: Spacing['0.5'],
-    minHeight: 16,
   },
 });

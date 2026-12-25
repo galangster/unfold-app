@@ -317,6 +317,8 @@ The music player (`MusicLine`) is where a song is shown and moved through: seven
 
 What they cost: a field is one pass over its area, at most sixty times a second. Leave the pixels a shape has nothing for at once, keep loops under sixteen, and never build a path anew for each frame. A field stops when its screen is not in front, in Low Power Mode, and after `Flow.lasts`.
 
+The breath guide (`BreathRing`) is a ring of nine strands to breathe with. They lie together when a breath is out, and part and fill with light as it comes in. The light is drawn in from around them and goes out again the same way. The words in the middle change at the turn of a breath, while they are out of sight, and a soft touch marks each turn for eyes that are shut. It goes on for as long as someone breathes with it, in Low Power Mode too, because they are following it.
+
 ## Motion
 
 Source: `src/constants/animations.ts`.

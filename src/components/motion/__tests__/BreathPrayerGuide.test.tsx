@@ -1,6 +1,8 @@
 import React from 'react';
 import { AppState, StyleSheet, type AppStateStatus } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
+import { BreathRing } from '@/components/light/BreathRing';
+import { Touch } from '@/lib/haptics';
 import { BreathPrayerGuide } from '../BreathPrayerGuide';
 import {
   BREATH_BUTTON_CLEARANCE,
@@ -8,21 +10,25 @@ import {
 } from '@/lib/meaningful-motion';
 
 let mockReducedMotion = false;
+let mockAwake = false;
+let mockBreath: { active: boolean; still: boolean; onTurn: (cue: 'in' | 'out', first: boolean) => void };
+
+jest.mock('@/lib/haptics', () => ({ Touch: { soft: jest.fn() } }));
+
+jest.mock('@/components/light/useBreath', () => ({
+  useBreath: (active: boolean, still: boolean, onTurn: typeof mockBreath.onTurn) => {
+    mockBreath = { active, still, onTurn };
+    return { breath: { value: 0 }, on: { value: 0 }, seconds: { value: 0 }, words: { value: 0.25 } };
+  },
+}));
+
+// The old words fade beneath the new ones there. Here only the new ones are asked after.
+jest.mock('../Swap', () => ({ Swap: ({ children }: { children: unknown }) => children }));
+jest.mock('@/hooks/useIdleKeepAwake', () => ({ useIdleKeepAwake: ({ active }: { active: boolean }) => { mockAwake = active; } }));
 
 jest.mock('react-native-reanimated', () => {
-  const { View, Text } = jest.requireActual('react-native');
-  return {
-    __esModule: true,
-    default: { View, Text, createAnimatedComponent: (component: unknown) => component },
-    useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
-    useAnimatedStyle: (factory: () => unknown) => factory(),
-    useAnimatedReaction: jest.fn(),
-    runOnJS: (fn: unknown) => fn,
-    withTiming: (value: unknown) => value,
-    withRepeat: (value: unknown) => value,
-    cancelAnimation: jest.fn(),
-    Easing: { bezier: () => (value: number) => value, cubic: 'cubic', out: () => 'out', in: () => 'in', inOut: () => 'inOut' },
-  };
+  const { View } = jest.requireActual('react-native');
+  return { __esModule: true, default: { View, createAnimatedComponent: (of: unknown) => of }, useAnimatedStyle: (factory: () => unknown) => factory(), Easing: { bezier: () => 0, out: () => 0, in: () => 0, inOut: () => 0 } };
 });
 
 jest.mock('@/hooks/useAccessibility', () => ({
@@ -34,8 +40,6 @@ jest.mock('@/hooks/useAccessibility', () => ({
 }));
 
 const colors = {
-  accent: '#C8A55C',
-  background: '#000000',
   text: '#FFFFFF',
   textMuted: '#AAAAAA',
 };
@@ -49,6 +53,10 @@ function createGuide(element: React.ReactElement) {
 
 function toggle(tree: renderer.ReactTestRenderer) {
   return tree.root.findByProps({ testID: 'breath-prayer-toggle' });
+}
+
+function ring(tree: renderer.ReactTestRenderer) {
+  return tree.root.findByType(BreathRing).props;
 }
 
 describe('BreathPrayerGuide', () => {
@@ -98,7 +106,8 @@ describe('BreathPrayerGuide', () => {
     expect(control.width).toBe(BREATH_RESERVED_SIZE);
     expect(control.height).toBe(BREATH_RESERVED_SIZE);
     expect(control.marginBottom).toBe(BREATH_BUTTON_CLEARANCE);
-    expect(tree!.root.findAll((node) => typeof node.type === 'string' && node.props.testID === 'breath-prayer-ring')).toHaveLength(3);
+    expect(ring(tree!).size).toBe(BREATH_RESERVED_SIZE);
+    expect(mockBreath.active).toBe(false);
     expect(tree!.root.findAllByProps({ testID: 'breath-prayer-begin' })).toHaveLength(0);
     expect(tree!.root.findAllByProps({ testID: 'breath-prayer-stop' })).toHaveLength(0);
     expect(toggle(tree!).props.accessibilityRole).toBe('button');
@@ -138,7 +147,7 @@ describe('BreathPrayerGuide', () => {
 
     expect(toggle(tree!).props.accessibilityState).toEqual({ disabled: false, selected: false });
     expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Begin');
-    expect(tree!.root.findByProps({ testID: 'breath-prayer-hint' }).props.children).toBe(' ');
+    expect(tree!.root.findAllByProps({ testID: 'breath-prayer-hint' })).toHaveLength(0);
   });
 
   it('cancels on background and does not resume without a new tap', () => {
@@ -191,7 +200,7 @@ describe('BreathPrayerGuide', () => {
     expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('Begin');
   });
 
-  it('keeps static rings and an own-pace pause control under reduced motion', () => {
+  it('keeps a still ring and an own-pace pause control under reduced motion', () => {
     mockReducedMotion = true;
     let tree: renderer.ReactTestRenderer;
     act(() => {
@@ -208,6 +217,28 @@ describe('BreathPrayerGuide', () => {
     expect(toggle(tree!).props.accessibilityLabel).toContain('Pause the optional breath guide');
     expect(tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children).toBe('At your own pace');
     expect(tree!.root.findByProps({ testID: 'breath-prayer-hint' }).props.children).toBe('Tap to pause');
-    expect(tree!.root.findAll((node) => typeof node.type === 'string' && node.props.testID === 'breath-prayer-ring')).toHaveLength(3);
+    expect(mockBreath).toMatchObject({ active: true, still: true });
+  });
+
+  it('turns the words and touches softly at each turn, but not for the first breath or once it is paused', () => {
+    let tree: renderer.ReactTestRenderer;
+    const cue = () => tree!.root.findByProps({ testID: 'breath-prayer-cue' }).props.children;
+    act(() => { tree = createGuide(<BreathPrayerGuide phrase="Be still" visible colors={colors} />); });
+    act(() => { toggle(tree!).props.onPress(); });
+    expect(mockAwake).toBe(true);
+    act(() => { mockBreath.onTurn('in', true); });
+    expect(cue()).toBe('Breathe in');
+    expect(Touch.soft).not.toHaveBeenCalled();
+    act(() => { mockBreath.onTurn('out', false); });
+    expect(cue()).toBe('Breathe out');
+    expect(Touch.soft).toHaveBeenCalledTimes(1);
+
+    act(() => { toggle(tree!).props.onPress(); });
+    act(() => { mockBreath.onTurn('in', false); });
+    expect(mockAwake).toBe(false);
+    expect(cue()).toBe('Begin');
+    expect(Touch.soft).toHaveBeenCalledTimes(1);
+    act(() => { toggle(tree!).props.onPress(); });
+    expect(cue()).toBe('Breathe in');
   });
 });

@@ -83,6 +83,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+jest.mock('@/components/motion/Swap', () => ({ Swap: ({ children }: { children: unknown }) => children }));
+jest.mock('@/hooks/useIdleKeepAwake', () => ({ useIdleKeepAwake: jest.fn() }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = jest.requireActual('react-native');
   return {
