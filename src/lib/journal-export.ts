@@ -78,8 +78,12 @@ const KINDS = {
 /** 0.75 inch, in points. */
 const MARGIN = 54;
 
-/** Makes the file and offers it to the phone's share sheet. Throws when it can't be made or shared. */
-export async function shareJournal(pages: readonly ExportedPage[], format: JournalFormat, now: Date): Promise<void> {
+/**
+ * Makes the file and offers it to the phone's share sheet. Throws when it can't
+ * be made or shared. `mayShare` is asked once the file is there, since the
+ * reader may have locked the journal while it was being made.
+ */
+export async function shareJournal(pages: readonly ExportedPage[], format: JournalFormat, now: Date, mayShare: () => boolean): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available');
   const { extension, mimeType, UTI } = KINDS[format];
   const file = new File(Paths.cache, `Unfold journal ${dayKey(now)}.${extension}`);
@@ -100,6 +104,10 @@ export async function shareJournal(pages: readonly ExportedPage[], format: Journ
   } else {
     file.create();
     file.write(journalMarkdown(pages));
+  }
+  if (!mayShare()) {
+    file.delete();
+    return;
   }
   await Sharing.shareAsync(file.uri, { mimeType, UTI, dialogTitle: TITLE });
 }

@@ -83,7 +83,7 @@ export function SettingsDoors({ beside }: { beside?: { shown: SettingsSection; o
           <SettingsRow icon={CrownIcon} label={SETTINGS_TITLES.premium} detail={canGift ? 'Your subscription, and gifts' : 'Your subscription'} {...door('premium')} />
         )}
         <SettingsRow icon={InfoIcon} label={SETTINGS_TITLES.support} detail="How Unfold works, feedback, a bug" {...door('support')} />
-        <SettingsRow icon={ShieldCheckIcon} label={SETTINGS_TITLES.data} detail="Privacy, terms, erase everything" last {...door('data')} />
+        <SettingsRow icon={ShieldCheckIcon} label={SETTINGS_TITLES.data} detail="Journal lock, privacy, erase everything" last {...door('data')} />
       </View>
     </View>
   );

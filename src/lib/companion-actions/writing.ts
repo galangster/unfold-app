@@ -2,6 +2,7 @@
 import { appendJournalContent } from '@/lib/companion-journal';
 import { getTodayReaderDayNumber } from '@/lib/devotional-day-access';
 import { hasPages } from '@/lib/exported-pages';
+import { isLockedNow, openJournal } from '@/lib/journal-lock';
 import { DAYS_KEPT } from '@/lib/note-merge';
 import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
@@ -39,6 +40,15 @@ function saveNote(text: string, category: 'general' | 'prayer'): string {
   return state().addNote({
     title: '', content: text, category, tags: [], isFavorite: false, scriptureRefs: [],
   });
+}
+
+/** For what shows or removes words that are already written: a locked journal is opened by its reader first. */
+function behindLock(title: string, run: CompanionActionDefinition['run']): CompanionActionDefinition['run'] {
+  return async (args, context) => {
+    if (isLockedNow()) await openJournal();
+    if (isLockedNow()) return { state: 'dismissed', text: 'Your journal is locked, so I left it alone.', title };
+    return run(args, context);
+  };
 }
 
 export const WRITING_ACTIONS: CompanionActionDefinition[] = [
@@ -187,7 +197,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
     icon: 'spark',
     title: 'Mark a prayer answered',
     example: 'My prayer was answered',
-    run: ({ entry: entryId, prayer: prayerId, undo }) => {
+    run: behindLock('Prayer request', ({ entry: entryId, prayer: prayerId, undo }) => {
       const open = state().journalEntries
         .flatMap((entry) => (entry.prayerRequests ?? []).map((prayer) => ({ entry, prayer })))
         .filter(({ prayer }) => prayer.text.trim());
@@ -213,7 +223,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
         })),
         keep: 'Not now', mood: 'joyful',
       };
-    },
+    }),
   },
   {
     id: 'note.add',
@@ -244,7 +254,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
     icon: 'trash',
     title: 'Delete a note',
     example: 'Delete my last note',
-    run: ({ note: noteId, confirmed, only }) => {
+    run: behindLock('Note', ({ note: noteId, confirmed, only }) => {
       const { notes, deleteNote } = state();
       const chosen = noteId ? notes.find((note) => note.id === noteId)
         : [...notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
@@ -260,7 +270,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
       }
       deleteNote(chosen.id);
       return { state: 'done', text: 'It’s gone.', title: name, detail: 'Deleted', undo: { id: 'note.restore', args: { note: chosen.id } }, reaction: 'letGo' };
-    },
+    }),
   },
   {
     id: 'note.restore',

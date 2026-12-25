@@ -83,8 +83,8 @@ describe('a copy of the journal', () => {
   it('offers a PDF or a text file under a clean name, also twice in a day', async () => {
     const pages = exportedPages([entry({ content: 'Words.' })], [], series);
     for (const _ of [1, 2]) {
-      await shareJournal(pages, 'pdf', NOW);
-      await shareJournal(pages, 'markdown', NOW);
+      await shareJournal(pages, 'pdf', NOW, () => true);
+      await shareJournal(pages, 'markdown', NOW, () => true);
     }
     expect(mockPrint.mock.calls[0][0].html).toBe(journalHtml(pages));
     expect(mockFiles.get('cache/Unfold journal 2026-12-25.md')).toBe(journalMarkdown(pages));
@@ -93,13 +93,20 @@ describe('a copy of the journal', () => {
 
   it('leaves no print behind when it cannot be moved', async () => {
     mockPrint.mockImplementationOnce(async () => { mockFiles.set('stuck.pdf', 'print'); return { uri: 'stuck.pdf' }; });
-    await expect(shareJournal([], 'pdf', NOW)).rejects.toThrow('stuck');
+    await expect(shareJournal([], 'pdf', NOW, () => true)).rejects.toThrow('stuck');
     expect(mockFiles.has('stuck.pdf')).toBe(false);
+  });
+
+  it('keeps nothing when the journal was locked while the copy was being made', async () => {
+    mockShare.mockClear();
+    await shareJournal([], 'markdown', NOW, () => false);
+    expect(mockShare).not.toHaveBeenCalled();
+    expect(mockFiles.has('cache/Unfold journal 2026-12-25.md')).toBe(false);
   });
 
   it('says so when the phone cannot share', async () => {
     mockAvailable.mockResolvedValueOnce(false);
-    await expect(shareJournal([], 'pdf', NOW)).rejects.toThrow('Sharing');
+    await expect(shareJournal([], 'pdf', NOW, () => true)).rejects.toThrow('Sharing');
     expect(mockPrint).not.toHaveBeenCalled();
   });
 });

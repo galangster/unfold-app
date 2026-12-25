@@ -25,6 +25,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { Move } from '@/constants/animations';
 import { Spacing, PressOpacity, IconSize, IconWeight, Measure, Size, Layer } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
+import { isJournalLocked, useJournalLock } from '@/lib/journal-lock';
 import { useStandsAtFoot } from '@/lib/floating-floor';
 import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
 import { isVisibleTabGroup, titleForVisibleTab } from '@/lib/visible-tabs';
@@ -49,6 +50,7 @@ function NoteDraftDock() {
   const reducedMotion = useReducedMotion();
   const draft = useNoteDraftDock((s) => s.draft);
   const clearDraft = useNoteDraftDock((s) => s.clearDraft);
+  const locked = useJournalLock(isJournalLocked);
   const dockOffset = getNoteDraftDockOffset({
     tabBarContentHeight: useTabBarContentHeight(),
     safeAreaBottom: insets.bottom,
@@ -107,10 +109,10 @@ function NoteDraftDock() {
           </View>
           <View style={styles.draftDockCopy}>
             <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
-              {draft.title}
+              {locked ? 'Your note' : draft.title}
             </Text>
             <Text style={[styles.draftDockPreview, { color: colors.textMuted }]} numberOfLines={1}>
-              {draft.preview}
+              {locked ? 'The journal is locked' : draft.preview}
             </Text>
           </View>
           <Text style={[styles.draftDockAction, { color: colors.accent }]}>Restore</Text>

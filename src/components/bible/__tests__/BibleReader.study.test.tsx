@@ -23,6 +23,7 @@ const mockChapter = { verses: [{ verse: 16, text: 'For God so loved the world.' 
 const mockBars = { chrome: { offset: {}, progress: {} }, away: { value: 0 }, isAway: false, bringBack: () => {} };
 const mockStayAwake = () => {};
 
+jest.mock('@/lib/journal-lock', () => ({ isJournalLocked: () => false, useJournalLock: () => false }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockWindow }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 20, left: 0 }) }));
 jest.mock('expo-router', () => ({
