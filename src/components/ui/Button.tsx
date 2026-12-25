@@ -18,7 +18,7 @@ import { IconSize, PressOpacity, Spacing, Size, Stroke } from '@/constants/spaci
 import { Corner, Radius } from '@/constants/radius';
 import { PressScale } from './PressScale';
 import { EmberDots } from '@/components/light/EmberDots';
-import { Halo } from '@/components/light/Halo';
+import { FirstLight } from '@/components/light/FirstLight';
 import { LightPass } from '@/components/light/LightPass';
 import { Sheen } from '@/components/light/Sheen';
 import { TouchLight, useTouchLight } from '@/components/light/TouchLight';
@@ -52,8 +52,8 @@ interface ButtonProps extends Omit<TouchableOpacityProps, 'children'> {
   /** With `ghost`: gray, for a way out or back such as Skip or Not now. Plain ghost is gold, for a way forward. */
   quiet?: boolean;
   /**
-   * With `primary`: light breathes around it. For the one thing to do now, at
-   * most once on a screen.
+   * With `primary`: its light reaches further around it. For the one thing to
+   * do now, at most once on a screen.
    */
   lit?: boolean;
 }
@@ -222,6 +222,8 @@ export function Button({
 
   const corner = variant === 'icon' || shape === 'pill' ? Radius.full : sizeConfig.radius;
   const glossy = filled && variant !== 'soft' && !unavailable;
+  /** Gold, with the sunrise in it. A filled red button keeps a plain gloss. */
+  const sunlit = glossy && variant !== 'destructive';
   const surfaced = variant !== 'ghost' && !(variant === 'destructive' && destructiveStyle === 'ghost') && !unavailable;
 
   // A band of light passes once over a main action that has just become usable.
@@ -296,10 +298,10 @@ export function Button({
       ]}
       {...rest}
     >
-      {lit && glossy ? <Halo fill={colors.accent} radius={corner} /> : null}
-      {glossy ? <Sheen radius={corner} /> : null}
+      {sunlit ? <FirstLight fill={colors.accent} radius={corner} touch={touchState} lit={lit} /> : null}
+      {glossy && !sunlit ? <Sheen radius={corner} /> : null}
       {readied === null || pressed || !glossy ? null : <LightPass playKey={readied} radius={corner} />}
-      {surfaced ? <TouchLight state={touchState} on={glossy ? 'fill' : 'surface'} radius={corner} /> : null}
+      {surfaced && !sunlit ? <TouchLight state={touchState} on={glossy ? 'fill' : 'surface'} radius={corner} /> : null}
       {/* Touches belong to the button, so the light knows where they are in it. */}
       <View pointerEvents="none" style={styles.content}>
         {/* Left icon */}

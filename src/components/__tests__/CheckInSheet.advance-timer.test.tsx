@@ -258,6 +258,18 @@ describe('CheckInSheet answer that was not saved', () => {
     expect(buttons(tree, 'Back')).toHaveLength(0);
   });
 
+  it('keeps its label out of the way of a touch, which is placed from the edge of the button', async () => {
+    await submitWrittenAnswer();
+
+    let label = buttons(tree, 'Copy my words')[0].findAll((node) => node.props.children === 'Copy my words')[0];
+    const wrappers: unknown[] = [];
+    while (label.type !== TouchableOpacity) {
+      wrappers.push(label.props.pointerEvents);
+      label = label.parent!;
+    }
+    expect(wrappers).toContain('none');
+  });
+
   it('copies the words the reader wrote and stays open', async () => {
     await submitWrittenAnswer();
 

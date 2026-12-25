@@ -277,7 +277,8 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
 - Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`). `Spinner` is the exception: it is the only sign of a wait, so it keeps going, and under Reduce Motion it fades without changing size.
-- `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
+- The gold button is a small sunrise (`FirstLight`, its shader in `first-light.ts`, its strengths in `Sunlit`): light comes from below its words in thin rings. It leans to where a finger lands, and one ring goes out as the finger lifts. `Button` draws it for `primary`; a gold button that cannot be a `Button` uses the same part. The words keep 4.5 to 1 on it in every accent.
+- `Button lit` makes that light reach further around the one thing to do now. Use it at most once on a screen.
 - `HourSky` sets an hour on the sun's path through a day: a sun above the line, a moon below it. Say the hour in words under it and keep a wheel beside it, because a drag moves in quarter hours. Without `onCommit` it only shows the hour that a list next to it sets, as in the first run.
 - The first run is one sunrise: `PageLight` starts low and faint and climbs with every answer, and `LitProgress` carries light at the front of its line.
 - What Unfold is takes the first run four pages (`Tour`), drawn with the app's own light parts and no art of their own. Its star picture is one that no series draws (`TOUR_FIGURE`).
@@ -381,7 +382,7 @@ Onboarding is dark in both themes. `AlwaysDarkTheme` in `src/lib/theme.tsx` give
 
 ## Enforcement
 
-- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, limits on text size, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
+- `unfold/design-tokens` in `eslint-rules` rejects typed-in colors, fonts, sizes, spacing, radii, shadows, durations, delays, easing curves, icon sizes, press fades, stacking order, widest widths, tap reach, row heights, limits on text size, hairlines and fixed opacities. A color counts anywhere: under any key, in a gradient, or in CSS text.
   It also rejects `className`. `eslint.config.js` lists the exempt files with a reason for each.
 - `unfold/type-presets` rejects a face, size or line height set outside a preset. `eslint --fix` rewrites it, except where a style picks its size as it runs, names no face, or has a comment or a spread in the middle.
 - `unfold/shared-parts` rejects React Native's own text, fields, touchables, switch, modal and blur outside `components/ui`, and its spinner everywhere. `eslint.config.js` lists the files that need one, with a reason for each. It also keeps the icon libraries to `components/icons.ts` and the slider library to `Slider`.

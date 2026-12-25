@@ -54,11 +54,9 @@ describe('reduce-motion loop coverage', () => {
     const src = readSource('components/onboarding/ThreeStepPaywall.tsx');
     expect(src).toContain('autoPlay={!reducedMotion}');
     expect(src).toContain('loop={!reducedMotion}');
-    const ctaStart = src.indexOf('function GlowingCTA');
-    const ctaGate = src.indexOf('if (reducedMotion) return;', ctaStart);
-    const ctaLoop = src.indexOf('phase.value = withRepeat(', ctaStart);
-    expect(ctaGate).toBeGreaterThan(ctaStart);
-    expect(ctaGate).toBeLessThan(ctaLoop);
+    // The button's own light is the shared one, which holds its clock still.
+    expect(src).toContain('<FirstLight lit');
+    expect(readSource('components/light/FirstLight.tsx')).toContain('useFlow(reducedMotion)');
   });
 
   it('keeps the sky behind the recap from turning under reduce motion', () => {
