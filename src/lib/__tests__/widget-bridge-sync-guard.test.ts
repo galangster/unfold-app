@@ -213,6 +213,46 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     expect(sent(UnfoldTodayDefault)).toEqual([undefined, undefined]);
   });
 
+  it('sends no null, which iOS cannot store', () => {
+    syncWidgets();
+    clearWidgets();
+    for (const push of updateTimelineMocks()) {
+      expect(push).toHaveBeenCalledTimes(2);
+      for (const [entries] of push.mock.calls) expect(JSON.stringify(entries)).not.toContain('null');
+    }
+  });
+
+  it('a day read → only Your sky gets the stars', () => {
+    const series = (isRead: boolean) => ({
+      id: 'd1',
+      currentDay: 1,
+      totalDays: 3,
+      createdAt: '2026-12-01T08:00:00.000Z',
+      days: [{ dayNumber: 1, title: 'Day 1', isRead }],
+    });
+    for (const isRead of [false, true]) {
+      mockStoreState.devotionals = [series(isRead)];
+      mockStoreState.getCurrentDevotional = () => series(isRead);
+      syncWidgets();
+    }
+    const sent = (widget: unknown) =>
+      (widget as { updateTimeline: jest.Mock }).updateTimeline.mock.calls.map(([entries]) => entries[0].props.sky);
+    expect(sent(UnfoldTodayDefault).map((sky) => sky.kept)).toEqual([[false, false, false], [true, false, false]]);
+    expect(sent(UnfoldVerseDefault)).toEqual([undefined, undefined]);
+  });
+
+  it('a finished series removed → fires again, as its picture leaves the sky', () => {
+    const now = { id: 'd1', currentDay: 1, totalDays: 3, createdAt: '2026-12-01T08:00:00.000Z', days: [{ dayNumber: 1, title: 'Day 1' }] };
+    // Read long ago, so nothing else that the widgets show changes with it.
+    const old = { ...now, id: 'd0', totalDays: 1, days: [{ dayNumber: 1, title: 'Day 1', isRead: true, readAt: '2026-01-01T08:00:00.000Z' }] };
+    mockStoreState.getCurrentDevotional = () => now;
+    mockStoreState.devotionals = [now, old];
+    syncWidgets();
+    mockStoreState.devotionals = [now];
+    syncWidgets();
+    expect(totalUpdateTimelineCalls()).toBe(8);
+  });
+
   it('state change (current day scripture) → second sync fires updateTimeline again (UnfoldVerse)', () => {
     const day = {
       dayNumber: 1,

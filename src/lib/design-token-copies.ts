@@ -46,6 +46,10 @@ const WIDGET_NAMES: Record<string, { token: keyof ColorTheme; faded?: true }> = 
   glyphIdle: { token: 'text', faded: true },
   accentSoft: { token: 'accent', faded: true },
   accentFill: { token: 'accent', faded: true },
+  accentLine: { token: 'accent', faded: true },
+  accentGlow: { token: 'accent', faded: true },
+  accentHalo: { token: 'accent', faded: true },
+  accentGone: { token: 'accent', faded: true },
 };
 
 function widgetPalette(block: string, theme: ColorTheme): string {

@@ -1,35 +1,20 @@
-/**
- * "The hours", size by size. The 'widget' directive compiles the layout to its
- * source string, and the widget extension evaluates that string with the
- * swift-ui views and modifiers as globals. This test does the same in a fresh
- * context, so a layout that reaches for module scope fails here as it would on
- * a phone.
- */
+/** "The hours", size by size, run as the widget extension runs it. */
 import * as fs from 'fs';
 import * as path from 'path';
-import vm from 'vm';
 import { hourVerses } from '@/lib/widget-hours';
+import { findAll, label, runLayout, texts, type Node } from './fixtures/widget-layout';
 import source from '@/widgets/ios/UnfoldVerse';
 
 jest.mock('expo-widgets', () => ({ createWidget: (_name: string, layout: unknown) => layout }));
 jest.mock('@expo/ui/swift-ui', () => ({}));
 jest.mock('@expo/ui/swift-ui/modifiers', () => ({}));
 
-type Modifier = { modifier: string; args: unknown[] };
-type Node = { type: string; props: { children?: unknown; value?: number; uiImage?: string; systemName?: string; modifiers?: Modifier[] } };
-
 const VIEWS = ['HStack', 'VStack', 'ZStack', 'Text', 'Spacer', 'Image', 'Gauge', 'Divider', 'AccessoryWidgetBackground'];
 const MODIFIERS = [
-  'accessibilityElement', 'accessibilityLabel', 'aspectRatio', 'clipped', 'containerBackground', 'font', 'foregroundStyle', 'frame',
+  'accessibilityElement', 'accessibilityLabel', 'aspectRatio', 'clipped', 'containerBackground', 'dynamicTypeSize', 'font', 'foregroundStyle', 'frame',
   'gaugeStyle', 'kerning', 'lineLimit', 'minimumScaleFactor', 'padding', 'resizable', 'widgetURL',
 ];
-const runtime: Record<string, unknown> = {
-  _jsx: (type: string, props: Node['props']): Node => ({ type, props }),
-  _jsxs: (type: string, props: Node['props']): Node => ({ type, props }),
-};
-for (const view of VIEWS) runtime[view] = view;
-for (const name of MODIFIERS) runtime[name] = (...args: unknown[]) => ({ modifier: name, args });
-const layout = vm.runInNewContext(`(${String(source)})`, runtime) as (props: object, environment: object) => Node;
+const layout = runLayout(source, VIEWS, MODIFIERS);
 
 const HOURS = hourVerses('BSB');
 const READING = {
@@ -39,7 +24,7 @@ const READING = {
   totalDays: 14,
   scriptureReference: 'Lamentations 3:22-23',
   readingMinutes: 6,
-  seriesDaysRead: 4,
+  isSeriesDone: false,
   seriesReadToday: false,
 };
 /** Friday, December 25, at this hour. */
@@ -51,15 +36,6 @@ const render = (family: string, { date = at(9), props = {}, ...environment }: { 
     { widgetFamily: family, date, colorScheme: 'dark', widgetRenderingMode: 'fullColor', pictures: 'file:///Hours/', ...environment },
   );
 
-/** Every element of `type` in the tree, depth first. */
-function findAll(node: unknown, type: string): Node[] {
-  if (Array.isArray(node)) return node.flatMap((child) => findAll(child, type));
-  if (node === null || typeof node !== 'object' || !('props' in node)) return [];
-  const element = node as Node;
-  return [...(element.type === type ? [element] : []), ...findAll(element.props.children, type)];
-}
-const texts = (tree: Node) => findAll(tree, 'Text').map((text) => [text.props.children].flat().join(''));
-const label = (tree: Node) => tree.props.modifiers?.find(({ modifier }) => modifier === 'accessibilityLabel')?.args[0];
 const picture = (tree: Node) => findAll(tree, 'Image').find((image) => image.props.uiImage)?.props.uiImage;
 const verseOf = (part: number, day: number) => HOURS[part * 7 + day];
 
@@ -121,7 +97,7 @@ describe("today's reading", () => {
   });
 
   it('promises no minutes for a finished series, a day that is not on the phone, or no series', () => {
-    const finished = { dayTitle: 'Ready for what’s next', dayNumber: 14, seriesDaysRead: 14 };
+    const finished = { dayTitle: 'Ready for what’s next', dayNumber: 14, isSeriesDone: true };
     const missing = { dayTitle: 'Time for Day 6', dayNumber: 6, scriptureReference: '' };
     const none = { dayTitle: 'Start your series', devotionalTitle: 'Unfold', dayNumber: 0, totalDays: 0, scriptureReference: '' };
     for (const props of [finished, missing, none]) {

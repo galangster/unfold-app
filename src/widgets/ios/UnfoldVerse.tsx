@@ -25,6 +25,7 @@ import {
   aspectRatio,
   clipped,
   containerBackground,
+  dynamicTypeSize,
   font,
   foregroundStyle,
   frame,
@@ -47,7 +48,7 @@ export type HoursWidgetProps = Pick<
   | 'totalDays'
   | 'scriptureReference'
   | 'readingMinutes'
-  | 'seriesDaysRead'
+  | 'isSeriesDone'
   | 'seriesReadToday'
 > & { hours: ReturnType<typeof hourVerses> };
 
@@ -72,6 +73,8 @@ const HoursWidget = (props: HoursWidgetProps, environment: HoursEnvironment) => 
   };
   const deepLink = 'unfold://(tabs)/(today)';
   const family = environment.widgetFamily;
+  // Text grows with the reader's own size, as far as the widget has room for it.
+  const textSize = dynamicTypeSize({ max: family === 'systemExtraLargePortrait' ? 'xxLarge' : 'xLarge' });
   const date = environment.date;
   const hour = date.getHours();
 
@@ -110,7 +113,7 @@ const HoursWidget = (props: HoursWidgetProps, environment: HoursEnvironment) => 
     if (family === 'accessoryInline') {
       // One line in the system font.
       return (
-        <HStack modifiers={[accessibilityElement('ignore'), accessibilityLabel(spoken), widgetURL(deepLink)]}>
+        <HStack modifiers={[accessibilityElement('ignore'), accessibilityLabel(spoken), textSize, widgetURL(deepLink)]}>
           <Image systemName={PARTS[part].symbol} size={15} />
           <Text>{reference !== '' ? reference : 'Unfold'}</Text>
         </HStack>
@@ -127,6 +130,7 @@ const HoursWidget = (props: HoursWidgetProps, environment: HoursEnvironment) => 
             margins,
             accessibilityElement('ignore'),
             accessibilityLabel(spoken),
+            textSize,
             widgetURL(deepLink),
           ]}
         >
@@ -148,6 +152,7 @@ const HoursWidget = (props: HoursWidgetProps, environment: HoursEnvironment) => 
           margins,
           accessibilityElement('ignore'),
           accessibilityLabel(`${PARTS[part].name}, the ${date.getDate()}. ${reference}`),
+          textSize,
           widgetURL(deepLink),
         ]}
       >
@@ -189,8 +194,7 @@ const HoursWidget = (props: HoursWidgetProps, environment: HoursEnvironment) => 
   const day = props.dayNumber ?? 0;
   const total = props.totalDays ?? 0;
   const isRead = props.seriesReadToday ?? false;
-  const isFinished = total > 0 && (props.seriesDaysRead ?? 0) >= total && !isRead;
-  const hasReading = day > 0 && !isFinished && (props.scriptureReference ?? '') !== '';
+  const hasReading = day > 0 && !props.isSeriesDone && (props.scriptureReference ?? '') !== '';
   const minutes = `${props.readingMinutes ?? 5} min`;
   const dayNumber = total > 0 ? Math.min(day, total) : day;
   const dayOf = day > 0 && total > 0 ? `Day ${dayNumber} of ${total}` : (props.devotionalTitle ?? 'Unfold');
@@ -276,6 +280,7 @@ const HoursWidget = (props: HoursWidgetProps, environment: HoursEnvironment) => 
         containerBackground(c.bg, 'widget'),
         accessibilityElement('ignore'),
         accessibilityLabel(size === 's' || (size === 'm' && state === '') ? spoken : `${spoken} ${spokenReading}`),
+        textSize,
         widgetURL(deepLink),
       ]}
     >

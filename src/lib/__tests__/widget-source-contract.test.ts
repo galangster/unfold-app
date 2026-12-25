@@ -25,12 +25,9 @@ describe('widget source contracts (RT-WIDGETS-3, RT-WIDGETS-4)', () => {
     expect(src.split('widgetURL(deepLink)').length - 1).toBe(2);
   });
 
-  it.each(['UnfoldToday.tsx', 'UnfoldDashboard.tsx'])(
-    '%s carries exactly one widgetURL',
-    (file) => {
-      expect(read(file).split('widgetURL(deepLink)').length - 1).toBe(1);
-    }
-  );
+  it('UnfoldDashboard carries exactly one widgetURL', () => {
+    expect(read('UnfoldDashboard.tsx').split('widgetURL(deepLink)').length - 1).toBe(1);
+  });
 
   it.each(WIDGET_FILES)('%s has no hardcoded dark background', (file) => {
     expect(read(file)).not.toContain("background('#0A0A0A')");
@@ -53,8 +50,8 @@ describe('widget source contracts (RT-WIDGETS-3, RT-WIDGETS-4)', () => {
   });
 
   // Lock Screen widgets render in the system's vibrant mode: hierarchical styles only.
-  it('UnfoldVerse has no fixed color before its Home Screen part', () => {
-    const src = read('UnfoldVerse.tsx');
+  it.each(['UnfoldVerse.tsx', 'UnfoldToday.tsx'])('%s has no fixed color before its Home Screen part', (file) => {
+    const src = read(file);
     const lock = src.slice(src.indexOf("'widget';"), src.indexOf('const isPainted'));
     expect(lock).toContain("family === 'accessoryCircular'");
     expect(lock).not.toMatch(/#[0-9A-Fa-f]{3,8}\b|rgba\(/);
@@ -105,11 +102,14 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
   const bridge = fs.readFileSync(path.join(repoRoot, 'src/lib/widget-bridge.ts'), 'utf-8');
   const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
-  it('declares UnfoldVerse for the Home Screen and the Lock Screen, on iOS only', () => {
-    expect(widgets.find((w) => w.name === 'UnfoldVerse')).toEqual({
-      name: 'UnfoldVerse',
-      displayName: 'The hours',
-      description: 'The light of your day, with a verse for each part of it.',
+  it.each([
+    ['UnfoldVerse', 'The hours', 'The light of your day, with a verse for each part of it.'],
+    ['UnfoldToday', 'Your sky', 'Every day you read adds a star to a picture from scripture.'],
+  ])('declares %s for the Home Screen and the Lock Screen, on iOS only', (name, displayName, description) => {
+    expect(widgets.find((w) => w.name === name)).toEqual({
+      name,
+      displayName,
+      description,
       ios: {
         supportedFamilies: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryInline', 'accessoryRectangular', 'accessoryCircular'],
         contentMarginsDisabled: true,
@@ -119,15 +119,23 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
   });
 
   // The plugin's generator knows neither the full page of iOS 27 nor a widget
-  // that moves by itself, so a prebuild would lose what this checks.
-  it('UnfoldVerse keeps its own timeline, its full page and its drawings', () => {
-    const swift = fs.readFileSync(path.join(targetDir, 'UnfoldVerse.swift'), 'utf-8');
-    expect(swift).toContain('provider: HoursProvider(name: name)');
+  // that draws over pictures, so a prebuild would lose what this checks.
+  it.each([
+    ['UnfoldVerse', 'HoursProvider', 'Hours'],
+    ['UnfoldToday', 'SkyProvider', 'Sky'],
+  ])('%s keeps its own timeline, its full page and its drawings', (name, provider, folder) => {
+    const swift = fs.readFileSync(path.join(targetDir, `${name}.swift`), 'utf-8');
+    expect(swift).toContain(`provider: ${provider}(name: name)`);
     expect(swift).toMatch(/if #available\(iOS 27\.0, \*\) \{\s*families\.append\(\.systemExtraLargePortrait\)/);
     expect(swift).toContain('.contentMarginsDisabled()');
-    expect(swift).toContain('forResource: "Hours"');
-    expect(count(pbxproj, '/* Hours in Resources */')).toBe(2);
-    expect(count(pbxproj, '/* Hours */')).toBe(3);
+    expect(swift).toContain(`PictureView(entry: entry, folder: "${folder}"`);
+    expect(count(pbxproj, `/* ${folder} in Resources */`)).toBe(2);
+    expect(count(pbxproj, `/* ${folder} */`)).toBe(3);
+  });
+
+  it('has the view that both of those draw with', () => {
+    expect(count(pbxproj, '/* PictureWidget.swift in Sources */')).toBe(2);
+    expect(count(pbxproj, '/* PictureWidget.swift */')).toBe(3);
   });
 
   describe.each(widgets.map((w) => [w.name, w] as const))('%s', (name, widget) => {

@@ -116,11 +116,20 @@
             },
             {
               "name": "UnfoldToday",
-              "displayName": "Today's Reading",
-              "description": "Today's devotional with scripture preview",
-              "supportedFamilies": [
-                "systemMedium"
-              ]
+              "displayName": "Your sky",
+              "description": "Every day you read adds a star to a picture from scripture.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryInline",
+                  "accessoryRectangular",
+                  "accessoryCircular"
+                ],
+                "contentMarginsDisabled": true
+              },
+              "android": null
             },
             {
               "name": "UnfoldDashboard",

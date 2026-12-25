@@ -14,6 +14,7 @@ import { useUnfoldStore } from '@/lib/store';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { loadDayWords } from '@/lib/load-day-words';
 import { hourVerses } from '@/lib/widget-hours';
+import { widgetSky, type WidgetSky } from '@/lib/widget-sky';
 import { buildWidgetTimelineEntries, getWidgetSeriesFields, widgetPassages } from '@/lib/widget-timeline';
 import { hasReadTodayGlobal } from './home-devotional-state';
 
@@ -35,6 +36,7 @@ import { hasReadTodayGlobal } from './home-devotional-state';
 //      out, so a day that stays off the device does not push each morning
 //   5. readingMinutes — the reader's reading length
 //   6. translation — the verses of The hours come in the reader's own
+//   7. sky — the stars and pictures of Your sky
 //
 // The fingerprint is a JSON-stringified plain object of these values. It is
 // intentionally NOT a hash — the string compare is cheap and human-readable
@@ -47,14 +49,22 @@ let lastWidgetSyncFingerprint: string | null = null;
  * The single native push shared by syncWidgets() and clearWidgets()
  * (RT-WIDGETS-5: every widget receives the same multi-entry timeline; vault
  * rule deterministic-twin-paths-must-share-one-helper). UnfoldVerse, "The
- * hours", also gets its week of verses in the translation the reader reads.
+ * hours", also gets its week of verses in the translation the reader reads, and
+ * UnfoldToday, "Your sky", the picture the series draws.
  */
-function pushTimelineToAllWidgets(entries: ReturnType<typeof buildWidgetTimelineEntries>): void {
+function pushTimelineToAllWidgets(entries: ReturnType<typeof buildWidgetTimelineEntries>, sky: WidgetSky | null): void {
   UnfoldStreakWidget.updateTimeline(entries);
-  UnfoldTodayWidget.updateTimeline(entries);
+  // iOS stores the props as a property list, which has no null, so without a sky there is no key.
+  UnfoldTodayWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: sky ? { ...props, sky } : props })));
   UnfoldDashboardWidget.updateTimeline(entries);
   const hours = hourVerses(readerTranslation());
   UnfoldVerseWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: { ...props, hours } })));
+}
+
+/** What the reader's days have drawn. */
+function readerSky(): WidgetSky | null {
+  const state = useUnfoldStore.getState();
+  return widgetSky(state.devotionals ?? [], state.getCurrentDevotional()?.id);
 }
 
 function readerTranslation(): BibleTranslation {
@@ -62,7 +72,7 @@ function readerTranslation(): BibleTranslation {
 }
 
 /** Build the fingerprint string for the current store state. */
-function buildSyncFingerprint(now: Date): string {
+function buildSyncFingerprint(now: Date, sky: WidgetSky | null): string {
   const state = useUnfoldStore.getState();
   const devotional = state.getCurrentDevotional();
 
@@ -79,6 +89,7 @@ function buildSyncFingerprint(now: Date): string {
     // triggered a widget sync.
     readingMinutes: state.user?.readingDuration ?? 5,
     translation: readerTranslation(),
+    sky,
   });
 }
 
@@ -116,7 +127,8 @@ async function pushBibleWords(): Promise<void> {
 function pushIfChanged(): void {
   try {
     const now = new Date();
-    const fingerprint = buildSyncFingerprint(now);
+    const sky = readerSky();
+    const fingerprint = buildSyncFingerprint(now, sky);
     if (fingerprint === lastWidgetSyncFingerprint) return;
 
     const state = useUnfoldStore.getState();
@@ -133,7 +145,7 @@ function pushIfChanged(): void {
       now
     );
 
-    pushTimelineToAllWidgets(entries);
+    pushTimelineToAllWidgets(entries, sky);
 
     lastWidgetSyncFingerprint = fingerprint;
   } catch (error) {
@@ -162,7 +174,7 @@ export function clearWidgets(): void {
       new Date(),
     );
 
-    pushTimelineToAllWidgets(entries);
+    pushTimelineToAllWidgets(entries, null);
 
     lastWidgetSyncFingerprint = null;
     logger.log('[Widgets] Cleared widget timelines');

@@ -37,6 +37,8 @@ export type WidgetSharedProps = {
   /** 0 = Monday … 6 = Sunday, the slot in weeklyProgress that is `forDate`. */
   weekTodayIndex: number;
   nextDayTitle: string;
+  /** The series was finished on an earlier date, also when days in it were skipped. */
+  isSeriesDone: boolean;
 };
 
 export type WidgetStateSlice = {
@@ -77,9 +79,9 @@ function timelineEntries(now: Date): { date: Date; entry: WidgetTimelineEntry }[
  * day the reader is on, named as the day ahead instead of as missing. No line
  * promises that the day is ready or comes when the app opens, because for
  * some readers it does not (a lapsed subscription, a paused series). Each
- * line also reads cleanly inside the widget labels: UnfoldToday reads
- * "Today's reading: <line>." and UnfoldDashboard reads "Unfold dashboard.
- * <line>. Day N of M." Each midnight draws one line from a seeded bag.
+ * line also reads cleanly inside the widget labels: UnfoldVerse reads
+ * "Today's reading: <line>.", UnfoldToday starts with it, and UnfoldDashboard
+ * reads "Unfold dashboard. <line>. Day N of M." Each midnight draws one line from a seeded bag.
  */
 export const WIDGET_DAY_READY_LINES: readonly ((dayNumber: number) => string)[] = [
   (day) => `Time for Day ${day}`,
@@ -168,6 +170,7 @@ type TodayReadingProps = Pick<
   | 'scriptureText'
   | 'quotableLine'
   | 'nextDayTitle'
+  | 'isSeriesDone'
 > & {
   /**
    * The midnight entry's line for a day that is not on the device yet, and
@@ -207,6 +210,7 @@ export function getTodayReadingProps(
     scriptureText: scripture.text,
     quotableLine: todayDay?.quotableLine ?? '',
     nextDayTitle: nextDay?.title ?? '',
+    isSeriesDone: isDone,
   };
 }
 
@@ -272,6 +276,7 @@ export function buildWidgetSharedProps(
     weeklyProgress: getWeeklyProgress(slice.allDevotionals, forDate),
     weekTodayIndex: (forDate.getDay() + 6) % 7,
     nextDayTitle: reading.nextDayTitle,
+    isSeriesDone: reading.isSeriesDone,
   };
 }
 
