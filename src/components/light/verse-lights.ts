@@ -1,5 +1,5 @@
 /** The verses of the Berean Standard Bible, which is the text the app shows. */
-export const VERSE_COUNT = 31_084;
+export const VERSE_COUNT = 31_086;
 /** The golden angle, as a part of a full turn. */
 const GOLDEN_TURN = (Math.sqrt(5) - 1) / 2;
 /** How far away the eye is, in points, as in the shader. */

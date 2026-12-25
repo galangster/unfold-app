@@ -64,7 +64,7 @@ it('says a verse that a finger found, and gives a long one the room it needs', (
 
 it('says the verse of an answer once, after a pause, and not again when its page comes back', () => {
   Platform.OS = 'ios';
-  const alone = { n: 24210, says: 'And surely I am with you always' };
+  const alone = { n: 24212, says: 'And surely I am with you always' };
   const tree = draw(<AnswerLine verse={undefined} />);
   act(() => tree.update(<AnswerLine verse={alone} typed="I" />));
   act(() => jest.advanceTimersByTime(1000));

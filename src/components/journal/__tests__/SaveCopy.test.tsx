@@ -23,7 +23,13 @@ import { SaveCopy } from '../SaveCopy';
 describe('saving a copy', () => {
   let tree: renderer.ReactTestRenderer;
   const open = (asked = false) => act(() => { tree = renderer.create(<SaveCopy asked={asked} onAsked={mockAsked} />); });
-  const pick = (id: string) => act(async () => { mockSheet.actions.find((action: any) => action.id === id).onPress(); await new Promise((resolve) => setTimeout(resolve, 40)); });
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const press = (id: string) => mockSheet.actions.find((action: any) => action.id === id).onPress();
+  /** Picks a kind and waits until that has led to a call. The test itself still says which call it must be. */
+  const pick = (id: string, called: jest.Mock) => act(async () => {
+    press(id);
+    for (let waited = 0; called.mock.calls.length === 0 && waited < 4000; waited += 5) await wait(5);
+  });
   beforeEach(() => jest.clearAllMocks());
   afterEach(() => act(() => tree.unmount()));
 
@@ -43,7 +49,7 @@ describe('saving a copy', () => {
     let done!: () => void;
     mockShareJournal.mockReturnValue(new Promise<void>((resolve) => { done = resolve; }));
     open();
-    await pick('pdf');
+    await pick('pdf', mockShareJournal);
     expect(mockShareJournal).toHaveBeenCalledWith(['page'], 'pdf', expect.any(Date), expect.any(Function));
     expect(tree.root.findAllByType('PressFade' as any)).toHaveLength(0);
     act(() => tree.update(<SaveCopy asked onAsked={mockAsked} />));
@@ -56,17 +62,17 @@ describe('saving a copy', () => {
   it('makes no copy of a locked journal', async () => {
     useJournalLock.setState({ enabled: true, opened: false });
     open(true);
-    await pick('markdown');
+    await act(async () => { press('markdown'); await wait(40); });
     expect(mockShareJournal).not.toHaveBeenCalled();
     act(() => useJournalLock.setState({ enabled: false }));
-    await pick('markdown');
+    await pick('markdown', mockShareJournal);
     expect(mockShareJournal).toHaveBeenCalledTimes(1);
   });
 
   it('says when it failed, and can be tried again', async () => {
     mockShareJournal.mockRejectedValue(new Error('disk full'));
     open();
-    await pick('markdown');
+    await pick('markdown', mockShowDialog);
     expect(mockShowDialog).toHaveBeenCalledTimes(1);
     expect(tree.root.findAllByType('PressFade' as any)).toHaveLength(1);
   });
