@@ -10,6 +10,7 @@ import { useOneSetOfTabs } from '@/hooks/useOneSetOfTabs';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { Lamp } from '@/components/navigation/Lamp';
+import { WelcomeBack } from '@/components/welcome/WelcomeBack';
 import { TodayTour } from '@/components/tour/TodayTour';
 import { useLampLeads, type Leads } from '@/lib/lamp-leads';
 import { useLampRoom, useLampStand } from '@/hooks/useLampStand';
@@ -300,6 +301,7 @@ export default function TabLayout() {
         />
       </Tabs>
       <NoteDraftDock />
+      <WelcomeBack />
     </View>
   );
 }
