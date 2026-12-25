@@ -6,6 +6,7 @@
 import { getTodayReaderDayNumber } from '@/lib/devotional-day-access';
 import type { ActionState } from '@/lib/companion-actions/types';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
+import { resolveCompanionMemory } from '@/lib/companion-notes';
 import type { useUnfoldStore, UserProfile } from '@/lib/store';
 
 type AppState = ReturnType<typeof useUnfoldStore.getState>;
@@ -55,6 +56,7 @@ function appNow(state: AppState, user: UserProfile, isPremium: boolean | undefin
     ...line('Text size', user.fontSize),
     ...line('Bible translation', user.bibleTranslation),
     ...line('Reading length', user.readingDuration ? `${user.readingDuration} minutes` : undefined),
+    `Remembering things about them: ${resolveCompanionMemory(user.companionMemory).on ? 'on' : 'off'}`,
     // Unknown for a moment after a cold start. Then nothing is said, rather than "no" to a member.
     ...line('Premium', isPremium === undefined ? undefined : isPremium ? 'yes' : 'no'),
   ];
@@ -67,17 +69,23 @@ function recentActions(messages: readonly CompanionMessage[]): string[] {
       const state = action && STATE_WORDS[action.state];
       // Without a choice on it, a card that is over was not turned down: sharing ends that way too.
       if (!state || (action.state === 'dismissed' && !action.options?.length)) return [];
-      // A note's card is named after its first words, and a deleted one is not told about again.
-      const about = action.id.startsWith('note.') ? 'A note' : [action.title, action.detail].filter(Boolean).join(', ').replace(/\s+/g, ' ').slice(0, MAX_ABOUT);
+      // A note's card is named after its first words, and a deleted one is not told about again. Nor is what they had forgotten.
+      const about = action.id.startsWith('note.') ? 'A note'
+        : action.id === 'memory.keep' ? 'Remembering things about them'
+          : action.id.startsWith('memory.') ? 'Something you remembered'
+            : [action.title, action.detail].filter(Boolean).join(', ').replace(/\s+/g, ' ').slice(0, MAX_ABOUT);
       return [`${state}: ${about}`];
     })
     .slice(-RECENT_ACTIONS);
 }
 
-export function companionKnows(state: AppState, messages: readonly CompanionMessage[], isPremium: boolean | undefined, now = new Date()) {
+/** `without` holds the notes of a reply that is being written anew, so it can keep them again. */
+export function companionKnows(state: AppState, messages: readonly CompanionMessage[], isPremium: boolean | undefined, now = new Date(), without: readonly string[] = []) {
   const { user } = state;
+  const memory = resolveCompanionMemory(user?.companionMemory);
   return {
     aboutReader: user ? aboutReader(user) : [],
+    remembered: memory.on ? memory.notes.filter(({ id }) => !without.includes(id)).map(({ text }) => text) : [],
     appState: user ? appNow(state, user, isPremium, now) : [],
     recentActions: recentActions(messages),
   };

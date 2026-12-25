@@ -10,8 +10,10 @@ import {
   CheckIcon,
   CopyIcon,
   FingerprintIcon,
+  InfoIcon,
   ShareNetworkIcon,
 } from '@/components/icons';
+import { useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
@@ -21,11 +23,13 @@ import { useTheme } from '@/lib/theme';
 import { COPIED_MESSAGE, useCopyConfirmation } from '@/hooks/useCopyConfirmation';
 import { exportBugReportBundleToFile, logBugEvent } from '@/lib/bug-logger';
 import { analyzeNetworkError } from '@/lib/network-error-handler';
+import { APP_STORE_URL } from '@/lib/app-version';
 import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { getRevenueCatSupportId, subscribeRevenueCatIdentityState } from '@/lib/revenuecatClient';
 import { SettingsSectionHeader, getSettingsCardStyle } from './SettingsSectionHeader';
 import { SettingsIcon, SettingsRow } from './SettingsRow';
+import { SETTINGS_TITLES } from './settings-section-scroll';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
@@ -36,6 +40,7 @@ function shortenSupportId(id: string): string {
 }
 
 export function SupportSection() {
+  const router = useRouter();
   const { colors } = useTheme();
   const { copied: supportIdCopied, copy: copySupportId } = useCopyConfirmation();
   // The ID can verify, fail, or reset while Settings is open. The row reads it again each time.
@@ -60,7 +65,7 @@ export function SupportSection() {
     Touch.press();
     if (Platform.OS === 'ios') {
       try {
-        await Linking.openURL('https://apps.apple.com/app/id6760814444?action=write-review');
+        await Linking.openURL(`${APP_STORE_URL}?action=write-review`);
       } catch {
         showDialog('That didn’t open', 'Try again.');
       }
@@ -177,9 +182,10 @@ export function SupportSection() {
 
   return (
     <>
-      <SettingsSectionHeader label="Support" />
+      <SettingsSectionHeader label={SETTINGS_TITLES.support} />
 
       <View style={getSettingsCardStyle(colors)}>
+        <SettingsRow icon={InfoIcon} label="How Unfold works" onPress={() => { Touch.tap(); router.push('/how-it-works'); }} />
         <SettingsRow icon={ChatDotsIcon} label="Send feedback" onPress={() => setShowFeedback(true)} />
         <SettingsRow icon={ShareNetworkIcon} label="Share Unfold" onPress={() => { void handleShareApp(); }} />
         <View

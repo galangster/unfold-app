@@ -59,18 +59,17 @@ export const PageToCome = memo(function PageToCome({ ref, day, devotionalId, fon
     <View
       ref={ref}
       collapsable={false}
-      cssInterop={false}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, styles.page, { backgroundColor: colors.background }]}
     >
-      <View ref={root} collapsable={false} cssInterop={false} style={[styles.fill, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View ref={root} collapsable={false} style={[styles.fill, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <FacingPanes
           panes={panes}
           first={(
             <View style={[styles.words, { paddingTop: readerHeaderHeight(stacksReaderHeader(layout, panes), sideRail) + readerPageTop(sideRail) }]}>
-              <View ref={words} collapsable={false} cssInterop={false} onLayout={place} style={adaptiveFrameStyle(readingMeasure(layout, panes))}>
+              <View ref={words} collapsable={false} onLayout={place} style={adaptiveFrameStyle(readingMeasure(layout, panes))}>
                 <DevotionalContent
                   day={day}
                   devotionalId={devotionalId}

@@ -6,15 +6,15 @@ import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
-import {
-  ProfileSettingsSections,
-  useSettingsSectionScroll,
-} from '@/components/settings/ProfileSettingsSections';
+import { ProfileSettingsSections } from '@/components/settings/ProfileSettingsSections';
+import { SETTINGS_TITLES, asSettingsSection } from '@/components/settings/settings-section-scroll';
 
 /**
- * Every setting. The rows on You open it at their own group, with `section`;
- * the reader and the Bible open it from their reading settings.
+ * One group of settings under its own name, when a row on You or the companion
+ * asks for it with `section`. Without one it is every setting, which is what
+ * the reader's and the Bible's reading settings open.
  */
 export default function SettingsScreen() {
   const { fontScale } = useWindowDimensions();
@@ -23,22 +23,25 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const { section } = useLocalSearchParams<{ section?: string }>();
   const { handleBack } = useCrossTabBack();
-  const { scrollViewRef, handleScrollLayout, handleSectionLayout } = useSettingsSectionScroll(section);
+  const only = asSettingsSection(section);
+  const paddingBottom = useAmbientPlayerScrollPadding(100);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }} testID="settings-screen">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <ScreenHeader title="Settings" onBack={handleBack} backTestID="settings-back-button" />
+        <ScreenHeader title={only ? SETTINGS_TITLES[only] : 'Settings'} onBack={handleBack} backTestID="settings-back-button" />
 
         <ScrollView
-          key={fontScale}
-          ref={scrollViewRef}
-          onLayout={handleScrollLayout}
-          contentContainerStyle={{ paddingTop: Spacing[3], paddingBottom: Spacing[24] }}
+          // Another group starts at its own top.
+          key={`${only ?? 'all'}-${fontScale}`}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{ paddingTop: Spacing[3], paddingBottom }}
           showsVerticalScrollIndicator={false}
         >
           <View style={settingsFrameStyle}>
-            <ProfileSettingsSections onSectionLayout={handleSectionLayout} />
+            <ProfileSettingsSections only={only} />
           </View>
         </ScrollView>
       </SafeAreaView>

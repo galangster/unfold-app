@@ -123,7 +123,7 @@ function ShareContent({ book, read, onClose, busy, background, onBackgroundChang
       </View>
       <ScrollView style={styles.viewport} onLayout={event => setViewportHeight(event.nativeEvent.layout.height)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessible style={styles.artwork} accessibilityRole="image" accessibilityLabel={`Share image: ${book.title}. Book cover on a ${background.name.toLowerCase()} gradient.`}>
-          <View ref={canvas} cssInterop={false} collapsable={false} onLayout={() => setLaidOut(true)} style={{ width: previewWidth, height: previewWidth * 1.25 }}>
+          <View ref={canvas} collapsable={false} onLayout={() => setLaidOut(true)} style={{ width: previewWidth, height: previewWidth * 1.25 }}>
             <CoverPortrait book={book} read={read} width={previewWidth} background={background} onTextureLoad={() => setTextureLoaded(true)} />
           </View>
         </View>
@@ -133,7 +133,7 @@ function ShareContent({ book, read, onClose, busy, background, onBackgroundChang
             <Text style={[styles.label, { color: colors.text }]}>{background.name}</Text>
           </View>
           <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Background">
-            {BACKGROUNDS.map(option => <PressScale key={option.id} cssInterop={false} disabled={sharing} accessibilityRole="radio" accessibilityLabel={`${option.name} background`} accessibilityState={{ selected: option.id === background.id, disabled: sharing }} onPress={() => {
+            {BACKGROUNDS.map(option => <PressScale key={option.id} disabled={sharing} accessibilityRole="radio" accessibilityLabel={`${option.name} background`} accessibilityState={{ selected: option.id === background.id, disabled: sharing }} onPress={() => {
               if (busy.current || option.id === background.id) return;
               captureReady.current = false;
               setReady(false);

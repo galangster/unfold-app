@@ -56,7 +56,6 @@ function Held({ handoff }: { handoff: RevealHandoff }) {
   const fading = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const held = (
     <Animated.View
-      cssInterop={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents={readerReady ? 'none' : 'auto'}

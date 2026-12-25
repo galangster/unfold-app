@@ -34,6 +34,7 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { MAX: 5, HIGH: 4, DEFAULT: 3, LOW: 2 },
 }));
 jest.mock('expo-device', () => ({ isDevice: false }));
+jest.mock('expo-application', () => ({ nativeApplicationVersion: '1.1.40' }));
 jest.mock('expo-constants', () => ({ expoConfig: { extra: {} } }));
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('expo-file-system/legacy', () => ({

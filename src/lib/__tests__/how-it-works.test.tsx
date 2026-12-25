@@ -5,6 +5,8 @@ import HowItWorksScreen from '@/app/how-it-works';
 import { TOUR_PAGES } from '@/components/onboarding/Tour';
 
 const mockReplace = jest.fn();
+const mockBack = jest.fn();
+let mockSetUp = false;
 let mockFontScale = 1;
 let mockSwipe: (event: { translationX: number }) => void = () => {};
 
@@ -27,6 +29,8 @@ jest.mock('@/lib/theme', () => ({
   AlwaysDarkTheme: ({ children }: { children: React.ReactNode }) => children,
   useTheme: () => ({ colors: jest.requireActual('@/constants/colors').DarkColors, isDark: true }),
 }));
+jest.mock('@/hooks/useGuardedBack', () => ({ useGuardedBack: () => mockBack }));
+jest.mock('@/lib/store', () => ({ useUnfoldStore: (pick: (state: unknown) => unknown) => pick({ user: { hasCompletedOnboarding: mockSetUp } }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: jest.requireActual('react-native').View }));
 jest.mock('react-native-gesture-handler', () => ({
@@ -59,7 +63,7 @@ const open = () => {
   };
 };
 
-beforeEach(() => { mockReplace.mockClear(); });
+beforeEach(() => { mockReplace.mockClear(); mockBack.mockClear(); mockSetUp = false; });
 
 it('goes through the pages and on to setting up', () => {
   const page = open();
@@ -90,6 +94,19 @@ it('turns with a swipe, and stops at both ends', () => {
 it('can be skipped from the first page', () => {
   open().press('Skip introduction');
   expect(mockReplace).toHaveBeenCalledWith('/onboarding');
+});
+
+it('takes a reader who is set up back to where they were', () => {
+  mockSetUp = true;
+  const page = open();
+  expect(page.has('Skip introduction')).toBe(false);
+  page.press('Close');
+  expect(mockBack).toHaveBeenCalledTimes(1);
+  page.press('Continue');
+  page.press('Continue');
+  page.press('Done');
+  expect(mockBack).toHaveBeenCalledTimes(2);
+  expect(mockReplace).not.toHaveBeenCalled();
 });
 
 it('starts the words over at a new text size, on the same page', () => {

@@ -18,10 +18,11 @@ export function SoundEffectsRow() {
         <SettingsIcon icon={SpeakerHighIcon} />
         <View style={styles.copy}>
           <Text style={[styles.title, { color: colors.text }]}>Sound effects</Text>
+          <Text style={[styles.detail, { color: colors.textMuted }]}>For the light, a new reading and a finished day</Text>
         </View>
         <Toggle
           accessibilityLabel="Sound effects"
-          accessibilityHint="Plays gentle sounds when a reading appears or you complete a day"
+          accessibilityHint="Plays gentle sounds as you move the light, when a reading appears and when you finish a day"
           value={enabled}
           onValueChange={(next) => {
             setSoundEffectsEnabled(next);
@@ -36,4 +37,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', padding: Spacing['4'], gap: Spacing['3.5'], minHeight: Size.rowLarge },
   copy: { flex: 1 },
   title: { ...Type.line.text.subhead },
+  detail: { ...Type.block.text.footnote, marginTop: Spacing['0.5'] },
 });

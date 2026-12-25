@@ -35,7 +35,10 @@ import { getTodayDayNumber } from '@/lib/home-devotional-state';
 import type { Devotional } from '@/lib/store';
 import { SONNET_REQUEST_MODEL } from './ai-model';
 import { readAskedActions, type AskedAction, type AskedByReply } from './companion-actions/asked';
+import { settleAsked } from './companion-actions/memory';
 import { companionKnows } from './companion-knows';
+import { companionMemory, forgetNotes, rememberNotes } from './companion-memory';
+import { readRemembered } from './companion-notes';
 import { readEarlierChats, type EarlierChat } from './companion-earlier-chats';
 import { readSuggestionList, replySuggestions, suggestionsForConversation } from './companion-suggestions';
 
@@ -161,7 +164,7 @@ interface SSECallbacks {
   onToken: (text: string) => void;
   onThinking: () => void;
   /** `suggestions` is undefined when the done frame carried no list. */
-  onDone: (suggestions: string[] | undefined, cleanText?: string, earlierChats?: EarlierChat[], asked?: AskedAction[]) => void;
+  onDone: (suggestions: string[] | undefined, cleanText?: string, earlierChats?: EarlierChat[], asked?: AskedAction[], remember?: string[]) => void;
   onError: (message: string) => void;
   onActivity: () => void;
 }
@@ -281,7 +284,7 @@ async function consumeSSE(
     }
     if (typeof event.t === 'string' && event.t) onToken(event.t);
     if (event.d) {
-      onDone(readSuggestionList(event.s), typeof event.ct === 'string' ? event.ct : undefined, readEarlierChats(event.lb), readAskedActions(event.a));
+      onDone(readSuggestionList(event.s), typeof event.ct === 'string' ? event.ct : undefined, readEarlierChats(event.lb), readAskedActions(event.a), readRemembered(event.m));
       return 'done';
     }
     if (event.error) {
@@ -380,7 +383,7 @@ async function fallbackNonStreaming(
   chatMessages: { role: 'user' | 'assistant'; content: string }[],
   appActions: readonly string[] | undefined,
   signal: AbortSignal,
-): Promise<{ responseText: string; suggestions: string[] | undefined; asked: AskedAction[] | undefined }> {
+): Promise<{ responseText: string; suggestions: string[] | undefined; asked: AskedAction[] | undefined; remember: string[] | undefined }> {
   // Call companion/chat with stream:false — gets full JSON response
   // with the proper system prompt and companion personality.
   const response = await raceWithAbort(
@@ -406,7 +409,7 @@ async function fallbackNonStreaming(
 
   const data = await raceWithAbort(response.json(), signal);
   const rawText = data?.content ?? data?.text ?? '';
-  return { responseText: rawText, suggestions: readSuggestionList(data?.suggestions), asked: readAskedActions(data?.a) };
+  return { responseText: rawText, suggestions: readSuggestionList(data?.suggestions), asked: readAskedActions(data?.a), remember: readRemembered(data?.m) };
 }
 
 // ── Hook ───────────────────────────────────────────────────────────────────────
@@ -680,19 +683,31 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
         };
         // The finish both reply paths share: the deep links out of the text,
         // the chips, the stored reply and the announcement.
-        const completeReply = (rawText: string, sent: string[] | undefined, earlierChats?: EarlierChat[], actions?: AskedAction[]) => {
-          askedRef.current = { replyId: companionId, actions };
+        const completeReply = (rawText: string, sent: string[] | undefined, earlierChats?: EarlierChat[], actions?: AskedAction[], remember?: string[]) => {
           const { cleanContent, deepLinks } = parseDeepLinks(rawText);
           const suggestions = replySuggestions(sent, cleanContent, chipDraw);
+          // This version of the reply takes the place of the last one, and so do
+          // its notes. One that says nothing of notes leaves those as they are.
+          const isCrisis = namesCrisis(conversationCrisis(streamConversation?.messages ?? []));
+          const replacesNotes = remember !== undefined && !isCrisis && companionMemory().on;
+          if (replacesNotes) forgetNotes(keptBefore);
+          askedRef.current = { replyId: companionId, actions: settleAsked(actions, isCrisis ? [] : remember) };
+          const added = replacesNotes ? rememberNotes(remember) : [];
+          const remembered = replacesNotes ? added.map(({ id }) => id) : keptBefore;
           updateMessage(companionId, {
             content: cleanContent,
             deepLinks,
             earlierChats,
+            remembered: remembered.length > 0 ? remembered : undefined,
             status: 'complete',
             suggestions,
           }, streamConversationId);
           announceCompanionReply(cleanContent);
+          if (added.length > 0) {
+            AccessibilityInfo.announceForAccessibilityWithOptions(`Remembered: ${added.map(({ text }) => text).join(' ')}`, { queue: true });
+          }
         };
+        const keptBefore = regenerate?.originalMessage?.remembered ?? [];
         const chatMessages = buildCompanionRequestMessages(streamConversation?.messages ?? [], {
           userText: trimmedText,
           rewriteCompanionId: regenerate ? companionId : undefined,
@@ -715,7 +730,7 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
             companionPersonality,
             regenerate
           ),
-          ...companionKnows(useUnfoldStore.getState(), streamConversation?.messages ?? [], isPremium),
+          ...companionKnows(useUnfoldStore.getState(), streamConversation?.messages ?? [], isPremium, new Date(), keptBefore),
         };
         const headers = await raceWithAbort(getAuthHeaders(), abortController.signal);
 
@@ -765,10 +780,10 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
                 searchingIndicatorOn = true;
                 if (isStreamConversationVisible()) setIsSearching(true);
               },
-              onDone: (sug, cleanText, earlierChats, asked) => {
+              onDone: (sug, cleanText, earlierChats, asked, remember) => {
                 cancelThrottle();
                 if (isStreamConversationVisible()) setIsSearching(false);
-                completeReply(cleanText || accumulatedText, sug, earlierChats, asked);
+                completeReply(cleanText || accumulatedText, sug, earlierChats, asked, remember);
               },
               onError: (msg) => {
                 serverErrorMessage = companionFacingError(msg);
@@ -856,7 +871,7 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
             abortController.signal,
           );
           cancelThrottle();
-          completeReply(result.responseText, result.suggestions, undefined, result.asked);
+          completeReply(result.responseText, result.suggestions, undefined, result.asked, result.remember);
         }
 
         // Generate title after first exchange (user + companion) — scoped to

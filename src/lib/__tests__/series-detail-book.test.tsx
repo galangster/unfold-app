@@ -406,11 +406,11 @@ describe('Book of Seasons tab root', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('keeps past series, profile, and empty-state access on the tab', () => {
+  it('keeps the library, profile, and empty-state access on the tab', () => {
     const tree = renderTab();
     expect(tree.root.findAllByProps({ testID: 'study-profile-button' })).toHaveLength(1);
     const text = allRenderedText(tree);
-    expect(text).toContain('Past series');
+    expect(text).toContain('Your library');
     expect(text.split('|')).not.toContain('Devotional');
     const archive = tree.root.findAllByProps({ testID: 'book-past-series' })[0] as { props: { onPress: () => void } };
     act(() => archive.props.onPress());
@@ -426,7 +426,7 @@ describe('Book of Seasons tab root', () => {
     const startFirst = emptyTree.root.findAllByProps({ testID: 'book-start-first-series' })[0] as { props: { onPress: () => void } };
     act(() => startFirst.props.onPress());
     expect(mockStartNewSeries).toHaveBeenCalledTimes(1);
-    expect(empty).toContain('Past series');
+    expect(empty).toContain('Your library');
     const emptyArchive = emptyTree.root.findAllByProps({ testID: 'book-past-series' })[0] as { props: { onPress: () => void } };
     act(() => emptyArchive.props.onPress());
     expect(mockPush).toHaveBeenCalledTimes(2);
@@ -630,7 +630,7 @@ it('takes a reader from a missing series to the library in the same tab', () => 
   mockDevotionals = [];
   let tree!: ReactTestRenderer;
   act(() => { tree = renderer.create(<SeriesArcScreen hostTab="(today)" />); });
-  const action = tree.root.findAll((n) => n.props.label === 'Your devotionals')[0];
+  const action = tree.root.findAll((n) => n.props.label === 'Your library')[0];
   act(() => action.props.onPress());
   expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(tabs)/(today)/past-devotionals' });
 });

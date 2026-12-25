@@ -5,6 +5,7 @@
  * the days still to come. A made-up profile would replace it there.
  */
 import { ACCENT_THEMES } from '@/constants/colors';
+import { resolveCompanionMemory } from './companion-notes';
 import { resolveCompanionPersonality } from './companion-personality';
 import { mmkvStorage } from './mmkv-storage';
 import {
@@ -61,6 +62,7 @@ export function profileFromPulledRow(record: SyncPulledRecord | undefined): Rest
     devotionalLength: (asNumber(settings.devotionalLength) ?? 7) as UserProfile['devotionalLength'],
     reminderTime: asString(settings.reminderTime) ?? '8:00 AM',
     dailyReminderEnabled: settings.dailyReminderEnabled !== false,
+    newsNotifications: typeof settings.newsNotifications === 'boolean' ? settings.newsNotifications : undefined,
     // Stays as the server has it until this phone schedules its own reminder,
     // so the change is noticed and sent.
     localDailyReminderScheduled: typeof settings.localDailyReminderScheduled === 'boolean'
@@ -84,6 +86,7 @@ export function profileFromPulledRow(record: SyncPulledRecord | undefined): Rest
     selectedType: asString(settings.selectedType) as UserProfile['selectedType'],
     selectedStudySubject: asString(settings.selectedStudySubject),
     companionPersonality: resolveCompanionPersonality(settings.companionPersonality),
+    companionMemory: settings.companionMemory === undefined ? undefined : resolveCompanionMemory(settings.companionMemory),
   };
   return { user, updatedAt: asString(row.clientUpdatedAt) ?? record.updatedAt };
 }

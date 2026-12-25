@@ -26,6 +26,7 @@ import { DevotionalCard } from './DevotionalCard';
 import { ThinkingDots } from './ThinkingDots';
 import { CrisisLineButtons } from './CrisisLineButtons';
 import { EarlierChatLinks } from './EarlierChatLinks';
+import { RememberedLine } from './RememberedLine';
 import type { CompanionMessage } from '@/lib/companion-chat-store';
 import type { EarlierChat } from '@/lib/companion-earlier-chats';
 import { companionFacingError, companionInterruptedFacingError } from '@/lib/companion-error-copy';
@@ -217,6 +218,7 @@ export function CompanionMessageContent({
           {isComplete && onOpenEarlierChat && message.earlierChats && (
             <EarlierChatLinks chats={message.earlierChats} onOpen={onOpenEarlierChat} />
           )}
+          {isComplete && message.remembered && <RememberedLine notes={message.remembered} />}
           {isComplete && deepLinkCards?.map((dl, i) => (
             <DevotionalCard key={`dl-${i}-font-${fontScale}`} data={dl} />
           ))}

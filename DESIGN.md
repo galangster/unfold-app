@@ -38,7 +38,7 @@ radii:
 ## Overview
 
 Unfold is a React Native app with Expo. Styles use the tokens in `src/constants`.
-NativeWind stays in the build, but `tailwind.config.js` carries no theme and `className` is a lint error.
+There is no NativeWind or Tailwind, and `className` is a lint error.
 The design context file `.impeccable.md` gives the personality: warm, sacred, and personal.
 The interface is a calm editorial devotional companion. It is not a dashboard.
 
@@ -272,6 +272,7 @@ A streak is a ring of days around the sun (`StreakSky`). On the streak page the 
 
 The Journal is a page in lamplight (`src/components/journal`). It opens on one question with a caret waiting on the first rule (`OpenPage`, `RuledPage`), or on the reader's own first lines once they have written. Under it, the last seven days are lights (`WrittenWeek`): a written day is lit and opens, and a day without writing stays dark without a word about it. A card brings back an earlier page or note (`LookBackCard`), the calendar shows a month of the same lights and the pages of the day that is picked (`CalendarMonth`, `PageRow`), and older pages are quiet rows (`EntryRow`). While someone types, the title and tabs around the page, or a note's date line, fade (`Hush`) and return at the first pause. That is the only place words may fade below the contrast floor, since they still work when touched; under reduced motion they stay as they are. A list of pages leads with the reader's words, and the reading's title is the quiet line. In the notebook, a note goes by its title or its own first line (`noteHeading`), and its quiet line names its folder when the list holds more than one. One search looks through entries, notes and saved things at once, in place of the tabs, and `LitWords` lights the match inside the words around it.
 
+- `LightPass` crosses something that has an edge of its own, such as a button or a card. Behind words that lie on the page itself use `LightOver`, which has none.
 - `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
 - The lamp (`src/components/navigation/Lamp.tsx`) is how people get around; there is no tab bar. Hold it and slide, flick, or tap it and then a name. Its light follows the finger along a road and answers as the finger lands, never on a timer. While someone reads it sinks to the foot of the page and its ring fills with the reading.
@@ -292,6 +293,7 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 - A series that has just been written opens on its own sky (`SeriesReady`): the light waits, and only the first day's place is marked. It says that the days draw a picture, never which one.
 - A finished series keeps its picture: in light on its own page (`SkyPicture`), with its name and passage, and in foil on the cover of its book. Before the last day is read neither shows it.
 - A study method can be read by hand (`components/methods`, samples at `/dev/methods`): lectio divina is held, a psalm's morning is drawn over its night, a story is pulled tight and let go. Each has one gesture, one line that says what to do, and one field of moving lines behind it (`LightField`), drawn in a single pass. The words never depend on it: `Plain page` holds all of them, and VoiceOver and very large text start there. Every quote is checked against the Bible on the phone first (`lib/method-experience`), and if one fails the reading page stays as it is. The server writes this content for some days only; a day without it has no button.
+- The day ends under one sky (`NightSky`): its light goes down behind the page, and the stars turn over that place, each with the thread of its way behind it. The days kept in a row stand among them in gold and do not turn. Measure where the words stand (`stand`), and no thread runs behind them.
 - `Your sky` keeps every picture in one place, under the one being drawn. It counts the pictures and never shows or names one that is still to come.
 - There are 243 pictures. The first 15 are for series begun before 26 December 2026 (`GREW`), so a sky that is already being drawn never changes. The others are strokes in `lib/sky-drawings.ts`, each from a verse that names the thing. Another one goes at the end, and only with a new date like `GREW`, because a series finds its picture by the length of the list. A new drawing keeps its outer stars above 60 of 70, where no land reaches them.
 - A star can be asked which day it is (`StarTouch`): on Today, in `Your sky` and on a finished series' page. The sky steps back, one light goes to the star and along the lines that hold it, and the day is said beside it, on the side where those lines are not if both have room. A finger that stays down goes from star to star. A star that is not out says nothing, and until a picture is whole its own lines are never lit. With a screen reader on, the list of days does this instead.
@@ -309,6 +311,8 @@ How they move:
 - A tap that skips brings the end up in place. It never plays the scene faster.
 - A finger is answered at once, and what it moved comes back to rest by itself, without ringing on. `useRipples` listens and `TOUCH_KIT` draws it: one soft ring of light, going out. It never takes a tap that finishes, saves, skips or scrolls, and under Reduce Motion the light only comes up under the finger and goes.
 - Under Reduce Motion the lines hold still where they look best (`Flow.still`) and the light is already there.
+
+A scene that opens once and then only moves takes both its clocks from `useOpening`, so one of them runs at a time and nothing is drawn more than sixty times a second.
 
 Where they fit: an ending, a wait, a way to study, a page with one thing on it. Where stillness is better: Scripture and a reading being read, a page someone is writing on, a list, settings, prices, and anything over a picture that already moves. One field to a screen.
 

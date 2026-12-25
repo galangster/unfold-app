@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { cancelAnimation, useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { Ease } from '@/constants/animations';
-import { Flow, Unfolds } from '@/constants/light';
+import { useDerivedValue } from 'react-native-reanimated';
+import { Unfolds } from '@/constants/light';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { LightField } from './LightField';
 import { unfoldingEffect } from './unfolding-lines';
 import { calmly, share } from './sunrise';
-import { inSteps, useFlow } from './useFlow';
+import { useOpening } from './useFlow';
 
 /** Strands never lie wider than this to a side, so a wide window keeps one figure and not a carpet. */
 const WIDEST = 380;
@@ -34,18 +33,7 @@ export function Unfolding({ foot, words, after = 0, halo = true }: {
 }) {
   const { reducedMotion } = useAccessibleAnimation();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const time = useSharedValue<number>(reducedMotion ? Unfolds.lasts : 0);
-  const ready = size !== null;
-
-  useEffect(() => {
-    if (reducedMotion) {
-      time.value = Unfolds.lasts;
-      return;
-    }
-    if (!ready) return;
-    time.value = withDelay(after, withTiming(Unfolds.lasts, { duration: Unfolds.lasts, easing: Ease.steady }));
-    return () => cancelAnimation(time);
-  }, [after, ready, reducedMotion, time]);
+  const { now, seconds } = useOpening(reducedMotion, Unfolds.lasts, { after, ready: size !== null });
 
   const onLayout = ({ nativeEvent: { layout: { width, height } } }: LayoutChangeEvent) => {
     setSize((was) => (was?.width === width && was.height === height ? was : { width, height }));
@@ -61,10 +49,6 @@ export function Unfolding({ foot, words, after = 0, halo = true }: {
       u_words: words ? [words.width / 2, words.bottom] : [0, -100],
     };
   }, [foot, halo, size, words]);
-  // One clock at a time: the lines move on the opening's own, and go on from there once it is over.
-  const flow = useFlow(reducedMotion, after + Unfolds.lasts);
-  const now = useDerivedValue(() => (time.value >= Unfolds.lasts ? Unfolds.lasts : inSteps(time.value, Flow.frame)));
-  const seconds = useDerivedValue(() => (now.value / 1000) * Flow.pace + flow.value);
   const uniforms = useDerivedValue(() => ({
     ...fixed,
     u_told: calmly(share(now.value, Unfolds.lights[0], Unfolds.lights[1])),

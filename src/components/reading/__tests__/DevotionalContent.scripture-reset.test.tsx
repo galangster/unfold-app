@@ -3,8 +3,10 @@
  * previous passage must not keep rendering under the new reference while
  * (or after, if it fails) the new fetch runs.
  */
+import { StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import { DevotionalContent } from '../DevotionalContent';
+import { Layer, Reach } from '@/constants/spacing';
 import type { Bookmark } from '@/lib/store';
 import { storedReferenceFor } from '@/lib/bookmark-identity';
 
@@ -175,6 +177,14 @@ describe('DevotionalContent versed scripture (Greptile A8)', () => {
 
     const bookmarkControl = tree!.root.findByProps({ accessibilityLabel: 'Save John 3:16' });
     expect(bookmarkControl.props.accessibilityState).toEqual({ selected: false });
+    // The row stands over the light behind the verse, so it must not take a
+    // touch on the verse's first line.
+    const row = tree!.root.findAll((node) => StyleSheet.flatten(node.props.style)?.zIndex === Layer.above);
+    expect(row.some((node) => node.findAllByProps({ accessibilityLabel: 'Save John 3:16' }).length > 0)).toBe(true);
+    const link = tree!.root.findAll((node) => /^Open John 3:16/.test(node.props.accessibilityLabel ?? ''))[0];
+    expect(bookmarkControl.props.hitSlop).toEqual({ top: Reach.far, left: Reach.far, right: Reach.far });
+    expect(link.props.hitSlop).toEqual({ left: Reach.close, right: Reach.close });
+    expect(link.props.style).toMatchObject({ alignSelf: 'stretch', justifyContent: 'center' });
     act(() => bookmarkControl.props.onPress());
     expect(onToggleBookmark).toHaveBeenCalledWith({
       reference: 'John 3:16',

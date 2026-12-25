@@ -2,6 +2,7 @@
  * Everything the companion can do. The chat, the list of actions and the test
  * that compares this with the app's screens all read from here.
  */
+import { MEMORY_ACTIONS } from './memory';
 import { PLACE_ACTIONS } from './places';
 import { READING_ACTIONS } from './readings';
 import { SETTING_ACTIONS } from './settings';
@@ -13,6 +14,7 @@ export const COMPANION_ACTIONS: readonly CompanionActionDefinition[] = [
   ...WRITING_ACTIONS,
   ...SETTING_ACTIONS,
   ...PLACE_ACTIONS,
+  ...MEMORY_ACTIONS,
 ];
 
 const BY_ID = new Map(COMPANION_ACTIONS.map((action) => [action.id, action]));

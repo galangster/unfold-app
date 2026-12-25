@@ -1,11 +1,11 @@
-import { memo, useId, useMemo, type ReactNode } from 'react';
+import { memo, useEffect, useId, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { FALLOFF, Glowing } from '@/constants/light';
+import Animated, { ReduceMotion, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { FALLOFF, Glowing, LightMove } from '@/constants/light';
 import { Radius } from '@/constants/radius';
 import { Stroke } from '@/constants/spacing';
-import { frac } from '@/lib/evening-twinkle';
+import { frac } from '@/lib/frac';
 import { horizonDrop, planSky, skyGeometry, type SkyFigure, type SkyPlace } from '@/lib/sky-figures';
 import { useTheme } from '@/lib/theme';
 import { Breathing } from './Breathing';
@@ -81,6 +81,21 @@ function NextPlace({ star, color }: { star: SkyPlace; color: string }) {
       </Breathing>
     </View>
   );
+}
+
+/**
+ * The last of the light comes up after the land has. The land is drawn by the
+ * graphics chip, a frame or more after the rest, and would let it through until then.
+ */
+function LastLight({ after, children }: { after: boolean; children: ReactNode }) {
+  const up = useSharedValue(after ? 0 : 1);
+  useEffect(() => {
+    // A fade is not movement: skipped, it would let the light through again.
+    up.value = withTiming(1, { ...LightMove.rise, reduceMotion: ReduceMotion.Never });
+    return () => cancelAnimation(up);
+  }, [up]);
+  const coming = useAnimatedStyle(() => ({ opacity: up.value, transform: [{ scaleY: 0.4 }] }));
+  return <Animated.View testID="last-light" style={coming}>{children}</Animated.View>;
 }
 
 interface DaySkyProps {
@@ -207,9 +222,9 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
               </View>
             </Breathing>
           ) : (
-            <View style={{ transform: [{ scaleY: 0.4 }] }}>
+            <LastLight after={open}>
               <LightPool width={width * 1.7} height={height * 0.96} color={light} strength={Glowing.passage[mode]} />
-            </View>
+            </LastLight>
           )}
         </View>
       )}

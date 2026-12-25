@@ -141,8 +141,8 @@ function Opening({ session }: { session: BookOpeningSession }) {
   if (session.failed) return null;
 
   const content = (
-    <Animated.View cssInterop={false} pointerEvents={session.committed ? 'auto' : 'none'} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, styles.overlay, overlayStyle]}>
-      {!hasCover && <Animated.View cssInterop={false} testID="book-opening-backdrop" style={[StyleSheet.absoluteFill, { backgroundColor: session.paperColor }, preview]} />}
+    <Animated.View pointerEvents={session.committed ? 'auto' : 'none'} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, styles.overlay, overlayStyle]}>
+      {!hasCover && <Animated.View testID="book-opening-backdrop" style={[StyleSheet.absoluteFill, { backgroundColor: session.paperColor }, preview]} />}
       {canvas}
     </Animated.View>
   );

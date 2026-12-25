@@ -288,6 +288,13 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
+          name="companion-memory"
+          options={{
+            animation: 'slide_from_right',
+            gestureEnabled: true,
+          }}
+        />
+        <Stack.Screen
           name="qa-method-readings"
           options={{
             animation: 'slide_from_right',

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { DEVICE_WORD } from '@/lib/device-word';
 import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -11,7 +12,7 @@ import { getSettingsCardStyle } from './SettingsSectionHeader';
 
 /**
  * Why a reminder that is on will not come, and the one thing that fixes it. It
- * asks when the phone has not been asked yet, and opens Settings once it has.
+ * asks when the phone has not been asked yet, and opens the phone’s settings once it has.
  */
 export function NotificationsOffNote({ shown = true, permission, onAnswered }: {
   /** A reminder is on. */
@@ -43,7 +44,7 @@ export function NotificationsOffNote({ shown = true, permission, onAnswered }: {
       <Button
         variant="soft"
         size="sm"
-        label={asks ? 'Allow notifications' : 'Open Settings'}
+        label={asks ? 'Allow notifications' : `Open ${DEVICE_WORD} settings`}
         onPress={() => {
           if (!asks) {
             void Linking.openSettings();

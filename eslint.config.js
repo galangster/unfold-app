@@ -172,7 +172,6 @@ module.exports = defineConfig([
       "patches/**",
       "bun.lock",
       "eslint.config.js",
-      "nativewind-env.d.ts",
       "rootStore.example.ts",
     ],
     settings: {

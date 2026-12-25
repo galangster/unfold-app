@@ -79,7 +79,7 @@ export function WaitingWords({ ref, series, title, day, fontSize, left, width, t
   // Told its lines, `AppText` leaves the breaks alone, so they are asked for here: the reader's title breaks by the same rule.
   const breaks = useLineBreaks({ children: title, onLayout: onTitleLayout });
   return (
-    <View ref={ref} collapsable={false} cssInterop={false} style={StyleSheet.absoluteFill}>
+    <View ref={ref} collapsable={false} style={StyleSheet.absoluteFill}>
       <View style={[styles.words, { left, width, top: titleTop }]}>
         <Text style={[quiet, styles.series]} numberOfLines={1}>{series}</Text>
         <Text

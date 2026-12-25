@@ -13,7 +13,7 @@ import Animated, {
 import { FontFamily, Tracking, } from '@/constants/fonts';
 import { BIBLE_STUDY_METHODS } from '@/constants/bible-study-methods';
 import { useTheme } from '@/lib/theme';
-import { Spacing, PressOpacity, IconSize, IconWeight, Reach, Size, Stroke } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Layer, Reach, Size, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
 import { Tint } from '@/constants/tint';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -43,7 +43,7 @@ import { Spring, beat } from '@/constants/animations';
 import { Button } from '@/components/ui/Button';
 import { PressFade } from '@/components/ui/PressFade';
 import { Caught } from '@/components/light/Caught';
-import { LightPass } from '@/components/light/LightPass';
+import { LightOver } from '@/components/light/LightOver';
 import { LitRule } from '@/components/light/LitRule';
 import { useLight } from '@/components/light/useLight';
 import { Glowing } from '@/constants/light';
@@ -492,7 +492,8 @@ export function DevotionalContent({
               Touch.tap();
               onScriptureTap?.(day.scriptureReference);
             }}
-            hitSlop={{ top: Spacing['3.5'], bottom: Spacing['3.5'], left: Reach.close, right: Reach.close }}
+            hitSlop={{ left: Reach.close, right: Reach.close }}
+            style={dcStyles.scriptureRefLink}
             accessibilityRole="button"
             accessibilityLabel={`Open ${labelReference(day.scriptureReference, versedScripture?.translation)} in scripture view`}
           >
@@ -504,7 +505,7 @@ export function DevotionalContent({
           {onToggleBookmark && (
             <PressScale activeOpacity={PressOpacity.default}
               onPress={handleBookmarkPress}
-              hitSlop={Reach.far}
+              hitSlop={{ top: Reach.far, left: Reach.far, right: Reach.far }}
               accessibilityRole="button"
               accessibilityLabel={isBookmarked ? `Remove ${day.scriptureReference} from saved` : `Save ${day.scriptureReference}`}
               accessibilityState={{ selected: Boolean(isBookmarked) }}
@@ -522,17 +523,18 @@ export function DevotionalContent({
           )}
         </View>
 
-        <LightPass playKey={displayScripture && !settled ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
-
         {/* Scripture text — fontSize is dynamic. Verse-by-verse when the
             local Bible DB supplied the passage, so each verse is highlightable. */}
-        {passage ? (
-          <ScriptureVerseBlock passage={passage} textStyle={scriptureTextStyle} mutedColor={colors.textMuted} isDark={isDark} />
-        ) : (
-          <Text style={[scriptureTextStyle, { textAlign: 'left', minHeight: displayScripture ? 'auto' : Size.row }]}>
-            {displayScripture ? `\u201C${stripOuterQuotes(displayScripture)}\u201D` : `Scripture text not available for ${day.scriptureReference || 'this passage'}.`}
-          </Text>
-        )}
+        <View>
+          <LightOver playKey={displayScripture && !settled ? day.dayNumber : null} color={light} strength={Glowing.behindWords[mode]} delay={beat(3)} />
+          {passage ? (
+            <ScriptureVerseBlock passage={passage} textStyle={scriptureTextStyle} mutedColor={colors.textMuted} isDark={isDark} />
+          ) : (
+            <Text style={[scriptureTextStyle, { textAlign: 'left', minHeight: displayScripture ? 'auto' : Size.row }]}>
+              {displayScripture ? `\u201C${stripOuterQuotes(displayScripture)}\u201D` : `Scripture text not available for ${day.scriptureReference || 'this passage'}.`}
+            </Text>
+          )}
+        </View>
       </View>
 
       {onBeginPractice ? (
@@ -864,11 +866,19 @@ const dcStyles = StyleSheet.create({
     marginBottom: Spacing['4'],
   },
   scriptureRefRow: {
+    // Over the light that comes up behind the verse. The verse starts right
+    // below, so nothing in the row may reach past its foot for a touch.
+    zIndex: Layer.above,
     flexDirection: 'row',
     alignItems: 'center',
     // The row is as tall as its button, which is the whole gap above the verse.
     minHeight: Size.touch,
     gap: Spacing['2.5'],
+  },
+  // As tall as the row, at any text size.
+  scriptureRefLink: {
+    alignSelf: 'stretch',
+    justifyContent: 'center',
   },
   scriptureRef: {
     ...Typography.cardMeta,

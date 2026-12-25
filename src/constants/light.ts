@@ -89,6 +89,8 @@ export const LightMove = {
   travel: { duration: 900, easing: Ease.glide },
   /** A band passing over a surface. */
   pass: { duration: 1400, easing: Ease.glide },
+  /** Light coming up behind words that lie on the page, and going again. */
+  over: { duration: 3200, easing: Ease.steady },
   /** One drawing turning into another, such as a song's strings into the next one's. */
   turn: { duration: 2400, easing: Ease.glide },
   /** The sun coming up on a finished day. */
@@ -261,10 +263,13 @@ export const StarPreview = {
 
 /** A night sky. */
 export const Night = {
-  /** The one star that falls, once, after the rest are out (ms). */
-  falls: { delay: 5200, duration: 900 },
-  /** Stars that sit behind words keep this much of their light. */
-  behindWords: 0.3,
+  /** The day's light goes down (from and to, ms). */
+  sets: [0, 6000],
+  /** The stars come out, from the top of the page. */
+  comes: [900, 5600],
+  /** And begin to draw their threads. */
+  draws: [1800, 11000],
+  lasts: 11000,
 } as const;
 
 /** What a finger does in a way to study (components/methods). */

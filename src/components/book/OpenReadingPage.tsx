@@ -85,7 +85,6 @@ export function OpenReadingPage({
       <View
         ref={pageRef}
         testID="book-page-capture"
-        cssInterop={false}
         collapsable={false}
         onLayout={(event) => opening.onLayout(event.nativeEvent.layout.width, event.nativeEvent.layout.height)}
         style={[

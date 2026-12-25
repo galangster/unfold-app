@@ -154,7 +154,7 @@ describe('VoiceCheckInSheet save motion', () => {
     });
   });
 
-  it('shows processing bars during send and draws a check only after the draft is saved', async () => {
+  it('shows the working dots during send and draws a check only after the draft is saved', async () => {
     let resolveSend: ((value: typeof savedNote) => void) | undefined;
     mockSendVoiceCheckInDraft.mockImplementation(
       () => new Promise((resolve) => { resolveSend = resolve; }),
@@ -174,7 +174,7 @@ describe('VoiceCheckInSheet save motion', () => {
       await Promise.resolve();
     });
 
-    expect(tree!.root.findByProps({ testID: 'voice-processing-bars' })).toBeTruthy();
+    expect(tree!.root.findByProps({ testID: 'working-mark' })).toBeTruthy();
     expect(tree!.root.findAllByProps({ testID: 'voice-save-check-draw' })).toHaveLength(0);
     expect(tree!.root.findAll((node) => node.props?.accessibilityLabel === 'Recording 0:03')).toHaveLength(0);
 
@@ -185,7 +185,7 @@ describe('VoiceCheckInSheet save motion', () => {
 
     expect(mockSendVoiceCheckInDraft).toHaveBeenCalledTimes(1);
     expect(tree!.root.findByProps({ testID: 'voice-save-check-draw' })).toBeTruthy();
-    expect(tree!.root.findAllByProps({ testID: 'voice-processing-bars' })).toHaveLength(0);
+    expect(tree!.root.findAllByProps({ testID: 'working-mark' })).toHaveLength(0);
   });
 
   it.each([['Micah', 'Micah'], [undefined, 'your companion']])('calls the companion what the reader named it (%s)', async (name, shown) => {

@@ -3,7 +3,6 @@
 
 const { getDefaultConfig } = require("expo/metro-config");
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
-const { withNativeWind } = require("nativewind/metro");
 const path = require("path");
 const fs = require("fs");
 
@@ -166,5 +165,4 @@ config.resolver = {
   },
 };
 
-// Integrate NativeWind with the Metro configuration.
-module.exports = withNativeWind(config, { input: "./global.css" });
+module.exports = config;

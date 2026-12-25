@@ -108,6 +108,16 @@ it('offers the series when a late sync brings it, then restores the reader as th
   expect(result.current).toBeNull();
 });
 
+it('brings back the choice about news, and leaves it unmade where there was none', () => {
+  const restored = (settings: object) => {
+    act(() => applyPulledUserData(pulled({ ...profile, settings: { ...profile.settings, ...settings } })));
+    return readPulledProfile()?.user.newsNotifications;
+  };
+  expect(restored({ newsNotifications: true })).toBe(true);
+  expect(restored({ newsNotifications: false })).toBe(false);
+  expect(restored({})).toBeUndefined();
+});
+
 it('does not take the three free days of this phone for a return, unless they were refused', () => {
   const record = { requestId: 'r', readingId: 'reading', askedAt: 0, failures: 0 };
   writeFirstDays({ ...record, status: 'landed' });

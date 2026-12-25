@@ -19,6 +19,8 @@ export interface RemoteConfigV1 {
   chapteredSeries: { enabled: boolean };
   /** Whether a new reader's first reading goes on as three free days. A missing or malformed field reads as off. */
   firstDays: { enabled: boolean };
+  /** Only in the answer to the owner's own phone, which may send notifications to readers. */
+  canAnnounce?: true;
   source: 'db' | 'fallback';
 }
 
@@ -89,6 +91,7 @@ export function parseRemoteConfig(json: unknown): RemoteConfigV1 | null {
     },
     chapteredSeries: { enabled: isSwitchedOn(row.chapteredSeries) },
     firstDays: { enabled: isSwitchedOn(row.firstDays) },
+    ...(row.canAnnounce === true ? { canAnnounce: true as const } : {}),
     source: row.source,
   };
 }
@@ -259,4 +262,10 @@ export function readFirstDaysEnabled(
 ): boolean {
   const snapshot = readConfigSnapshot(nowMs, current);
   return snapshot.kind === 'fresh' && snapshot.config.firstDays.enabled;
+}
+
+/** Whether this is the owner's phone. The server checks again on every request. */
+export function readCanAnnounce(nowMs: number, current: RemoteConfigState = state): boolean {
+  const snapshot = readConfigSnapshot(nowMs, current);
+  return snapshot.kind === 'fresh' && snapshot.config.canAnnounce === true;
 }

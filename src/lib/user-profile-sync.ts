@@ -40,6 +40,7 @@ export function buildUserProfileSyncData(user: UserProfile): Record<string, unkn
     devotionalLength: user.devotionalLength,
     reminderTime: user.reminderTime,
     dailyReminderEnabled: user.dailyReminderEnabled,
+    newsNotifications: user.newsNotifications,
     localDailyReminderScheduled: user.localDailyReminderScheduled,
     bibleTranslation: user.bibleTranslation,
     // The server knows three sizes and only keeps a copy, so the two largest are sent as large.
@@ -52,6 +53,7 @@ export function buildUserProfileSyncData(user: UserProfile): Record<string, unkn
     selectedType: user.selectedType,
     selectedStudySubject: user.selectedStudySubject,
     companionPersonality: resolveCompanionPersonality(user.companionPersonality),
+    companionMemory: user.companionMemory,
   });
 
   return withoutUndefined({
