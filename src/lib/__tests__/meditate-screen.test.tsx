@@ -3,6 +3,8 @@ import renderer, { act } from 'react-test-renderer';
 
 const mockBack = jest.fn();
 let mockQa = true;
+let mockAsked: Record<string, string> = {};
+const mockRouter = { dismissTo: jest.fn() };
 const mockElement = (...given: unknown[]) => require('react').createElement(...given);
 const mockHardware: { back?: () => boolean } = {};
 const mockWindow = { width: 402, height: 874, fontScale: 1 };
@@ -11,6 +13,8 @@ jest.mock('expo-router', () => {
   const { View } = require('react-native');
   return {
     Redirect: ({ href }: { href: string }) => mockElement(View, { testID: `redirect-${href}` }),
+    useLocalSearchParams: () => mockAsked,
+    useRouter: () => mockRouter,
     useNavigation: () => ({ setOptions: jest.fn() }),
   };
 });
@@ -108,6 +112,7 @@ const playing = () => useMeditationPlayer.getState();
 beforeEach(() => {
   jest.useFakeTimers();
   mockQa = true;
+  mockAsked = {};
   mockPassage = Promise.resolve({ text: 'Be still.' });
   mockBack.mockClear();
   Object.assign(mockWindow, { width: 402, height: 874, fontScale: 1 });
@@ -270,4 +275,19 @@ test('the hand feels a breath turn, not the one it is taken up in again, and Ame
   await press('meditation-amen');
   // Button gives the tap by itself, and here it is a plain stand-in.
   expect(Object.values(Touch).reduce((felt, touch) => felt + jest.mocked(touch).mock.calls.length, 0)).toBe(0);
+});
+
+test('one asked for by a passage begins at once, and leaving it goes back to where it was asked', async () => {
+  mockAsked = { one: 'alone', devotionalId: 'd', dayNumber: '3' };
+  await open();
+  expect(playing().meditation?.id).toBe('alone');
+  await act(async () => { mockHardware.back!(); });
+  expect(mockBack).toHaveBeenCalledTimes(1);
+  expect(playing().status).toBe('idle');
+  await act(async () => { page.unmount(); });
+  await open();
+  await act(async () => { useMeditationPlayer.setState({ status: 'ended' }); jest.advanceTimersByTime(1_500); });
+  await act(async () => { page.root.findAll((node) => node.props.label === 'Write a line')[0]!.props.onPress(); });
+  expect(mockRouter.dismissTo).toHaveBeenCalledWith({ pathname: '/(tabs)/(today)/journal', params: { devotionalId: 'd', dayNumber: '3' } });
+  expect(playing().status).toBe('idle');
 });

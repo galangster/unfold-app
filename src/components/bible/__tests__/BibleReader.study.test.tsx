@@ -7,6 +7,7 @@ import { PlacePicker } from '../PlacePicker';
 import { Study } from '../study/StudySheet';
 import { VerseActions } from '../VerseActions';
 import { WayBack } from '../WayBack';
+import { useReadingBehind } from '@/lib/lamp-leads';
 
 const mockNothing = () => null;
 const mockWindow = { width: 1194, height: 834, fontScale: 1, scale: 2 };
@@ -19,7 +20,7 @@ const mockRouter = {
 const mockState = {
   bibleReaderSettings: { translation: 'BSB', fontSize: 20, lineHeightMultiplier: 1.8, showVerseNumbers: true },
   addBibleHighlight: jest.fn(),
-  bibleHighlights: [], notes: [], bibleReadingHistory: [], getNotesForScripture: () => [], recordBibleReading: () => {},
+  bibleHighlights: [], devotionals: [{ id: 'd', days: [], currentDay: 5 }], journalEntries: [], notes: [], bibleReadingHistory: [], getNotesForScripture: () => [], recordBibleReading: () => {},
 };
 const mockChapter = { verses: [{ verse: 16, text: 'For God so loved the world.' }] };
 const mockBars = { chrome: { offset: {}, progress: {} }, away: { value: 0 }, isAway: false, bringBack: () => {} };
@@ -81,6 +82,7 @@ jest.mock('@/components/bible/DownloadBibleSheet', () => ({ DownloadBibleSheet: 
 jest.mock('@/components/bible/ReaderHeader', () => ({ ReaderHeader: () => null }));
 jest.mock('@/components/bible/ReadingSettingsSheet', () => ({ ReadingSettingsSheet: () => null }));
 jest.mock('@/components/bible/VerseActions', () => ({ VerseActions: () => null }));
+jest.mock('@/components/bible/VerseStorySheet', () => ({ VerseStorySheet: () => null }));
 jest.mock('@/components/bible/WayBack', () => ({ WayBack: () => null }));
 jest.mock('@/components/bible/study/StudySheet', () => ({ Study: () => null }));
 
@@ -127,9 +129,32 @@ it('keeps Study on its verse while a passage is opened, one step from it', () =>
   act(() => study().onGo({ bookId: 62, chapter: 4, verse: 9 }));
   expect(mockParams).toMatchObject({ bookId: '62', chapter: '4', verse: '9' });
   expect(study()).toMatchObject({ visible: true, passage: { reference: 'John 3:16' } });
-  expect(wayBack().reference).toBe('John 3:16');
+  expect(wayBack().label).toBe('Back to John 3:16');
   act(() => wayBack().onBack());
   expect(mockParams).toMatchObject({ bookId: '43', chapter: '3', verse: '16' });
+});
+
+it('leads back to the reading that opened the chapter, after the way back inside the Bible', () => {
+  act(() => useReadingBehind.setState({ reading: { devotionalId: 'd', dayNumber: 5, tab: '(today)', bookId: 43, chapter: 3 } }));
+  expect(wayBack().label).toBe('Back to your reading');
+  openStudy();
+  act(() => study().onGo({ bookId: 45, chapter: 5, verse: 8 }));
+  expect(wayBack().label).toBe('Back to John 3:16');
+  act(() => wayBack().onBack());
+  expect(wayBack().label).toBe('Back to your reading');
+  act(() => wayBack().onClose());
+  expect(tree.root.findAllByType(WayBack)).toHaveLength(0);
+});
+
+it('goes to the same verse again when a reading asks for it again', () => {
+  const from = (visit: string) => act(() => mockRouter.setParams({ bookId: '43', chapter: '3', verse: '16', visit }));
+  from('1');
+  const { key } = page().target!;
+  act(() => mockRedraw());
+  expect(page().target!.key).toBe(key);
+  from('2');
+  expect(page().target).toMatchObject({ verse: 16, found: true });
+  expect(page().target!.key).not.toBe(key);
 });
 
 it('never studies the chosen verses in another chapter that is opened from outside', () => {
@@ -189,7 +214,7 @@ describe('with flicks faster than the route', () => {
     route.next();
     expect(page()).toMatchObject({ number: from + 2, target: null });
     route.release();
-    expect(wayBack().reference).toBe('John 3:16');
+    expect(wayBack().label).toBe('Back to John 3:16');
   });
 
   it('takes a place picked right after a flick on and back for a jump', () => {
