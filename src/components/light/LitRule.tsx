@@ -14,21 +14,27 @@ const RULE = 36;
 const TIP = 56;
 
 /** The short rule under a reading's title. It is drawn by a light that then goes out. */
-export function LitRule({ gap }: { /** Space under it. */ gap: number }) {
+export function LitRule({ gap, drawn: already = false }: {
+  /** Space under it. */
+  gap: number;
+  /** It is there from the start, with no light to draw it. */
+  drawn?: boolean;
+}) {
   const { colors } = useTheme();
   const { light, mode } = useLight();
   const { reducedMotion } = useAccessibleAnimation();
-  const drawn = useSharedValue(reducedMotion ? 1 : 0);
+  const still = already || reducedMotion;
+  const drawn = useSharedValue(still ? 1 : 0);
 
   useEffect(() => {
-    if (reducedMotion) {
+    if (still) {
       drawn.value = 1;
       return;
     }
     drawn.value = 0;
     drawn.value = withDelay(beat(1), withTiming(1, LightMove.ring));
     return () => cancelAnimation(drawn);
-  }, [drawn, reducedMotion]);
+  }, [drawn, still]);
 
   const rule = useAnimatedStyle(() => ({ transform: [{ scaleX: drawn.value }] }));
   const tip = useAnimatedStyle(() => ({

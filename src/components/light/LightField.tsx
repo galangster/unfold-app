@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import { Canvas, Fill, Shader, Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
@@ -15,15 +15,17 @@ type Uniforms = Record<string, number | number[]>;
  * shader is written on `FIELD_KIT`. `seconds` comes from `useFlow`, and
  * `uniforms` is what the scene itself changes, such as where a finger is. The
  * area's size, inks and clock are added here. `ground` is the color it lies on,
- * the page's unless it is on something else, such as a sheet.
+ * the page's unless it is on something else, such as a sheet. `children` are the
+ * pictures the shader asks for, one `ImageShader` for each, in its order.
  */
-export const LightField = memo(function LightField({ effect, width, height, seconds, uniforms, ground }: {
+export const LightField = memo(function LightField({ effect, width, height, seconds, uniforms, ground, children }: {
   effect: SkRuntimeEffect | null;
   width: number;
   height: number;
   seconds: SharedValue<number>;
   uniforms?: Readonly<{ value: Uniforms }>;
   ground?: string;
+  children?: ReactNode;
 }) {
   const { colors, isDark } = useTheme();
   const { light } = useLight();
@@ -41,7 +43,7 @@ export const LightField = memo(function LightField({ effect, width, height, seco
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.field, { width, height }]} testID="light-field">
       <Canvas style={StyleSheet.absoluteFill}>
-        <Fill><Shader source={effect} uniforms={all} /></Fill>
+        <Fill><Shader source={effect} uniforms={all}>{children}</Shader></Fill>
       </Canvas>
     </View>
   );

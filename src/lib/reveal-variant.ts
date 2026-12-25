@@ -1,25 +1,28 @@
 import { pickFromBag } from '@/lib/variation-bag';
 
 /**
- * What waits behind a new day's curtain. Each is a moment before morning:
- * faint lines, most of their light down where the curtain is lifted from, and
- * more of it the further up a finger takes it.
- * `morning-lines` draws them.
+ * The ways a new day opens. Each is one verse, one thing to do with a thumb,
+ * and its own way of bringing in the reading; `components/reveal/scenes` draws
+ * them and `reveal-touch` says what a touch does.
  */
-export const MORNINGS = {
-  /** "The path of the righteous is like the first gleam of dawn." */
-  dawn: 'Proverbs 4:18',
-  /** "A new and living way opened for us through the curtain." */
-  curtain: 'Hebrews 10:20',
-  /** "The Spirit of God was hovering over the surface of the waters." */
-  waters: 'Genesis 1:2',
-  /** "The Sun of Righteousness will rise with healing in its wings." */
-  rays: 'Malachi 4:2',
+export const REVEALS = {
+  /** "His compassions never fail. They are new every morning." Lamentations 3:22-23 */
+  first: { ask: 'Lift the sun' },
+  /** "He leads me beside still waters." Psalm 23:2 */
+  still: { ask: 'Rest your thumb on the water' },
+  /** "Behold, I stand at the door and knock." Revelation 3:20 */
+  door: { ask: 'Open the door' },
+  /** "Your word is a lamp to my feet, and a light to my path." Psalm 119:105 */
+  lamp: { ask: 'Carry the light up the path' },
+  /** "The unfolding of your words gives light." Psalm 119:130 */
+  unfold: { ask: 'Pull the page open' },
+  /** "God said, 'Let there be light,' and there was light." Genesis 1:3 */
+  word: { ask: 'Touch the dark' },
 } as const;
-export type Morning = keyof typeof MORNINGS;
+export type Reveal = keyof typeof REVEALS;
 
-const ALL = Object.keys(MORNINGS) as Morning[];
+const ALL = Object.keys(REVEALS) as Reveal[];
 
-/** The curtain of one day of a series: every one before any comes back, and the same one each time the day is opened. */
-export const morningFor = (seriesId: string, day: number): Morning =>
-  pickFromBag(ALL, `${seriesId}|morning`, Math.max(0, day - 1)) ?? ALL[0];
+/** How one day of a series opens: every way before any comes back, and the same one each time the day is opened. */
+export const revealFor = (seriesId: string, day: number): Reveal =>
+  pickFromBag(ALL, `${seriesId}|reveal`, Math.max(0, day - 1)) ?? ALL[0];
