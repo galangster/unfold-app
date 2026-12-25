@@ -42,6 +42,8 @@ import { confirmSeriesSwitch } from '@/lib/confirm-series-switch';
 import { useMiddayNotificationOpen } from '@/hooks/useMiddayNotificationOpen';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { nudgeTone } from '@/lib/nudges';
+import { useWelcomeOnToday } from '@/hooks/useWelcomeOnToday';
+import { stillYours, useBackFrom } from '@/lib/welcome-back';
 import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { useFirstDays } from '@/hooks/useFirstDays';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -713,7 +715,7 @@ export default function HomeScreen() {
   // Premium sync handled globally by useRevenueCatSync in _layout.tsx
 
   // Premium nudge system
-  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge();
+  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge(clockNow);
 
   // Sync widget data whenever home screen mounts or re-focuses
   // Also reset nudge session so one nudge can show per focus cycle
@@ -1823,11 +1825,34 @@ export default function HomeScreen() {
     readerName: user?.name,
   });
 
+  const revealTransitioning = useUIState((s) => s.revealTransitioning);
+
+  // The day a reader comes back after days away: a welcome first, and kinder words until they have read.
+  // How much they have read stays up all day, so the sky below keeps its place.
+  const backFrom = useBackFrom(clockNow);
+  const isBack = backFrom !== null && !hasReadToday;
+  const daysReadInAll = useMemo(
+    () => (backFrom ? devotionals.reduce((sum, series) => sum + series.days.filter((day) => day.isRead).length, 0) : 0),
+    [devotionals, backFrom],
+  );
+  const canWelcome = devotionalState.type === 'unread' || devotionalState.type === 'reveal-ready' || devotionalState.type === 'preparing'
+    || devotionalState.type === 'journey-complete' || (devotionalState.type === 'empty' && isReturningUser);
+  const toTop = useCallback(() => scrollViewRef.current?.scrollTo?.({ y: 0, animated: false }), []);
+  useWelcomeOnToday({
+    front: isTodayFocused,
+    toTop,
+    ready: isBack && canWelcome && !tourActive && Boolean(user?.hasCompletedOnboarding) && !revealTransitioning,
+    name: user?.name,
+    seriesId: currentDevotional?.id,
+    begun: currentDevotional?.createdAt,
+    totalDays,
+    readDays,
+  });
+
   // During reveal → reading transition, keep one small sun to
   // smooth over the brief gap while the reading screen mounts and paints.
   // The reading screen clears this flag ~650ms after mount.
   const { light, mode } = useLight();
-  const revealTransitioning = useUIState((s) => s.revealTransitioning);
   // What the tour says depends on what stands here now.
   const tourSees = tourReading(devotionalState.type);
   const hasStar = (readDays?.length ?? 0) > 0;
@@ -1878,6 +1903,7 @@ export default function HomeScreen() {
             hasReadToday={hasReadToday}
             quiet={devotionalState.type === 'empty'}
             now={clockNow}
+            kept={backFrom ? stillYours(daysReadInAll) : null}
           />
 
           <View style={todayColumnsStyle}>
@@ -1894,6 +1920,7 @@ export default function HomeScreen() {
                 // A new series being written has no stars yet, whatever series came before it.
                 totalDays={isPreparingInflightSeries ? 0 : areFirstDaysComing ? FIRST_DAYS_LENGTH : totalDays}
                 stars={stars}
+                back={isBack ? { away: backFrom, onLookBack: handleContinueReading, onBeginNew: handleCreateNew } : null}
                 pageHeight={pageHeight}
                 scrollY={scrollY}
                 isReturningUser={isReturningUser && !isQaPreparingLoadingPreview}
@@ -1923,8 +1950,9 @@ export default function HomeScreen() {
           {/* Zone 6: Daily Rhythm */}
           <View style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}>
             {/* With no series there is no reading to start, and the header
-                already says the streak is at zero. */}
-            {(currentDevotional || streakCurrent > 0 || hasReadToday) && (
+                already says the streak is at zero. On the day they come back
+                it says what they have read instead. */}
+            {!(isBack && streakCurrent === 0) && (currentDevotional || streakCurrent > 0 || hasReadToday) && (
               <Animated.View
                 entering={entering(Arrive.soft(Delay.sm))}
                 style={styles.streakWrapper}

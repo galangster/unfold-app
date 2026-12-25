@@ -52,9 +52,10 @@ import { lineToCarry } from '@/lib/reading-ending';
 import { titleWithPeriod } from '@/lib/display-title';
 import { useTourSpot } from '@/hooks/useTourSpot';
 import { StarTouch } from '@/components/light/StarTouch';
+import type { Away } from '@/lib/welcome-back';
 import { isPictureWhole, skyFigureFor, skyGeometry, touchSky } from '@/lib/sky-figures';
 import type { StarDay } from '@/lib/star-days';
-import { publishSkyFrame, skyHeight } from '@/lib/today-sky-frame';
+import { publishSkyFrame, skyHeight, watchSky } from '@/lib/today-sky-frame';
 import { TextCap, Type } from '@/constants/typography';
 import { PressScale } from '@/components/ui/PressScale';
 import { shouldAnnounceReadingReady } from '@/lib/meaningful-motion';
@@ -93,6 +94,16 @@ interface Props {
   totalDays?: number;
   /** What the stars know of their series, so a finger can ask one for its day. */
   stars?: SeriesStars;
+  /** The reader is back today after days away. */
+  back?: BackToday | null;
+}
+
+/** What Today offers on the day a reader comes back, beside the reading itself. */
+export interface BackToday {
+  away: Away;
+  /** Opens a day they have read. */
+  onLookBack: (dayNumber: number) => void;
+  onBeginNew: () => void;
 }
 
 interface SeriesStars {
@@ -400,6 +411,7 @@ function RevealReadyState({
   sceneHeight,
   seriesKey,
   readDays,
+  back,
 }: {
   state: Extract<DevotionalCardState, { type: 'reveal-ready' }>;
   announceReady?: boolean;
@@ -407,6 +419,7 @@ function RevealReadyState({
   sceneHeight: number;
   seriesKey: string;
   readDays?: readonly number[];
+  back?: BackToday | null;
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
@@ -438,7 +451,7 @@ function RevealReadyState({
           maxFontSizeMultiplier={TextCap.display}
         />
         <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
-          {dayUnderTitle(state.dayLabel, framing)}
+          {dayUnderTitle(state.dayLabel, framing, back && daysRead > 0)}
         </Text>
         <View style={styles.heroActions}>
           <Button
@@ -451,6 +464,7 @@ function RevealReadyState({
             accessibilityLabel={`Reveal ${framing.short.toLowerCase()}. ${state.seriesTitle}, ${framing.spoken}`}
             accessibilityHint="Opens the reveal screen for this devotional reading"
           />
+          {back ? <WaysBackIn back={back} lastRead={readDays?.at(-1)} isCompact={width < 390} /> : null}
         </View>
       </HeroWords>
     </Animated.View>
@@ -653,9 +667,10 @@ interface MainCardProps {
   readDays?: readonly number[];
   onComposerFocusChange: (focused: boolean) => void;
   width: number;
+  back?: BackToday | null;
 }
 
-function MainCard({ state, announceReady = false, seriesKey, identityKey, screenFocused, onComposerFocusChange, width, sceneHeight, readDays }: MainCardProps) {
+function MainCard({ state, announceReady = false, seriesKey, identityKey, screenFocused, onComposerFocusChange, width, sceneHeight, readDays, back }: MainCardProps) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const readyOpacity = useSharedValue(announceReady && !reducedMotion ? 0 : 1);
@@ -790,7 +805,7 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
               maxFontSizeMultiplier={TextCap.display}
             />
             <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
-              {dayUnderTitle(state.dayLabel, framing)}
+              {dayUnderTitle(state.dayLabel, framing, back && daysCompleted > 0)}
             </Text>
           </>
         )}
@@ -841,6 +856,7 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
               ) : null}
             </View>
             {isAfter ? <FeelingDoor /> : null}
+            {back && !isAfter ? <WaysBackIn back={back} lastRead={readDays?.at(-1)} isCompact={width < 390} /> : null}
           </View>
         )}
       </HeroWords>
@@ -849,8 +865,22 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
 }
 
 /** A day that has been open for a while is offered, never counted as missed. */
-function dayUnderTitle(dayLabel: string, framing: { short: string; label: string }) {
+function dayUnderTitle(dayLabel: string, framing: { short: string; label: string }, isBack: boolean | null | undefined = false) {
+  if (isBack) return `${framing.short}, right where you left it.`;
   return dayLabel === 'Overdue' ? `${framing.short} is still here.` : framing.label;
+}
+
+/** After weeks the last day may have faded, and after months a new series may fit better. After a few days neither is needed. */
+function WaysBackIn({ back, lastRead, isCompact }: { back: BackToday; lastRead: number | undefined; isCompact: boolean }) {
+  const looksBack = back.away !== 'days' && lastRead !== undefined;
+  const beginsNew = back.away === 'months';
+  if (!looksBack && !beginsNew) return null;
+  return (
+    <View style={styles.heroReturns}>
+      {looksBack ? <Button variant="ghost" quiet haptic={false} label={`Look back at day ${lastRead}`} onPress={() => back.onLookBack(lastRead)} /> : null}
+      {beginsNew ? <Button variant="ghost" quiet haptic={false} label={isCompact ? 'Something new' : 'Begin something new'} accessibilityLabel="Begin something new" onPress={back.onBeginNew} /> : null}
+    </View>
+  );
 }
 
 /** The day's title and its button, under the sky. The tour of Today points here first. */
@@ -890,6 +920,17 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   const land = lastLand && awake ? landAfter(seriesKey, landDay, lastLand) : lastLand;
   // The tour's light comes to rest on the star the next day will light.
   const tourSpot = useTourSpot('sky', total > 0 && !whole ? touchable.stars[next - 1] : undefined);
+  const tellPlace = useCallback((done?: () => void) => {
+    if (!place.current?.measureInWindow) {
+      done?.();
+      return;
+    }
+    place.current.measureInWindow((x, y, w, h) => {
+      publishSkyFrame({ x, y, width: w, height: h });
+      done?.();
+    });
+  }, []);
+  useEffect(() => watchSky(tellPlace), [tellPlace]);
   return (
     <View {...tourSpot} style={styles.heroSky}>
     <View
@@ -903,7 +944,7 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
         accessibilityLabel: label,
         accessibilityValue: { min: 0, max: 100, now: Math.round(progress) },
       } : null)}
-      onLayout={() => place.current?.measureInWindow?.((x, y, w, h) => publishSkyFrame({ x, y, width: w, height: h }))}
+      onLayout={() => tellPlace()}
     >
       <DaySky width={width} height={height} figure={figure} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined} open={land !== null && landEffect(land) !== null}>
         {/* The land the last sun came up over, with a little of its light. Once the series is finished its lines go on. */}
@@ -942,6 +983,7 @@ export function DevotionalCard({
   totalDays = 0,
   pageHeight,
   stars = NO_STARS,
+  back = null,
 }: Props) {
   const { entering } = useAccessibleAnimation();
   const appForegrounded = useAppForegrounded();
@@ -1047,6 +1089,7 @@ export function DevotionalCard({
           sceneHeight={sceneHeight}
           seriesKey={seriesKey}
           readDays={readDays}
+          back={back}
         />
       )}
       {(cardState.type === 'unread' ||
@@ -1062,6 +1105,7 @@ export function DevotionalCard({
           width={width}
           sceneHeight={sceneHeight}
           readDays={readDays}
+          back={back}
         />
       )}
     </Animated.View>
