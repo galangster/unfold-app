@@ -169,6 +169,7 @@ jest.mock('@/lib/devotional-service', () => ({
   generateMirrorBackText: jest.fn(),
 }));
 jest.mock('@/lib/generation-api', () => ({ submitGenerationJob: jest.fn() }));
+jest.mock('@/lib/first-days', () => ({ beginFirstDays: jest.fn(), runFirstDays: jest.fn() }));
 jest.mock('@/lib/generation-session', () => ({
   captureSyncSession: jest.fn(),
   isSyncSessionCurrent: () => true,
@@ -213,6 +214,7 @@ jest.mock('@/components/onboarding/WelcomeBackStep', () => ({ WelcomeBackStep: (
 
 // eslint-disable-next-line import/first -- the screen import must run after Jest module mocks are registered.
 import OnboardingScreen from '@/app/onboarding';
+import { FIRST_RUN_SKIP_STEP_IDS } from '@/lib/onboarding-step-helpers';
 
 type Tree = { root: { findAll: Function }; unmount: () => void };
 
@@ -221,6 +223,8 @@ let tree: Tree | null = null;
 
 async function openAt(startAt: string, params: Record<string, string> = {}): Promise<Tree> {
   mockOnboardingSearchParams = { startAt, ...params };
+  // The questions about a series are for a reader who starts another one.
+  if (FIRST_RUN_SKIP_STEP_IDS.has(startAt)) mockStoreState.user ??= { name: 'Sam', hasCompletedOnboarding: true };
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   await act(async () => {
     tree = renderer.create(

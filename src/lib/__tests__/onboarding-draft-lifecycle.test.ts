@@ -139,7 +139,7 @@ describe('paywall purchase exit', () => {
 describe('paywall "I\'ll decide later" exit', () => {
   let handler = '';
   beforeAll(() => {
-    handler = sliceBody('const finishWithoutPremium = useCallback', 'const completeOnboarding');
+    handler = sliceBody('const finishToToday = useCallback', 'const completeOnboarding');
   });
 
   it('is wired to the paywall', () => {

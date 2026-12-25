@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { readAutoTrialIntent } from '@/lib/auto-trial-intent';
 import { settleAnnouncementsForNewReader } from '@/lib/feature-announcements';
 import { triggerUserDataPull } from '@/lib/full-sync-pull';
+import { areFirstDaysPending, hasFirstDays } from '@/lib/first-days-record';
+import { useFirstDaysRecord } from '@/hooks/useFirstDays';
 import { logger } from '@/lib/logger';
 import { readNotificationPermissionState } from '@/lib/notification-ask';
 import { clearOnboardingDraft } from '@/lib/onboarding-draft-store';
@@ -52,12 +54,15 @@ export function useReturningReader(): ReturningReader | null {
   const hasFinishedOnboarding = useUnfoldStore((state) => state.user?.hasCompletedOnboarding === true);
   const devotionals = useUnfoldStore((state) => state.devotionals);
 
+  const firstDays = useFirstDaysRecord();
+
   const series = useMemo(() => {
     if (hasFinishedOnboarding) return null;
     const found = findReturningSeries(devotionals);
-    // A trial bought during these questions starts its own series: not a return.
-    return found && !readAutoTrialIntent() ? found : null;
-  }, [devotionals, hasFinishedOnboarding]);
+    // A trial bought during these questions starts its own series, and the
+    // first reading goes on as one: neither is a return.
+    return found && !readAutoTrialIntent() && !hasFirstDays(firstDays) && !areFirstDaysPending(firstDays) ? found : null;
+  }, [devotionals, firstDays, hasFinishedOnboarding]);
   // The pull saves the profile before the library, so it is here by now.
   const profile = useMemo(() => (series ? readPulledProfile() : null), [series]);
 

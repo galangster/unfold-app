@@ -45,13 +45,14 @@ jest.mock('react-native-reanimated', () => {
   };
   return {
     __esModule: true,
-    default: { View, createAnimatedComponent: (c: unknown) => c },
+    default: { View, ScrollView: require('react-native').ScrollView, createAnimatedComponent: (c: unknown) => c },
     FadeIn: chainable(),
     Easing,
     runOnJS: (fn: unknown) => fn,
     cancelAnimation: () => undefined,
     useReducedMotion: () => true,
     useSharedValue: (initial: unknown) => ({ value: initial }),
+    useAnimatedScrollHandler: () => jest.fn(),
     useAnimatedStyle: (fn: () => unknown) => {
       try {
         return fn();
@@ -252,6 +253,8 @@ function baseProps(overrides: Record<string, unknown> = {}) {
     onSkip: jest.fn(),
     onDecideLater: jest.fn(),
     isCovered: false,
+    keepsFirstDays: false,
+    companionName: 'Theo',
     ...overrides,
   };
 }
@@ -649,6 +652,30 @@ function primaryCTALabel(tree: any): string | undefined {
 
 // 1.1.18 release smoke (F02): page 1 said "Start Free Trial" but only moved to
 // page 2. The trial starts on the pricing page, so only that page asks for it.
+describe('ThreeStepPaywall for a reader with three free days', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsQaToolsEnabled.mockReturnValue(false);
+    mockShouldRenderQaChrome.mockReturnValue(false);
+  });
+
+  it('is one page that says they keep the days, and goes on to them without a purchase', async () => {
+    const props = baseProps({ keepsFirstDays: true });
+    const tree = await render(props);
+
+    expect(findText(tree, 'Your three days are yours either way.').length).toBeGreaterThan(0);
+    expect(findText(tree, 'I\'ll decide later')).toHaveLength(0);
+    act(() => findByLabel(tree, 'Start with my three days')[0].props.onPress());
+    expect(props.onDecideLater).toHaveBeenCalledTimes(1);
+    expect(mockPurchasePackage).not.toHaveBeenCalled();
+  });
+
+  it('starts the free trial from its first page', async () => {
+    const tree = await render(baseProps({ keepsFirstDays: true, hasFreeTrial: true }));
+    expect(primaryCTALabel(tree)).toBe('Start my free trial');
+  });
+});
+
 describe('ThreeStepPaywall CTA copy with a free trial', () => {
   beforeEach(() => {
     jest.clearAllMocks();

@@ -165,6 +165,7 @@ jest.mock('@/lib/devotional-service', () => ({
   generateMirrorBackText: jest.fn(),
 }));
 jest.mock('@/lib/generation-api', () => ({ submitGenerationJob: (...args: unknown[]) => mockSubmitGenerationJob(...args) }));
+jest.mock('@/lib/first-days', () => ({ beginFirstDays: jest.fn(), runFirstDays: jest.fn() }));
 jest.mock('@/lib/generation-session', () => ({
   captureSyncSession: jest.fn(),
   isSyncSessionCurrent: () => true,
@@ -326,7 +327,7 @@ describe('G2 onboarding mount abandon', () => {
     resetNotificationAskBaseline();
   });
 
-  it('abandons an expired purchased intent at mount and resumes at themeType', async () => {
+  it('abandons an expired purchased intent at mount and asks only for the reminder', async () => {
     seedDraft();
     mockMmkvStore.set(AUTO_TRIAL_INTENT_KEY, JSON.stringify(purchasedIntent({
       expiresAt: '2026-01-01T00:00:00.000Z',
@@ -336,7 +337,7 @@ describe('G2 onboarding mount abandon', () => {
 
     expect(readAutoTrialIntent()?.status).toBe('abandoned');
     expect(readAutoTrialIntent()?.abandonReason).toBe('trial_expired_before_submit');
-    expect(findText(tree, 'Is there something specific you want\u00A0to\u00A0explore?').length).toBeGreaterThan(0);
+    expect(findText(tree, 'When should the\u00A0reminder\u00A0come?').length).toBeGreaterThan(0);
     expect(mockMmkvStore.get(STORE_KEY)).toBeTruthy();
     await unmount();
   });
@@ -602,9 +603,9 @@ describe('what the reader tapped', () => {
   });
 
   it.each([
-    ['skips the hope question after a hope was tapped', ['Less anxiety'], 0],
-    ['asks it when none was given', [], 1],
-  ])('%s', async (_name, aspiration, shown) => {
+    ['a hope was tapped', ['Less anxiety']],
+    ['none was given', []],
+  ])('asks what they hope for once in setup, when %s', async (_name, aspiration) => {
     mockMmkvStore.clear();
     mockStoreState.user = null;
     mockOnboardingSearchParams = {};
@@ -616,7 +617,7 @@ describe('what the reader tapped', () => {
       await new Promise((resolve) => setTimeout(resolve, 400));
     });
 
-    expect(findText(tree, HOPE_QUESTION).length > 0 ? 1 : 0).toBe(shown);
+    expect(findText(tree, HOPE_QUESTION)).toHaveLength(0);
     await unmount();
   });
 

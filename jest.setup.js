@@ -2,6 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
+jest.mock('@react-native-community/netinfo', () => require('@react-native-community/netinfo/jest/netinfo-mock'));
 jest.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK: 'AFTER_FIRST_UNLOCK',
   getItem: jest.fn(() => null),
@@ -91,7 +92,7 @@ jest.mock('@/components/ui/PressScale', () => {
 // uses, so the light is left out here. Its own tests in components/light load
 // the real pieces with jest.requireActual.
 for (const piece of [
-  'Breathing', 'Caught', 'ChatThread', 'FirstLight', 'Flood', 'FocusLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightPass',
+  'Breathing', 'Caught', 'ChatThread', 'FirstDaysRoad', 'FirstLight', 'Flood', 'FocusLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightPass',
   'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'RisingSun', 'MarkGlow', 'PageLight', 'Sheen', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'WeekThread',
 ]) {
   jest.doMock(`@/components/light/${piece}`, () => ({ [piece]: () => null }));

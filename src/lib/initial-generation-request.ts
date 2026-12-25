@@ -1,3 +1,4 @@
+import { dropUnansweredFirstDays } from '@/lib/first-days-record';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { newId } from '@/lib/sync-ids';
 
@@ -13,7 +14,9 @@ export function readInitialGenerationRequestId(): string | null {
   return null;
 }
 
+/** The ID of the series the reader asks for now, the same until it lands. */
 export function ensureInitialGenerationRequestId(generate: () => string = newId): string {
+  dropUnansweredFirstDays();
   const stored = readInitialGenerationRequestId();
   if (stored) return stored;
 

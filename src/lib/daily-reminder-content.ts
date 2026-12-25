@@ -15,11 +15,11 @@ import {
   PAUSED_TITLES,
 } from '@/constants/reading-reminder-messages';
 import { PASSAGE_REMINDERS } from '@/constants/passage-reminders';
-import { getStoredNextPick, isFirstReadingRow } from './auto-trial-series';
+import { getStoredNextPick, isFirstDaysSeries, isFirstReadingRow } from './auto-trial-series';
 import { isSeriesComplete } from './book-of-seasons';
 import { getDaysLeftUnread } from './devotional-day-access';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
-import type { PremiumAccessPolicy } from './premium-access-policy';
+import { policyForSeriesDays, type PremiumAccessPolicy } from './premium-access-policy';
 import type { Devotional, DevotionalDay } from './store';
 import { copyVariationAt, dayIndexFor, drawCopy, type CopyVariation } from './variation-bag';
 import { dayScripture } from './day-words';
@@ -145,8 +145,8 @@ export function getDailyReminderOwner({
   pushRegistered,
 }: DailyReminderOwnerInput): DailyReminderOwner {
   if (!pushRegistered) return 'local';
-  if (premiumPolicy !== 'granted') return 'local';
   if (!currentDevotional) return 'local';
+  if (policyForSeriesDays(premiumPolicy, currentDevotional) !== 'granted') return 'local';
   if (getCurrentReminderDay(currentDevotional)) return 'local';
   const nextDayNumber = Math.max(1, currentDevotional.currentDay || 1);
   const inSeries = nextDayNumber <= getServerOwnedSeriesTotalDays(currentDevotional);
@@ -298,8 +298,10 @@ export function getDailyReminderContent({
   }
 
   if (hasNothingLeftToAnnounce(currentDevotional)) {
-    // The first reading is a gift, so this reader may never have had Premium to renew.
-    if (premiumPolicy === 'denied' && isFirstReadingRow(currentDevotional)) return passageContent(variation);
+    // The first reading and the first three days are free, so this reader may never have had Premium to renew.
+    if (premiumPolicy === 'denied' && (isFirstReadingRow(currentDevotional) || isFirstDaysSeries(currentDevotional))) {
+      return passageContent(variation);
+    }
     // The paused lines name no series here, so none says this one goes on.
     if (premiumPolicy === 'denied') return pausedContent(variation, false);
     return finishedContent(currentDevotional, variation);
@@ -350,7 +352,7 @@ export function getDailyReminderContent({
 
   // Premium-denied users should never see generation or "next day is being
   // prepared" copy. That implies work is happening when the series is paused.
-  if (premiumPolicy === 'denied') return pausedContent(variation, true);
+  if (policyForSeriesDays(premiumPolicy, currentDevotional) === 'denied') return pausedContent(variation, true);
 
   if (nextDayNumber === 1) return firstDayContent(variation, currentDevotional.title);
   const inSeries = nextDayNumber <= totalDays;

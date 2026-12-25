@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useReturningReader } from '../useReturningReader';
 import { applyPulledUserData } from '@/lib/full-sync-pull';
 import { PULLED_PROFILE_KEY, readPulledProfile } from '@/lib/reader-profile-restore';
+import { FIRST_DAYS_KEY, writeFirstDays } from '@/lib/first-days-record';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { useUnfoldStore } from '@/lib/store';
 import { useUIState } from '@/lib/ui-state';
@@ -70,6 +71,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockPermission = 'undetermined';
   mmkvStorage.removeItem(PULLED_PROFILE_KEY);
+  mmkvStorage.removeItem(FIRST_DAYS_KEY);
   useUnfoldStore.setState({ user: null, userUpdatedAt: undefined, devotionals: [], currentDevotionalId: null });
   useUIState.getState().setLaterEntryNotifyAskPending(false);
 });
@@ -104,6 +106,17 @@ it('offers the series when a late sync brings it, then restores the reader as th
   expect(useUIState.getState().laterEntryNotifyAskPending).toBe(true);
   expect(readPulledProfile()).toBeNull();
   expect(result.current).toBeNull();
+});
+
+it('does not take the three free days of this phone for a return, unless they were refused', () => {
+  const record = { requestId: 'r', readingId: 'reading', askedAt: 0, failures: 0 };
+  writeFirstDays({ ...record, status: 'landed' });
+  const first = renderHook(() => useReturningReader());
+  act(() => applyPulledUserData(pulled()));
+  expect(first.result.current).toBeNull();
+
+  act(() => writeFirstDays({ ...record, status: 'refused' }));
+  expect(first.result.current).not.toBeNull();
 });
 
 it('keeps the date the server gave the profile when nothing else changed', async () => {

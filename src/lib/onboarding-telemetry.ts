@@ -99,8 +99,8 @@ export const ONBOARDING_STEP_IDS: readonly string[] = [
   'lifeStage', 'stylePreferences2', 'contentDepth', 'relationshipWithGod', 'bibleFrequency', 'shockStat',
   'growthGraph', 'growthGoals', 'obstacles', 'keyPeople', 'aspiration',
   'vulnerabilityValidation', 'mirrorBack', 'featureSummary', 'founderNote',
-  'devotionalSegue', 'readDevotional', 'celebration', 'commitment1',
-  'commitment2', 'threeStepPaywall', 'purchaseConfirmation', 'themeType',
+  'devotionalSegue', 'readDevotional', 'celebration', 'firstDays',
+  'commitment1', 'commitment2', 'threeStepPaywall', 'purchaseConfirmation', 'themeType',
   'studySubject', 'currentSituation', 'diagnosticRound', 'spiritualSeeking',
   'upcomingEvent', 'readingDuration', 'devotionalLength', 'reminderTime',
 ];

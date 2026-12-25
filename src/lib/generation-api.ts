@@ -166,6 +166,10 @@ export interface InitialArcUserContext {
   bibleFrequency?: string;
   aspiration?: string;
   autoTrial?: AutoTrialInputV1;
+  /** Asks for the three free days: the reading finished during setup becomes day one (first-days.ts). */
+  continuesFirstReading?: true;
+  /** When and where the setup reading was finished, so day two opens the next morning there. */
+  firstReadingFinished?: { at: string; timeZone: string };
 }
 
 /** Duck-typed source for buildInitialArcUserContext — kept independent of UserProfile to avoid a store.ts import. */

@@ -12,6 +12,7 @@ import { isOnboardingSampleDevotionalId } from '@/lib/auto-trial-series';
 import { trackAutoTrialSkipped, trackTrialStarted } from '@/lib/auto-trial-telemetry';
 import { isEphemeralDeviceId } from '@/lib/device-id';
 import { getDeviceTimezone } from '@/lib/device-timezone';
+import { dropUnansweredFirstDays, hasFirstDays, readFirstDays } from '@/lib/first-days-record';
 import { getDeviceId } from '@/lib/mmkv-storage';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
 import {
@@ -49,6 +50,7 @@ export type AutoTrialFallbackReason = TrialFactsRejectReason
   | 'trial_length_not_allowed'
   | 'no_completed_profile'
   | 'has_real_series'
+  | 'has_first_days'
   | 'internal_error';
 
 export type VerifiedExitDecision =
@@ -75,6 +77,7 @@ const EMIT_FALLBACK_TRIAL_STARTED: Record<AutoTrialFallbackReason, boolean> = {
   trial_length_not_allowed: true,
   no_completed_profile: true,
   has_real_series: true,
+  has_first_days: true,
   internal_error: false,
 };
 
@@ -264,6 +267,10 @@ export function handleVerifiedEntitlementExit(i: VerifiedEntitlementExitInput): 
     if (facts.rejectReason !== null) {
       return fallback(facts.rejectReason);
     }
+    // Their series is already on its way. A second one would take its place.
+    if (hasFirstDays(readFirstDays())) {
+      return fallback('has_first_days');
+    }
     if (isEphemeralDeviceId(i.deviceId)) {
       return fallback('ephemeral_device_id');
     }
@@ -302,6 +309,7 @@ export function handleVerifiedEntitlementExit(i: VerifiedEntitlementExitInput): 
       nowMs: i.nowMs,
     }, i.storage);
     attemptedRequestId = intent.requestId;
+    dropUnansweredFirstDays();
     const decision: VerifiedExitDecision = { kind: 'auto', intent, created: true };
     emitExitTelemetry(decision, facts, entry, i.surface, i.exit.source);
     return decision;

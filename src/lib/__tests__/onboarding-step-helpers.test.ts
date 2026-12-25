@@ -1,5 +1,5 @@
 import {
-  AUTO_TRIAL_SKIP_STEP_IDS,
+  FIRST_RUN_SKIP_STEP_IDS,
   buildOnboardingSampleGenerationRequest,
   formatDateOnly,
   formatDateOnlyForDisplay,
@@ -68,6 +68,7 @@ const FIRST_RUN_STEP_IDS = [
   'reminderTime',
 ];
 
+const ALL_IDS_WITH_FIRST_DAYS = FIRST_RUN_STEP_IDS.flatMap((id) => (id === 'celebration' ? [id, 'firstDays'] : [id]));
 const FIRST_RUN_STEPS = FIRST_RUN_STEP_IDS.map((id) => ({ id }));
 
 describe('onboarding step helpers', () => {
@@ -164,7 +165,7 @@ describe('onboarding step helpers', () => {
 
   it('asks what the reader hopes for once: the new series question goes when the first run already heard it', () => {
     const steps = ['aspiration', 'currentSituation', 'spiritualSeeking', 'upcomingEvent'].map((id) => ({ id }));
-    const ids = (hopeAlreadyGiven: boolean) => getFilteredOnboardingSteps(steps, null, { hopeAlreadyGiven }).map((step) => step.id);
+    const ids = (hopeAlreadyGiven: boolean) => getFilteredOnboardingSteps(steps, { hasCompletedOnboarding: true }, { hopeAlreadyGiven }).map((step) => step.id);
     expect(ids(true)).toEqual(['aspiration', 'currentSituation', 'upcomingEvent']);
     expect(ids(false)).toContain('spiritualSeeking');
   });
@@ -172,31 +173,32 @@ describe('onboarding step helpers', () => {
   it('preserves the first-time cinematic flow for brand-new users', () => {
     const filtered = getFilteredOnboardingSteps(allSteps, null);
 
-    expect(filtered.map((step) => step.id)).toEqual(allSteps.map((step) => step.id));
+    const asked = allSteps.map((step) => step.id).filter((id) => !FIRST_RUN_SKIP_STEP_IDS.has(id));
+    expect(filtered.map((step) => step.id)).toEqual(asked);
     expect(getInitialOnboardingStepId(allSteps, null)).toBe('hook');
   });
 
   it('skips study subject for theme and guided flows', () => {
     expect(
-      getFilteredOnboardingSteps(allSteps, null, { selectedMainOption: 'theme' }).map((step) => step.id),
+      getFilteredOnboardingSteps(allSteps, { hasCompletedOnboarding: true }, { selectedMainOption: 'theme' }).map((step) => step.id),
     ).not.toContain('studySubject');
 
     expect(
-      getFilteredOnboardingSteps(allSteps, null, { selectedMainOption: 'guided' }).map((step) => step.id),
+      getFilteredOnboardingSteps(allSteps, { hasCompletedOnboarding: true }, { selectedMainOption: 'guided' }).map((step) => step.id),
     ).not.toContain('studySubject');
   });
 
   it('skips study subject until a type needing it is selected', () => {
     expect(
-      getFilteredOnboardingSteps(allSteps, null, { selectedMainOption: 'type' }).map((step) => step.id),
+      getFilteredOnboardingSteps(allSteps, { hasCompletedOnboarding: true }, { selectedMainOption: 'type' }).map((step) => step.id),
     ).not.toContain('studySubject');
 
     expect(
-      getFilteredOnboardingSteps(allSteps, null, { selectedMainOption: 'type', selectedType: 'personal' }).map((step) => step.id),
+      getFilteredOnboardingSteps(allSteps, { hasCompletedOnboarding: true }, { selectedMainOption: 'type', selectedType: 'personal' }).map((step) => step.id),
     ).not.toContain('studySubject');
 
     expect(
-      getFilteredOnboardingSteps(allSteps, null, { selectedMainOption: 'type', selectedType: 'book_study' }).map((step) => step.id),
+      getFilteredOnboardingSteps(allSteps, { hasCompletedOnboarding: true }, { selectedMainOption: 'type', selectedType: 'book_study' }).map((step) => step.id),
     ).toContain('studySubject');
   });
 
@@ -709,11 +711,11 @@ describe('onboarding step helpers', () => {
     });
   });
 
-  describe('G1 auto skip', () => {
-    it('drops all 8 skip ids on a first run when active, and reminderTime is last', () => {
-      const filtered = getFilteredOnboardingSteps(FIRST_RUN_STEPS, null, { autoTrialActive: true });
+  describe('G1 what a first run is not asked', () => {
+    it('drops all 8 questions about a series on every first run, and reminderTime is last', () => {
+      const filtered = getFilteredOnboardingSteps(FIRST_RUN_STEPS, null);
       const ids = filtered.map((step) => step.id);
-      expect([...AUTO_TRIAL_SKIP_STEP_IDS]).toEqual([
+      expect([...FIRST_RUN_SKIP_STEP_IDS]).toEqual([
         'themeType',
         'studySubject',
         'currentSituation',
@@ -723,13 +725,13 @@ describe('onboarding step helpers', () => {
         'readingDuration',
         'devotionalLength',
       ]);
-      for (const skipId of AUTO_TRIAL_SKIP_STEP_IDS) {
+      for (const skipId of FIRST_RUN_SKIP_STEP_IDS) {
         expect(ids).not.toContain(skipId);
       }
       expect(ids.at(-1)).toBe('reminderTime');
     });
 
-    it('keeps today\'s returning-user output when hasCompletedOnboarding is true and active', () => {
+    it('still asks a reader who starts another series', () => {
       const existingUser = {
         hasCompletedOnboarding: true,
         name: 'Nick',
@@ -738,7 +740,6 @@ describe('onboarding step helpers', () => {
 
       const filtered = getFilteredOnboardingSteps(allSteps, existingUser, {
         selectedMainOption: 'guided',
-        autoTrialActive: true,
       });
 
       expect(filtered.map((step) => step.id)).toEqual([
@@ -788,7 +789,6 @@ describe('onboarding step helpers', () => {
     const autoList = getFilteredOnboardingSteps(
       FIRST_RUN_STEPS,
       null,
-      { autoTrialActive: true },
     ).map((step) => step.id);
     const setupList = FIRST_RUN_STEP_IDS;
 
@@ -855,6 +855,54 @@ describe('onboarding step helpers', () => {
         filteredStepIds: setupList,
         purchasedDuringOnboarding: true,
       })).toBe('themeType');
+    });
+  });
+
+  describe('three free days', () => {
+    const allIds = ALL_IDS_WITH_FIRST_DAYS;
+    const all = allIds.map((id) => ({ id }));
+    const idsOf = (firstDaysActive: boolean) => (
+      getFilteredOnboardingSteps(all, null, { firstDaysActive }).map((step) => step.id)
+    );
+    const resume = (savedStepId: string, firstDaysActive: boolean, purchasedDuringOnboarding = false) => (
+      resolveOnboardingResumeStep({
+        savedStepId,
+        allStepIds: allIds,
+        filteredStepIds: idsOf(firstDaysActive),
+        hasSampleDevotionalDay: true,
+        purchasedDuringOnboarding,
+      })
+    );
+
+    it('asks one thing between the first reading and the offer', () => {
+      const ids = idsOf(true);
+      expect(ids.slice(ids.indexOf('readDevotional'))).toEqual([
+        'readDevotional', 'firstDays', 'reminderTime', 'threeStepPaywall', 'purchaseConfirmation',
+      ]);
+    });
+
+    it('leaves setup as it was without them', () => {
+      const ids = idsOf(false);
+      expect(ids.slice(ids.indexOf('readDevotional'))).toEqual([
+        'readDevotional', 'celebration', 'commitment1', 'commitment2', 'threeStepPaywall', 'purchaseConfirmation', 'reminderTime',
+      ]);
+    });
+
+    it('comes back to the page it was closed on, and never into the reading again', () => {
+      expect(resume('readDevotional', true)).toBe('readDevotional');
+      expect(resume('firstDays', true)).toBe('firstDays');
+      expect(resume('reminderTime', true)).toBe('reminderTime');
+      expect(resume('threeStepPaywall', true)).toBe('threeStepPaywall');
+      // The server's answer came after setup had gone on without it.
+      expect(resume('celebration', true)).toBe('firstDays');
+      expect(resume('commitment1', true)).toBe('firstDays');
+      // The days were refused while the app was closed.
+      expect(resume('firstDays', false)).toBe('commitment1');
+    });
+
+    it('takes a reader who paid to the last page, and never back to the offer', () => {
+      expect(resume('purchaseConfirmation', true, true)).toBe('purchaseConfirmation');
+      expect(resume('reminderTime', true, true)).toBe('purchaseConfirmation');
     });
   });
 });

@@ -172,6 +172,7 @@ import { getDeviceTimezone } from '@/lib/device-timezone';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
 import { usePremiumNudge } from '@/hooks/usePremiumNudge';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
+import { policyForSeriesDays } from '@/lib/premium-access-policy';
 import { alpha } from '@/components/ui';
 import { Fixed } from '@/constants/colors';
 import { SideRailButton, SideRailGroup, SideRailTools } from '@/components/SideRail';
@@ -1724,7 +1725,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   // The restrained week moment after day 7, 14 or 21 of a chaptered series.
   // It never replaces the series celebration on the last day.
   // Only the current series gets new days, and none unless premium is granted (R4).
-  const weekSeriesPaused = withholdsWeekPromise(isPausedSeries(currentDevotional, currentDevotionalId), premiumPolicy);
+  const seriesDaysPolicy = policyForSeriesDays(premiumPolicy, currentDevotional);
+  const weekSeriesPaused = withholdsWeekPromise(isPausedSeries(currentDevotional, currentDevotionalId), seriesDaysPolicy);
   const weekMoment = useMemo(
     () => (showCelebration && celebrationType === 'day'
       ? resolveWeekCompletion(currentDevotional, seriesWeeks, viewingDay, new Date(), { seriesPaused: weekSeriesPaused })
@@ -2168,7 +2170,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       && isReadingFocused
       && dailySyncRecoveryKey === dailyRecoveryKey
       && !readBudgetBlocked,
-    canMutate: premiumPolicy === 'granted'
+    canMutate: seriesDaysPolicy === 'granted'
       && params.readOnly !== '1'
       && currentDevotional?.id === currentDevotionalId
       && shouldWatchViewingDay,

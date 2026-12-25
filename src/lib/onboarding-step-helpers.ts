@@ -26,7 +26,8 @@ type ExistingUserLike = {
 type OnboardingSelectionContext = {
   selectedMainOption?: 'theme' | 'type' | 'guided';
   selectedType?: string;
-  autoTrialActive?: boolean;
+  /** The first reading goes on as three free days, or the server is being asked for them. */
+  firstDaysActive?: boolean;
   /** The first reading could not be had and the reader chose to go on. */
   wentOnWithoutFirstReading?: boolean;
   /** The first run asked what the reader hopes for before the first reading. */
@@ -86,6 +87,7 @@ const CONTINUE_HIDDEN_STEP_TYPES = new Set([
   'threeStepPaywall',
   'vulnerabilityValidation',
   'celebration',
+  'firstDays',
   'commitment1',
   'commitment2',
   'diagnosticRound',
@@ -103,6 +105,7 @@ const FULL_SCREEN_STEP_TYPES = new Set([
   'devotionalSegue',
   'readDevotional',
   'celebration',
+  'firstDays',
   'commitment1',
   'commitment2',
   'threeStepPaywall',
@@ -122,7 +125,12 @@ const RETURNING_USER_ONLY_SKIPS = new Set([
   'contentDepth',
 ]);
 
-export const AUTO_TRIAL_SKIP_STEP_IDS: ReadonlySet<string> = new Set([
+/**
+ * What shapes a series, asked only when a reader starts one later. Someone in
+ * setup has just told us all this in other words, so their first series is
+ * written from that.
+ */
+export const FIRST_RUN_SKIP_STEP_IDS: ReadonlySet<string> = new Set([
   'themeType',
   'studySubject',
   'currentSituation',
@@ -132,6 +140,9 @@ export const AUTO_TRIAL_SKIP_STEP_IDS: ReadonlySet<string> = new Set([
   'readingDuration',
   'devotionalLength',
 ]);
+
+/** What the three free days stand in for: the series is chosen, so nothing is left to commit to or to shape. */
+const FIRST_DAYS_SKIP_STEP_IDS: ReadonlySet<string> = new Set(['celebration', 'commitment1', 'commitment2']);
 
 function hasValue(value: string | null | undefined): boolean {
   return typeof value === 'string' && value.trim().length > 0;
@@ -206,7 +217,11 @@ export function getFilteredOnboardingSteps<T extends OnboardingStepLike>(
   existingUser: ExistingUserLike,
   selectionContext?: OnboardingSelectionContext,
 ): T[] {
-  return allSteps.filter((step) => {
+  const firstDaysActive = selectionContext?.firstDaysActive === true;
+  const steps = allSteps.filter((step) => {
+    if (step.id === 'firstDays') return firstDaysActive;
+    if (firstDaysActive && FIRST_DAYS_SKIP_STEP_IDS.has(step.id)) return false;
+
     if (step.id === 'studySubject') {
       if (selectionContext?.selectedMainOption === 'theme' || selectionContext?.selectedMainOption === 'guided') {
         return false;
@@ -242,16 +257,20 @@ export function getFilteredOnboardingSteps<T extends OnboardingStepLike>(
       if (step.id === 'reminderTime' && hasValue(existingUser?.reminderTime)) return false;
     }
 
-    if (
-      selectionContext?.autoTrialActive
-      && existingUser?.hasCompletedOnboarding !== true
-      && AUTO_TRIAL_SKIP_STEP_IDS.has(step.id)
-    ) {
-      return false;
-    }
+    if (existingUser?.hasCompletedOnboarding !== true && FIRST_RUN_SKIP_STEP_IDS.has(step.id)) return false;
 
     return true;
   });
+  return firstDaysActive ? withReminderBeforeOffer(steps) : steps;
+}
+
+/** The days are theirs either way, so when they come is asked before the offer. */
+function withReminderBeforeOffer<T extends OnboardingStepLike>(steps: T[]): T[] {
+  const reminder = steps.find((step) => step.id === 'reminderTime');
+  if (!reminder) return steps;
+  const others = steps.filter((step) => step !== reminder);
+  const offer = others.findIndex((step) => step.id === 'threeStepPaywall');
+  return offer === -1 ? steps : [...others.slice(0, offer), reminder, ...others.slice(offer)];
 }
 
 export function resolveOnboardingBackTarget(i: {
@@ -661,6 +680,11 @@ const NEVER_RESUME_STEP_IDS = new Set([
 /** Steps a person who already bought during onboarding must not be shown again. */
 const POST_PURCHASE_SKIP_STEP_IDS = new Set(['threeStepPaywall', 'purchaseConfirmation']);
 
+/** A reader past the first reading isn't sent back into it: the page after it is as far back as they go. */
+function floorAfterReading(savedIndex: number, readIndex: number, afterIndex: number): number {
+  return savedIndex > readIndex && afterIndex !== -1 ? Math.min(savedIndex, afterIndex) : readIndex;
+}
+
 function isResumableOnboardingStep(stepId: string, purchasedDuringOnboarding: boolean): boolean {
   if (NEVER_RESUME_STEP_IDS.has(stepId)) return false;
   if (purchasedDuringOnboarding && POST_PURCHASE_SKIP_STEP_IDS.has(stepId)) return false;
@@ -693,6 +717,12 @@ export function resolveOnboardingResumeStep({
   const savedIndex = allStepIds.indexOf(savedStepId);
   if (savedIndex === -1) return firstFiltered;
 
+  // With the three free days the offer is the last thing asked, so a reader
+  // who has paid only has its page left.
+  if (purchasedDuringOnboarding && filteredStepIds[filteredStepIds.length - 1] === 'purchaseConfirmation') {
+    return 'purchaseConfirmation';
+  }
+
   // Walk forward off any step this person must not see again.
   let index = savedIndex;
   while (index < allStepIds.length && !isResumableOnboardingStep(allStepIds[index], purchasedDuringOnboarding)) {
@@ -716,7 +746,7 @@ export function resolveOnboardingResumeStep({
   const readDevotionalIndex = allStepIds.indexOf('readDevotional');
   const existingFloor =
     hasSampleDevotionalDay && readDevotionalIndex !== -1 && savedIndex >= readDevotionalIndex
-      ? readDevotionalIndex
+      ? floorAfterReading(savedIndex, readDevotionalIndex, allStepIds.indexOf('firstDays'))
       : 0;
   const purchaseConfirmationIndex = allStepIds.indexOf('purchaseConfirmation');
   const purchaseFloor =
