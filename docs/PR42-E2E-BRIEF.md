@@ -76,6 +76,7 @@ Was: typing into a verse note and dismissing the sheet by swiping down silently
 discarded the edit.
 
 ```bash
+flowdeck ui simulator tap --by-id "lamp-light"
 flowdeck ui simulator tap --by-id "bottom-tab-bible"
 flowdeck ui simulator assert visible --by-id "bible-reader-screen"
 flowdeck ui simulator tap --by-id "reader-chapter-title"

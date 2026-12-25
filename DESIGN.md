@@ -50,7 +50,7 @@ The design principles of `.impeccable.md`:
 4. Treat streaks as rhythm. Keep them secondary to the devotional content.
 5. Make the Companion relational and pastoral.
 6. Keep copy short, specific, and human.
-7. Preserve the bottom navigation and the release-critical flows.
+7. One light leads everywhere: the lamp is the way between places. Preserve it and the release-critical flows.
 
 ## Color
 
@@ -275,6 +275,9 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 
 - `Glowing` is how strong it is, by job. Only `behindWords`, `passage` and `tab` may sit behind small words. `text` and `textMuted` keep 4.5 to 1 on them; accent words do not on paper, so keep those off a pool.
 - `LightMove` is how it moves, by what happened. Pools move by opacity and transform; the gradient itself is drawn once. Only a drawn mark, such as the sun or a ring, moves its strokes.
+- The lamp (`src/components/navigation/Lamp.tsx`) is how people get around; there is no tab bar. Hold it and slide, flick, or tap it and then a name. Its light follows the finger along a road and answers as the finger lands, never on a timer. While someone reads it sinks to the foot of the page and its ring fills with the reading.
+- The lamp, its roads and the sign of each place are one drawing (`lamp-shader.ts`): strands under a point wide with light running along them, and every line ends by fading. A new place needs a sign made of the same strands, not a stroked icon. Its names are the display face in `accent`, and only the one the light has reached turns to `text`. While the light stays by a sign, it does one small thing of its own: the sun rises, a page turns, the companion looks up. Under Reduce Motion it only brightens.
+- The lamp has its own soft sounds (`lamp-sounds.ts`). They follow "Sound effects" and the silent switch, and give way to anything else that uses sound.
 - Light is never the only sign of a state, and it is hidden from VoiceOver.
 - Light that never stops moving rests while its screen is not in front, in Low Power Mode and under Reduce Motion (`useLightSeen`). `Spinner` is the exception: it is the only sign of a wait, so it keeps going, and under Reduce Motion it fades without changing size.
 - `Button lit` puts breathing light around the one thing to do now. Use it at most once on a screen.
@@ -370,7 +373,7 @@ Source: `src/components/ui`.
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
 | `getSettingsCardStyle` | The card behind grouped rows on You and Settings (`src/components/settings`). Its icons are neutral; the accent stays for actions |
 | `SettingsRow` | One row of that card: an icon, what it opens, and what is chosen now. `busy` while it works, `destructive` for what takes something away for good |
-| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. The tab bar uses it on the icon and label |
+| `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. So do the names on the lamp's roads |
 | `PressFade` | A touchable that only fades, for full-width rows, `SegmentTabs` and the number grids: a wide row that shrinks pulls away from its edges |
 | `GesturePressFade` | `PressFade` on You, in Settings and on the Premium pages, where the gesture library has to own the press or it is lost |
 | `OptionRow` | One choice in a list inside a card or sheet, such as a timer length: accent words and a check. `OptionCard` is for a question that fills the page |

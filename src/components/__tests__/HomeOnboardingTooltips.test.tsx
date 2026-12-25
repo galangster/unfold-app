@@ -100,13 +100,13 @@ describe('HomeOnboardingTooltips', () => {
     useUnfoldStore.setState({ user: { companionName: 'Selah' } as UserProfile });
     render(<HomeOnboardingTooltips />);
 
-    expect(screen.getByText(/Devotional, Bible, Selah, and Journal/)).toBeTruthy();
+    expect(screen.getByText(/Devotional, Bible, Selah or Journal/)).toBeTruthy();
   });
 
   it('says Companion when no name is saved', () => {
     useUnfoldStore.setState({ user: { companionName: '' } as UserProfile, companionName: null });
     render(<HomeOnboardingTooltips />);
 
-    expect(screen.getByText(/Devotional, Bible, Companion, and Journal/)).toBeTruthy();
+    expect(screen.getByText(/Devotional, Bible, Companion or Journal/)).toBeTruthy();
   });
 });

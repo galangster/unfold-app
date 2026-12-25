@@ -13,7 +13,7 @@ export function useSideRail(): SideRail | null {
   );
 }
 
-/** Room the bottom tab row takes above the home indicator: none when the tabs sit in the rail. */
+/** Room the lamp takes above the home indicator: none when the tabs sit in the rail. */
 export function useTabBarContentHeight(): number {
   return useSideRail() ? 0 : TAB_BAR_CONTENT_HEIGHT;
 }

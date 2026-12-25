@@ -3,7 +3,6 @@ import { Modal, StyleSheet } from 'react-native';
 import { HomeOnboardingTooltips, type OnboardingLayoutRects } from '@/components/HomeOnboardingTooltips';
 import { useUIState } from '@/lib/ui-state';
 import { useUnfoldStore } from '@/lib/store';
-import { TAB_BAR_ROW_PADDING_TOP, tabBarRowPaddingBottom } from '@/lib/visible-tabs';
 
 jest.mock('@/lib/feature-announcements', () => ({ settleAnnouncementsForNewReader: jest.fn() }));
 
@@ -66,10 +65,8 @@ jest.mock('react-native-svg', () => {
   return { __esModule: true, default: Passthrough, Defs: Passthrough, Mask: Passthrough, Path: Passthrough, Rect: Passthrough };
 });
 
-// The real tab bar row on a 440 x 956 phone. Its pads come from the shared
-// tab-row constants, with a 34 pt home-indicator inset.
-const TAB_ROW = { x: 0, y: 846, width: 440, height: 110 };
-const BOTTOM_INSET = 34;
+// The lamp and its label on a 440 x 956 phone with a 34 pt home-indicator inset.
+const LAMP = { x: 164, y: 864, width: 112, height: 64 };
 const NO_RECTS: OnboardingLayoutRects = { reading: null, context: null, rhythm: null };
 
 function startTour(layoutRects: OnboardingLayoutRects, props: { onRevealTarget?: jest.Mock; onFinish?: jest.Mock } = {}) {
@@ -80,23 +77,22 @@ beforeEach(() => {
   mockUseReducedMotion.mockReturnValue(true);
   mockFade.completes = true;
   useUnfoldStore.setState({ hasSeenHomeTooltips: false });
-  useUIState.setState({ tabBarHidden: false, tabBarRowRect: TAB_ROW });
+  useUIState.setState({ tabBarHidden: false, tabBarRowRect: LAMP });
 });
 
 describe('HomeOnboardingTooltips', () => {
-  it('draws the tour above the tab bar and spotlights the measured tabs', () => {
+  it('draws the tour above the lamp and lights the lamp up', () => {
     startTour(NO_RECTS);
 
-    expect(screen.getByText('Read, ask & write')).toBeTruthy();
+    expect(screen.getByText('This light takes you anywhere')).toBeTruthy();
     expect(screen.UNSAFE_getByType(Modal).props.visible).toBe(true);
 
     const hole = screen.getByTestId('home-tooltip-spotlight').props;
-    const iconsTop = TAB_ROW.y + TAB_BAR_ROW_PADDING_TOP;
-    const iconsBottom = TAB_ROW.y + TAB_ROW.height - tabBarRowPaddingBottom(BOTTOM_INSET);
-    expect(hole.y).toBeGreaterThanOrEqual(TAB_ROW.y - 8);
-    expect(hole.y).toBeLessThanOrEqual(iconsTop);
-    expect(hole.y + hole.height).toBeGreaterThanOrEqual(iconsBottom);
-    expect(hole.y + hole.height).toBeLessThanOrEqual(iconsBottom + 8);
+    expect(hole.x).toBeLessThanOrEqual(LAMP.x);
+    expect(hole.x + hole.width).toBeGreaterThanOrEqual(LAMP.x + LAMP.width);
+    expect(hole.y).toBeLessThanOrEqual(LAMP.y);
+    expect(hole.y + hole.height).toBeGreaterThanOrEqual(LAMP.y + LAMP.height);
+    expect(hole.y + hole.height).toBeLessThanOrEqual(956);
   });
 
   it('spotlights every tab after Today when the tabs stack in the side rail', () => {
@@ -104,6 +100,7 @@ describe('HomeOnboardingTooltips', () => {
     useUIState.setState({ tabBarRowRect: rail });
     startTour(NO_RECTS);
 
+    expect(screen.getByText('Read, ask & write')).toBeTruthy();
     const hole = screen.getByTestId('home-tooltip-spotlight').props;
     expect(hole.y).toBeGreaterThan(rail.y + 26);
     expect(hole.y).toBeLessThanOrEqual(rail.y + 52);
@@ -186,17 +183,17 @@ describe('HomeOnboardingTooltips', () => {
     expect(onRevealTarget).toHaveBeenCalledTimes(1);
   });
 
-  it('waits for the tab bar to report where the tabs sit', () => {
+  it('waits for the lamp to report where it stands', () => {
     useUIState.setState({ tabBarRowRect: null });
     startTour(NO_RECTS);
 
-    expect(screen.queryByText('Read, ask & write')).toBeNull();
+    expect(screen.queryByText('This light takes you anywhere')).toBeNull();
 
     act(() => {
-      useUIState.setState({ tabBarRowRect: TAB_ROW });
+      useUIState.setState({ tabBarRowRect: LAMP });
     });
 
-    expect(screen.getByText('Read, ask & write')).toBeTruthy();
+    expect(screen.getByText('This light takes you anywhere')).toBeTruthy();
   });
 
   it('fades out and still closes when motion is on', () => {

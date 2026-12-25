@@ -1,0 +1,86 @@
+/**
+ * The lamp: one light at the foot of the page, with a road from it to every
+ * place in the app. This file is where the roads go, which one a finger means
+ * and how the light follows it. `LampLines` draws it.
+ *
+ * Lengths are in points. A place is given from the lamp: `x` to the right of
+ * it, `up` above it.
+ */
+
+export type LampPlace = { x: number; up: number };
+
+/** The lamp's middle, above the safe area. */
+export const LAMP_RISE = 36;
+/** How much of the page above the lamp its light and its roads are drawn on. */
+export const LAMP_REACH = 440;
+/** How far it sinks, to the foot of the page, while someone reads. */
+export const LAMP_SINK = 36;
+/** Around the lamp itself, where letting go chooses nothing. */
+export const LAMP_HOLD = 34;
+/** A finger that has gone this far is sliding, not tapping. */
+export const LAMP_SLIDE = 10;
+/** The widest the roads open, so a thumb can reach both sides on a large window. */
+const LAMP_SPAN = 153;
+
+/** Where the five places stand, as a share of the widest road, and how high (points). Left to right as the tabs were. */
+const PLACES = [
+  { share: -0.95, up: 132 },
+  { share: -0.6, up: 226 },
+  { share: 0, up: 268 },
+  { share: 0.6, up: 226 },
+  { share: 0.95, up: 132 },
+] as const;
+
+/** Room a name at the side needs to its middle, so a long one stays on the page. */
+const NAME_HALF = 44;
+
+/** Where each place stands around a lamp in the middle of a lane this wide. Taller names need more room between the rows. */
+export function lampPlaces(laneWidth: number, laneHeight: number, textScale = 1): LampPlace[] {
+  const reach = Math.max(90, Math.min(LAMP_SPAN, laneWidth / 2 - NAME_HALF * Math.min(1.3, textScale)));
+  const tall = Math.min(1 + (textScale - 1) * 0.5, Math.max(0.7, (laneHeight - 120) / 300));
+  return PLACES.map(({ share, up }) => ({ x: reach * share, up: up * tall }));
+}
+
+/** How far to the side a road has gone at `s` of its height. It leaves the lamp going straight up, then opens out. */
+export function roadBend(s: number): number {
+  'worklet';
+  return s * s * (1.6 - 0.6 * s);
+}
+
+/** The place a finger means, by its direction from the lamp alone, so a short slide is enough. -1 is none. */
+export function placeUnder(x: number, up: number, places: readonly LampPlace[], before: number): number {
+  'worklet';
+  const far = Math.sqrt(x * x + up * up);
+  // Coming back to the lamp, or going below it, lets go of the place.
+  if (far < (before < 0 ? LAMP_HOLD : LAMP_HOLD - 6) || up < -0.5 * Math.abs(x)) return -1;
+  const angle = Math.atan2(x, Math.max(up, 0.001));
+  let best = -1;
+  let least = 100;
+  for (let i = 0; i < places.length; i += 1) {
+    const off = Math.abs(angle - Math.atan2(places[i].x, places[i].up));
+    // The place already held keeps hold a little past the middle, so it never flickers between two.
+    const pull = i === before ? off - 0.07 : off;
+    if (pull < least) { least = pull; best = i; }
+  }
+  return best;
+}
+
+/**
+ * Where a finger is, for choosing. A short flick is read from where it landed,
+ * so it doesn't matter how squarely the lamp was hit. By the time it nears the
+ * names it is read from the lamp, and means the name it is over.
+ */
+export function fingerFrom(x: number, up: number, landedX: number, landedUp: number): LampPlace {
+  'worklet';
+  const gone = Math.sqrt((x - landedX) * (x - landedX) + (up - landedUp) * (up - landedUp));
+  const still = Math.min(1, Math.max(0, (170 - gone) / 100));
+  return { x: x - landedX * still, up: up - landedUp * still };
+}
+
+/** Where the light goes: along the road to the place, as far as the finger has gone. */
+export function lightOn(place: LampPlace, far: number): LampPlace {
+  'worklet';
+  const length = Math.sqrt(place.x * place.x + place.up * place.up);
+  const s = Math.min(0.8, Math.max(0, far / length));
+  return { x: place.x * roadBend(s), up: place.up * s };
+}

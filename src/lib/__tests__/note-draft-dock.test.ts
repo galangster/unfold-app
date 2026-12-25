@@ -30,17 +30,17 @@ describe('buildNoteDraftDockPreview', () => {
 });
 
 describe('getNoteDraftDockOffset', () => {
-  it('keeps the dock above the visible tab bar', () => {
+  it('keeps the dock above the lamp', () => {
     expect(getNoteDraftDockOffset({ safeAreaBottom: 34, tabBarHidden: false })).toEqual({
-      bottom: 106,
+      bottom: 114,
       translateY: 0,
     });
   });
 
-  it('moves the dock down when the tab bar is hidden without changing layout bottom', () => {
+  it('moves the dock down when the lamp sinks or is gone without changing layout bottom', () => {
     expect(getNoteDraftDockOffset({ safeAreaBottom: 34, tabBarHidden: true })).toEqual({
-      bottom: 106,
-      translateY: 60,
+      bottom: 114,
+      translateY: 68,
     });
   });
 });

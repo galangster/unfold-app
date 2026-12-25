@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { TAB_BAR_CONTENT_HEIGHT } from '@/lib/side-rail';
 
-const DOCK_VISIBLE_TAB_BAR_OFFSET = 72;
+const DOCK_VISIBLE_TAB_BAR_OFFSET = TAB_BAR_CONTENT_HEIGHT + 8;
 const DOCK_HIDDEN_TAB_BAR_GAP = 12;
 
 export function getNoteDraftDockOffset({

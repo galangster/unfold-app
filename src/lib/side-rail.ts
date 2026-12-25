@@ -20,8 +20,8 @@ export const SIDE_RAIL_TAB_HEIGHT = 52;
 /** Five tabs, two tools and the space between them. */
 export const SIDE_RAIL_MIN_HEIGHT = 384;
 
-/** Height of the bottom tab row above the home indicator. */
-export const TAB_BAR_CONTENT_HEIGHT = 56;
+/** Room the lamp takes above the home indicator (`LAMP_RISE` to its middle, and its light above that). */
+export const TAB_BAR_CONTENT_HEIGHT = 72;
 
 export type SideRail = {
   top: number;

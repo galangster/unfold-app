@@ -13,6 +13,8 @@ appId: com.unfoldapp.ios
 
 # ── Path 1: Home → You → Settings ───────────────────────────────────────────
 - tapOn:
+    id: "lamp-light"
+- tapOn:
     id: "bottom-tab-today"
 - assertVisible:
     id: "home-avatar-button"
@@ -33,6 +35,8 @@ appId: com.unfoldapp.ios
     id: "settings-back-button"
 
 # ── Path 2: Bible reader → preferences sheet → All settings ─────────────────
+- tapOn:
+    id: "lamp-light"
 - tapOn:
     id: "bottom-tab-bible"
 - extendedWaitUntil:

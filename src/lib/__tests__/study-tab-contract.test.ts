@@ -103,7 +103,6 @@ describe('Study tab bar registration', () => {
     expect(registry).toContain("'(today)'");
     expect(registry).toContain("'(study)'");
     expect(tooltips).toContain('VISIBLE_TAB_GROUPS.length');
-    expect(tooltips).toContain('TAB_BAR_HORIZONTAL_PADDING');
     expect(tooltips).not.toContain('usableWidth / 4');
     expect(tooltips).not.toContain('const VISIBLE_TAB_COUNT =');
     const groups = registry.match(/export const VISIBLE_TAB_GROUPS = \[([\s\S]*?)\] as const/)?.[1] ?? '';

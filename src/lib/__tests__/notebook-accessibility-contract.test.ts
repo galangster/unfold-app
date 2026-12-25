@@ -6,13 +6,11 @@ function readSource(relativePath: string): string {
 }
 
 describe('notebook accessibility source contract', () => {
-  it('keeps custom bottom tabs exposed as accessible labeled controls', () => {
+  it('keeps every place exposed as a labeled control with its test id', () => {
     const source = readSource('src/app/(tabs)/_layout.tsx');
 
-    expect(source).toContain('importantForAccessibility="yes"');
-    expect(source).toContain('accessibilityRole="button"');
-    expect(source).toContain('accessibilityLabel={`${options.tabBarAccessibilityLabel ?? label} tab`}');
-    expect(source).toContain('testID={`bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`}');
+    expect(source).toContain('accessibilityLabel: `${options.tabBarAccessibilityLabel ?? label} tab`');
+    expect(source).toContain('testID: `bottom-tab-${(titleForVisibleTab(route.name) ?? label).toLowerCase()}`');
   });
 
   it('keeps notebook more-menu rows targetable by label and test id', () => {

@@ -28,9 +28,9 @@ describe('primary screens apply left and right safe-area edges', () => {
     expect(you).toContain('setSettingsWrapperY');
   });
 
-  it('gutters the custom tab items without replacing the Tabs navigator', () => {
+  it('keeps the lamp inside the safe area without replacing the Tabs navigator', () => {
     const layout = src('app/(tabs)/_layout.tsx');
-    expect(layout).toContain('adaptiveSafeGutterStyle(insets.left, insets.right)');
+    expect(layout).toContain('adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout))');
     expect(layout).toContain('<Tabs');
     expect(layout).toContain('tabBar={(props: any) => (');
   });

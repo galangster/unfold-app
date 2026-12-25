@@ -1,0 +1,94 @@
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { AccessibilityInfo, AppState } from 'react-native';
+import { acquireAudioSession, getAudioSessionSnapshot } from '../audio-session-registry';
+import { LampSound, loadLampSounds } from '../lamp-sounds';
+import { getSoundEffectsEnabled } from '../success-cues';
+
+jest.mock('../success-cues', () => ({ getSoundEffectsEnabled: jest.fn(() => true) }));
+jest.mock('../logger', () => ({ logger: { warn: jest.fn() } }));
+
+const made: { play: jest.Mock; seekTo: jest.Mock; remove: jest.Mock }[] = [];
+let unload: () => void;
+const settle = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve(); };
+const played = () => made.flatMap((player, index) => player.play.mock.calls.map(() => index));
+
+beforeEach(async () => {
+  made.length = 0;
+  AppState.currentState = 'active';
+  jest.mocked(getSoundEffectsEnabled).mockReturnValue(true);
+  jest.mocked(setAudioModeAsync).mockClear();
+  jest.mocked(createAudioPlayer).mockImplementation((() => {
+    const player = { play: jest.fn(), seekTo: jest.fn(async () => undefined), remove: jest.fn() };
+    made.push(player);
+    return player;
+  }) as never);
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+  unload = loadLampSounds();
+  await settle();
+});
+afterEach(() => unload());
+
+it('loads every sound first, then plays each from its start', async () => {
+  expect(made).toHaveLength(12);
+  LampSound.open();
+  await settle();
+  LampSound.near(2);
+  LampSound.arrive(2);
+  LampSound.close();
+  await settle();
+  expect(played()).toEqual([0, 1, 4, 9]);
+  expect(made[4].seekTo).toHaveBeenCalledWith(0);
+});
+
+it('leaves other apps playing, keeps to the silent switch and holds nothing', async () => {
+  LampSound.open();
+  await settle();
+  expect(setAudioModeAsync).toHaveBeenCalledWith(expect.objectContaining({ interruptionMode: 'mixWithOthers', playsInSilentMode: false }));
+  expect(getAudioSessionSnapshot().owner).toBeNull();
+});
+
+it('is silent with sound effects off', async () => {
+  jest.mocked(getSoundEffectsEnabled).mockReturnValue(false);
+  LampSound.open();
+  LampSound.near(1);
+  await settle();
+  expect(played()).toEqual([]);
+  expect(setAudioModeAsync).not.toHaveBeenCalled();
+});
+
+it.each(['ambient', 'narration', 'voice-recording'] as const)('never sounds over %s', async (owner) => {
+  const lease = acquireAudioSession({ owner });
+  LampSound.open();
+  LampSound.near(1);
+  await settle();
+  expect(played()).toEqual([]);
+  expect(setAudioModeAsync).not.toHaveBeenCalled();
+  expect(lease?.isActive()).toBe(true);
+  lease?.release();
+});
+
+it('is silent once something else starts to play', async () => {
+  LampSound.open();
+  await settle();
+  const lease = acquireAudioSession({ owner: 'narration' });
+  LampSound.arrive(0);
+  await settle();
+  expect(played()).toEqual([0]);
+  lease?.release();
+});
+
+it('is silent under a screen reader', async () => {
+  unload();
+  made.length = 0;
+  jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+  unload = loadLampSounds();
+  await settle();
+  LampSound.open();
+  await settle();
+  expect(played()).toEqual([]);
+});
+
+it('lets every player go', () => {
+  unload();
+  expect(made.every((player) => player.remove.mock.calls.length === 1)).toBe(true);
+});

@@ -178,6 +178,7 @@ import { Button } from '@/components/ui/Button';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useSideRail } from '@/hooks/useSideRail';
 import { nextTabBarHidden } from '@/lib/tab-bar-scroll';
+import { useLampRead } from '@/lib/lamp-read';
 import { Touch } from '@/lib/haptics';
 
 /** How long Undo stays on screen after a highlight. */
@@ -510,6 +511,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const translateX = useSharedValue(0);
   const contentOpacity = useSharedValue(1);
   const scrollProgress = useSharedValue(0);
+  useLampRead(scrollProgress, isReadingFocused);
   const latestReaderScrollY = useSharedValue(0);
   const readerScrollYRef = useRef(0);
   const userScrollActiveRef = useRef(false);
