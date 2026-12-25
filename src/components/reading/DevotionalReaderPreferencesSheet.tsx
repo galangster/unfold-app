@@ -40,13 +40,12 @@ export function DevotionalReaderPreferencesSheet({
   return (
     <ReaderBottomSheet
       visible={visible}
-      title="Appearance"
+      title="Reading settings"
       onClose={onClose}
       bottomInset={bottomInset}
       maxHeightRatio={0.52}
       dimsPage={false}
       testID="devotional-reader-preferences-sheet"
-      accessibilityLabel="Devotional reader preferences"
     >
       <View style={styles.content}>
         <ReaderAppearanceControls

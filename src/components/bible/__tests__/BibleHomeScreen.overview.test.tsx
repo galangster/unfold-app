@@ -2,22 +2,10 @@ jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: () => 
 jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => null }));
 
 import React from 'react';
-import fs from 'node:fs';
-import path from 'node:path';
 import { StyleSheet, Text } from 'react-native';
-import { ACCENT_THEMES, DarkColors, LightColors } from '@/constants/colors';
+import { DarkColors, LightColors } from '@/constants/colors';
 import { BIBLE_BOOKS, CATEGORY_LABELS } from '@/lib/bible-constants';
-import {
-  bibleHubBookChrome,
-} from '@/constants/bible-hub-category-palette';
-import { INK_BLACK, INK_WHITE, MIN_TEXT_CONTRAST, contrastInk, contrastRatio } from '@/constants/contrast';
-import {
-  BIBLE_HUB_OVERVIEW_TILE_BORDER,
-  BIBLE_HUB_OVERVIEW_TILE_PADDING_X,
-  bibleHubBookAccessibilityHint,
-  bibleHubOverviewMetrics,
-} from '@/lib/bible-hub-overview-layout';
-import { BIBLE_HUB_VIEW_STORAGE_KEY } from '@/lib/bible-hub-view-preference';
+import { bibleHubBookChrome } from '@/constants/bible-hub-category-palette';
 import BibleHomeScreen from '../../../app/(tabs)/(bible)/index';
 
 const renderer = jest.requireActual('react-test-renderer');
@@ -57,57 +45,6 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light' },
 }));
-
-jest.mock('@react-native-segmented-control/segmented-control', () => {
-  const ReactActual = jest.requireActual('react');
-  const { Text, TouchableOpacity, View } = jest.requireActual('react-native');
-  return {
-    __esModule: true,
-    default: (props: {
-      values: string[];
-      selectedIndex?: number;
-      onValueChange?: (value: string) => void;
-      style?: unknown;
-      fontStyle?: { fontSize?: number; color?: string };
-      activeFontStyle?: { fontSize?: number; color?: string };
-      tintColor?: string;
-    }) =>
-      ReactActual.createElement(
-        View,
-        {
-          style: props.style,
-          testID: 'bible-hub-view-control',
-          tintColor: props.tintColor,
-          fontStyle: props.fontStyle,
-          activeFontStyle: props.activeFontStyle,
-        },
-        props.values.map((value: string, index: number) =>
-          ReactActual.createElement(
-            TouchableOpacity,
-            {
-              key: value,
-              accessibilityRole: 'button',
-              accessibilityLabel: value,
-              accessibilityState: { selected: props.selectedIndex === index },
-              onPress: () => props.onValueChange?.(value),
-            },
-            ReactActual.createElement(
-              Text,
-              {
-                style: [
-                  { fontSize: props.fontStyle?.fontSize, color: props.fontStyle?.color },
-                  props.selectedIndex === index
-                    ? { fontSize: props.activeFontStyle?.fontSize, color: props.activeFontStyle?.color }
-                    : null,
-                ],
-              },
-              value,
-            ),
-          ),
-        ),
-      ),
-  };
-});
 
 jest.mock('react-native-mmkv', () => {
   const store = new Map<string, string | boolean>();
@@ -258,19 +195,6 @@ function renderedBookNames(tree: { root: any }): string[] {
   return names;
 }
 
-function accentThemeFills(): { id: string; fill: string; mode: 'dark' | 'light' }[] {
-  return ACCENT_THEMES.flatMap(({ id, dark, light }) => [
-    { id, fill: dark, mode: 'dark' as const },
-    { id, fill: light, mode: 'light' as const },
-  ]);
-}
-
-function selectView(tree: { root: any }, label: 'Grid' | 'Names') {
-  act(() => {
-    tree.root.findByProps({ accessibilityLabel: label, accessibilityRole: 'button' }).props.onPress();
-  });
-}
-
 describe('Bible hub overview restoration', () => {
   beforeEach(() => {
     mockRouter.push.mockReset();
@@ -290,76 +214,25 @@ describe('Bible hub overview restoration', () => {
     bibleHomeMeta().clear();
   });
 
-  it('renders all 66 canonical targets in Grid by default with full accessible names', () => {
+  it('names all 66 books in their order, in groups', () => {
     const tree = createHome();
-    const names = renderedBookNames(tree);
-    expect(names).toEqual(BIBLE_BOOKS.map((book) => book.name));
-    expect(names).toHaveLength(66);
-    expect(tree.root.findByProps({ accessibilityLabel: 'Grid' }).props.accessibilityState.selected).toBe(true);
-    expect(tree.root.findByProps({ accessibilityLabel: 'Names' }).props.accessibilityState.selected).toBe(false);
-
+    expect(renderedBookNames(tree)).toEqual(BIBLE_BOOKS.map((book) => book.name));
     for (const book of BIBLE_BOOKS) {
       const pill = bookTarget(tree, book.name);
       const label = pill.findAllByType(Text)[0];
-      expect(label.props.children).toBe(book.abbreviation);
+      expect(label.props.children).toBe(book.name);
       expect(label.props.numberOfLines).toBeUndefined();
       expect(label.props.maxFontSizeMultiplier).toBe(0);
-      expect(pill.props.accessibilityHint).toBe(bibleHubBookAccessibilityHint(book));
       expect(pill.props.accessibilityState).toEqual({ selected: false });
-      const style = flatten(pill.props.style);
-      expect(style.minWidth).toBeGreaterThanOrEqual(44);
-      expect(style.minHeight).toBeGreaterThanOrEqual(44);
-      expect(style.flexGrow).toBe(0);
+      expect(flatten(pill.props.style).minHeight).toBeGreaterThanOrEqual(44);
     }
-
-    expect(tree.root.findAllByType(Text).some((node: { props: { children?: unknown } }) => node.props.children === '1Thess')).toBe(true);
-    expect(bibleHomeMeta().get(BIBLE_HUB_VIEW_STORAGE_KEY)).toBeUndefined();
+    expect(bookTarget(tree, 'Genesis').props.accessibilityHint).toBe('Law, 50 chapters');
+    expect(bookTarget(tree, 'Obadiah').props.accessibilityHint).toBe('Minor Prophets, 1 chapter');
+    const words = tree.root.findAllByType(Text).map((node: { props: { children?: unknown } }) => node.props.children);
+    expect(words).toEqual(expect.arrayContaining(['Law', CATEGORY_LABELS.paulineEpistles]));
   });
 
-  it('keeps category groups and full names in Names, then persists that choice across remount', () => {
-    const tree = createHome();
-    selectView(tree, 'Names');
-    expect(bibleHomeMeta().get(BIBLE_HUB_VIEW_STORAGE_KEY)).toBe('names');
-    expect(renderedBookNames(tree)).toEqual(BIBLE_BOOKS.map((book) => book.name));
-    expect(tree.root.findAllByType(Text).some((node: { props: { children?: unknown } }) => node.props.children === 'Law')).toBe(true);
-    expect(tree.root.findAllByType(Text).some((node: { props: { children?: unknown } }) => node.props.children === CATEGORY_LABELS.paulineEpistles)).toBe(true);
-
-    const genesis = bookTarget(tree, 'Genesis');
-    expect(genesis.findAllByType(Text)[0].props.children).toBe('Genesis');
-    expect(genesis.findAllByType(Text)[0].props.numberOfLines).toBeUndefined();
-    expect(flatten(genesis.props.style).minHeight).toBeGreaterThanOrEqual(44);
-
-    act(() => {
-      tree.unmount();
-    });
-    const remounted = createHome();
-    expect(bookTarget(remounted, 'Genesis').findAllByType(Text)[0].props.children).toBe('Genesis');
-    expect(remounted.root.findByProps({ accessibilityLabel: 'Names' }).props.accessibilityState.selected).toBe(true);
-    expect(renderedBookNames(remounted)).toEqual(BIBLE_BOOKS.map((book) => book.name));
-
-    selectView(remounted, 'Grid');
-    expect(bibleHomeMeta().get(BIBLE_HUB_VIEW_STORAGE_KEY)).toBe('grid');
-    expect(bookTarget(remounted, 'Genesis').findAllByType(Text)[0].props.children).toBe('Gen');
-    expect(renderedBookNames(remounted)).toEqual(BIBLE_BOOKS.map((book) => book.name));
-    act(() => {
-      remounted.unmount();
-    });
-    const gridAgain = createHome();
-    expect(gridAgain.root.findByProps({ accessibilityLabel: 'Grid' }).props.accessibilityState.selected).toBe(true);
-    expect(bookTarget(gridAgain, 'Genesis').findAllByType(Text)[0].props.children).toBe('Gen');
-    expect(renderedBookNames(gridAgain)).toEqual(BIBLE_BOOKS.map((book) => book.name));
-  });
-
-  it('treats an invalid saved preference as Grid and does not rewrite it on mount', () => {
-    bibleHomeMeta().set(BIBLE_HUB_VIEW_STORAGE_KEY, 'cards');
-    const tree = createHome();
-    expect(bookTarget(tree, 'Genesis').findAllByType(Text)[0].props.children).toBe('Gen');
-    expect(bibleHomeMeta().get(BIBLE_HUB_VIEW_STORAGE_KEY)).toBe('cards');
-    selectView(tree, 'Grid');
-    expect(bibleHomeMeta().get(BIBLE_HUB_VIEW_STORAGE_KEY)).toBe('cards');
-  });
-
-  it('applies single-accent chrome in both views', () => {
+  it('applies single-accent chrome', () => {
     const tree = createHome();
     const genesis = bookTarget(tree, 'Genesis');
     const acts = bookTarget(tree, 'Acts');
@@ -399,39 +272,9 @@ describe('Bible hub overview restoration', () => {
 
     mockThemeState.isDark = false;
     const lightNames = createHome();
-    selectView(lightNames, 'Names');
     const lightGenesis = bookTarget(lightNames, 'Genesis');
     expect(flatten(lightGenesis.findAllByType(Text)[0].props.style).color).toBe(LightColors.text);
     expect(flatten(lightGenesis.props.style).minHeight).toBeGreaterThanOrEqual(44);
-  });
-
-  it('uses contrast-checked black or white ink on the native selected title for every accent', () => {
-    const fills = accentThemeFills();
-    expect(fills).toHaveLength(14);
-
-    for (const { fill, mode } of fills) {
-      mockThemeState.isDark = mode === 'dark';
-      mockThemeState.accent = fill;
-      const tree = createHome();
-      const control = tree.root.findByProps({ testID: 'bible-hub-view-control' });
-      expect(control.props.tintColor).toBe(fill);
-      expect(control.props.activeFontStyle.color).toBe(contrastInk(fill));
-      expect([INK_BLACK, INK_WHITE]).toContain(control.props.activeFontStyle.color);
-      const otherInk = control.props.activeFontStyle.color === INK_BLACK
-        ? INK_WHITE
-        : INK_BLACK;
-      expect(contrastRatio(control.props.activeFontStyle.color, control.props.tintColor)).toBeGreaterThanOrEqual(
-        MIN_TEXT_CONTRAST,
-      );
-      expect(contrastRatio(control.props.activeFontStyle.color, fill)).toBeGreaterThanOrEqual(
-        contrastRatio(otherInk, fill),
-      );
-      const selectedTitle = tree.root.findByProps({ accessibilityLabel: 'Grid' }).findAllByType(Text)[0];
-      expect(StyleSheet.flatten(selectedTitle.props.style).color).toBe(control.props.activeFontStyle.color);
-      act(() => {
-        tree.unmount();
-      });
-    }
   });
 
   it('uses light-theme ink for selected text so accent fills stay at 4.5:1', () => {
@@ -455,30 +298,15 @@ describe('Bible hub overview restoration', () => {
     expect(flatten(selected.props.style).borderColor).toBe(LightColors.accent);
   });
 
-  it('opens Genesis chapters and routes one-chapter Obadiah in both views', () => {
-    for (const view of ['Grid', 'Names'] as const) {
-      mockRouter.push.mockReset();
-      const tree = createHome();
-      if (view === 'Names') selectView(tree, 'Names');
-
-      act(() => {
-        bookTarget(tree, 'Genesis').props.onPress();
-      });
-      expect(bookTarget(tree, 'Genesis').props.accessibilityState).toEqual({ selected: true });
-      expect(mockRouter.push).not.toHaveBeenCalled();
-      act(() => {
-        tree.root.findByProps({ accessibilityLabel: 'Chapter 3', accessibilityRole: 'button' }).props.onPress();
-      });
-      expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/(bible)/reader?bookId=1&chapter=3&verse=1');
-
-      act(() => {
-        bookTarget(tree, 'Obadiah').props.onPress();
-      });
-      expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/(bible)/reader?bookId=31&chapter=1&verse=1');
-      act(() => {
-        tree.unmount();
-      });
-    }
+  it('opens Genesis chapters and routes one-chapter Obadiah', () => {
+    const tree = createHome();
+    act(() => { bookTarget(tree, 'Genesis').props.onPress(); });
+    expect(bookTarget(tree, 'Genesis').props.accessibilityState).toEqual({ selected: true });
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    act(() => { tree.root.findByProps({ accessibilityLabel: 'Chapter 3', accessibilityRole: 'button' }).props.onPress(); });
+    expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/(bible)/reader?bookId=1&chapter=3&verse=1');
+    act(() => { bookTarget(tree, 'Obadiah').props.onPress(); });
+    expect(mockRouter.push).toHaveBeenCalledWith('/(tabs)/(bible)/reader?bookId=31&chapter=1&verse=1');
   });
 
   it('fills a book as its chapters are read, and lights it once it is finished', () => {
@@ -567,36 +395,5 @@ describe('Bible hub overview restoration', () => {
     expect(downloading.root.findAllByType(Text).some((node: { props: { children?: unknown } }) => node.props.children === 'Download the Bible')).toBe(true);
     expect(downloading.root.findAllByProps({ accessibilityLabel: 'Genesis' })).toHaveLength(0);
     expect(mockRouter.replace).not.toHaveBeenCalled();
-  });
-
-  it('computes compact tiles from width, padding, 6pt gaps, and fontScale', () => {
-    const cases = [
-      { width: 320, fontScale: 1 },
-      { width: 375, fontScale: 1.18 },
-      { width: 402, fontScale: 1.64 },
-      { width: 768, fontScale: 3 },
-    ];
-
-    for (const { width, fontScale } of cases) {
-      mockBibleWindow.width = width;
-      mockBibleWindow.fontScale = fontScale;
-      const tree = createHome();
-      const expected = bibleHubOverviewMetrics(Math.min(width, 720), fontScale);
-      const tile = flatten(bookTarget(tree, 'Genesis').props.style);
-      expect(tile.width).toBe(expected.tileWidth);
-      expect(tile.paddingHorizontal).toBe(BIBLE_HUB_OVERVIEW_TILE_PADDING_X);
-      expect(tile.borderWidth).toBe(BIBLE_HUB_OVERVIEW_TILE_BORDER);
-      expect(tile.minHeight).toBe(expected.minTileHeight);
-      expect(tile.minWidth).toBeGreaterThanOrEqual(44);
-      expect(tile.minHeight).toBeGreaterThanOrEqual(44);
-      expect(flatten(tree.root.findByProps({ accessibilityLabel: 'Grid' }).findAllByType(Text)[0].props.style).fontSize).toBe(
-        Math.round(13 * fontScale),
-      );
-      expect(flatten(tree.root.findByProps({ testID: 'bible-hub-view-control' }).props.style).height).toBeGreaterThanOrEqual(44);
-      expect(flatten(tree.root.findByProps({ testID: 'bible-hub-view-control' }).props.style).minHeight).toBe(44);
-      act(() => {
-        tree.unmount();
-      });
-    }
   });
 });
