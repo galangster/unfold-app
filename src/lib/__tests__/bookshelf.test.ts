@@ -1,9 +1,7 @@
 import {
   firstReadingLabel,
   filterShelf,
-  resolveShelfSelection,
   seriesReadingProgress,
-  shelfProgressLabel,
 } from "../bookshelf";
 import {
   countReadDays,
@@ -11,8 +9,6 @@ import {
   listDaysInOrder,
 } from "../book-of-seasons";
 import { listSeriesActs } from "../series-weeks";
-import { getSeriesCover } from "../series-cover";
-import { contrastRatio } from "@/constants/contrast";
 import type { Devotional, DevotionalDay, SeriesArc } from "../store";
 
 function day(
@@ -75,18 +71,6 @@ describe("bookshelf reading progress", () => {
       complete: true,
     });
     expect(isSeriesComplete(series)).toBe(true);
-  });
-
-  it("says how far a series has been read", () => {
-    const days = (read: number, total: number) =>
-      Array.from({ length: total }, (_, i) => day(i + 1, { isRead: i < read }));
-    const label = (read: number, total: number) =>
-      shelfProgressLabel(
-        book({ totalDays: total, seriesArc: undefined, days: days(read, total) }),
-      );
-    expect(label(2, 7)).toBe("2 of 7 readings");
-    expect(label(0, 1)).toBe("0 of 1 reading");
-    expect(label(7, 7)).toBe("Completed");
   });
 
   it("uses valid canonical day hints when the planned total is missing", () => {
@@ -288,79 +272,5 @@ describe("bookshelf filters and search", () => {
       "invalid",
     ]);
     expect(source.map((item) => item.id)).toEqual(["invalid", "b", "old", "a"]);
-  });
-});
-
-describe("bookshelf selection after deletion or filtering", () => {
-  const shelf = [{ id: "a" }, { id: "b" }, { id: "c" }];
-
-  it("keeps the selected identity after reordering or an earlier deletion", () => {
-    expect(resolveShelfSelection([shelf[2], shelf[0], shelf[1]], "b", 1)).toBe(
-      2,
-    );
-    expect(resolveShelfSelection([shelf[1], shelf[2]], "b", 1)).toBe(0);
-  });
-
-  it("uses the previous position when the selected book disappears", () => {
-    expect(resolveShelfSelection([shelf[0], shelf[2]], "b", 1)).toBe(1);
-    expect(resolveShelfSelection([shelf[0], shelf[1]], "c", 2)).toBe(1);
-  });
-
-  it("clamps missing or empty selections to a valid presentation index", () => {
-    expect(resolveShelfSelection(shelf, null, -1)).toBe(0);
-    expect(resolveShelfSelection(shelf, "missing", 99)).toBe(2);
-    expect(resolveShelfSelection([], "a", 2)).toBe(0);
-  });
-});
-
-describe("stable series cover identity", () => {
-  it("locks existing version-one ID mappings", () => {
-    expect(getSeriesCover("series-alpha")).toEqual({
-      variant: 19,
-      cloth: "#485A68",
-      gold: "#CCAE72",
-      ink: "#FFF6E2",
-      paper: "#D3C4A6",
-    });
-    expect(getSeriesCover("series-beta")).toEqual({
-      variant: 15,
-      cloth: "#C0B194",
-      gold: "#705A32",
-      ink: "#3F3018",
-      paper: "#D3C4A6",
-    });
-  });
-
-  it("preserves a cover after title, date, status, or shelf order changes", () => {
-    const original = book();
-    const revised = book({
-      title: "A Changed Title",
-      createdAt: "2026-09-14T12:00:00.000Z",
-      days: [1, 2, 3].map((number) => day(number, { isRead: true })),
-    });
-    const before = getSeriesCover(original.id);
-    expect(getSeriesCover(revised.id)).toEqual(before);
-    expect(
-      filterShelf([book({ id: "another" }), revised], "completed", "").map(
-        (item) => getSeriesCover(item.id),
-      ),
-    ).toEqual([before]);
-    expect(getSeriesCover("series-beta")).not.toEqual(before);
-  });
-
-  it("returns bounded variants and string colors across all twenty families", () => {
-    const covers = Array.from({ length: 400 }, (_, index) =>
-      getSeriesCover(`series-${index}`),
-    );
-    expect(new Set(covers.map((cover) => cover.variant)).size).toBe(20);
-    for (const cover of covers) {
-      expect(Number.isInteger(cover.variant)).toBe(true);
-      expect(cover.variant).toBeGreaterThanOrEqual(0);
-      expect(cover.variant).toBeLessThan(20);
-      expect(cover.cloth).toMatch(/^#[0-9A-F]{6}$/);
-      expect(cover.gold).toMatch(/^#[0-9A-F]{6}$/);
-      expect(cover.paper).toMatch(/^#[0-9A-F]{6}$/);
-      expect(contrastRatio(cover.ink, cover.cloth)).toBeGreaterThanOrEqual(4.5);
-    }
   });
 });

@@ -6,7 +6,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { bookDayCaption } from '../book-opening';
+import { bookDayCaption } from '../book-page-words';
 import { buildBookOfSeasonsModel } from '../book-of-seasons';
 import type { Devotional, DevotionalDay } from '../store';
 import { makeChapteredArc } from './fixtures/chaptered-arc';

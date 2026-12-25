@@ -20,8 +20,6 @@ export const ADAPTIVE_SPLIT_MEASURE = 980;
 /** Two pages grow with a large iPad up to here, so they never look lost in the window. */
 export const ADAPTIVE_SPLIT_MAX = 1200;
 const ADAPTIVE_SPLIT_SHARE = 0.86;
-/** A page of covers or pictures, which gains columns with the window instead of growing them. */
-export const ADAPTIVE_GALLERY_MEASURE = 1040;
 /** An open folding phone is narrower than this. In a wider window nothing bends, so a control may stand on the midline. */
 const FOLD_MAX_WIDTH = 1000;
 export const ADAPTIVE_SHEET_MEASURE = 520;

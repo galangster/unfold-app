@@ -1,5 +1,5 @@
 import { referenceToRoute } from '../bible-constants';
-import { GREW, isPictureWhole, planSky, readStrokes, SKY_HEIGHT, skyGeometry, SKY_FIGURES, skyFigureFor, touchSky, wideSkyHeight } from '../sky-figures';
+import { GREW, isPictureWhole, planSky, readStrokes, skyGeometry, SKY_FIGURES, skyFigureFor, touchSky } from '../sky-figures';
 
 describe('the picture a series draws', () => {
   it.each(SKY_FIGURES.map((figure) => [figure.key, figure] as const))('has one star for each day of any series: %s', (_, figure) => {
@@ -98,14 +98,6 @@ it('keeps a day’s star in the same place on Today and in the finish', () => {
   const finish = skyGeometry(390, 400, 60).place({ x: 30, y: 20 });
   expect(finish.x).toBeCloseTo(today.x);
   expect(finish.y).toBeCloseTo(today.y + 60);
-});
-
-it.each([[803, 640], [1024, 724], [1040, 700], [1040, 790], [1040, 990], [834, 1166]])('never draws the figure smaller in a wider sky (%i in %i)', (width, windowHeight) => {
-  const height = wideSkyHeight(width, windowHeight);
-  expect(height).toBeGreaterThan(SKY_HEIGHT);
-  expect(height).toBeLessThanOrEqual(440);
-  // A pixel of rounding is no change.
-  expect(skyGeometry(width, height).scale).toBeGreaterThanOrEqual(skyGeometry(600, SKY_HEIGHT).scale - 0.01);
 });
 
 it('calls the picture whole only when every day of the series was read', () => {

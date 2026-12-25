@@ -36,11 +36,14 @@ jest.mock('@/lib/store', () => ({
   }),
 }));
 
-it('opens Your sky from You once the first star is lit, and not before', () => {
-  expect(render(<YouScreen />).queryByText('Your sky')).toBeNull();
+it('opens the library from You, which holds the sky as well', () => {
+  expect(render(<YouScreen />).getByText('1 series')).toBeTruthy();
   mockRead = true;
-  fireEvent.press(render(<YouScreen />).getByText('Your sky'));
-  expect(mockPush).toHaveBeenCalledWith('/(tabs)/(you)/your-sky');
+  const view = render(<YouScreen />);
+  expect(view.queryByText('Your sky')).toBeNull();
+  expect(view.getByText('1 series · 1 day read')).toBeTruthy();
+  fireEvent.press(view.getByText('Your library'));
+  expect(mockPush).toHaveBeenCalledWith('/(tabs)/(you)/past-devotionals');
 });
 
 it('shows a group of settings beside the reader on a wide window, and leaves it to its own page on a phone', () => {

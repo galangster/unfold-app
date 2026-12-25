@@ -158,7 +158,7 @@ describe('Today tab motion guardrails', () => {
     // are still the fallback, and a Study mount resolves through the host table.
     expect(pastDevotionalsSource).toContain("resolveStackRoute(hostTab, 'series-detail')");
     expect(pastDevotionalsSource).toMatch(/isFromHome\s*\? '\/\(tabs\)\/\(today\)\/series-detail'\s*:\s*'\/\(tabs\)\/\(you\)\/series-detail'/);
-    expect(pastDevotionalsSource).toContain('params: { id: book.id,');
+    expect(pastDevotionalsSource).toContain('params: { id: series.id }');
   });
 
   it('respects reduced motion for the first-time Today title character reveal', () => {

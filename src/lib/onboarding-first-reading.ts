@@ -15,7 +15,7 @@ import { useUnfoldStore, type Devotional, type DevotionalDay } from '@/lib/store
 export { withOnboardingFirstReadingArc } from '@/lib/auto-trial-series';
 
 export const ONBOARDING_FIRST_READING_SAVED_MESSAGE =
-  'Saved to your bookshelf. Come back to this reading anytime.';
+  'Saved to your library. Come back to this reading anytime.';
 export const ONBOARDING_FIRST_READING_COMPLETE_MESSAGE = 'Day 1 is finished.';
 
 const EMPTY_CONTEXT: Devotional['userContext'] = {

@@ -50,8 +50,8 @@ jest.mock('@/lib/push-notifications', () => ({
   get initialNotificationHydration() { return mockHydration; },
 }));
 jest.mock('@/lib/logger', () => ({ logger: { log: jest.fn() } }));
-const mockCover = jest.fn();
-jest.mock('@/components/bookshelf/SeriesBookCover', () => ({ SeriesBookCover: (props: object) => { mockCover(props); return null; } }));
+const mockPlate = jest.fn();
+jest.mock('@/components/light/SeriesPlate', () => ({ SeriesPlate: (props: object) => { mockPlate(props); return null; } }));
 jest.mock('@/components/light/LightPool', () => ({ LightPool: () => null }));
 jest.mock('@/lib/arrive', () => ({ Arrive: { tell: () => undefined, linger: () => undefined } }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
@@ -264,7 +264,7 @@ describe('a reader whose series came back with the first sync', () => {
     expect(screen.getByRole('header', { name: 'Welcome back, Sam.' })).toBeVisible();
     expect(screen.getByLabelText('Learning to Wait, 4 of 14 days read. Next is Day 5, A slower yes')).toBeVisible();
     // Their own book, not a picture of some book.
-    expect(mockCover).toHaveBeenLastCalledWith(expect.objectContaining({ devotional: returning.series, width: expect.any(Number) }));
+    expect(mockPlate).toHaveBeenLastCalledWith(expect.objectContaining({ seed: 'd1', kept: Array.from({ length: 14 }, (_, day) => day < 4) }));
     expect(screen.queryByRole('button', { name: label })).toBeNull();
     expect(screen.getAllByRole('button').map((button) => button.props.accessibilityLabel))
       .toEqual(['Continue', 'New series']);

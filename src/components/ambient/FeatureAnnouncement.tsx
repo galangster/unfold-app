@@ -16,7 +16,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompanionOrb } from '@/components/CompanionOrb';
-import { BooksIcon, PauseIcon, PlayIcon } from '@/components/icons';
+import { StarIcon, PauseIcon, PlayIcon } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
 import { MUSIC_ANNOUNCEMENT } from '@/lib/music-announcement';
 import {
@@ -329,7 +329,7 @@ export function FeatureAnnouncement({
         <>
           {page.kind === 'bookshelf' ? (
             <View style={styles.visual} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <BooksIcon size={IconSize['7xl']} color={colors.accent} weight={IconWeight.base} />
+              <StarIcon size={IconSize['7xl']} color={colors.accent} weight={IconWeight.base} />
             </View>
           ) : null}
           {page.kind === 'companion' ? <CompanionVisual accent={colors.accent} /> : null}

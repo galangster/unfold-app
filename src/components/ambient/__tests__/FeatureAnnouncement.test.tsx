@@ -101,7 +101,7 @@ jest.mock('@/components/CompanionOrb', () => {
 });
 jest.mock('@/components/icons', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { BooksIcon: View, PauseIcon: View, PlayIcon: View, XIcon: View };
+  return { StarIcon: View, PauseIcon: View, PlayIcon: View, XIcon: View };
 });
 
 const pages = FEATURE_ANNOUNCEMENT_CATALOG;
@@ -139,8 +139,8 @@ describe('feature announcement sequence', () => {
   it('records a page as seen when it displays and advances with Next', () => {
     renderAnnouncement();
     expect(screen.getByLabelText('Page 1 of 4')).toBeTruthy();
-    expect(screen.getByText('Your new bookshelf.')).toBeTruthy();
-    expect(screen.getByText('Tap or swipe your book in the Devotional tab to open your reading. Find finished books and your first devotional in Your library, on Today. Share book covers there, too.')).toBeTruthy();
+    expect(screen.getByText('Your library is a sky.')).toBeTruthy();
+    expect(screen.getByText('Every day you read lights a star, and a finished series becomes a picture from scripture. Find them all in Your library, where you can share a picture or keep a series as a book.')).toBeTruthy();
     expect(hasSeenAnnouncement(BOOKSHELF_LIBRARY_ANNOUNCEMENT_ID)).toBe(true);
     expect(hasSeenAnnouncement(COMPANION_ANNOUNCEMENT_ID)).toBe(false);
     fireEvent.press(screen.getByLabelText('Next'));

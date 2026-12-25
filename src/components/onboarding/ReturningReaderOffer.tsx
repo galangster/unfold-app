@@ -1,59 +1,45 @@
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { SeriesBookCover } from '@/components/bookshelf/SeriesBookCover';
-import { LightPool } from '@/components/light/LightPool';
-import { useLight } from '@/components/light/useLight';
+import { SeriesPlate } from '@/components/light/SeriesPlate';
 import { ReaderText } from '@/components/reading/ReaderText';
 import { Button } from '@/components/ui/Button';
-import { Glowing } from '@/constants/light';
 import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Arrive } from '@/lib/arrive';
-import { BOOK_COVER_ASPECT } from '@/lib/book-opening';
 import { returningProgressLabel, type ReturningSeries } from '@/lib/returning-reader';
+import { plateBox } from '@/lib/series-plate';
+import { skyFigureFor } from '@/lib/sky-figures';
+import { smartQuotes } from '@/lib/smart-quotes';
 import { useTheme } from '@/lib/theme';
 
-/** How far the light behind it reaches, in book widths. */
-const POOL = 3;
-/** Narrower covers leave out the date, which would be too small to read. */
-const FULL_COVER_FROM = 160;
-
-/** Their own book, standing in the light, with the reading that waits and how far they got. */
-export function ReturningSeriesSummary({ series, bookWidth }: { series: ReturningSeries; bookWidth: number }) {
+/** Their own book, with the days they read going up from it, the reading that waits and how far they got. */
+export function ReturningSeriesSummary({ series, room }: { series: ReturningSeries; room: { width: number; height: number } }) {
   const { colors } = useTheme();
-  const { light, mode } = useLight();
   const { reducedMotion } = useAccessibleAnimation();
   const progress = series.totalDays > 0 ? Math.min(series.readDays / series.totalDays, 1) : 0;
   const label = returningProgressLabel(series);
-  const pool = bookWidth * POOL;
-  const bookHeight = bookWidth * BOOK_COVER_ASPECT;
+  const figure = skyFigureFor(series.id, series.createdAt);
+  const kept = useMemo(() => Array.from({ length: series.totalDays }, (_, day) => day < series.readDays), [series.readDays, series.totalDays]);
+  const { box, height } = useMemo(() => plateBox(room.width, room.height), [room.height, room.width]);
   return (
     <View
       accessible
       accessibilityLabel={`${series.title}, ${label}${series.next ? `. Next is Day ${series.next.dayNumber}, ${series.next.title}` : ''}`}
       style={styles.summary}
     >
-      <View style={{ width: bookWidth, height: bookHeight }}>
-        <Animated.View
-          entering={reducedMotion ? undefined : Arrive.linger()}
-          pointerEvents="none"
-          style={[styles.light, { left: (bookWidth - pool) / 2, top: (bookHeight - pool) / 2 }]}
-        >
-          <LightPool width={pool} color={light} strength={Glowing.mark[mode]} />
-        </Animated.View>
-        <Animated.View entering={reducedMotion ? undefined : Arrive.tell()}>
-          <SeriesBookCover devotional={series} width={bookWidth} height={bookHeight} compact={bookWidth < FULL_COVER_FROM} read={progress} />
-        </Animated.View>
-      </View>
+      <Animated.View entering={reducedMotion ? undefined : Arrive.tell()}>
+        <SeriesPlate seed={series.id} figure={figure} kept={kept} box={box} height={height} />
+      </Animated.View>
       <View style={styles.place}>
-        {series.next ? (
-          <View>
-            <ReaderText style={[styles.label, { color: colors.textMuted }]}>{`Day ${series.next.dayNumber} is next`}</ReaderText>
-            <ReaderText style={[styles.title, { color: colors.text }]}>{series.next.title}</ReaderText>
-          </View>
-        ) : null}
+        <View>
+          <ReaderText numberOfLines={2} style={[styles.title, { color: colors.text }]}>{smartQuotes(series.title)}</ReaderText>
+          {series.next ? (
+            <ReaderText style={[styles.label, styles.next, { color: colors.textMuted }]}>{`Day ${series.next.dayNumber} is next: ${series.next.title}`}</ReaderText>
+          ) : null}
+        </View>
         <View style={[styles.track, { backgroundColor: colors.border }]}>
           <View style={[styles.fill, { backgroundColor: colors.accent, width: `${progress * 100}%` }]} />
         </View>
@@ -85,11 +71,11 @@ export function ReturningReaderActions({
 
 const styles = StyleSheet.create({
   summary: { alignSelf: 'stretch', alignItems: 'center', gap: Spacing[6] },
-  light: { position: 'absolute' },
   place: { alignItems: 'center', gap: Spacing[3] },
   title: { ...Typography.displayMd, textAlign: 'center' },
   track: { width: 128, height: 3, borderRadius: Radius.full, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Radius.full },
+  next: { marginTop: Spacing[2] },
   label: { ...Type.block.text.sm, textAlign: 'center' },
   actions: { gap: Spacing[2] },
 });

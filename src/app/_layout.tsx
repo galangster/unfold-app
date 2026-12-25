@@ -1,7 +1,5 @@
 import { initializeAudioInterruptionHandling } from '@/lib/audio-interruption-events';
 import { DialogHost } from '@/components/ui/DialogHost';
-import { ShelfOpeningOverlay } from '@/components/bookshelf/ShelfOpeningOverlay';
-import { BookOpeningOverlay } from '@/components/book/BookOpeningOverlay';
 import { RevealHandoffOverlay } from '@/components/reveal/RevealHandoffOverlay';
 import { ThemeProvider as NavigationThemeProvider } from 'expo-router/react-navigation';
 import { Stack, useNavigationContainerRef, usePathname, useRootNavigationState } from 'expo-router';
@@ -326,9 +324,7 @@ function RootLayoutNav() {
         <AudioPlayerOverlay />
         <AmbientSoundOverlay />
         <LaterEntryNotifySheet />
-        <BookOpeningOverlay />
         <RevealHandoffOverlay />
-        <ShelfOpeningOverlay />
         <RouteDialogHost />
         <PrivacyShield />
       </View>

@@ -17,13 +17,11 @@ import {
   CaretLeftIcon,
   ClockCounterClockwiseIcon,
   HeartIcon,
-  StarIcon,
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore } from '@/lib/store';
-import { yourSky, yourSkyLabel } from '@/lib/your-sky';
 import { PageLight } from '@/components/light/PageLight';
 import { WayBackRow } from '@/components/WayBackRow';
 import { PremiumDoor } from '@/components/settings/PremiumDoor';
@@ -78,7 +76,6 @@ export default function YouScreen() {
     setIsEditingName(false);
   }, [nameDraft, user?.name, updateUser]);
   const devotionals = useUnfoldStore((s) => s.devotionals);
-  const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const daysRead = devotionals.reduce((sum, devotional) => sum + devotional.days.filter((day) => day.isRead).length, 0);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
   const saved = useSavedHighlights();
@@ -88,8 +85,8 @@ export default function YouScreen() {
       icon: BookOpenIcon,
       label: 'Your library',
       subtitle: devotionals.length === 0
-        ? 'Every series you start stays here'
-        : `${devotionals.length} ${devotionals.length === 1 ? 'devotional' : 'devotionals'}${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
+        ? 'Every series you start stays here, as the picture its days draw'
+        : `${devotionals.length} series${daysRead > 0 ? ` · ${daysRead} ${daysRead === 1 ? 'day' : 'days'} read` : ''}`,
       route: '/(tabs)/(you)/past-devotionals',
     },
     {
@@ -105,10 +102,6 @@ export default function YouScreen() {
       route: '/feelings',
     },
   ];
-
-  // Nothing to look up at before the first star.
-  const sky = yourSkyLabel(yourSky(devotionals, currentDevotionalId));
-  if (sky) menuItems.splice(1, 0, { icon: StarIcon, label: 'Your sky', subtitle: sky, route: '/(tabs)/(you)/your-sky' });
 
   const storySoFar = recapOffer(devotionals);
   if (storySoFar) {
