@@ -243,7 +243,7 @@ Source: `src/constants/radius.ts`.
 
 ## Depth
 
-Source: `src/constants/shadows.ts`. Each shadow is black. Only `drawer` has an x offset (4).
+Source: `src/constants/shadows.ts`. Each shadow is black and falls straight down.
 
 | Tier | Offset y | Opacity | Radius | Android elevation |
 | --- | --- | --- | --- | --- |
@@ -251,7 +251,6 @@ Source: `src/constants/shadows.ts`. Each shadow is black. Only `drawer` has an x
 | `md` | 2 | 0.08 | 10 | 3 |
 | `lg` | 4 | 0.12 | 16 | 6 |
 | `sheet` | -4 | 0.12 | 20 | 24 |
-| `drawer` | 0 | 0.18 | 12 | 12 |
 
 Screens never use `Shadow` directly. `elevated(tier, isDark)` gives the shadow in light mode and a thin
 light edge in dark mode, where a shadow cannot be seen. The lint rule rejects the rest.
@@ -309,7 +308,7 @@ How they move:
 
 Where they fit: an ending, a wait, a way to study, a page with one thing on it. Where stillness is better: Scripture and a reading being read, a page someone is writing on, a list, settings, prices, and anything over a picture that already moves. One field to a screen.
 
-The thread through the chats (`ChatThread`) keeps that rule: light comes down it once as the page opens, and then it holds still. Each chat is a light on it, the open one has a ring, and a new chat is the small sun they all hang from. `lib/chat-thread.ts` places the lights and the rows.
+The thread through the chats (`ChatThread`) keeps that rule: light comes down it once as the page opens, and then it holds still. Each chat is a light on it, the open one has a ring, and a new chat is the small sun they all hang from. It lies in the scrolled page in pieces, so here one field is two or three small canvases, drawn again only while the light comes in or a finger presses. `lib/chat-thread.ts` places the lights and the rows.
 
 What they cost: a field is one pass over its area, at most sixty times a second. Leave the pixels a shape has nothing for at once, keep loops under sixteen, and never build a path anew for each frame. A field stops when its screen is not in front, in Low Power Mode, and after `Flow.lasts`.
 

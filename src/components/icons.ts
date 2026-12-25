@@ -95,7 +95,6 @@ export { PencilLineIcon } from 'phosphor-react-native/src/icons/PencilLine';
 export { PencilSimpleIcon } from 'phosphor-react-native/src/icons/PencilSimple';
 export { PlayIcon } from 'phosphor-react-native/src/icons/Play';
 export { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
-export { PlusCircle } from 'phosphor-react-native/src/icons/PlusCircle';
 export { ScalesIcon } from 'phosphor-react-native/src/icons/Scales';
 export { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork';
 export { ShieldIcon } from 'phosphor-react-native/src/icons/Shield';

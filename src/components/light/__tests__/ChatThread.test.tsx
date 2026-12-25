@@ -1,14 +1,18 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
 import { PIECE_LIGHTS, planChatThread, type ThreadItem } from '@/lib/chat-thread';
+import { Duration, Move } from '@/constants/animations';
+import { LightMove } from '@/constants/light';
 import type { Conversation } from '@/lib/companion-chat-store';
 
+const mockValues: [unknown, { value: unknown }][] = [];
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   Easing: { bezier: jest.fn(), linear: jest.fn(), inOut: jest.fn(), out: jest.fn(), in: jest.fn(), cubic: jest.fn(), sin: jest.fn(), ease: jest.fn(), quad: jest.fn() },
-  useSharedValue: (value: number) => ({ value }),
-  useDerivedValue: (work: () => unknown) => ({ value: work() }),
-  withTiming: (value: number) => value,
+  useSharedValue: (value: number) => require('react').useState(() => { const made = { value }; mockValues.push([value, made]); return made; })[0],
+  useDerivedValue: (work: () => unknown) => ({ get value() { return work(); } }),
+  withTiming: (to: number, how: object) => ({ to, how }),
+  withDelay: (wait: number, then: object) => ({ wait, then }),
 }));
 const mockStill = { reducedMotion: true };
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => mockStill }));
@@ -27,15 +31,15 @@ const items: ThreadItem[] = [{ type: 'new' }, ...Array.from({ length: 30 }, (_, 
 const plan = planChatThread(items, 393, 1);
 const seen = () => mockFields.map((field) => (field.uniforms as { value: Record<string, number | number[]> }).value);
 
-beforeEach(() => { mockFields.length = 0; mockStill.reducedMotion = true; });
+beforeEach(() => { mockFields.length = 0; mockValues.length = 0; mockStill.reducedMotion = true; });
 
 it('draws only the pieces near the page', () => {
-  render(<ChatThread plan={plan} currentId="3" near={[1, 2]} touch={touch} />);
+  render(<ChatThread plan={plan} currentId="3" near={[1, 2]} glides={0} touch={touch} />);
   expect(seen().map((uniforms) => uniforms.u_top)).toEqual([480, 960]);
 });
 
 it('tells the shader where the lights are, which chat is open and what a finger presses', () => {
-  render(<ChatThread plan={plan} currentId="3" near={[0, 0]} touch={touch} />);
+  render(<ChatThread plan={plan} currentId="3" near={[0, 0]} glides={0} touch={touch} />);
   const [first] = seen();
   expect(first).toMatchObject({ u_sun: plan.sun, u_from: plan.sun, u_last: plan.lights[29].y, u_here: plan.lights[3].y, u_press: [90, 1] });
   expect(first.u_light_y).toHaveLength(PIECE_LIGHTS);
@@ -43,15 +47,26 @@ it('tells the shader where the lights are, which chat is open and what a finger 
 });
 
 it('has no open chat to ring before one is chosen', () => {
-  render(<ChatThread plan={plan} currentId={null} near={[0, 0]} touch={touch} />);
+  render(<ChatThread plan={plan} currentId={null} near={[0, 0]} glides={0} touch={touch} />);
   expect(seen()[0].u_here).toBeLessThan(-1000);
 });
 
-it('is lit at once when nothing may move, and starts dark otherwise', () => {
-  render(<ChatThread plan={plan} currentId={null} near={[0, 0]} touch={touch} />);
+it('is lit at once when nothing may move', () => {
+  render(<ChatThread plan={plan} currentId={null} near={[0, 0]} glides={0} touch={touch} />);
   expect(seen()[0].u_told).toBe(1);
-  mockFields.length = 0;
+});
+
+it('starts dark otherwise, and the light comes down it', () => {
   mockStill.reducedMotion = false;
-  render(<ChatThread plan={plan} currentId={null} near={[0, 0]} touch={touch} />);
-  expect(seen()[0].u_told).toBe(0);
+  render(<ChatThread plan={plan} currentId={null} near={[0, 0]} glides={0} touch={touch} />);
+  const light = { to: 1, how: LightMove.pass };
+  expect(seen()[0].u_told).toEqual(light);
+  expect(mockValues.find(([, made]) => made.value && (made.value as { to?: number }).to === 1)?.[0]).toBe(0);
+});
+
+it('goes out while rows glide to new places, and comes back when they rest', () => {
+  const view = render(<ChatThread plan={plan} currentId={null} near={[0, 0]} glides={0} touch={touch} />);
+  expect(seen()[0].u_there).toBe(1);
+  view.rerender(<ChatThread plan={plan} currentId={null} near={[0, 0]} glides={1} touch={touch} />);
+  expect(seen()[0].u_there).toEqual({ wait: Duration.normal, then: { to: 1, how: Move.settle } });
 });

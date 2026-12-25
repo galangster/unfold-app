@@ -142,15 +142,6 @@ export const Daybreak = {
   pictured: 10800,
 } as const;
 
-/** The thread through the list of chats (`ChatThread`). */
-export const Thread = {
-  /** The light runs down it once, from a new chat to the oldest. */
-  comes: { duration: 1400, easing: Ease.glide },
-  /** A chat under a finger, and once it is let go. */
-  press: { duration: 260, easing: Ease.out },
-  release: { duration: 700, easing: Ease.out },
-} as const;
-
 /** Lines that never stop moving: `useFlow`, `LightField`, the land of a finished day. */
 export const Flow = {
   /** They run this long and then hold still, so a page left open can rest (ms). */

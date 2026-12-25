@@ -10,6 +10,7 @@ uniform float u_last;     // the oldest chat
 uniform float u_here;     // the chat that is open, or far above
 uniform float u_light_y[${PIECE_LIGHTS}];  // the lights of this piece and the next one each way, a new chat's too, or far above
 uniform float u_told;     // how far the light has come: 0 to 1
+uniform float u_there;    // 0 while the rows are on their way to new places
 uniform float2 u_press;   // a chat under a finger, and how much
 
 half4 main(float2 at) {
@@ -34,13 +35,13 @@ half4 main(float2 at) {
   float x = p.x - ${THREAD_X.toFixed(1)};
 
   // Strands that part between two lights and meet in them. Under the oldest they spread and end.
-  float shown = smoothstep(u_from - 1.0, u_from + 1.0, p.y) * (1.0 - smoothstep(u_last + 4.0, u_last + 46.0, p.y)) * told;
+  float shown = smoothstep(u_from - 1.0, u_from + 1.0, p.y) * (1.0 - smoothstep(u_last + 2.0, u_last + 32.0, p.y)) * told;
   if (abs(x) < 14.0 && shown > 0.0) {
     float gap = max(below - above, 1.0);
     float s = clamp((p.y - above) / gap, 0.0, 1.0);
     float past = max(p.y - u_last, 0.0);
-    float open = p.y > u_last ? past * past * 0.0016 : sin(3.14159 * s);
-    float lean = p.y > u_last ? past * 0.0032 : cos(3.14159 * s) * 3.14159 / gap;
+    float open = p.y > u_last ? past * past * 0.003 : sin(3.14159 * s);
+    float lean = p.y > u_last ? past * 0.006 : cos(3.14159 * s) * 3.14159 / gap;
     for (int j = 0; j < 5; j++) {
       float m = (float(j) - 2.0) * 2.3;
       line += ink(abs(x - m * open) / sqrt(1.0 + m * m * lean * lean), 0.85) * (0.42 - abs(m) * 0.045) * age * shown;
@@ -73,7 +74,7 @@ half4 main(float2 at) {
   line += (exp(-s * s / 16.0) + ink(abs(s - 11.5), 1.0) * 0.75 + ink(abs(s - 17.5), 0.8) * 0.32 * dawn) * risen;
 
   // The page has no edge here, so the light ends softly.
-  float ends_ = smoothstep(0.0, 14.0, at.x) * (1.0 - smoothstep(u_size.x - 40.0, u_size.x, at.x)) * smoothstep(0.0, 16.0, p.y);
+  float ends_ = smoothstep(0.0, 14.0, at.x) * (1.0 - smoothstep(u_size.x - 40.0, u_size.x, at.x)) * smoothstep(0.0, 16.0, p.y) * u_there;
   return lay(p, glow * ends_, line * ends_);
 }
 `;

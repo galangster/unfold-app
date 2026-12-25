@@ -21,7 +21,7 @@ import {
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { PAGE_FRAME, companionDrawerReach } from '@/lib/adaptive-layout';
+import { PAGE_FRAME, adaptiveSafeGutterStyle, companionDrawerReach } from '@/lib/adaptive-layout';
 import { ChatThreadList } from '@/components/companion/ChatThreadList';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { THREAD_WORDS, type ThreadItem, type ThreadRow } from '@/lib/chat-thread';
@@ -34,6 +34,7 @@ import { CompanionTalkSheet, useCompanionTalkTitle } from '@/components/companio
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality } from '@/lib/companion-personality';
 import Animated, {
+  useAnimatedReaction,
   useAnimatedStyle,
   withTiming,
   runOnJS,
@@ -50,7 +51,7 @@ import { FontFamily, Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { Spacing, PressOpacity, IconSize, IconWeight, Layer, Size, Stroke } from '@/constants/spacing';
 import { Corner } from '@/constants/radius';
-import { Thread } from '@/constants/light';
+import { LightMove } from '@/constants/light';
 import {
   useCompanionChatStore,
   type Conversation,
@@ -500,25 +501,28 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   const searching = searchQuery.trim().length > 0;
   const items = useMemo((): ThreadItem[] => (searching ? found : [{ type: 'new' }, ...found]), [found, searching]);
 
-  // The thread is drawn while the page shows, and until it has faded.
-  const [lit, setLit] = useState(docked || isOpen);
-  useEffect(() => {
-    if (docked || isOpen) {
-      setLit(true);
-      return;
-    }
-    const gone = setTimeout(() => setLit(false), Move.arrive.duration);
-    return () => clearTimeout(gone);
-  }, [docked, isOpen]);
+  // The thread is drawn while any of the page shows, also under a finger that is still bringing it in.
+  const [showing, setShowing] = useState(isOpen);
+  useAnimatedReaction(
+    () => shown.value > 0,
+    (now, before) => { if (now !== before) runOnJS(setShowing)(now); },
+  );
+  const lit = docked || isOpen || showing;
+  // Counts the times rows glide to new places. The thread's light goes out and comes back once they rest.
+  const [glides, setGlides] = useState(0);
+  const glideRows = useCallback(() => {
+    easeLayout(reducedMotion);
+    if (!reducedMotion) setGlides((count) => count + 1);
+  }, [reducedMotion]);
 
   const pressY = useSharedValue(0);
   const held = useSharedValue(0);
   const touch = useMemo(() => ({ y: pressY, held }), [held, pressY]);
   const press = useCallback((place: ThreadRow) => {
     pressY.value = place.top + place.height / 2;
-    held.value = withTiming(1, Thread.press);
+    held.value = withTiming(1, LightMove.gather);
   }, [held, pressY]);
-  const letGo = useCallback(() => { held.value = withTiming(0, Thread.release); }, [held]);
+  const letGo = useCallback(() => { held.value = withTiming(0, LightMove.release); }, [held]);
 
   const activeActionConversation = useMemo(() => {
     if (!actionConversation) return null;
@@ -569,10 +573,10 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       const conv = allWithMessages.find(c => c.id === id);
       const isPinned = conv?.pinned ?? false;
       Touch.tap();
-      easeLayout(reducedMotion);
+      glideRows();
       updateConversation(id, { pinned: !isPinned });
     },
-    [allWithMessages, updateConversation, reducedMotion],
+    [allWithMessages, updateConversation, glideRows],
   );
 
   const handleActionPin = useCallback(() => {
@@ -604,9 +608,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
   const handleConfirmDelete = useCallback(() => {
     if (!activeActionConversation) return;
     Touch.success();
-    if (!reducedMotion) {
-      easeLayout(reducedMotion);
-    }
+    glideRows();
     if (activeActionConversation.id === activeId) {
       onWillSwitchConversation?.();
     }
@@ -619,7 +621,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     }
     deleteConversation(id);
     closeActionPanel();
-  }, [activeActionConversation, activeId, deleteConversation, closeActionPanel, reducedMotion, onWillSwitchConversation]);
+  }, [activeActionConversation, activeId, deleteConversation, closeActionPanel, glideRows, onWillSwitchConversation]);
 
   const forgetDeleted = useCallback(() => setDeleted([]), []);
 
@@ -634,7 +636,9 @@ export const CompanionDrawer = memo(function CompanionDrawer({
     setDeleted([]);
   }, [deleted, restoreConversation, setActiveConversation]);
 
-  const pageStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
+  // The chat goes first and the list comes after it, so the words of one never lie over the other's.
+  const pageStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, shown.value * 2) }));
+  const wordsStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, shown.value * 2 - 1) }));
 
   const renderRow = useCallback(
     (item: ThreadItem, place: ThreadRow) => {
@@ -727,22 +731,23 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           wrapperStyle={styles.searchRow}
         />
 
-        {searching && found.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={[styles.emptyText, { color: colors.textMuted }]}>No matches</Text>
-            <Button variant="ghost" label="Clear search" onPress={() => setSearchQuery('')} style={styles.emptyAction} />
-          </View>
-        ) : (
-          <ChatThreadList
-            items={items}
-            currentId={activeId}
-            lit={lit}
-            touch={touch}
-            renderRow={renderRow}
-            // The undo bar takes this row's place while it shows.
-            footer={searching || deleted.length > 0 ? null : talkRow}
-          />
-        )}
+        <ChatThreadList
+          items={items}
+          currentId={activeId}
+          lit={lit}
+          glides={glides}
+          touch={touch}
+          renderRow={renderRow}
+          // Only a search can find nothing: without one there is always a new chat.
+          empty={
+            <View style={styles.emptyState}>
+              <Text style={[styles.emptyText, { color: colors.textMuted }]}>No matches</Text>
+              <Button variant="ghost" label="Clear search" onPress={() => setSearchQuery('')} style={styles.emptyAction} />
+            </View>
+          }
+          // The undo bar takes this row's place while it shows.
+          footer={searching || deleted.length > 0 ? null : talkRow}
+        />
 
         {/* Between the list and the row below it, so it covers neither. */}
         <UndoToast
@@ -792,7 +797,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
 
   if (docked) {
     return (
-      <View testID="companion-history-docked" style={[styles.docked, { backgroundColor: colors.background }]}>
+      <View testID="companion-history-docked" style={[styles.fill, { backgroundColor: colors.background }]}>
         {historyPanel}
       </View>
     );
@@ -809,6 +814,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
           // The words stop above the lamp. Beside the side rail they run to the window's edge.
           paddingBottom: Math.max(keyboardInset, tabBarContentHeight + insets.bottom),
         },
+        adaptiveSafeGutterStyle(insets.left, insets.right),
         pageStyle,
       ]}
       pointerEvents={isOpen ? 'auto' : 'none'}
@@ -817,7 +823,7 @@ export const CompanionDrawer = memo(function CompanionDrawer({
       accessibilityElementsHidden={!isOpen}
       importantForAccessibility={isOpen ? 'yes' : 'no-hide-descendants'}
     >
-      <View style={[styles.docked, PAGE_FRAME]}>{historyPanel}</View>
+      <Animated.View style={[styles.fill, PAGE_FRAME, wordsStyle]}>{historyPanel}</Animated.View>
     </Animated.View>
   );
 });
@@ -829,7 +835,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     zIndex: Layer.onBar,
   },
-  docked: {
+  fill: {
     flex: 1,
   },
   historyContent: {

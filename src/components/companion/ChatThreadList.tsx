@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChatThread, type ThreadTouch } from '@/components/light/ChatThread';
-import { alpha } from '@/components/ui';
+import { alpha } from '@/components/ui/utils/alpha';
 import { Spacing } from '@/constants/spacing';
 import { TextCap } from '@/constants/typography';
 import { planChatThread, threadPiecesNear, type ThreadItem, type ThreadRow } from '@/lib/chat-thread';
@@ -10,13 +10,17 @@ import { useTheme } from '@/lib/theme';
 import { MessageListTopFade } from './MessageListTopFade';
 
 /** The chats on their thread of light. What scrolling changes is kept here, so the rows are not worked out again on the way. */
-export function ChatThreadList({ items, currentId, lit, touch, renderRow, footer }: {
+export function ChatThreadList({ items, currentId, lit, glides, touch, renderRow, empty, footer }: {
   items: readonly ThreadItem[];
   currentId: string | null;
   /** The thread is drawn. False while the list is out of sight. */
   lit: boolean;
+  /** Goes up each time rows glide to new places. */
+  glides: number;
   touch: ThreadTouch;
   renderRow: (item: ThreadItem, place: ThreadRow) => ReactElement;
+  /** In place of the rows when there are none. */
+  empty: ReactElement;
   footer: ReactElement | null;
 }) {
   const { colors } = useTheme();
@@ -33,6 +37,10 @@ export function ChatThreadList({ items, currentId, lit, touch, renderRow, footer
     setNear((now) => (now[0] === next[0] && now[1] === next[1] ? now : next));
   }, [page.room, plan.height]);
   useEffect(showNear, [showNear]);
+  const renderItem = useCallback(
+    ({ item, index }: { item: ThreadItem; index: number }) => renderRow(item, plan.rows[index]),
+    [plan, renderRow],
+  );
 
   return (
     <View
@@ -47,11 +55,12 @@ export function ChatThreadList({ items, currentId, lit, touch, renderRow, footer
         testID="chat-thread"
         data={items}
         extraData={plan}
-        renderItem={({ item, index }) => renderRow(item, plan.rows[index])}
+        renderItem={renderItem}
         keyExtractor={(item) => (item.type === 'new' ? 'new' : item.type === 'header' ? `h-${item.label}` : `c-${item.conversation.id}`)}
         getItemLayout={(_, index) => ({ index, offset: plan.rows[index]?.top ?? plan.height, length: plan.rows[index]?.height ?? 0 })}
         // No height of its own, so the first row still starts at the top. The rows lie over it.
-        ListHeaderComponent={<View style={styles.thread}>{lit ? <ChatThread plan={plan} currentId={currentId} near={near} touch={touch} /> : null}</View>}
+        ListHeaderComponent={<View style={styles.thread}>{lit ? <ChatThread plan={plan} currentId={currentId} near={near} glides={glides} touch={touch} /> : null}</View>}
+        ListEmptyComponent={empty}
         ListFooterComponent={footer}
         contentContainerStyle={styles.content}
         // Android would leave out the thread once its place at the top is scrolled away.
@@ -74,6 +83,6 @@ export function ChatThreadList({ items, currentId, lit, touch, renderRow, footer
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   thread: { height: 0 },
-  content: { paddingBottom: Spacing['6'] },
+  content: { flexGrow: 1, paddingBottom: Spacing['6'] },
   foot: { position: 'absolute', bottom: 0, left: 0, right: 0, height: Spacing['6'] },
 });
