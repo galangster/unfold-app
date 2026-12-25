@@ -43,6 +43,7 @@ import { clockAfter } from './clock-after';
 import { restoreWritingSyncBase } from './writing-sync-base';
 import { hasMeaningfulNoteContent } from './note-html';
 import { answerDecidedAt, canonicalJournalEntryId, rebaseJournalDraft } from './journal-entry-merge';
+import { holdsWholeWords } from './text-merge';
 import type { NudgeType, NudgeImpression } from './nudges';
 import { NUDGE_INITIAL_STATE } from './nudges';
 import { applyStreakRead, getWeekStart, reconcileStreakState } from './streak-helpers';
@@ -383,6 +384,10 @@ export interface PrayerRequest {
   answeredAt?: string;
   /** When the reader last marked it answered or not answered. */
   answerChangedAt?: string;
+  /** How it was answered, in the reader's own words. Kept, unseen, if it turns out not to be answered after all. */
+  how?: string;
+  /** When the reader last wrote that. It has a time of its own, so a phone that only marks the prayer never takes the words along. */
+  howChangedAt?: string;
   createdAt: string;
 }
 
@@ -746,6 +751,8 @@ interface UnfoldState {
   updateSoapResponse: (id: string, field: keyof SoapResponses, value: string) => void;
   addPrayerRequest: (entryId: string, text: string) => void;
   togglePrayerAnswered: (entryId: string, prayerId: string) => void;
+  /** A line on how a prayer was answered. '' takes it away. */
+  setPrayerHow: (entryId: string, prayerId: string, how: string) => void;
   updateQuestionResponse: (entryId: string, question: string, response: string) => void;
   setDeeperQuestions: (entryId: string, questions: string[]) => void;
   getJournalEntry: (devotionalId: string, dayNumber: number) => JournalEntry | undefined;
@@ -1400,12 +1407,21 @@ function journalDraftPatch(entry: JournalEntry, draft: JournalDraft, now: string
     const content = recovered(entry.content);
     return content === null ? null : { content };
   }
-  if (draft.field === 'prayer') {
+  if (draft.field === 'prayer' || draft.field === 'prayer:wall') {
     const text = draft.text.trim();
     if (!text || entry.prayerRequests?.some((prayer) => prayer.text === text)) return null;
     return { prayerRequests: [...(entry.prayerRequests ?? []), newPrayer(text, now)] };
   }
   const name = draft.field.slice(draft.field.indexOf(':') + 1);
+  if (draft.field.startsWith('how:')) {
+    const about = entry.prayerRequests?.find((prayer) => prayer.id === name);
+    // Its prayer is gone, so the words stay on the page.
+    if (!about) return draft.text.trim() && !holdsWholeWords(entry.content, draft.text.trim()) ? { content: [entry.content, draft.text.trim()].filter(Boolean).join('\n\n') } : null;
+    const how = recovered(about.how ?? '');
+    return how !== null
+      ? { prayerRequests: entry.prayerRequests?.map((prayer) => (prayer === about ? { ...prayer, how, howChangedAt: laterDecisionTime(prayer.howChangedAt, now) } : prayer)) }
+      : null;
+  }
   if (draft.field.startsWith('soap:')) {
     const field = SOAP_FIELDS.find((item) => item === name);
     const saved = entry.soapResponses ?? EMPTY_SOAP_RESPONSES;
@@ -1923,6 +1939,13 @@ export const useUnfoldStore = create<UnfoldState>()(
               }
               : p
           ),
+        }))),
+
+      setPrayerHow: (entryId, prayerId, how) =>
+        set((state) => changeJournalEntry(state, entryId, (entry, now) => ({
+          prayerRequests: (entry.prayerRequests ?? []).map((p) => (
+            p.id === prayerId ? { ...p, how, howChangedAt: laterDecisionTime(p.howChangedAt, now) } : p
+          )),
         }))),
 
       updateQuestionResponse: (entryId, question, response) =>

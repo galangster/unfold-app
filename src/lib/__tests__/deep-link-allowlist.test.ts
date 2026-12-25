@@ -157,6 +157,9 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://note-detail?startEditing=true&folderId=folder_1725000000000_abc123def', '/note-detail');
     expectAllowed('unfold://(tabs)/(journal)/recently-deleted', '/recently-deleted');
     expectAllowed('unfold://(tabs)/(journal)/calendar', '/calendar');
+    expectAllowed('unfold://(tabs)/(journal)/prayers', '/prayers');
+    // Which prayer is nothing a link may name.
+    expectRejected('unfold://prayers?prayer=e1/p1', 'unknown-param');
     expectAllowed('unfold://(tabs)/(you)/settings?from=home', '/settings');
     expectAllowed('unfold://(tabs)/(you)/checkin-schedule?type=evening', '/checkin-schedule');
     expectAllowed('unfold://checkin-schedule?type=midday', '/checkin-schedule');

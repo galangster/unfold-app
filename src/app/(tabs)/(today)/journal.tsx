@@ -16,19 +16,11 @@ import {
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { useRouter, useLocalSearchParams, useNavigation, useSegments } from 'expo-router';
+import { useRouter, useLocalSearchParams, useNavigation, useSegments, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withTiming,
-  withDelay,
-  interpolateColor,
-} from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import {
-  CheckIcon,
   SparkleIcon,
   LockIcon,
   CheckCircleIcon,
@@ -38,9 +30,8 @@ import {
 } from '@/components/icons';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
-import { Radius } from '@/constants/radius';
 import { Spacing, IconSize, PressOpacity, KEYBOARD_CLEARANCE, IconWeight, Size, Stroke, Page, Reach } from '@/constants/spacing';
-import { Delay, Spring, stagger, Move } from '@/constants/animations';
+import { Delay, stagger } from '@/constants/animations';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES, resolveAdaptivePanes } from '@/lib/adaptive-layout';
@@ -62,7 +53,7 @@ import { PRIMARY_BACKEND_URL, getAuthHeaders } from '@/lib/api-config';
 import { authenticatedFetch } from '@/lib/device-credential';
 import { checkRateLimit, incrementRateLimit } from '@/lib/rate-limit';
 import { Button } from '@/components/ui/Button';
-import { VoiceInputBar } from '@/components/VoiceInputBar';
+import { endDictation, VoiceInputBar } from '@/components/VoiceInputBar';
 import { alpha } from '@/components/ui';
 import { buildFreeWritePlaceholder } from '@/lib/journal-freewrite-placeholder';
 import {
@@ -88,12 +79,16 @@ import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { PressScale } from '@/components/ui/PressScale';
 import { getReflectionTypography } from '@/lib/reflection-typography';
-import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
+import { resolveJournalRoute, resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { SONNET_REQUEST_MODEL } from '@/lib/ai-model';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { Touch } from '@/lib/haptics';
 import { Tint } from '@/constants/tint';
 import { Hush, useStillness } from '@/components/journal/Hush';
+import { PrayerRow } from '@/components/prayers/PrayerRow';
+import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { usePrayedOn } from '@/hooks/usePrayedOn';
+import { prayerKey } from '@/lib/prayers';
 import { useHiddenTabBar } from '@/hooks/useHiddenTabBar';
 import { PageLight } from '@/components/light/PageLight';
 import { Unveil } from '@/components/light/Unveil';
@@ -124,57 +119,6 @@ const SOAP_SECTIONS: { key: keyof SoapResponses; letter: string; label: string; 
     placeholder: 'Pray it back',
   },
 ];
-
-/** Animated prayer circle — fills with accent color + checkmark when answered */
-function AnimatedPrayerCircle({ isAnswered, accentColor, hintColor, checkColor }: {
-  isAnswered: boolean;
-  accentColor: string;
-  hintColor: string;
-  checkColor: string;
-}) {
-  const { reducedMotion } = useAccessibleAnimation();
-  const fillProgress = useSharedValue(isAnswered ? 1 : 0);
-  const checkScale = useSharedValue(isAnswered ? 1 : 0);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      fillProgress.value = isAnswered ? 1 : 0;
-      checkScale.value = isAnswered ? 1 : 0;
-      return;
-    }
-    if (isAnswered) {
-      fillProgress.value = withTiming(1, Move.settle);
-      checkScale.value = withDelay(Delay.sm, withSpring(1, Spring.press));
-    } else {
-      fillProgress.value = withTiming(0, Move.arrive);
-      checkScale.value = withTiming(0, Move.leave);
-    }
-  }, [isAnswered, reducedMotion, fillProgress, checkScale]);
-
-  const circleStyle = useAnimatedStyle(() => ({
-    width: 20,
-    height: 20,
-    borderRadius: Radius.full,
-    borderWidth: fillProgress.value > 0.5 ? 0 : Stroke.strong,
-    borderColor: hintColor,
-    backgroundColor: interpolateColor(fillProgress.value, [0, 1], ['transparent', accentColor]),
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  }));
-
-  const checkStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: checkScale.value }],
-    opacity: checkScale.value,
-  }));
-
-  return (
-    <Animated.View style={circleStyle}>
-      <Animated.View style={checkStyle}>
-        <CheckIcon size={IconSize.xs} color={checkColor} weight={IconWeight.small} />
-      </Animated.View>
-    </Animated.View>
-  );
-}
 
 const MODE_TABS = [
   { id: 'freewrite', label: 'Free write' },
@@ -217,7 +161,6 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
   const updateJournalMode = useUnfoldStore((s) => s.updateJournalMode);
   const updateSoapResponse = useUnfoldStore((s) => s.updateSoapResponse);
   const addPrayerRequest = useUnfoldStore((s) => s.addPrayerRequest);
-  const togglePrayerAnswered = useUnfoldStore((s) => s.togglePrayerAnswered);
   const updateQuestionResponse = useUnfoldStore((s) => s.updateQuestionResponse);
   const setDeeperQuestions = useUnfoldStore((s) => s.setDeeperQuestions);
   const setResumeContext = useUnfoldStore((s) => s.setResumeContext);
@@ -755,20 +698,13 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
   }, [addPrayerRequest, ensureEntry, dropDraft, syncSession]);
   flushPrayerDraftRef.current = flushPendingPrayerDraft;
 
-  const handleTogglePrayer = useCallback((prayerId: string) => {
-    if (!mayWrite()) return;
-    const entryId = savedEntryIdRef.current ?? ensureEntry();
-    if (!entryId) return;
-    // Find current prayer state to determine direction
-    const prayer = existingEntry?.prayerRequests?.find((p) => p.id === prayerId);
-    const willBeAnswered = !prayer?.isAnswered;
-    if (willBeAnswered) {
-      Touch.success();
-    } else {
-      Touch.tap();
-    }
-    togglePrayerAnswered(entryId, prayerId);
-  }, [togglePrayerAnswered, ensureEntry, existingEntry, mayWrite]);
+  const openPrayers = useCallback((prayer?: string) => {
+    Touch.tap();
+    // What was heard so far goes in its field: nobody dictates under another page.
+    endDictation();
+    Keyboard.dismiss();
+    router.push({ pathname: resolveJournalRoute(segments, hostTab, 'prayers'), params: prayer ? { prayer } : {} } as Href);
+  }, [hostTab, router, segments]);
 
   // SOAP completion count
   const soapCompletedCount = useMemo(() => {
@@ -990,6 +926,10 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
 
   // Prayer requests from existing entry
   const prayerRequests = existingEntry?.prayerRequests ?? [];
+  const [hadPrayers] = useState(() => new Set(prayerRequests.map(({ id }) => id)));
+  const hasPrayers = useMemo(() => journalEntries.some(({ prayerRequests: all }) => all?.length), [journalEntries]);
+  const now = useCalendarNow();
+  const prayedToday = usePrayedOn(now);
 
   // Every field the reader writes in on this screen, checked for crisis words.
   const ownWords = useMemo(
@@ -1311,34 +1251,15 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
               entering={reducedMotion ? undefined : Arrive.soft(Delay.md)}
               style={{ marginTop: Spacing['8'] }}
             >
-              {/* Existing prayer requests */}
               {prayerRequests.map((prayer) => (
-                <Animated.View
-                  key={prayer.id}
-                  entering={reducedMotion ? undefined : Arrive.page()}
-                >
-                  <PressFade
-                    onPress={() => handleTogglePrayer(prayer.id)}
-                    hitSlop={Spacing['1']}
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={prayer.text}
-                    accessibilityState={{ checked: prayer.isAnswered }}
-                    accessibilityHint={
-                      prayer.isAnswered ? 'Marks the prayer as unanswered' : 'Marks the prayer as answered'
-                    }
-                    style={jStyles.prayerItemButton}
-                  >
-                    <AnimatedPrayerCircle
-                      isAnswered={prayer.isAnswered}
-                      accentColor={colors.accent}
-                      hintColor={colors.textHint}
-                      checkColor={colors.background}
-                    />
-                    <View style={jStyles.prayerWords}>
-                      <Text style={[jStyles.prayerText, { color: prayer.isAnswered ? colors.textMuted : colors.text }]}>{prayer.text}</Text>
-                      {prayer.isAnswered ? <Text style={[jStyles.prayerAnswered, { color: colors.accent }]}>Answered</Text> : null}
-                    </View>
-                  </PressFade>
+                <Animated.View key={prayer.id} entering={reducedMotion ? undefined : Arrive.page()}>
+                  <PrayerRow
+                    prayer={prayer}
+                    prayed={prayedToday.includes(prayer.id)}
+                    fresh={!hadPrayers.has(prayer.id)}
+                    now={now}
+                    onPress={() => { if (existingEntry) openPrayers(prayerKey(existingEntry, prayer.id)); }}
+                  />
                 </Animated.View>
               ))}
 
@@ -1384,20 +1305,28 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
                   )}
                 </Animated.View>
               ) : (
-                <PressFade
-                  accessibilityRole="button"
-                  onPress={() => {
-                    if (!mayWrite()) return;
-                    Touch.tap();
-                    setShowPrayerInput(true);
-                  }}
-                  style={jStyles.addPrayerButton}
-                >
-                  <PlusIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
-                  <Text style={[jStyles.addPrayerText, { color: colors.textMuted }]}>
-                    Add a prayer
-                  </Text>
-                </PressFade>
+                <View style={jStyles.prayerWays}>
+                  <PressFade
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (!mayWrite()) return;
+                      Touch.tap();
+                      setShowPrayerInput(true);
+                    }}
+                    style={jStyles.addPrayerButton}
+                  >
+                    <PlusIcon size={IconSize.sm} color={colors.textMuted} weight={IconWeight.base} />
+                    <Text style={[jStyles.addPrayerText, { color: colors.textMuted }]}>
+                      Add a prayer
+                    </Text>
+                  </PressFade>
+                  {hasPrayers ? (
+                    <PressFade accessibilityRole="button" testID="all-prayers" onPress={() => openPrayers()} style={jStyles.addPrayerButton}>
+                      <Text style={[jStyles.addPrayerText, { color: colors.accent }]}>All prayers</Text>
+                      <CaretRightIcon size={IconSize.xs} color={colors.accent} weight={IconWeight.base} />
+                    </PressFade>
+                  ) : null}
+                </View>
               )}
             </Animated.View>
           </KeyboardAwareScrollView>
@@ -1507,11 +1436,6 @@ const jStyles = StyleSheet.create({
     padding: 0,
   },
   soapPreview: { ...Type.read.text.sm, marginLeft: Spacing['9'], marginBottom: Spacing['3'] },
-  prayerItemButton: { minHeight: Size.touch, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing['3'], paddingVertical: Spacing['2.5'] },
-  prayerWords: { flex: 1, gap: Spacing['0.5'] },
-  prayerAnswered: { ...Type.line.medium.xs },
-  // prayerCheckWrapper and prayerEmptyCircle replaced by AnimatedPrayerCircle
-  prayerText: { ...Type.read.text.subhead },
   prayerInputMargin: {
     marginTop: Spacing[1],
   },
@@ -1522,6 +1446,7 @@ const jStyles = StyleSheet.create({
     ...Type.read.text.sm,
     padding: 0,
   },
+  prayerWays: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: Spacing['4'] },
   addPrayerButton: {
     flexDirection: 'row',
     alignItems: 'center',
