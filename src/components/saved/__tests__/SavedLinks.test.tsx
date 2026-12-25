@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { SavedSegment } from '../SavedSegment';
+import { SavedTab } from './SavedTab';
 import { savedFilterFromLink, savedHref, savedLinkFrom } from '@/lib/saved-link';
 
 const mockPush = jest.fn();
@@ -52,7 +52,7 @@ const ALL = ['devotional-line', 'bible-verse', 'bookmark'];
 const shownIn = (view: ReturnType<typeof render>) => ALL.filter((id) => view.queryByText(id));
 
 it('lists highlights, verses and bookmarks together', () => {
-  expect(shownIn(render(<SavedSegment onRemove={jest.fn()} />))).toEqual(ALL);
+  expect(shownIn(render(<SavedTab />))).toEqual(ALL);
 });
 
 it.each([
@@ -63,14 +63,14 @@ it.each([
   [{}, ALL],
 ])('opens a link for %j on the right filter', (filter, shown) => {
   const link = savedFilterFromLink(savedHref(filter).params);
-  expect(shownIn(render(<SavedSegment link={link} onRemove={jest.fn()} />))).toEqual(shown);
+  expect(shownIn(render(<SavedTab link={link} />))).toEqual(shown);
 });
 
 it('leads back to the reading it was opened from, and to none left over from an earlier link', () => {
   const from = { tab: '(today)' as const, devotionalId: 'd1', dayNumber: 5 };
   const onWentBack = jest.fn();
   const link = savedLinkFrom(savedHref({ source: 'devotional', from }).params);
-  render(<SavedSegment link={link} from={link.from} onWentBack={onWentBack} onRemove={jest.fn()} />);
+  render(<SavedTab link={link} from={link.from} onWentBack={onWentBack} />);
   // The row tells the Journal when it has been used.
   expect(mockTo).toHaveBeenLastCalledWith(expect.objectContaining({
     title: 'Named before you spoke',
@@ -88,13 +88,25 @@ it('reads the links of older versions, and ignores what it does not know', () =>
 });
 
 it('follows a second link while it is already open', () => {
-  const view = render(<SavedSegment link={{ source: 'all', type: 'bookmarks' }} onRemove={jest.fn()} />);
-  view.rerender(<SavedSegment link={{ source: 'bible', type: 'all' }} onRemove={jest.fn()} />);
+  const view = render(<SavedTab link={{ source: 'all', type: 'bookmarks' }} />);
+  view.rerender(<SavedTab link={{ source: 'bible', type: 'all' }} />);
   expect(shownIn(view)).toEqual(['bible-verse']);
 });
 
+it('starts from what the link asked for each time it is opened, and keeps the reader’s own filter while it is', () => {
+  const link = { source: 'all', type: 'all' } as const;
+  const view = render(<SavedTab link={link} />);
+  fireEvent.press(view.getByLabelText('Bookmarks, 1 item'));
+  view.rerender(<SavedTab link={link} />);
+  expect(shownIn(view)).toEqual(['bookmark']);
+  view.rerender(<SavedTab link={link} open={false} />);
+  expect(shownIn(view)).toEqual([]);
+  view.rerender(<SavedTab link={link} />);
+  expect(shownIn(view)).toEqual(ALL);
+});
+
 it('opens a bookmark in the reader', () => {
-  const view = render(<SavedSegment onRemove={jest.fn()} />);
+  const view = render(<SavedTab />);
   fireEvent.press(view.getByText('bookmark'));
   expect(mockPush).toHaveBeenCalledWith({
     pathname: '/(tabs)/(today)/reading',

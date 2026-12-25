@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 
-import { SavedSegment } from '../SavedSegment';
+import { SavedTab } from './SavedTab';
 
 const mockNavigate = jest.fn();
 jest.mock('react-native-reanimated', () => ({ Easing: new Proxy({}, { get: () => () => (value: number) => value }) }));
@@ -28,7 +28,7 @@ jest.mock('../SavedRows', () => ({ BookmarkRow: () => null, bookmarkAccessibilit
 jest.mock('../SwipeToDeleteRow', () => ({ SwipeToDeleteRow: () => null }));
 
 it('gives a reader with nothing saved a way to go and read', () => {
-  const view = render(<SavedSegment onRemove={jest.fn()} />);
+  const view = render(<SavedTab />);
   fireEvent.press(view.getByText('Open today’s reading'));
   expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/(today)');
 });
@@ -39,13 +39,13 @@ describe('how to save more', () => {
 
   it('shows under a short list', () => {
     mockBookmarks = [bookmark(1)];
-    const view = render(<SavedSegment onRemove={jest.fn()} />);
+    const view = render(<SavedTab />);
     expect(view.getByText(hint)).toBeTruthy();
   });
 
   it('is left out once the list is longer', () => {
     mockBookmarks = [1, 2, 3, 4].map(bookmark);
-    const view = render(<SavedSegment onRemove={jest.fn()} />);
+    const view = render(<SavedTab />);
     expect(view.queryByText(hint)).toBeNull();
   });
 });

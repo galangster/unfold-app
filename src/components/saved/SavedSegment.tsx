@@ -13,7 +13,6 @@ import {
   buildSavedEntries,
   countSavedEntries,
   filterSavedEntries,
-  savedEntryKey,
   savedUndoMessage,
   undoSavedDeletions,
   type SavedBookmarkItem,
@@ -32,7 +31,7 @@ import {
   savedItemAccessibilityLabel,
 } from '@/components/saved/SavedRows';
 import { WayBackRow } from '@/components/WayBackRow';
-import { EVERYTHING_SAVED, type SavedFrom, type SavedLink } from '@/lib/saved-link';
+import type { SavedFrom, SavedLink } from '@/lib/saved-link';
 import { wayBackTo } from '@/lib/way-back';
 import { SwipeToDeleteRow } from '@/components/saved/SwipeToDeleteRow';
 import MaskedView from '@react-native-masked-view/masked-view';
@@ -211,35 +210,40 @@ function emptyCopy(source: SavedSourceFilter, type: SavedTypeFilter): { title: s
   return { title: 'Nothing saved yet', body: 'Hold a line while reading to save it.' };
 }
 
-/** What is saved, filtered: starting from what a link asked for. */
-function useSavedList(link: Pick<SavedLink, 'source' | 'type'>) {
+/** The filter a link asks for. */
+type SavedFilter = Pick<SavedLink, 'source' | 'type'>;
+
+const NOTHING: SavedEntry[] = [];
+
+/**
+ * What is saved, filtered: starting from what a link asked for, again with
+ * each new link and each time the list is opened. Until then it is empty.
+ */
+export function useSavedList(link: SavedFilter, open: boolean) {
   const highlights = useUnfoldStore((s) => s.highlights);
   const bibleHighlights = useUnfoldStore((s) => s.bibleHighlights);
   const bookmarks = useUnfoldStore((s) => s.bookmarks);
   const devotionals = useUnfoldStore((s) => s.devotionals);
-  const [source, setSource] = useState(link.source);
-  const [type, setType] = useState(link.type);
+  const [asked, setAsked] = useState({ link, open });
+  const [filter, setChosen] = useState<SavedFilter>(link);
+  if (asked.link !== link || asked.open !== open) {
+    setAsked({ link, open });
+    setChosen(link);
+  }
 
   const entries = useMemo(
-    () => buildSavedEntries(highlights, bibleHighlights, bookmarks, devotionals),
-    [highlights, bibleHighlights, bookmarks, devotionals],
+    () => (open ? buildSavedEntries(highlights, bibleHighlights, bookmarks, devotionals) : NOTHING),
+    [open, highlights, bibleHighlights, bookmarks, devotionals],
   );
-  const filter = useMemo(() => ({ source, type }), [source, type]);
   const visible = useMemo(() => filterSavedEntries(entries, filter), [entries, filter]);
   const counts = useMemo(() => countSavedEntries(entries, filter), [entries, filter]);
 
-  const setFilter = useCallback((nextSource: SavedSourceFilter, nextType: SavedTypeFilter) => {
-    setSource(nextSource);
-    setType(nextType);
-  }, []);
+  const setFilter = useCallback((source: SavedSourceFilter, type: SavedTypeFilter) => setChosen({ source, type }), []);
 
-  // A second link while the list is open.
-  useEffect(() => setFilter(link.source, link.type), [link, setFilter]);
-
-  return { entries, visible, counts, source, type, setFilter };
+  return useMemo(() => ({ entries, visible, counts, ...filter, setFilter }), [entries, visible, counts, filter, setFilter]);
 }
 
-type SavedList = ReturnType<typeof useSavedList>;
+export type SavedList = ReturnType<typeof useSavedList>;
 
 /** The filter row, left out while there is nothing to filter. */
 function SavedFilters({ list }: { list: SavedList }) {
@@ -279,7 +283,7 @@ function SavedEmpty({ list }: { list: SavedList }) {
 const SHORT_LIST = 3;
 
 /** How to save more, under a list with only a few things in it. */
-function SavedMoreHint({ list }: { list: SavedList }) {
+export function SavedMoreHint({ list }: { list: SavedList }) {
   const { colors } = useTheme();
   const count = list.visible.length;
   if (count === 0 || count > SHORT_LIST) return null;
@@ -369,32 +373,24 @@ function BackToReading({ from, onUsed }: { from: SavedFrom; onUsed?: () => void 
 }
 
 interface SavedSegmentProps {
-  /** The filter a link asked for. */
-  link?: Pick<SavedLink, 'source' | 'type'>;
+  list: SavedList;
   /** The reading the reader left for Saved, which a row leads back to. */
   from?: SavedFrom;
   /** The reader took that way back. */
   onWentBack?: () => void;
-  onRemove: (entry: SavedEntry) => void;
 }
 
 /**
- * Journal › Saved. Rendered inside the hub's list header (the hub's FlatList
- * holds notes and search results), so rows here are not virtualized; saved
- * collections are small and rows are memoised.
+ * What stands above the rows in Journal › Saved: the way back, the filters,
+ * and a word when there is nothing to show. The rows belong to the Journal's
+ * own list, which draws only those near the screen.
  */
-export const SavedSegment = memo(function SavedSegment({ link = EVERYTHING_SAVED, from, onWentBack, onRemove }: SavedSegmentProps) {
-  const list = useSavedList(link);
+export const SavedSegment = memo(function SavedSegment({ list, from, onWentBack }: SavedSegmentProps) {
   return (
     <View style={styles.container}>
       {from ? <BackToReading from={from} onUsed={onWentBack} /> : null}
       <SavedFilters list={list} />
-      {list.visible.length === 0 ? (
-        <SavedEmpty list={list} />
-      ) : (
-        list.visible.map((entry) => <SavedEntryRow key={savedEntryKey(entry)} entry={entry} onRemove={onRemove} />)
-      )}
-      <SavedMoreHint list={list} />
+      {list.visible.length === 0 ? <SavedEmpty list={list} /> : null}
     </View>
   );
 });

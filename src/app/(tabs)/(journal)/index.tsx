@@ -55,7 +55,7 @@ import { FolderChips, type FolderChipAction } from '@/components/notebook/Folder
 import { CreateFolderSheet } from '@/components/notebook/CreateFolderSheet';
 import { MoveFolderSheet } from '@/components/notebook/MoveFolderSheet';
 import { Toast } from '@/components/ui/Toast';
-import { SavedEntryRow, SavedSegment, useSavedUndo } from '@/components/saved/SavedSegment';
+import { SavedEntryRow, SavedMoreHint, SavedSegment, useSavedList, useSavedUndo } from '@/components/saved/SavedSegment';
 import { shareNote } from '@/lib/share-note';
 import { hasMeaningfulNoteContent, noteText } from '@/lib/note-html';
 import { formatRelativeDate } from '@/lib/format-relative-date';
@@ -91,7 +91,7 @@ import { pageHref, pageTitle } from '@/lib/journal-pages';
 import { searchJournal, writtenLatestFirst, type JournalMatch } from '@/lib/journal-search';
 import { keepNoteOrder, NOTE_ORDERS, noteDate, orderNotes, readNoteOrder } from '@/lib/note-order';
 import { EVERYTHING_SAVED, savedLinkFrom } from '@/lib/saved-link';
-import { buildSavedEntries, savedEntryKey, type SavedEntry } from '@/lib/saved-items';
+import { savedEntryKey, type SavedEntry } from '@/lib/saved-items';
 import { entryWords } from '@/lib/journal-words';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
 import { SideRailAmbient } from '@/components/SideRail';
@@ -637,15 +637,15 @@ export default function JournalHubScreen() {
   }, [notes, activeFolderId, favoritesChosen, noteOrder]);
 
   // Search looks through everything written and saved, whichever tab it was opened from.
-  const saved = useMemo(
-    () => (showSearch ? buildSavedEntries(highlights, bibleHighlights, bookmarks, devotionals) : []),
-    [showSearch, highlights, bibleHighlights, bookmarks, devotionals],
-  );
+  // Saved stays open behind it, so it keeps its filter.
+  const savedList = useSavedList(savedLink, showSearch || activeSegment === 'saved');
+  const { entries: saved, visible: shownSaved } = savedList;
   const pages = useMemo(() => (showSearch ? writtenLatestFirst(journalEntries, notes) : []), [showSearch, journalEntries, notes]);
   const rows = useMemo((): readonly JournalMatch[] => {
     if (showSearch) return searchJournal({ pages, saved, devotionals }, searchQuery);
-    return activeSegment === 'notebook' ? shownNotes.map((note) => ({ kind: 'note', note })) : NO_ROWS;
-  }, [showSearch, pages, saved, devotionals, searchQuery, activeSegment, shownNotes]);
+    if (activeSegment === 'notebook') return shownNotes.map((note) => ({ kind: 'note', note }));
+    return activeSegment === 'saved' ? shownSaved.map((entry) => ({ kind: 'saved', saved: entry })) : NO_ROWS;
+  }, [showSearch, pages, saved, devotionals, searchQuery, activeSegment, shownNotes, shownSaved]);
   const firstSaved = showSearch ? rows.findIndex(({ kind }) => kind === 'saved') : -1;
 
   const writtenEntries = useMemo(
@@ -1091,14 +1091,15 @@ export default function JournalHubScreen() {
     transform: [{ translateX: notebookSwipeX.value }],
   }));
 
-  // Rows are virtualized. Each carries the notebook's swipe, so it moves with
-  // the header while a drag changes the tab.
+  // Rows are virtualized. Each carries its tab's swipe, so it moves with the
+  // header while a drag changes the tab.
+  const rowSwipeStyle = activeSegment === 'saved' ? savedSwipeStyle : notebookSwipeStyle;
   const renderRow = useCallback(
     ({ item, index }: ListRenderItemInfo<JournalMatch>) => {
       const query = showSearch ? searchQuery : '';
-      const month = showSearch ? null : noteMonthMarkers[index];
+      const month = showSearch || item.kind !== 'note' ? null : noteMonthMarkers[index];
       return (
-        <Animated.View style={[notebookSwipeStyle, mainStyles.notesListContainer, journalFrameStyle]}>
+        <Animated.View style={[rowSwipeStyle, mainStyles.notesListContainer, journalFrameStyle]}>
           {month ? <JournalMonthHeader marker={month} /> : null}
           {index === firstSaved ? (
             <Text accessibilityRole="header" style={[mainStyles.savedHeading, { color: colors.text }]}>Saved</Text>
@@ -1134,7 +1135,7 @@ export default function JournalHubScreen() {
       showSearch,
       searchQuery,
       noteMonthMarkers,
-      notebookSwipeStyle,
+      rowSwipeStyle,
       journalFrameStyle,
       firstSaved,
       colors.text,
@@ -1279,7 +1280,7 @@ export default function JournalHubScreen() {
     </Animated.View>
   ) : null;
 
-  // WR-24: virtualized list. Notes, or what a search finds, are the rows, and
+  // WR-24: virtualized list. Notes, saved things, or what a search finds, are the rows, and
   // everything else renders as the list header. One segment-aware GestureDetector
   // wraps the list so segment swipes work over rows and header alike
   // (never wrap a FlatList in a Pressable; this is a plain detector).
@@ -1472,17 +1473,21 @@ export default function JournalHubScreen() {
       {/* ================================================================ */}
       {/* SAVED TAB — highlights, Bible notes, bookmarks */}
       {/* ================================================================ */}
-      {/* It stays behind an open search, so it keeps its filter. */}
-      {activeSegment === 'saved' && (
+      {openSegment === 'saved' && (
         <Animated.View
           entering={reducedMotion ? undefined : Arrive.soft()}
-          style={[savedSwipeStyle, showSearch && mainStyles.away]}
+          style={savedSwipeStyle}
         >
-          <SavedSegment link={savedLink} from={readingLeft} onWentBack={forgetReading} onRemove={removeSaved} />
+          <SavedSegment list={savedList} from={readingLeft} onWentBack={forgetReading} />
         </Animated.View>
       )}
         </View>
       }
+      ListFooterComponent={openSegment === 'saved' ? (
+        <Animated.View style={[savedSwipeStyle, mainStyles.notesListContainer, journalFrameStyle]}>
+          <SavedMoreHint list={savedList} />
+        </Animated.View>
+      ) : null}
     />
     </GestureDetector>
   );
@@ -1679,7 +1684,6 @@ const mainStyles = StyleSheet.create({
   listTool: { flexDirection: 'row', alignItems: 'center', gap: Spacing['1'], minHeight: Size.touch },
   listToolLast: { marginLeft: 'auto' },
   listToolText: { ...Type.line.medium.sm },
-  away: { display: 'none' },
   noCheck: { width: IconSize.md },
 });
 
