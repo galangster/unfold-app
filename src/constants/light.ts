@@ -75,6 +75,17 @@ export const Sunlit = {
   warm: '#FFF6E0',
 } as const;
 
+/** The colors inside a flame, from the coals to its middle. Fire has them on any page, so they don't follow the theme. */
+export const Firelight = {
+  coals: '#F08C38',
+  body: '#F29942',
+  tongue: '#FAB85C',
+  tip: '#FFEDC2',
+  heart: '#FFF0CC',
+  /** A fire far off, seen whole. */
+  far: '#FFE0A8',
+} as const;
+
 /** How light moves (ms and curve), by what happened. */
 export const LightMove = {
   /** Gathers under a finger. */
@@ -308,6 +319,8 @@ export const Study = {
   slip: { duration: 900, easing: Ease.out },
   /** A string let go comes back to rest. */
   settles: { duration: 1900, easing: Ease.loop },
+  /** How far a page leans toward its next step to show the way, as a share of the step. */
+  lean: 0.16,
   /** The clock its slow swell is drawn from. */
   swell: { duration: 6000, easing: Ease.steady },
 } as const;

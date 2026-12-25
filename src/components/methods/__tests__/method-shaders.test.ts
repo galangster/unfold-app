@@ -5,6 +5,7 @@ jest.mock('@shopify/react-native-skia', () => ({
   Skia: { RuntimeEffect: { Make: (source: string) => { mockSources.push(source); return {}; } } },
 }));
 
+jest.mock('react-native-reanimated', () => ({ Easing: { bezier: () => undefined, inOut: () => undefined, out: () => undefined, in: () => undefined } }));
 jest.mock('@/lib/bug-logger', () => ({ logBugError: jest.fn() }));
 
 /** What Skia itself says is wrong with a drawing, or nothing. */
@@ -13,7 +14,7 @@ interface Kit { RuntimeEffect: { Make(source: string, onError: (error: string) =
 const CanvasKitInit = require('canvaskit-wasm/bin/canvaskit.js') as () => Promise<Kit>;
 
 // A phone that cannot compile one draws no lines and says nothing, so a typing mistake would go unseen.
-it.each<[FieldName]>([['rings'], ['horizon'], ['strings']])('the %s compile', async (name) => {
+it.each<[FieldName]>([['rings'], ['horizon'], ['strings'], ['camp'], ['valley'], ['dayarc'], ['ranges'], ['fire']])('the %s compile', async (name) => {
   const kit = await CanvasKitInit();
   mockSources.length = 0;
   fieldEffect(name);

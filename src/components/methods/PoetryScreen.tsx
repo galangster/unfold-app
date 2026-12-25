@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { LightField, channels } from '@/components/light/LightField';
 import { useFlow } from '@/components/light/useFlow';
@@ -20,6 +21,7 @@ import { Touch } from '@/lib/haptics';
 import { chapterOf, verseList, type PoetryExperience } from '@/lib/method-experience';
 import { FixedTheme, useTheme } from '@/lib/theme';
 import { MethodEnd, MethodTop, useStage, type MethodScreenProps } from './MethodChrome';
+import { AtNight } from './kit/MethodFrame';
 import { fieldEffect } from './method-shaders';
 
 /** Where the edge of morning waits for a finger, as a share of the width. */
@@ -42,9 +44,9 @@ type Props = MethodScreenProps & { experience: PoetryExperience; reference: stri
  */
 export function PoetryScreen(props: Props) {
   return (
-    <FixedTheme scheme="dark">
+    <AtNight>
       <Psalm {...props} />
-    </FixedTheme>
+    </AtNight>
   );
 }
 
@@ -53,10 +55,12 @@ function Psalm({ experience, reference, ...screen }: Props) {
   const { still } = screen;
   const stage = useStage();
   const { width, height } = stage;
+  const { left, right } = useSafeAreaInsets();
+  const whole = width + left + right;
   const seconds = useFlow(still);
   const { pairs, translation, after } = experience;
   /** Where night ends, as a share of the width. */
-  const split = useSharedValue(still ? WAITS : 1.1);
+  const split = useSharedValue(still ? WAITS : (width + right) / width + 0.1);
   const from = useSharedValue(0);
   const [risen, setRisen] = useState(false);
   const [moved, setMoved] = useState(false);
@@ -117,10 +121,11 @@ function Psalm({ experience, reference, ...screen }: Props) {
   const crest = height * 0.72;
   const uniforms = useDerivedValue(() => ({
     ...inks,
-    u_split: split.value * width,
+    // The strips beside the page belong to whichever side they are on.
+    u_split: split.value * width + left * Math.min(1, split.value / EDGE),
     u_morning: 1 - Math.min(1, split.value),
     u_top: crest,
-  }), [crest, inks, width]);
+  }), [crest, inks, left, width]);
 
   // Two whole pages, each cut at the edge. Only transforms move, so nothing is laid out again.
   const nightCut = useAnimatedStyle(() => ({ transform: [{ translateX: (split.value - 1) * width }] }), [width]);
@@ -144,7 +149,7 @@ function Psalm({ experience, reference, ...screen }: Props) {
     return (
       <View style={{ width, height }} accessibilityElementsHidden={!seen} importantForAccessibility={seen ? 'auto' : 'no-hide-descendants'}>
         <Half pairs={pairs.map((pair) => (morning ? pair.morning : pair.night))} answers={morning && risen ? pairs.map((pair) => pair.night) : null} still={still} tall={tall} onMeasure={measure} reference={verses} top={stage.top + (stage.short ? Spacing['20'] : Spacing['24'])} gap={stage.short ? Spacing['10'] : Spacing['14']} column={stage.column} />
-        <MethodTop {...screen} cue={cue} unseen={!seen} />
+        <MethodTop {...screen} cue={cue} unseen={!seen} toEdges />
       </View>
     );
   };
@@ -152,7 +157,7 @@ function Psalm({ experience, reference, ...screen }: Props) {
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]} testID="poetry-screen">
       <StatusBar style={risen ? 'dark' : 'light'} />
-      <LightField effect={fieldEffect('horizon')} width={width} height={height} seconds={seconds} uniforms={uniforms} />
+      <View pointerEvents="none" style={[styles.sky, { left: -left }]}><LightField effect={fieldEffect('horizon')} width={whole} height={height} seconds={seconds} uniforms={uniforms} /></View>
       <GestureDetector gesture={drag}>
         <View style={styles.fill} collapsable={false}>
           <Animated.View style={[styles.cut, { width, height }, nightCut]}>
@@ -224,6 +229,7 @@ function Half({ pairs, answers, still, tall, onMeasure, reference, top, gap, col
 }
 
 const styles = StyleSheet.create({
+  sky: { position: 'absolute', top: 0 },
   fill: { flex: 1 },
   cut: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
   lines: { alignItems: 'center', paddingHorizontal: Page.gutter },

@@ -63,7 +63,7 @@ Use progressive revelation: "Notice what's missing from this list..." or "Read i
 const WORD_STUDY: BibleStudyMethodCard = {
   id: 'word_study',
   name: 'Word Study',
-  description: 'Deep dive into one Hebrew or Greek word — its root, semantic range, and how context shapes meaning.',
+  description: 'Deep dive into one Hebrew or Greek word — how it is translated, how often it appears, and how context shapes meaning.',
   idealGenres: ['poetry', 'epistle', 'prophecy', 'wisdom'],
   emotionalTexture: 'Mind-expanding, with fresh eyes on familiar text.',
   difficulty: 'intermediate',
@@ -483,7 +483,7 @@ The reader should feel permission to bring their unfiltered pain to God. 40% of 
 const COMPARATIVE_TRANSLATION: BibleStudyMethodCard = {
   id: 'comparative_translation',
   name: 'Comparative Translation Study',
-  description: 'Read the same verse across 4-5 translations and notice what each reveals.',
+  description: 'Read the same verse in the BSB and the KJV and notice what each reveals.',
   idealGenres: ['any'],
   emotionalTexture: 'Illuminating and accessible — familiar verses become fresh.',
   difficulty: 'accessible',

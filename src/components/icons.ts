@@ -96,6 +96,7 @@ export { PencilLineIcon } from 'phosphor-react-native/src/icons/PencilLine';
 export { PencilSimpleIcon } from 'phosphor-react-native/src/icons/PencilSimple';
 export { PlayIcon } from 'phosphor-react-native/src/icons/Play';
 export { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
+export { QuestionIcon } from 'phosphor-react-native/src/icons/Question';
 export { QuotesIcon } from 'phosphor-react-native/src/icons/Quotes';
 export { ScalesIcon } from 'phosphor-react-native/src/icons/Scales';
 export { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork';

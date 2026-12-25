@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MethodReader } from '@/components/methods/MethodReader';
@@ -23,15 +23,15 @@ export default function MethodSamples() {
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: !sample }} />
       {sample ? (
-        <MethodReader experience={sample.experience} reference={sample.reference} onClose={() => setOpen(null)} />
+        <MethodReader experience={sample.experience} reference={sample.reference} verses={sample.verses} onClose={() => setOpen(null)} />
       ) : (
         <SafeAreaView style={styles.fill}>
           <ScreenHeader title="Study methods" onBack={goBack} />
-          <View style={styles.list}>
+          <ScrollView contentContainerStyle={styles.list}>
             {METHOD_SAMPLES.map((one) => (
               <Button key={one.id} variant="secondary" size="lg" label={`${one.title}, ${one.reference}`} onPress={() => setOpen(one.id)} testID={`sample-${one.id}`} />
             ))}
-          </View>
+          </ScrollView>
         </SafeAreaView>
       )}
     </View>
@@ -40,5 +40,5 @@ export default function MethodSamples() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  list: { paddingHorizontal: Page.gutter, paddingTop: Spacing['4'], gap: Spacing['3'] },
+  list: { paddingHorizontal: Page.gutter, paddingVertical: Spacing['4'], gap: Spacing['3'] },
 });

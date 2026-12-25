@@ -2,12 +2,15 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { impactAsync } from 'expo-haptics';
 import { METHOD_SAMPLES } from '@/lib/method-experience-samples';
+import { INDUCTIVE_LETTERS, SHAPED_METHODS, readShaped, schemaOf, shapedFault, type AnyShaped, type ShapedMethod } from '@/lib/method-shapes';
 import { MethodReader } from '../MethodReader';
 
 let mockScreenReader = false;
 let mockReduced = false;
 let mockFontScale = 1;
+let mockWidth = 393;
 let mockHeight = 852;
+let mockInsets = { top: 59, bottom: 34, left: 0, right: 0 };
 /** Set to a list to keep timed moves from finishing until the test says so. */
 let mockHeldBack: (() => void)[] | null = null;
 type Handler = (event?: unknown, done?: boolean) => void;
@@ -18,14 +21,22 @@ jest.mock('@/hooks/useScreenReaderEnabled', () => ({ useScreenReaderEnabled: () 
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => ({ width: 393, height: mockHeight, scale: 3, fontScale: mockFontScale }),
+  default: () => ({ width: mockWidth, height: mockHeight, scale: 3, fontScale: mockFontScale }),
 }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(), selectionAsync: jest.fn(), notificationAsync: jest.fn(),
   ImpactFeedbackStyle: {}, NotificationFeedbackType: {},
 }));
+// Drawings are looked at in a browser. Here a path answers anything asked of it with itself.
+jest.mock('@shopify/react-native-skia', () => {
+  const path: unknown = new Proxy(() => undefined, {
+    get: (_held, name) => (name === Symbol.toPrimitive ? () => 0 : name === Symbol.iterator ? undefined : path),
+    apply: () => path,
+  });
+  return new Proxy({ __esModule: true, Skia: path }, { get: (held, name) => (name in held ? held[name as 'Skia'] : /^[A-Z]/.test(String(name)) ? () => null : () => path) });
+});
 jest.mock('../method-shaders', () => ({ fieldEffect: () => null }));
 jest.mock('@/components/light/LightField', () => ({ LightField: () => null, channels: () => [0, 0, 0] }));
 jest.mock('@/components/light/useFlow', () => ({ useFlow: () => ({ value: 0 }) }));
@@ -39,12 +50,16 @@ jest.mock('react-native-gesture-handler', () => {
   const make = (kind: string) => () => {
     const said: Record<string, Handler> = {};
     mockGestures[kind] = said;
-    const gesture: Record<string, unknown> = {};
-    for (const name of ['enabled', 'activeOffsetX', 'activeOffsetY', 'failOffsetY']) gesture[name] = () => gesture;
-    for (const name of ['onStart', 'onUpdate', 'onEnd']) gesture[name] = (handler: Handler) => { said[name] = handler; return gesture; };
+    // Every setting gives the gesture back, and every handler is kept.
+    const gesture: Record<string, unknown> = new Proxy({}, {
+      get: (_held, name: string) => (value: unknown) => {
+        if (name.startsWith('on')) said[name] = value as Handler;
+        return gesture;
+      },
+    });
     return gesture;
   };
-  return { Gesture: { Pan: make('pan'), Tap: make('tap'), Race: () => ({}) }, GestureDetector: ({ children }: { children: unknown }) => children };
+  return { Gesture: { Pan: make('pan'), Tap: make('tap'), LongPress: make('press'), Race: () => ({}), Simultaneous: () => ({}), Exclusive: () => ({}) }, GestureHandlerRootView: jest.requireActual('react-native').View, GestureDetector: ({ children }: { children: unknown }) => children };
 });
 jest.mock('react-native-reanimated', () => {
   const { View, ScrollView, Text } = jest.requireActual('react-native');
@@ -75,15 +90,25 @@ jest.mock('react-native-reanimated', () => {
     },
     useSharedValue: (first: unknown) => useRef({ value: first }).current,
     withDelay: (_ms: number, to: unknown) => to,
+    withRepeat: (to: unknown) => to,
+    withSequence: (...moves: unknown[]) => moves[moves.length - 1],
+    withSpring: over,
+    interpolate: (_at: number, _in: number[], out: number[]) => out[0],
     withTiming: over,
   };
 });
 
 const open = (id: string, onClose = jest.fn()) => {
   const sample = METHOD_SAMPLES.find((one) => one.id === id)!;
-  const tree = render(<MethodReader experience={sample.experience} reference={sample.reference} onClose={onClose} />);
-  return { ...tree, onClose, sample, again: () => tree.rerender(<MethodReader experience={sample.experience} reference={sample.reference} onClose={onClose} />) };
+  const tree = render(<MethodReader experience={sample.experience} reference={sample.reference} verses={sample.verses} onClose={onClose} />);
+  return { ...tree, onClose, sample, again: () => tree.rerender(<MethodReader experience={sample.experience} reference={sample.reference} verses={sample.verses} onClose={onClose} />) };
 };
+/** Everything a page of `method-shapes` says. */
+const saidBy = (experience: Parameters<typeof shapedFault>[0]) => {
+  const { said } = readShaped(experience.method, experience);
+  return [...said.day.map((quote) => quote.text), ...said.other.map((quote) => quote.text), ...said.cites.map((cite) => cite.text), ...said.own];
+};
+const flat = (children: unknown): string => (Array.isArray(children) ? children.map(flat).join('') : typeof children === 'string' || typeof children === 'number' ? String(children) : '');
 const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms); });
 
 beforeEach(() => {
@@ -91,7 +116,9 @@ beforeEach(() => {
   mockScreenReader = false;
   mockReduced = false;
   mockFontScale = 1;
+  mockWidth = 393;
   mockHeight = 852;
+  mockInsets = { top: 59, bottom: 34, left: 0, right: 0 };
   mockHeldBack = null;
 });
 afterEach(() => jest.useRealTimers());
@@ -131,6 +158,77 @@ describe('which version opens', () => {
   });
 });
 
+describe('every method', () => {
+  it.each(METHOD_SAMPLES.map((one) => [one.id]))('opens %s by touch, with a way out and a plain page, and nothing to finish yet', (id) => {
+    for (const reduced of [false, true]) {
+      mockReduced = reduced;
+      mockHeldBack = [];
+      const { getByTestId, queryByTestId, unmount } = open(id);
+      expect(getByTestId('method-touch-page')).toBeTruthy();
+      // Without movement a breath prayer is a still page, ready from the start.
+      if (id !== 'breath' || !reduced) expect(queryByTestId('method-go-on')).toBeNull();
+      fireEvent.press(getByTestId('method-plain'));
+      expect(getByTestId('method-plain-page')).toBeTruthy();
+      unmount();
+    }
+  });
+});
+
+describe('as many words as a page may hold', () => {
+  const PROSE = 'and the light shines on in the darkness because the father has sent his servant into the world to bring back everyone who wandered from the long road home and then ';
+  type Schema = { type?: string; description?: string; enum?: unknown; items?: Schema; properties?: Record<string, Schema> };
+  /** The sample, with every line as long and every list as full as the server is allowed to send. */
+  const fill = (value: unknown, schema: Schema, method: ShapedMethod): unknown => {
+    const numbers = (schema.description?.match(/\d+/g) ?? []).map(Number);
+    if (Array.isArray(value)) return Array.from({ length: numbers[numbers.length - 1] }, (_, i) => fill(value[i % value.length], schema.items ?? {}, method));
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([name, part]) => [name, fill(part, schema.properties?.[name] ?? {}, method)]));
+    return typeof value === 'string' && schema.description?.startsWith('At most') ? PROSE.slice(0, method === 'inductive_oia' && numbers[0] > 100 ? INDUCTIVE_LETTERS / 4 : numbers[0]).trim() : value;
+  };
+  const full = (method: ShapedMethod) => {
+    const sample = METHOD_SAMPLES.find(({ experience }) => experience.method === method)!;
+    return { sample, experience: fill(sample.experience, { properties: schemaOf(method) as Record<string, Schema> }, method) as AnyShaped };
+  };
+  const WINDOWS: [string, number, number, typeof mockInsets][] = [
+    ['an iPhone', 393, 852, { top: 59, bottom: 34, left: 0, right: 0 }],
+    ['a small iPhone', 375, 667, { top: 20, bottom: 0, left: 0, right: 0 }],
+    ['a closed iPhone Duo', 466, 678, { top: 20, bottom: 20, left: 0, right: 84 }],
+    ['an open iPhone Duo', 669, 951, { top: 20, bottom: 20, left: 0, right: 0 }],
+    ['an iPad on its side', 1376, 1032, { top: 24, bottom: 20, left: 0, right: 0 }],
+  ];
+  /** A whole verse and all that is said of it: on a small phone the longest get the plain page, which scrolls. */
+  const plainly = (method: ShapedMethod, height: number) => method === 'verse_mapping' && height < 700;
+  it.each(WINDOWS.flatMap(([name, ...window]) => SHAPED_METHODS.filter((method) => !plainly(method, window[1])).map((method) => [method, name, ...window] as const)))('%s fits on %s', (method, _name, width, height, insets) => {
+    [mockWidth, mockHeight, mockInsets] = [width, height, insets];
+    const { sample, experience } = full(method);
+    const { queryByTestId } = render(<MethodReader experience={experience} reference={sample.reference} verses={sample.verses} onClose={jest.fn()} />);
+    expect(queryByTestId('method-touch-page')).toBeTruthy();
+  });
+});
+
+it('gives a page that is too long for the window as a plain one, with no way to the other', () => {
+  [mockWidth, mockHeight, mockInsets] = [375, 667, { top: 20, bottom: 0, left: 0, right: 0 }];
+  const sample = METHOD_SAMPLES.find(({ experience }) => experience.method === 'covenant_study')!;
+  const { queryByTestId } = render(<MethodReader experience={{ ...sample.experience, meaning: 'He stays. '.repeat(80) } as AnyShaped} reference={sample.reference} verses={sample.verses} onClose={jest.fn()} />);
+  expect(queryByTestId('method-plain-page')).toBeTruthy();
+  expect(queryByTestId('method-touch')).toBeNull();
+});
+
+describe('without a finger on the screen', () => {
+  const STEPPED = ['character', 'expository', 'word', 'rhetorical', 'comparative', 'typological', 'crossref', 'topical', 'thread', 'redemptive', 'prophetic', 'discovery', 'storytelling'];
+  it.each(STEPPED)('reaches the end of %s with VoiceOver, one step at a time', (id) => {
+    const tree = open(id);
+    for (let i = 0; i < 12 && !tree.queryByTestId('method-go-on'); i += 1) {
+      fireEvent(tree.getByTestId('method-surface'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+      wait(3000);
+      tree.again();
+    }
+    expect(tree.getByTestId('method-go-on')).toBeTruthy();
+    fireEvent.press(tree.getByTestId('method-again'));
+    wait(3000);
+    expect(tree.queryByTestId('method-go-on')).toBeNull();
+  });
+});
+
 describe('the plain page', () => {
   it.each(METHOD_SAMPLES.map((one) => [one.id]))('has every word of %s, and its verses named', (id) => {
     mockScreenReader = true;
@@ -138,8 +236,10 @@ describe('the plain page', () => {
     const { experience } = sample;
     const words = experience.method === 'lectio_divina' ? experience.phrases.flatMap((phrase) => [phrase.text, phrase.thought])
       : experience.method === 'poetry_psalms' ? [...experience.pairs.flatMap((pair) => [pair.night, pair.morning]), experience.after]
-        : [...experience.beats.map((beat) => beat.text), experience.turn.text, experience.meaning, experience.question];
-    for (const text of words) expect(getAllByText(text).length).toBeGreaterThan(0);
+        : experience.method === 'narrative_study' ? [...experience.beats.map((beat) => beat.text), experience.turn.text, experience.meaning, experience.question]
+          : saidBy(experience);
+    const page = getAllByText(/./).map((node) => flat(node.props.children)).join(' ');
+    for (const text of words) expect(page).toContain(text);
     expect(getAllByText(/ BSB$/).length).toBeGreaterThan(0);
   });
 });
@@ -383,4 +483,113 @@ describe('a story', () => {
     });
     expect(tree.getByTestId('method-go-on')).toBeTruthy();
   });
+});
+
+describe('a page written by the reader', () => {
+  const start = (onKeep: jest.Mock) => {
+    const sample = METHOD_SAMPLES.find(({ experience }) => experience.method === 'soap_journal')!;
+    return render(<MethodReader experience={sample.experience} reference={sample.reference} verses={sample.verses} onClose={jest.fn()} onKeep={onKeep} />);
+  };
+  const write = (tree: ReturnType<typeof start>, field: string, words: string) => fireEvent.changeText(tree.getByTestId(`soap-${field}`), words);
+  const last = (onKeep: jest.Mock) => onKeep.mock.calls[onKeep.mock.calls.length - 1]?.[0];
+
+  it('is kept a moment after the writing stops', () => {
+    const onKeep = jest.fn();
+    const tree = start(onKeep);
+    fireEvent.press(tree.getAllByTestId('soap-line')[0]);
+    wait(2000);
+    expect(onKeep).not.toHaveBeenCalled();
+    write(tree, 'observation', 'He goes');
+    write(tree, 'observation', 'He goes first.');
+    wait(2000);
+    expect(onKeep).toHaveBeenCalledTimes(1);
+    expect(last(onKeep)).toMatchObject({ observation: 'He goes first.', application: '', prayer: '' });
+  });
+  it('is kept when the reader leaves mid-word', () => {
+    const onKeep = jest.fn();
+    const tree = start(onKeep);
+    fireEvent.press(tree.getAllByTestId('soap-line')[0]);
+    wait(2000);
+    write(tree, 'observation', 'He goes fir');
+    tree.unmount();
+    expect(last(onKeep).observation).toBe('He goes fir');
+  });
+  it('is still there after a look at the plain page', () => {
+    const onKeep = jest.fn();
+    const tree = start(onKeep);
+    fireEvent.press(tree.getAllByTestId('soap-line')[0]);
+    wait(2000);
+    write(tree, 'observation', 'He goes first.');
+    fireEvent.press(tree.getByTestId('method-plain'));
+    fireEvent.press(tree.getByTestId('method-touch'));
+    tree.unmount();
+    expect(last(onKeep).observation).toBe('He goes first.');
+  });
+  it('leaves the journal alone when nothing was written', () => {
+    const onKeep = jest.fn();
+    start(onKeep).unmount();
+    expect(onKeep).not.toHaveBeenCalled();
+  });
+});
+
+describe('a place to look around in', () => {
+  it('counts what the lamp stayed with, and waits for the reader before it is light', () => {
+    const tree = open('ignatian');
+    const { experience } = tree.sample;
+    if (experience.method !== 'ignatian_contemplation') throw new Error('wrong sample');
+    experience.spots.forEach((_, index) => {
+      fireEvent.press(tree.getByTestId(`ignatian-spot-${index}`));
+      tree.again();
+      if (index === 0) expect(tree.queryByTestId('ignatian-light')).toBeNull();
+      wait(1000);
+    });
+    wait(60000);
+    expect(tree.queryByTestId('method-go-on')).toBeNull();
+    expect(tree.getByText('You have seen it all. Tap for the light.')).toBeTruthy();
+    fireEvent.press(tree.getByTestId('ignatian-light'));
+    wait(3000);
+    expect(tree.getByTestId('method-go-on')).toBeTruthy();
+  });
+});
+
+describe('a text without its numbers', () => {
+  it('can be cleared and divided without a finger to point with', () => {
+    const tree = open('manuscript');
+    const paper = () => tree.getByHintText(/verse/);
+    expect(paper().props.accessibilityHint).toBe('Takes the verse numbers off');
+    fireEvent(paper(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    wait(3000);
+    expect(paper().props.accessibilityHint).toBe('Begins a new thought at the next verse');
+    fireEvent(paper(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    wait(3000);
+    expect(tree.getByTestId('manuscript-screen')).toBeTruthy();
+  });
+});
+
+describe('a page read a line at a time', () => {
+  it('goes one line on for one swipe, however long', () => {
+    mockReduced = true;
+    const tree = open('lament');
+    const { experience } = tree.sample;
+    if (experience.method !== 'lament_study') throw new Error('wrong sample');
+    act(() => {
+      mockGestures.pan.onStart();
+      mockGestures.pan.onUpdate({ translationY: -600 });
+      mockGestures.pan.onEnd({ velocityX: 0, velocityY: -900 }, true);
+    });
+    tree.again();
+    expect(tree.getByText(experience.dark[1].thought)).toBeTruthy();
+    expect(tree.queryByText('You can stop at any line.')).toBeTruthy();
+  });
+});
+
+it('keeps the words a reader put in a psalm behind the plain page', () => {
+  const tree = open('praying');
+  fireEvent.press(tree.getByTestId('praying-anywhere'));
+  fireEvent.changeText(tree.getByTestId('praying-own'), 'the news every morning');
+  fireEvent.press(tree.getByTestId('praying-put'));
+  wait(3000);
+  fireEvent.press(tree.getByTestId('method-plain'));
+  fireEvent.press(tree.getByTestId('method-touch'));
+  expect(JSON.stringify(tree.toJSON())).toContain('the news every morning');
 });
