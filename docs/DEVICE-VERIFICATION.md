@@ -8,8 +8,8 @@ Nick's physical phone. Exercise supported rotation, in-app text sizes and
 system accessibility scaling. Record hardware-only features as not covered.
 
 The simulator is the only real visual verification for Unfold. The web target
-cannot render the app — Rive, Skia, `react-native-webview`, and the native Swift
-editor all lack web implementations, and Home white-screens on the Rive import.
+cannot render the app — Skia, `react-native-webview`, and the native Swift
+editor all lack web implementations.
 CI covers typecheck, lint, unit tests, and e2e selector integrity; everything
 visual or interactive has to happen here.
 

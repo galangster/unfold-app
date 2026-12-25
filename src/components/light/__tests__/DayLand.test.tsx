@@ -130,3 +130,22 @@ it('lets the lines rest in Low Power Mode or out of sight, while the sun still c
   act(() => { tree.update(<DayLand name="lake" width={393} height={358} hurried />); });
   expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Daybreak.over, Flow.lasts, 1]);
 });
+
+it('starts where the scene ends once it is long over, and only its lines go on', () => {
+  const end = uniforms(draw(<DayLand name="lake" width={393} height={358} still />));
+  withTiming.mockClear();
+  const over = uniforms(draw(<DayLand name="lake" width={393} height={358} over />));
+  expect(withTiming.mock.calls.map(([to]: [number]) => to)).toEqual([Flow.lasts]);
+  for (const told of ['u_lit', 'u_sky', 'u_told', 'u_sun']) expect(over[told]).toEqual(end[told]);
+});
+
+it('gives the picture what a finger does, and nothing where none has been', () => {
+  const at = (value: number) => ({ value }) as never;
+  const untouched = uniforms(draw(<DayLand name="lake" width={393} height={358} still />));
+  expect([0, 1, 2, 3].map((i) => untouched[`u_touch${i}`][2])).toEqual([1, 1, 1, 1]);
+  const touches = [[120, 200, 0.5], [0, 0, 1], [0, 0, 1], [0, 0, 1]].map(([x, y, gone]) => ({ x: at(x), y: at(y), gone: at(gone) }));
+  const touched = uniforms(draw(<DayLand name="lake" width={393} height={358} touches={touches} />));
+  expect(touched.u_touch0).toEqual([120, 200, expect.closeTo(0.5, 2)]);
+  expect(touched.u_touch1[2]).toBe(1);
+  expect([touched.u_hush, untouched.u_hush]).toEqual([0, 1]);
+});

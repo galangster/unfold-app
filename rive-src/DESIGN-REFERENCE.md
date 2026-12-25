@@ -70,7 +70,7 @@ the reference strips, not against the text contract.
 
 - 2026-11-01, Nick, on John's six full-bleed scenes: make everything feel consistent. Measured on real Today, every shipped scene leaves the left text column empty. Applied rule 1 to the place scenes: the composition moves right, `text_veil` dissolves the art into the surface on the left, and each light source clears the title. Art the veil hides completely is left out of the file. Audit a scene on real Today, not only on the QA screen: the QA screen has no text to collide with.
 
-- 2026-09-15, Nick: "this cloud scene should not be in the app, i never approved it." PR #95 had wired `clouds-rive` into the completion rotation; removed the same day. Rule: no in-house scene enters `TODAY_COMPLETION_AMBIENCE_OPTIONS` or `assets/rive/` before Nick approves its clips.
+- 2026-09-15, Nick: "this cloud scene should not be in the app, i never approved it." PR #95 had wired `clouds-rive` into the completion rotation; removed the same day. Rule: no in-house scene enters `TODAY_COMPLETION_AMBIENCE_OPTIONS` or `assets/rive/` before Nick approves its clips. (Both are gone since: Today draws its own moving lands.)
 
 ## Scene set for review (2026-09-11)
 
@@ -127,8 +127,8 @@ Nick's designer delivered two backgrounds as Illustrator SVGs (`svg-moon-stars.s
 - **Authored attributes equal frame 0.** `Scene.register` writes every keyed property's
   frame-0 value into the element's own attributes (`rest_pose`), so the un-advanced artboard
   (the runtime's first paint, and `--advance=0`) is frame 0 of the loop and nothing flashes.
-- **Verified in the app runtime.** `src/app/qa-rive-ambience.tsx` (dev-only, allowlisted
-  with a `scene` param) renders any bundled scene through `TodayCompletionRive`. Both
+- **Verified in the app runtime.** The app had a preview page for its bundled scenes; both are
+  gone since Today draws its own moving lands. Both
   scenes played on the iPhone simulator on 2026-09-15 with TrimPath, Feather,
   GroupEffect + TargetEffect, RadialGradient and data binding all working on
   `@rive-app/react-native` 0.4.6.

@@ -121,7 +121,7 @@ before step 4. Add each new trap you hit.
 | A1 | Cold launch | The capture in step 3 passes its healthy-boot check: a non-splash screen shows 30 s after launch. |
 | A2 | Relaunch | After `flowdeck stop` and `flowdeck simulator launch com.unfoldapp.ios -S <udid>`, the first screen shows again. The logs hold no crash. |
 | A3 | No dev client | The app shows no Expo dev launcher, no "Loading from Metro" and no Tools button. |
-| A4 | QA route closed | `unfold://qa-rive-ambience?scene=moon-stars-rive` lands on the home route. Send it two times, because the first link after a launch is dropped. |
+| A4 | QA route closed | `unfold://qa-replay-check` lands on the home route. Send it two times, because the first link after a launch is dropped. |
 | A5 | Paywall | `unfold://paywall` shows both plans, their prices and the trial terms. |
 | B1 | Onboarding | Onboarding completes, and the first devotional generates. `src/app/onboarding.tsx` holds the step order. Type "QA Smoke" at the `name` step. Continue on the `aspiration` step starts the generation. The onboarding paywall comes after it. |
 | B2 | Reading | The first reading shows its title, scripture, body, reflection questions and completion area. |

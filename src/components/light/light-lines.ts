@@ -25,6 +25,32 @@ float reached(float at, float told) { return smoothstep(at * 0.5, at * 0.5 + 0.5
 float3 grain(float2 p) { return float3((fract(52.9829189 * fract(dot(p / u_px, float2(0.06711056, 0.00583715)))) - 0.5) / 255.0); }
 `;
 
+/** A finger on moving lines: up to four touches (`useRipples`), each a soft ring of light that goes out and is gone. */
+export const TOUCH_KIT = `
+uniform float3 u_touch0;   // where, and how far it has gone out: 0 to 1
+uniform float3 u_touch1;
+uniform float3 u_touch2;
+uniform float3 u_touch3;
+uniform float u_hush;      // 1 where nothing may move: the light comes up under the finger and goes
+// How strong it is: up at once but softly, then a long time going.
+float felt(float gone) { return smoothstep(0.0, 0.12, gone) * (1.0 - gone) * (1.0 - gone); }
+// How far from the ring a place is. It sets out fast and comes to rest.
+float past(float r, float gone) { return r - 230.0 * (1.0 - (1.0 - gone) * (1.0 - gone)); }
+// The light a touch gives a place this far from it.
+float ring(float r, float gone) {
+  if (gone >= 1.0) { return 0.0; }
+  float d = past(r, gone);
+  float under = exp(-r * r / 2600.0);
+  return felt(gone) * mix(exp(-d * d / 1700.0) + under * (1.0 - gone) * 0.8, under * 1.6, u_hush);
+}
+// The swell that goes with it, up and down through 0.
+float swelling(float r, float gone) {
+  if (gone >= 1.0 || u_hush > 0.5) { return 0.0; }
+  float d = past(r, gone);
+  return felt(gone) * exp(-d * d / 2600.0) * cos(d * 0.075);
+}
+`;
+
 /** What `LightField` tells every shader drawn in it, and the line kit. A shader adds its own uniforms and `main`. */
 export const FIELD_KIT = `
 uniform float2 u_size;    // the page, in points

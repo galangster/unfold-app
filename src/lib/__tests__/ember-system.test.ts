@@ -170,7 +170,7 @@ describe('accent palette (accent-token discipline — never a hardcoded gold)', 
   });
 });
 
-describe('gating (hoisted from AmbientArtCanvas)', () => {
+describe('gating', () => {
   it('renders only when active + app active + not low power', () => {
     expect(shouldRenderEmberLayer({ active: true, appActive: true, lowPowerMode: false })).toBe(true);
     expect(shouldRenderEmberLayer({ active: false, appActive: true, lowPowerMode: false })).toBe(false);

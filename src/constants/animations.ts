@@ -95,6 +95,15 @@ export const Ease = {
   steady: Easing.linear,
 } as const;
 
+/**
+ * Goes on at the speed a finger let go of it, then slows to rest. The speed is in
+ * whole moves per `duration`: at 0 it leaves slowly, and past 1.6 it is held back.
+ */
+export const carriedOn = (speed: number) => {
+  'worklet';
+  return Easing.bezier(1 / 3, Math.min(1.6, Math.max(0, speed)) / 3, 0.35, 1);
+};
+
 /** Timed moves by job, for `withTiming`. Entrances and exits are in lib/arrive. */
 export const Move = {
   /** A control answering a finger. */

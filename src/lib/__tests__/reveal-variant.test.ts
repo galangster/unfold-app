@@ -1,29 +1,14 @@
-import { getDailyRevealVariant } from '@/lib/reveal-variant';
-import { REVEAL_GRADIENT_VARIANTS } from '@/lib/reveal-gradient-palette';
+import { MORNINGS, morningFor } from '@/lib/reveal-variant';
 
-const series = [
-  { id: 'first', createdAt: '2026-09-01T10:00:00Z' },
-  { id: 'second', createdAt: '2026-09-12T10:00:00Z' },
-];
-
-describe('reveal rotation', () => {
-  it('uses Prism on day one and remains stable on reopen', () => {
-    expect(getDailyRevealVariant('first', 1)).toBe('prism');
-    expect(getDailyRevealVariant('second', 1)).toBe('prism');
-    expect(getDailyRevealVariant('first', 5)).toBe(getDailyRevealVariant('first', 5));
+describe('morningFor', () => {
+  it.each(['first', 'second'])('shows every curtain of %s before any comes back, and never one twice running', (id) => {
+    const all = Object.keys(MORNINGS);
+    expect(Array.from({ length: all.length }, (_, i) => morningFor(id, i + 1)).sort()).toEqual([...all].sort());
+    for (let day = 1; day < 40; day += 1) expect(morningFor(id, day)).not.toBe(morningFor(id, day + 1));
   });
 
-  it('covers every allowed family and avoids consecutive repetitions', () => {
-    for (const row of series) {
-      const cycle = Array.from({ length: 7 }, (_, index) => getDailyRevealVariant(row.id, index + 2));
-      expect(new Set(cycle)).toEqual(new Set(REVEAL_GRADIENT_VARIANTS));
-      let previous = getDailyRevealVariant(row.id, 1);
-      for (let day = 2; day <= 21; day += 1) {
-        const current = getDailyRevealVariant(row.id, day);
-        expect(current).not.toBe(previous);
-        expect(current).not.toBe('forms');
-        previous = current;
-      }
-    }
+  it('is the same each time a day is opened, and does not mind a day that makes no sense', () => {
+    expect(morningFor('first', 5)).toBe(morningFor('first', 5));
+    expect(morningFor('first', -3)).toBe(morningFor('first', 1));
   });
 });

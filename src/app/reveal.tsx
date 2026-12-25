@@ -44,10 +44,9 @@ import { mergeDevotionalLifecycle } from '@/lib/devotional-lifecycle';
 import { reportReadyPushForLockedDay } from '@/lib/day-unlock-telemetry';
 import { Type, Typography } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { DawnEdge } from '@/components/light/DawnEdge';
-import { RevealBackdrop } from '@/components/reveal/RevealBackdrop';
-import { getDailyRevealVariant } from '@/lib/reveal-variant';
-import { Ease, Loop, Spring, beat, Delay, Move } from '@/constants/animations';
+import { MorningLines } from '@/components/reveal/MorningLines';
+import { morningFor } from '@/lib/reveal-variant';
+import { Ease, Loop, Narrative, Spring, beat, carriedOn, Delay, Move } from '@/constants/animations';
 import { Spacing, IconSize, IconWeight, Reach } from '@/constants/spacing';
 import { Touch } from '@/lib/haptics';
 
@@ -57,6 +56,8 @@ const COMMIT_THRESHOLD = -120;
 
 // Spring config — critically-damped (damping 30, stiffness 200, mass 1 = slightly overdamped)
 const CURTAIN_SPRING = Spring.snappy;
+/** Once it is let go past the threshold it leaves without hurry, so the light behind it can go too (ms). */
+const CURTAIN_LEAVES = Narrative.linger;
 
 /**
  * Pull the series a ready push names onto this device. A failure leaves the
@@ -246,6 +247,7 @@ export default function RevealScreen() {
 
   // ─── Draggable curtain lift ────────────────────────────────────
   const translateY = useSharedValue(0);
+  const leaving = useSharedValue(false);
   const hasNavigated = useRef(false);
   const transitionResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -375,6 +377,20 @@ export default function RevealScreen() {
     Touch.press();
   }, []);
 
+  /** Lifts the curtain away and then opens the reading. Once it is leaving, no other touch can hold it back. */
+  const leave = useCallback((velocityY: number) => {
+    'worklet';
+    if (leaving.value) return;
+    leaving.value = true;
+    const way = -screenHeight - translateY.value;
+    const speed = way < 0 ? (velocityY / way) * (CURTAIN_LEAVES / 1000) : 0;
+    translateY.value = withTiming(-screenHeight, { duration: CURTAIN_LEAVES, easing: carriedOn(speed) }, (finished) => {
+      if (finished) {
+        runOnJS(navigateToReading)();
+      }
+    });
+  }, [leaving, navigateToReading, screenHeight, translateY]);
+
   const createPanGesture = useCallback(
     (enabled: boolean) =>
       Gesture.Pan()
@@ -384,6 +400,7 @@ export default function RevealScreen() {
           didTickCommit.value = 0;
         })
         .onUpdate((event) => {
+          if (leaving.value) return;
           // Clamp to upward only
           translateY.value = reducedMotion ? 0 : Math.min(0, event.translationY);
 
@@ -400,23 +417,20 @@ export default function RevealScreen() {
           }
         })
         .onEnd((event) => {
+          if (leaving.value) return;
           if (event.translationY < COMMIT_THRESHOLD) {
             if (reducedMotion) {
               runOnJS(navigateToReading)();
               return;
             }
-            // Past threshold — spring off screen, then navigate after curtain clears
-            translateY.value = withSpring(-screenHeight, CURTAIN_SPRING, (finished) => {
-              if (finished) {
-                runOnJS(navigateToReading)();
-              }
-            });
+            // Past threshold — off the screen, then navigate after curtain clears
+            leave(event.velocityY);
           } else {
             // Before threshold — spring back
             translateY.value = reducedMotion ? 0 : withSpring(0, CURTAIN_SPRING);
           }
         }),
-    [navigateToReading, fireApproachHaptic, fireCommitHaptic, didTickApproach, didTickCommit, translateY, screenHeight, reducedMotion],
+    [navigateToReading, fireApproachHaptic, fireCommitHaptic, didTickApproach, didTickCommit, translateY, leave, leaving, reducedMotion],
   );
   const isPullingSeries = pullingSeriesId !== null;
   const panGesture = useMemo(
@@ -437,19 +451,15 @@ export default function RevealScreen() {
   // button below, both land here. Mirrors the swipe-commit path (curtain
   // lifts, then navigates) so the two ways in feel like the same action.
   const activateReveal = useCallback(() => {
-    if (hasNavigated.current || isPullingSeries) return;
+    if (hasNavigated.current || leaving.value || isPullingSeries) return;
     Touch.press();
     AccessibilityInfo.announceForAccessibility('Revealing today’s reading');
     if (reducedMotion) {
       navigateToReading();
       return;
     }
-    translateY.value = withSpring(-screenHeight, CURTAIN_SPRING, (finished) => {
-      if (finished) {
-        runOnJS(navigateToReading)();
-      }
-    });
-  }, [reducedMotion, navigateToReading, translateY, screenHeight, isPullingSeries]);
+    leave(0);
+  }, [reducedMotion, navigateToReading, leave, leaving, isPullingSeries]);
 
   const onScatterComplete = useCallback(() => {
     onTitleComplete();
@@ -486,9 +496,8 @@ export default function RevealScreen() {
         }}
       >
         {revealTarget && (
-          <RevealBackdrop variant={getDailyRevealVariant(revealTarget.devotionalId, revealTarget.dayNumber)} />
+          <MorningLines name={morningFor(revealTarget.devotionalId, revealTarget.dayNumber)} lift={translateY} enough={COMMIT_THRESHOLD} still={reducedMotion} />
         )}
-        <DawnEdge lift={translateY} enough={COMMIT_THRESHOLD} />
         {/* Main content — centered */}
         <ScrollView
           style={{ flex: 1 }}

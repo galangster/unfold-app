@@ -4,7 +4,8 @@ import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { CompletionCelebration } from '../CompletionCelebration';
 import { Daybreak } from '@/constants/light';
-import { landFor } from '@/lib/day-lands';
+import { answersTouch, landFor } from '@/lib/day-lands';
+import type { Rippling } from '@/components/light/useRipples';
 import { skyFigureFor } from '@/lib/sky-figures';
 
 const mockScene = jest.fn();
@@ -29,6 +30,7 @@ jest.mock('react-native-reanimated', () => ({
   useSharedValue: (value: number) => require('react').useRef({ value }).current,
   useAnimatedStyle: () => ({}),
   interpolate: () => 1,
+  ReduceMotion: { Never: 'never' },
   withTiming: (value: number) => value,
   Easing: { bezier: () => (value: number) => value, out: (value: unknown) => value, in: (value: unknown) => value, inOut: (value: unknown) => value, cubic: 'cubic' },
 }));
@@ -186,4 +188,33 @@ it('does not play when Reduce Motion is turned off under it', () => {
   mockReduced = false;
   screen.rerender(finish());
   expect(scene()).toMatchObject({ hurried: true, settled: true });
+});
+
+describe('a finger on the land', () => {
+  const place = (over: object) => ({ nativeEvent: { locationX: 100, locationY: 200, ...over } });
+  // The first day of the synthetic series whose land answers.
+  const answering = Array.from({ length: 30 }, (_, i) => i + 1).find((n) => answersTouch(landFor('synthetic', n)))!;
+  const resting = Array.from({ length: 30 }, (_, i) => i + 1).find((n) => !answersTouch(landFor('synthetic', n)))!;
+  const on = (n: number) => day({ sky: { ...sky, day: n, kept: Array.from({ length: 30 }, () => true) } });
+
+  it('is only listened to once the scene is over, and never skips, closes or presses anything', () => {
+    const screen = on(answering);
+    expect(screen.queryByTestId('finish-touch')).toBeNull();
+    arrive();
+    const land = screen.getByTestId('finish-touch');
+    expect(scene().touches.map((touch: Rippling) => touch.gone.value)).toEqual([1, 1, 1, 1]);
+    act(() => { land.props.onTouchStart(place({})); });
+    expect(scene().touches[0]).toMatchObject({ x: { value: 100 }, y: { value: 200 } });
+    expect(scene().hurried).toBe(false);
+    expect(primary).not.toHaveBeenCalled();
+    // It only listens, so the page under it still scrolls.
+    expect(land.props.onStartShouldSetResponder).toBeUndefined();
+    expect(land.props.onMoveShouldSetResponder).toBeUndefined();
+  });
+
+  it('does nothing on a land that does not answer', () => {
+    const screen = on(resting);
+    arrive();
+    expect(screen.queryByTestId('finish-touch')).toBeNull();
+  });
 });

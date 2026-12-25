@@ -88,7 +88,6 @@ const DESIGN_TOKEN_EXEMPT = [
   "src/components/EmberSystem.tsx",
   "src/components/book/useBookPageOpening.ts",
   "src/components/companion/CompanionAvatar.tsx",
-  "src/components/home/TodayCompletionRive.tsx",
 ];
 
 /**

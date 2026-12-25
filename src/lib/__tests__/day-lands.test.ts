@@ -1,5 +1,5 @@
 import type { CanvasKit, CanvasKitInitOptions } from 'canvaskit-wasm';
-import { LANDS, landFor, type LandName } from '@/lib/day-lands';
+import { LANDS, answersTouch, landAfter, landFor, type LandName } from '@/lib/day-lands';
 import { drawStone, isStone } from '@/lib/land-stone';
 import { SKY_FIGURES, planSky, skyGeometry } from '@/lib/sky-figures';
 
@@ -37,12 +37,22 @@ describe('landFor', () => {
   });
 });
 
+it('goes through every land but the last one in turn once a series is finished, one a day', () => {
+  const others = LANDS.filter((land) => land !== 'lake');
+  const start = Math.ceil(20_000 / others.length) * others.length;
+  const after = (day: number) => landAfter('a-series', day, 'lake');
+  expect(others.map((_, i) => after(start + i)).sort()).toEqual([...others].sort());
+  for (let day = start; day < start + 120; day += 1) expect(after(day)).not.toBe(after(day + 1));
+});
+
 it('has a line kit that can be drawn with on its own', () => {
   const { FIELD_KIT } = jest.requireActual('@/components/light/light-lines') as typeof import('@/components/light/light-lines');
   const scene = 'half4 main(float2 p) { return lay(p, reached(0.5, u_t), ink(p.y, 1.0) * comet(p.x, 4.0) * ends(p.x)); }';
   expect(kit.RuntimeEffect.Make(FIELD_KIT + scene, (error) => { throw new Error(error); })).toBeTruthy();
 });
 
+/** A touch with nothing left of it. */
+const GONE = [100, 200, 1];
 const FLOATS: Record<string, number> = { float: 1, float2: 2, float3: 3, float4: 4 };
 const effects = new Map<LandName, ReturnType<CanvasKit['RuntimeEffect']['Make']>>();
 /** Made once: it is the slow part. */
@@ -51,13 +61,14 @@ function effectOf(name: LandName) {
   return effects.get(name)!;
 }
 /** What one land looks like on one page, `told` of the way through its story. */
-function draw(name: LandName, page: { width: number; height: number }, told: number, at = SCALE) {
+function draw(name: LandName, page: { width: number; height: number }, told: number, at = SCALE, touch: readonly number[] = GONE, hush = 0) {
   const { width, horizon, deep, clear } = space(page);
   const effect = effectOf(name);
   const door = isStone(name) ? drawStone(name, { width, horizon, deep, clear }).door : [0, 0, 1];
   const given: Record<string, readonly number[]> = {
     u_size: [width, horizon + deep], u_horizon: [horizon], u_deep: [deep], u_sun: [width / 2, horizon - 60], u_t: [7.5], u_px: [1 / at],
     u_lit: [0.6], u_sky: [0.3], u_tall: [Math.min(1, clear / 90)], u_told: [told], u_door: door, u_light: [1, 1, 1, 1], u_page: [0, 0, 0, 1],
+    u_touch0: touch, u_touch1: GONE, u_touch2: GONE, u_touch3: GONE, u_hush: [hush],
   };
   // In the order the shader asks for them.
   const uniforms = [...landSource(name).matchAll(/uniform (float\d?) (u_\w+);/g)].flatMap(([, type, asked]) => {
@@ -106,6 +117,37 @@ describe.each(LANDS)('%s', (name) => {
     }
     expect([...hidden]).toEqual([]);
   });
+});
+
+describe.each(LANDS.filter(answersTouch))('a finger on %s', (name) => {
+  const page = { width: 393, height: 358 };
+  const seen = (touch?: readonly number[], hush?: number) => {
+    const { pixels } = draw(name, page, 1, 0.5, touch, hush);
+    let light = 0;
+    for (let i = 0; i < pixels.length; i += 4) light += pixels[i];
+    return { pixels, light };
+  };
+  // In the sky, and on the ground or the water.
+  it.each([[200, 300], [250, 385]])('at %i, %i lights the lines and leaves them as they were, also where nothing may move', (x, y) => {
+    const before = seen([x, y, 1]);
+    for (const hush of [0, 1]) {
+      expect(seen([x, y, 0.25], hush).light).toBeGreaterThan(before.light * 1.004);
+      expect(Buffer.compare(Buffer.from(seen([x, y, 0], hush).pixels), Buffer.from(before.pixels))).toBe(0);
+    }
+  });
+});
+
+it.each(LANDS.filter(answersTouch))('where nothing may move, a finger on %s lights only what is already drawn', (name) => {
+  const page = { width: 393, height: 358 };
+  const [before, after] = [1, 0.12].map((gone) => draw(name, page, 1, 1, [200, 200, gone], 1).pixels);
+  let drawn = 0;
+  for (let i = 0; i < before.length; i += 4) if (before[i] === 0 && after[i] > 40) drawn += 1;
+  expect(drawn).toBe(0);
+});
+
+it('asks nothing of a finger where the land does not answer one', () => {
+  const own = (name: LandName) => landSource(name).split('half4 main')[1];
+  for (const name of LANDS) expect([name, /touched|u_touch/.test(own(name))]).toEqual([name, answersTouch(name)]);
 });
 
 // A phone may draw nothing at all for a power of a number under zero, which is one whole side of these.

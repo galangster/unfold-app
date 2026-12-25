@@ -39,15 +39,13 @@ import {
   PENDING_INITIAL_RESUME_CTA,
   PENDING_INITIAL_RESUME_TITLE,
 } from '@/lib/support-clarity';
-import { HERO_GROUND } from '@/constants/today-surfaces';
-import { HeroGround } from './HeroGround';
 import { useCompletedDayReflection } from './use-completed-day-reflection';
 import type { DevotionalCardState } from './compute-devotional-state';
 import type { NextPick } from '@/lib/store';
 import { DayLand } from '@/components/light/DayLand';
 import { DaySky } from '@/components/light/DaySky';
 import { landEffect } from '@/components/light/land-shaders';
-import { landFor } from '@/lib/day-lands';
+import { landAfter, landFor } from '@/lib/day-lands';
 import { Unveil } from '@/components/light/Unveil';
 import { smartQuotes } from '@/lib/smart-quotes';
 import { lineToCarry } from '@/lib/reading-ending';
@@ -73,7 +71,8 @@ interface Props {
   isReturningUser?: boolean;
   gateCreation?: () => boolean;
   storedPick?: NextPick | null;
-  ambienceVisible?: boolean;
+  /** The calendar day, from the day after a series was finished: its picture then stands over another land each day. */
+  landDay?: number;
   /** Resume a first-series request without replacing a readable current series. */
   nonblockingResume?: { onResume: () => void } | null;
   /** Drop the tall hero min-height in the Today split so the column can size to copy. */
@@ -240,10 +239,11 @@ interface SkyRoom {
   sceneHeight: number;
   seriesKey: string;
   readDays?: readonly number[];
+  landDay?: number;
 }
 
 /** Every state without a reading to open: the same sky, one title, one quiet line and what can be done. */
-function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = false, overArt = false, title, line, children }: {
+function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = false, title, line, children }: {
   room: SkyRoom;
   /** Days in the series. Without a series the sky has no stars yet. */
   total?: number;
@@ -252,7 +252,6 @@ function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = fal
   dawn: 'waits' | 'rests';
   /** Every day was read, so the stars have become their picture. */
   whole?: boolean;
-  overArt?: boolean;
   title: string;
   line: string;
   children?: React.ReactNode;
@@ -260,28 +259,25 @@ function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = fal
   const { colors } = useTheme();
   return (
     <>
-      {overArt ? <View style={{ height: room.sceneHeight }} /> : (
-        <HeroSky
-          width={room.width}
-          height={room.sceneHeight}
-          seriesKey={room.seriesKey}
-          total={total}
-          readDays={total > 0 ? room.readDays : undefined}
-          daysCompleted={daysRead}
-          next={next}
-          dawn={dawn}
-          whole={whole}
-          label={keptLabel(daysRead, total)}
-          progress={total > 0 ? (daysRead / total) * 100 : 0}
-        />
-      )}
-      <HeroGround active={overArt} centered>
-        <View style={styles.heroWords}>
-          <Text accessibilityRole="header" style={[styles.quietTitle, { color: colors.text }]}>{title}</Text>
-          <Text style={[styles.quietLine, { color: colors.textMuted }]}>{line}</Text>
-          {children ? <View style={styles.heroActions}>{children}</View> : null}
-        </View>
-      </HeroGround>
+      <HeroSky
+        width={room.width}
+        height={room.sceneHeight}
+        seriesKey={room.seriesKey}
+        total={total}
+        readDays={total > 0 ? room.readDays : undefined}
+        daysCompleted={daysRead}
+        next={next}
+        dawn={dawn}
+        whole={whole}
+        landDay={room.landDay}
+        label={keptLabel(daysRead, total)}
+        progress={total > 0 ? (daysRead / total) * 100 : 0}
+      />
+      <View style={styles.heroWords}>
+        <Text accessibilityRole="header" style={[styles.quietTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.quietLine, { color: colors.textMuted }]}>{line}</Text>
+        {children ? <View style={styles.heroActions}>{children}</View> : null}
+      </View>
     </>
   );
 }
@@ -588,18 +584,16 @@ function JourneyCompleteCreateAction({ onCreateNew }: { onCreateNew: () => void 
   );
 }
 
-function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation, storedPick, ambienceVisible, room, total }: {
+function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation, storedPick, room, total }: {
   seriesTitle: string;
   subtitle: string;
   onCreateNew: () => void;
   gateCreation?: () => boolean;
   storedPick?: NextPick | null;
-  /** Art stands behind the page, so the words need a ground and the sky stays clear for it. */
-  ambienceVisible: boolean;
   room: SkyRoom;
   total: number;
 }) {
-  const pictured = !ambienceVisible && isPictureWhole(total, room.readDays);
+  const pictured = isPictureWhole(total, room.readDays);
   return (
     <View>
       <QuietScene
@@ -608,8 +602,7 @@ function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation
         daysRead={room.readDays?.length ?? total}
         dawn="rests"
         whole={pictured}
-        overArt={ambienceVisible}
-        title={ambienceVisible ? 'Carry the thread forward.' : pictured ? `Your ${total === 1 ? 'day' : 'days'} drew ${skyFigureFor(room.seriesKey).name}.` : seriesTitle}
+        title={pictured ? `Your ${total === 1 ? 'day' : 'days'} drew ${skyFigureFor(room.seriesKey).name}.` : seriesTitle}
         line={subtitle}
       />
       {/* The recommendation carries the next step, with one link to create a
@@ -624,10 +617,7 @@ function JourneyCompleteState({ seriesTitle, subtitle, onCreateNew, gateCreation
           storedPick={storedPick}
         />
       </View>
-      {/* The ground fades in above its box, so it starts clear of the card over it. */}
-      <HeroGround active={ambienceVisible} centered style={ambienceVisible ? styles.doorOverArt : undefined}>
-        <FeelingDoor style={styles.emptyDoor} />
-      </HeroGround>
+      <FeelingDoor style={styles.emptyDoor} />
     </View>
   );
 }
@@ -841,7 +831,7 @@ function dayUnderTitle(dayLabel: string, framing: { short: string; label: string
 }
 
 /** The sky over the words: the same series always draws the same picture. */
-function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, next, dawn, whole = false, label, progress }: {
+function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, next, dawn, whole = false, landDay, label, progress }: {
   width: number;
   height: number;
   seriesKey: string;
@@ -853,14 +843,18 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   next: number;
   dawn: 'waits' | 'rests';
   whole?: boolean;
+  landDay?: number;
   label: string;
   progress: number;
 }) {
+  const { reducedMotion } = useAccessibleAnimation();
   const place = useRef<View>(null);
   const shown = useSharedValue(1);
   const kept = Array.from({ length: total }, (_, i) => (readDays ? readDays.includes(i + 1) : i < daysCompleted));
   const latest = readDays ? readDays.at(-1) ?? 0 : daysCompleted;
-  const land = dawn === 'rests' && latest > 0 ? landFor(seriesKey, latest) : null;
+  const awake = landDay !== undefined;
+  const lastLand = dawn === 'rests' && latest > 0 ? landFor(seriesKey, latest) : null;
+  const land = lastLand && awake ? landAfter(seriesKey, landDay, lastLand) : lastLand;
   return (
     <View
       ref={place}
@@ -877,8 +871,8 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
       style={styles.heroSky}
     >
       <DaySky width={width} height={height} figure={skyFigureFor(seriesKey)} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined} open={land !== null && landEffect(land) !== null}>
-        {/* The land the last sun came up over, with a little of its light. */}
-        {land ? <DayLand name={land} width={width} height={height} still quiet /> : null}
+        {/* The land the last sun came up over, with a little of its light. Once the series is finished its lines go on. */}
+        {land ? <DayLand key={land} name={land} width={width} height={height} over still={!awake || reducedMotion} quiet={!awake} /> : null}
       </DaySky>
     </View>
   );
@@ -898,7 +892,7 @@ export function DevotionalCard({
   isReturningUser,
   gateCreation,
   storedPick,
-  ambienceVisible = false,
+  landDay,
   nonblockingResume = null,
   relaxHeroMinHeight = false,
   availableWidth,
@@ -918,7 +912,7 @@ export function DevotionalCard({
   const width = availableWidth ?? windowWidth;
   const seriesKey = seriesId ?? ('dayData' in state ? state.dayData.devotionalId : undefined)
     ?? ('seriesTitle' in state ? state.seriesTitle : 'empty');
-  const room: SkyRoom = { width, sceneHeight, seriesKey, readDays };
+  const room: SkyRoom = { width, sceneHeight, seriesKey, readDays, landDay };
   const identityKey = progressIdentity ?? '';
   // Keep the context captured by the field's focus event until editing ends.
   const [focusedCard, setFocusedCard] = useState<{
@@ -969,9 +963,7 @@ export function DevotionalCard({
         reservesReadySpace && !relaxHeroMinHeight && { minHeight: heroMinHeight }]}
     >
       {nonblockingResume && cardState.type !== 'pending-initial-resume' ? (
-        <HeroGround active={ambienceVisible} centered>
-          <NonblockingInitialResume onResume={nonblockingResume.onResume} />
-        </HeroGround>
+        <NonblockingInitialResume onResume={nonblockingResume.onResume} />
       ) : null}
       {cardState.type === 'empty' && (
         <EmptyState
@@ -1001,7 +993,6 @@ export function DevotionalCard({
           onCreateNew={cardState.onCreateNew}
           gateCreation={gateCreation}
           storedPick={storedPick}
-          ambienceVisible={ambienceVisible}
           room={room}
           total={totalDays}
         />
@@ -1102,7 +1093,6 @@ const styles = StyleSheet.create({
   },
 
   emptyDoor: { marginTop: Spacing['3'] },
-  doorOverArt: { marginTop: HERO_GROUND.featherTop },
   heroReturns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 
   heroFollowCard: {

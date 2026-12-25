@@ -77,7 +77,7 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@/components/icons', () => ({ CaretUp: () => null }));
 jest.mock('@/components/ScatterTitle', () => ({ ScatterTitle: () => null }));
 jest.mock('@/components/ShimmerText', () => ({ ShimmerText: () => null }));
-jest.mock('@/components/reveal/RevealBackdrop', () => ({ RevealBackdrop: () => null }));
+jest.mock('@/components/reveal/MorningLines', () => ({ MorningLines: () => null }));
 jest.mock('@/hooks/useSuccessRevealCue', () => ({ useSuccessRevealCue: () => undefined }));
 jest.mock('@/hooks/useRevealActivity', () => ({ useRevealActivity: () => true }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));

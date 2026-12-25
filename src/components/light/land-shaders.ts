@@ -1,5 +1,5 @@
 import type { LandName } from '@/lib/day-lands';
-import { LINE_KIT, lineEffect } from './light-lines';
+import { LINE_KIT, TOUCH_KIT, lineEffect } from './light-lines';
 
 /**
  * The lands a day's sun comes up over, drawn by the graphics chip. Every line is
@@ -22,9 +22,23 @@ uniform float3 u_door;     // the middle, foot and half width of the first arch
 layout(color) uniform float4 u_light;
 layout(color) uniform float4 u_page;
 
-${LINE_KIT}
+${LINE_KIT}${TOUCH_KIT}
 // How much of the day's light has come to a place in this land.
 float come(float at) { return reached(at, u_told); }
+// All that touches give a place in the sky, or on anything upright.
+float touched(float2 p) {
+  return ring(length(p - u_touch0.xy), u_touch0.z) + ring(length(p - u_touch1.xy), u_touch1.z)
+    + ring(length(p - u_touch2.xy), u_touch2.z) + ring(length(p - u_touch3.xy), u_touch3.z);
+}
+// The empty sky takes a little of their light too, so a finger is answered wherever it lands.
+// Light this thin is less than one step of color in places, so it is scattered, or its edge would show as a dark ring.
+// On paper it would only look like a stain, so there the lines answer alone.
+float airy(float hand, float2 p) {
+  if (hand < 0.004 || u_page.r > 0.5) { return 0.0; }
+  return max(0.0, clamp(hand, 0.0, 1.0) * 0.11 * u_lit + grain(p).x);
+}
+// How far off a touch is over flat ground or water, which is seen from low down.
+float over(float2 p, float2 touch) { return length((p - touch) * float2(1.0, 3.1)); }
 `;
 
 const LANDS: Record<LandName, string> = {
@@ -86,7 +100,20 @@ half4 main(float2 p) {
 }
 `,
   lake: `
-// Rings going out from the sun, over still water.
+// Rings going out from the sun, over still water. A finger sends its own: across the water, or through the sky.
+float2 wake(float2 p, float3 touch, float water) {
+  if (touch.z >= 1.0 || touch.y < water) { return float2(0.0); }
+  float r = over(p, touch.xy);
+  return float2(ring(r, touch.z), swelling(r, touch.z));
+}
+// In the sky it is a ring like the sun's, and a fainter one behind it.
+float2 above(float2 p, float3 touch, float water) {
+  if (touch.z >= 1.0 || touch.y >= water) { return float2(0.0); }
+  float r = length(p - touch.xy);
+  float d = past(r, touch.z);
+  float drawn = ink(abs(d), 1.0) + (ink(abs(d + 30.0), 1.0) * 0.45 + ink(abs(d + 60.0), 1.0) * 0.2) * step(30.0, r);
+  return float2(ring(r, touch.z), drawn * felt(touch.z) * smoothstep(6.0, 40.0, r) * (1.0 - u_hush));
+}
 half4 main(float2 p) {
   float water = u_horizon + 2.0;
   float deep = p.y - water;
@@ -103,25 +130,31 @@ half4 main(float2 p) {
   float run = comet(atan(v.y, v.x) / 6.2831853 * dir - u_t * 0.07 + id * 0.381, 4.0);
   float far = smoothstep(30.0, 60.0, r) * exp(-r / (u_size.x * 0.52));
   float l = (ink(d, 1.0) * (0.30 + run * 1.7) + exp(-d * d / 10.0) * run * 0.4) * far * u_sky * step(deep, 0.0);
+  if (deep < 0.0) {
+    float2 hand = above(p, u_touch0, water) + above(p, u_touch1, water) + above(p, u_touch2, water) + above(p, u_touch3, water);
+    l = l * (1.0 + hand.x * 5.0) + hand.y * 0.85 * u_lit + airy(hand.x, p);
+  }
   float a = clamp(l, 0.0, 1.0);
   float3 col = u_light.rgb;
   if (deep > 0.0) {
     // Still water: one long swell after another, wider apart as they come near.
     float glow = exp(-deep / 34.0) * (1.0 - smoothstep(u_deep * 0.4, u_deep, deep)) * exp(-x * x * 9.0) * 0.20 * u_lit;
     float s = glow;
+    float2 hand = wake(p, u_touch0, water) + wake(p, u_touch1, water) + wake(p, u_touch2, water) + wake(p, u_touch3, water);
+    s += hand.x * 0.10 * u_lit;
     for (int k = 1; k < 13; k++) {
       float i = float(k); float n = i / 12.0;
       float base = (2.6 * i + 0.34 * i * i) * u_deep / 74.0;
       float swell = sin(x * (13.0 - n * 7.0) + u_t * (0.55 - n * 0.15) + i * 0.5) * 0.6 + sin(x * (7.0 - n * 3.0) - u_t * 0.42 + i * 0.8) * 0.4;
       float h = mix(0.5, 2.6, n);
-      float f = base + swell * h;
+      float f = base + swell * h + hand.y * mix(0.8, 3.0, n);
       float dd = abs(deep - f) * 0.985;
       // The sun lies in the middle of them, and widens toward the reader.
       float wide = mix(0.045, 0.20, n) * (1.0 + 0.35 * sin(i * 2.4 + u_t * 0.9));
       float sun = exp(-x * x / (wide * wide));
       float run2 = comet(p.x / u_size.x * 0.55 * (mod(i, 2.0) < 1.0 ? 1.0 : -1.0) - u_t * 0.06 + i * 0.381, 6.0);
       float fade = 1.0 - smoothstep(0.5, 1.0, n);
-      s += (ink(dd, mix(0.7, 1.2, n) + sun * 0.9) * (0.13 + sun * 0.85 + run2 * 0.75) + exp(-dd * dd / 9.0) * (sun * 0.22 + run2 * 0.12)) * fade * u_lit * ends(p.x / u_size.x);
+      s += (ink(dd, mix(0.7, 1.2, n) + sun * 0.9) * (0.13 + sun * 0.85 + run2 * 0.75 + hand.x * 1.1) + exp(-dd * dd / 9.0) * (sun * 0.22 + run2 * 0.12)) * fade * u_lit * ends(p.x / u_size.x);
     }
     a = 1.0; col = mix(u_page.rgb, u_light.rgb, clamp(s, 0.0, 1.0));
   }
@@ -273,12 +306,14 @@ half4 main(float2 p) {
   stars: `
 float draw(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 // More stars than anyone can count, each leaving its own arc round one point.
+// Under a finger they shine, and the light goes out from star to star.
 half4 main(float2 p) {
   float2 v = p - float2(u_size.x * 0.5, u_horizon - u_size.x * 0.13);
   float r = length(v);
   float gap = 8.5;
   float id = floor(r / gap);
   float shade = 0.0;
+  float hand = touched(p);
   float turn = atan(v.y, v.x) / 6.2831853;
   for (int k = 0; k < 2; k++) {
     float n = id * 2.0 + float(k);
@@ -288,7 +323,7 @@ half4 main(float2 p) {
     // Two stars to an arc's circle. They come out one by one, and draw out a little further as the night goes on.
     float part = fract(s * 2.0);
     float which = n * 2.0 + floor(s * 2.0);
-    float reach = mix(0.10, 0.55, draw(which + 7.0)) * mix(0.8, 1.0, u_told);
+    float reach = mix(0.10, 0.55, draw(which + 7.0)) * mix(0.8, 1.0, u_told) * (1.0 + hand * 0.8 * (1.0 - u_hush));
     float tail = 1.0 - (1.0 - part) / max(reach, 0.001);
     float along = clamp(tail, 0.0, 1.0);
     float bright = mix(0.22, 1.0, pow(draw(which + 3.0), 3.0)) * come(draw(which + 5.0));
@@ -297,7 +332,7 @@ half4 main(float2 p) {
     shade += exp(-(d * d + head * head) / 2.2) * bright * 1.1 + exp(-(d * d + head * head) / 22.0) * bright * 0.30;
   }
   float far = smoothstep(18.0, 60.0, r) * exp(-r / (u_size.x * 0.62));
-  float a = clamp(shade * far * 1.5 * u_sky, 0.0, 1.0);
+  float a = clamp(shade * far * (1.5 + hand * 12.0) * u_sky + airy(hand, p), 0.0, 1.0);
   float3 col = u_light.rgb * a;
   if (p.y < u_horizon - 58.0) { return half4(half3(col), half(a)); }
   // Low ground, so the whole of it is sky.
@@ -310,7 +345,7 @@ half4 main(float2 p) {
     float near = exp(-x * x * 2.2);
     col = mix(col, mix(u_page.rgb, u_light.rgb, exp(-max(under, 0.0) / 20.0) * (0.05 + 0.2 * near) * u_lit), body); a = mix(a, 1.0, body);
     float run = comet(p.x / u_size.x * 0.6 * (mod(i, 2.0) < 1.0 ? 1.0 : -1.0) - u_t * 0.06 + i * 0.381, 5.0);
-    float s = clamp(ink(abs(under), 1.0) * (0.22 + 0.3 * near + run * 0.8) * u_lit, 0.0, 1.0);
+    float s = clamp(ink(abs(under), 1.0) * (0.22 + 0.3 * near + run * 0.8 + hand * 0.7) * u_lit, 0.0, 1.0);
     col = mix(col, u_light.rgb, s); a = mix(a, 1.0, s);
   }
   float stays = (1.0 - smoothstep(u_horizon + u_deep * 0.3, u_horizon + u_deep, p.y));
@@ -378,14 +413,20 @@ half4 main(float2 p) {
 `,
   field: `
 // Furrows running to where the sun comes up, and the ripe ears nearest to us.
+// A finger sends a breath of wind through it: the ears lean away and come back.
+float breath(float2 ear, float3 touch) {
+  float2 v = ear - touch.xy;
+  return ring(length(v), touch.z) * clamp(v.x / 40.0, -1.0, 1.0) * (1.0 - u_hush);
+}
 half4 main(float2 p) {
   float mid = p.x - u_size.x * 0.5;
   float x = mid / u_size.x * 2.0;
   float unit = min(1.5, u_size.x / 393.0);
   float brow = u_horizon - 4.0 * u_tall - x * x * 12.0;
-  if (brow - p.y > 112.0 * unit) { return half4(0.0); }
+  float air = airy(touched(p), p);
+  if (brow - p.y > 112.0 * unit) { return half4(half3(u_light.rgb * air), half(air)); }
   float down = p.y - brow;
-  float3 col = float3(0.0); float a = 0.0;
+  float3 col = u_light.rgb * air; float a = air;
   if (down > -2.0) {
     // How near the ground is here: 0 at the horizon.
     float near = max(down, 0.0) / (u_deep + 14.0);
@@ -397,7 +438,8 @@ half4 main(float2 p) {
     float gust = 0.5 + 0.5 * sin(near * 7.0 - x * 2.4 - u_t * 0.9);
     float run = comet(1.0 - near * 0.7 - u_t * 0.10 + row * 0.381, 3.0);
     float sun = exp(-x * x * 3.2);
-    float l = ink(d, 0.9) * (0.10 + 0.24 * sun + gust * 0.16 + run * 0.6) + exp(-d * d / 7.0) * run * 0.16;
+    float hand = ring(over(p, u_touch0.xy), u_touch0.z) + ring(over(p, u_touch1.xy), u_touch1.z) + ring(over(p, u_touch2.xy), u_touch2.z) + ring(over(p, u_touch3.xy), u_touch3.z);
+    float l = ink(d, 0.9) * (hand * 0.9 + 0.10 + 0.24 * sun + gust * 0.16 + run * 0.6) + exp(-d * d / 7.0) * run * 0.16;
     l *= smoothstep(0.02, 0.22, near) * (1.0 - smoothstep(0.62, 1.0, near));
     l += exp(-max(down, 0.0) / 9.0) * (0.05 + 0.26 * sun);
     l += ink(abs(down), 0.9) * (0.22 + 0.6 * sun);
@@ -415,12 +457,15 @@ half4 main(float2 p) {
     float u = h / tall;
     if (u > 1.16 || u < 0.0) { continue; }
     float gust = sin(u_t * 0.8 - side * (0.4 + n) * 1.3 + own) + 0.45 * sin(u_t * 1.37 + own * 6.0);
-    float lean = (gust * 5.0 + 7.0 - side * 5.0) * unit;
     float from = (0.40 + n * 0.56 + (own - 0.5) * 0.05) * u_size.x * 0.5 * side;
+    float2 head = float2(u_size.x * 0.5 + from, foot - tall * 0.8);
+    float blown = breath(head, u_touch0) + breath(head, u_touch1) + breath(head, u_touch2) + breath(head, u_touch3);
+    float lean = (gust * 5.0 + 7.0 - side * 5.0 + blown * 34.0) * unit;
     float along = lean * u * u;
     float slope = 2.0 * lean * u / tall;
     float dx = (mid - from - along) / sqrt(1.0 + slope * slope);
     float lit = (0.42 + 0.30 * own + 0.28 * smoothstep(0.2, 1.4, gust)) * smoothstep(0.02, 0.30, u) * come(n * 0.6 + u * 0.3);
+    lit *= 1.0 + touched(head) * 1.6;
     float stalk = ink(abs(dx), 1.0) * step(u, 0.98) * 0.62;
     // The ear: grains in pairs, each leaning out and up, smaller toward the tip.
     float size = 5.4 * unit;

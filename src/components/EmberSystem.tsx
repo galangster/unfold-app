@@ -388,7 +388,7 @@ function EmberStillPoster({
 }
 
 // ---------------------------------------------------------------------------
-// App-active gating (hoisted from AmbientArtCanvas)
+// App-active gating
 // ---------------------------------------------------------------------------
 
 function useIsAppActive(): boolean {

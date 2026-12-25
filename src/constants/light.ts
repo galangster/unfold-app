@@ -137,6 +137,20 @@ export const Flow = {
   frame: 1000 / 60,
 } as const;
 
+/** The curtain of a new day: `MorningLines`. */
+export const Dawning = {
+  /** The light comes into its lines over this long (ms). */
+  comes: 4200,
+} as const;
+
+/** What a finger sends through moving lines: `useRipples`. */
+export const Ripple = {
+  /** From the touch until the lines are as they were (ms). */
+  lasts: 5200,
+  /** A moving finger sends the next one after at least this long, and this far (ms, points). */
+  apart: { time: 700, way: 44 },
+} as const;
+
 /** A night sky. */
 export const Night = {
   /** The one star that falls, once, after the rest are out (ms). */
