@@ -42,7 +42,7 @@ const SETTING = {
   verseByVerse: false, showNumbers: true, chosen: '', marked: '', noted: '',
   dim: { value: 0 } as never,
   contentKey: '43:3:BSB:paragraphs', layoutKey: 'phone', side: 32, rootRef: { current: null },
-  onPress: jest.fn(), onHold: jest.fn(), onPlace: jest.fn(),
+  onPress: jest.fn(), onPlace: jest.fn(),
   fontSize: 20, lineHeight: 36, fontFamily: 'SourceSerif', fontScale: 1,
 };
 const LINES = [

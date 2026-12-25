@@ -43,7 +43,10 @@ export function followRoute(before: ReaderPlace, route: {
   const { number, routeVerse } = route;
   const isNewChapter = before.number !== number;
   const place: ReaderPlace = { ...before, number, routeVerse, turningTo: null };
-  if (isNewChapter && before.turningTo === number) return { ...place, target: null };
+  const { turningTo } = before;
+  // Quick flicks run ahead: the route can still show a chapter on the way to the one they turn to.
+  const isOnTheWay = turningTo !== null && Math.sign(turningTo - number) === Math.sign(number - before.number);
+  if (isNewChapter && (turningTo === number || isOnTheWay)) return { ...place, target: null, turningTo: isOnTheWay ? turningTo : null };
   if (isNewChapter) place.jumps += 1;
   const verse = route.verse ?? (isNewChapter ? route.savedVerse() : null);
   if (verse === null) return isNewChapter ? { ...place, target: null } : place;

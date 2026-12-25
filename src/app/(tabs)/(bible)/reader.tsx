@@ -35,7 +35,8 @@ import { useBibleChapter } from '@/hooks/useBibleChapter';
 import { buildBibleReaderLayoutKey, resolveBibleReaderLocation, resolveInitialVerseAnchor, resolveTargetVerse } from '@/lib/bible-reader-params';
 import { useBibleDb } from '@/hooks/useBibleDb';
 import { BIBLE_BOOKS, citationBookName, getNextChapter, getPreviousChapter, formatScriptureReference, quoteVerses } from '@/lib/bible-constants';
-import { chapterNumber } from '@/lib/bible-chapter-order';
+import { chapterAt, chapterNumber } from '@/lib/bible-chapter-order';
+import { holdsFrom, versesBetween } from '@/lib/bible-chosen-verses';
 import { followRoute, goToVerse, NOWHERE } from '@/lib/bible-place';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { passageReference, verseId, type VersePlace } from '@/lib/bible-study';
@@ -256,28 +257,33 @@ export default function BibleReaderScreen() {
 
   const writingRef = useRef(false);
   useEffect(() => { writingRef.current = noteOn !== null; }, [noteOn]);
+  // PERF: these two stay the same from chapter to chapter. A new one would draw every
+  // verse of the pages beside this one again, just as a page is turning.
+  const chosenRef = useRef({ number, verses: selectedVerses });
+  chosenRef.current = { number, verses: selectedVerses };
   const handleVersePress = useCallback((verseNum: number) => {
     if (writingRef.current) return;
     Touch.tap();
     stayAwake();
+    const page = chosenRef.current.number;
     setChosen((before) => {
-      const verses = new Set(before.number === number ? before.verses : NO_VERSES);
+      const verses = new Set(before.number === page ? before.verses : NO_VERSES);
       if (!verses.delete(verseNum)) verses.add(verseNum);
-      return { number, verses };
+      return { number: page, verses };
     });
-  }, [number, stayAwake]);
+  }, [stayAwake]);
 
-  /** Holding a verse takes everything from the verses already chosen up to it. */
-  const handleVerseHold = useCallback((verseNum: number) => {
+  /** Holding a verse takes everything from the verses already chosen up to it, and on to where the finger goes. */
+  const heldFromRef = useRef(1);
+  const handleVerseHold = useCallback((verseNum: number, starts: boolean) => {
     if (writingRef.current) return;
-    Touch.press();
-    setChosen((before) => {
-      const others = before.number === number ? before.verses : NO_VERSES;
-      const from = Math.min(verseNum, ...others);
-      const to = Math.max(verseNum, ...others);
-      return { number, verses: new Set(Array.from({ length: to - from + 1 }, (_, index) => from + index)) };
-    });
-  }, [number]);
+    stayAwake();
+    if (starts) {
+      Touch.press();
+      heldFromRef.current = holdsFrom(chosenRef.current.verses, verseNum);
+    }
+    setChosen({ number: chosenRef.current.number, verses: versesBetween(heldFromRef.current, verseNum) });
+  }, [stayAwake]);
 
   const showToast = useCallback((message: string) => setToast((last) => ({ message, made: (last?.made ?? 0) + 1 })), []);
   const hideToast = useCallback(() => setToast(null), []);
@@ -462,19 +468,17 @@ export default function BibleReaderScreen() {
   const prevChapter = useMemo(() => getPreviousChapter(bookId, chapter), [bookId, chapter]);
 
   /** The pager has turned the page. The route follows it. */
-  const navigateChapter = useCallback((dir: -1 | 1) => {
-    const beside = dir === 1 ? nextChapter : prevChapter;
-    if (!beside) return;
+  const navigateChapter = useCallback((turningTo: number, from: number) => {
+    const beside = chapterAt(turningTo);
     Touch.soft();
     stayAwake();
     keepUnsavedNote();
     clearSelection();
     bringBack();
-    const turningTo = chapterNumber(beside);
     setPlace((before) => ({ ...before, turningTo }));
-    setTrail((before) => turnPage(before, number, turningTo));
+    setTrail((before) => turnPage(before, from, turningTo));
     router.setParams({ bookId: String(beside.bookId), chapter: String(beside.chapter), verse: '1' });
-  }, [nextChapter, prevChapter, router, number, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
+  }, [router, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
 
   // Another tab can open a chapter here while verses of this one are chosen.
   const leaveVerses = useRef<() => void>(() => {});

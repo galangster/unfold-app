@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { StyleSheet, View, type NativeSyntheticEvent, type TextLayoutEventData, type TextStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { HOLD_MS } from '@/components/bible/useVerseHold';
 import { BibleVerseText } from '@/components/bible/BibleVerseText';
 import { INK_DRIES } from '@/components/light/InkStroke';
 import { MarkerInk } from '@/components/light/MarkerInk';
@@ -19,10 +20,8 @@ import type { BibleHighlightColor } from '@/lib/store';
 
 /** A finger that moves further than this is turning the page or scrolling, not choosing a verse. */
 const TAP_MAX_DISTANCE = 8;
-/** Long enough that a slow tap still chooses one verse. */
-const HOLD_MS = 380;
 /** How much of its ink a verse keeps while another one is chosen. */
-const RESTING_INK = 0.62;
+const RESTING_INK = 0.46;
 /** A line of poetry that wraps is set closer than two lines, so it reads as one. */
 const POETRY_LEADING = 1.45;
 /** The most of the page's margin that a psalm's verse numbers take. */
@@ -55,6 +54,8 @@ export interface ReaderInks {
 }
 
 export type VersePlace = { verse: number; opens: boolean; top: number; bottom: number };
+/** Where the block stands in the column, and which of its verses is under a finger there. */
+export type BlockPlace = { id: string; top: number; bottom: number; verseUnder: (x: number, y: number) => number | null };
 
 interface ReaderBlockProps extends ReaderPageType {
   block: BibleBlock;
@@ -75,8 +76,7 @@ interface ReaderBlockProps extends ReaderPageType {
   side: number;
   rootRef: React.RefObject<View | null>;
   onPress: (verse: number) => void;
-  onHold: (verse: number) => void;
-  onPlace: (contentKey: string, layoutKey: string, places: VersePlace[]) => void;
+  onPlace: (contentKey: string, layoutKey: string, places: VersePlace[], stands: BlockPlace) => void;
 }
 
 const NO_LINES: BibleSetLine[] = [];
@@ -194,7 +194,7 @@ function BlockInk({ inks, lines, type, fontSize, isDark, fontFamily }: {
  */
 export const ReaderBlock = React.memo(function ReaderBlock({
   block, inks, verseByVerse, showNumbers, chosen, marked, noted, dim, contentKey, layoutKey, side, rootRef,
-  onPress, onHold, onPlace, fontSize, lineHeight, fontFamily, fontScale,
+  onPress, onPlace, fontSize, lineHeight, fontFamily, fontScale,
 }: ReaderBlockProps) {
   const first = block.pieces[0];
   const nameSize = fontSize + NAME_STEP;
@@ -224,7 +224,7 @@ export const ReaderBlock = React.memo(function ReaderBlock({
   const report = useCallback(() => {
     const root = rootRef.current;
     if (!root) return;
-    boxRef.current?.measureLayout(root, (_x, y, _width, height) => {
+    boxRef.current?.measureLayout(root, (x, y, _width, height) => {
       const set = measuredLines.current;
       const total = runs.reduce((sum, run) => sum + run.text.length, 0);
       const topOf = (verse: number) => {
@@ -246,7 +246,10 @@ export const ReaderBlock = React.memo(function ReaderBlock({
           top: y + topOf(piece.verse),
           bottom: y + (next ? topOf(next.verse) + leading : height),
         };
-      }));
+      }), {
+        id: block.id, top: y, bottom: y + height,
+        verseUnder: (fingerX, fingerY) => verseAt(runs, measuredLines.current, fingerX - x, fingerY - y),
+      });
     }, () => {});
   }, [block, contentKey, layoutKey, leading, onPlace, rootRef, runs]);
 
@@ -304,35 +307,27 @@ export const ReaderBlock = React.memo(function ReaderBlock({
     opacity: press.value * (1 - dim.value * (1 - lit.value) * (1 - RESTING_INK)),
   }));
 
-  const answer = useCallback((x: number, y: number, held: boolean) => {
+  const answer = useCallback((x: number, y: number) => {
     const verse = verseAt(runs, measuredLines.current, x, y);
-    if (verse !== null) (held ? onHold : onPress)(verse);
-  }, [onHold, onPress, runs]);
+    if (verse !== null) onPress(verse);
+  }, [onPress, runs]);
 
-  const gesture = useMemo(() => Gesture.Race(
-    Gesture.LongPress()
-      .minDuration(HOLD_MS)
-      .maxDistance(TAP_MAX_DISTANCE)
-      .onStart((event) => {
-        'worklet';
-        runOnJS(answer)(event.x, event.y, true);
-      }),
-    Gesture.Tap()
-      .maxDuration(HOLD_MS)
-      .maxDistance(TAP_MAX_DISTANCE)
-      .onBegin(() => {
-        'worklet';
-        press.value = withTiming(PressOpacity.default, Move.answer);
-      })
-      .onEnd((event) => {
-        'worklet';
-        runOnJS(answer)(event.x, event.y, false);
-      })
-      .onFinalize(() => {
-        'worklet';
-        press.value = withTiming(1, Move.answer);
-      }),
-  ), [answer, press]);
+  // Holding a verse belongs to the page, since the finger goes on to other blocks.
+  const gesture = useMemo(() => Gesture.Tap()
+    .maxDuration(HOLD_MS)
+    .maxDistance(TAP_MAX_DISTANCE)
+    .onBegin(() => {
+      'worklet';
+      press.value = withTiming(PressOpacity.default, Move.answer);
+    })
+    .onEnd((event) => {
+      'worklet';
+      runOnJS(answer)(event.x, event.y);
+    })
+    .onFinalize(() => {
+      'worklet';
+      press.value = withTiming(1, Move.answer);
+    }), [answer, press]);
 
   const colorOf = ({ verse, said }: BibleRun) => {
     const { red, text } = inked.has(verse) ? inks.onInk : inks;

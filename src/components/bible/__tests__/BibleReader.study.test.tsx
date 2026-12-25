@@ -147,3 +147,17 @@ it('opens over the page where there is room for one, and moves beside it as the 
   turnWindow(1194, 834);
   expect(study()).toMatchObject({ visible: true, beside: { width: 597 }, passage: { reference: 'John 3:16' } });
 });
+
+it('hands every page the same verse handlers, so choosing a verse or turning a page draws no other verses again', () => {
+  const { onPressVerse, onHoldVerse } = page();
+  choose(16);
+  act(() => page().onHoldVerse(18, true));
+  expect([...page().chosen]).toEqual([16, 17, 18]);
+  act(() => page().onHoldVerse(17, false));
+  expect([...page().chosen]).toEqual([16, 17]);
+  act(() => pager().onTurn(1001, 1000));
+  expect(page().onPressVerse).toBe(onPressVerse);
+  expect(page().onHoldVerse).toBe(onHoldVerse);
+  choose(2);
+  expect([...page().chosen]).toEqual([2]);
+});

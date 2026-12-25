@@ -20,6 +20,13 @@ describe('where the Bible reader opens', () => {
     expect(turn(before, 1001)).toMatchObject({ number: 1001, jumps: before.jumps, target: null, turningTo: null });
   });
 
+  it('keeps the same pager while quick flicks run ahead of the route', () => {
+    const before = open(NOWHERE, 1000, 16);
+    const onTheWay = open({ ...before, turningTo: 1002 }, 1001, 1);
+    expect(onTheWay).toMatchObject({ number: 1001, jumps: before.jumps, target: null, turningTo: 1002 });
+    expect(open(onTheWay, 1002, 1)).toMatchObject({ number: 1002, jumps: before.jumps, target: null, turningTo: null });
+  });
+
   it('does not take a later visit for the page turn that came before it', () => {
     const away = open(turn(open(NOWHERE, 1000), 1001), 5);
     expect(open(away, 1001, 9).target).toMatchObject({ verse: 9 });
