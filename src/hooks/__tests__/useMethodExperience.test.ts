@@ -66,13 +66,12 @@ it('gives nothing when the lookup fails', async () => {
   await waitFor(() => expect(result.current).toEqual({ experience: null, checking: false }));
 });
 
-it.each<[string, DevotionalDay | undefined, boolean]>([
-  ['no day', undefined, true],
-  ['a day with nothing to read by hand', day({ experience: undefined }), true],
-  ['a translation the phone does not hold', day({ experience: { ...sample.experience, translation: 'NIV' } }), true],
-  ['a build it is off in', day(), false],
-])('does not look anything up for %s', (_why, today, enabled) => {
-  const { result } = renderHook(() => useMethodExperience(today, enabled));
+it.each<[string, DevotionalDay | undefined]>([
+  ['no day', undefined],
+  ['a day with nothing to read by hand', day({ experience: undefined })],
+  ['a translation the phone does not hold', day({ experience: { ...sample.experience, translation: 'NIV' } })],
+])('does not look anything up for %s', (_why, today) => {
+  const { result } = renderHook(() => useMethodExperience(today));
   expect(result.current).toEqual({ experience: null, checking: false });
   expect(mockFetch).not.toHaveBeenCalled();
 });

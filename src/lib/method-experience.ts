@@ -4,6 +4,9 @@
  * written by a model, so nothing in it is trusted. The shape is checked here,
  * and every quoted word must stand in the passage. If anything is off the
  * reader keeps the plain page and never learns there was more.
+ *
+ * The server has a copy of these limits and checks, so that it saves nothing
+ * the app would turn away. A change here has to be made there too.
  */
 
 export interface Verse { verse: number; text: string }
