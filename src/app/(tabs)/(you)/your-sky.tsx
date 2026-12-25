@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { PressScale } from '@/components/ui/PressScale';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Layer, Measure, Page, Spacing } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
+import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
 import { Touch } from '@/lib/haptics';
@@ -36,7 +37,8 @@ export default function YourSkyScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   const router = useRouter();
   const { handleBack } = useCrossTabBack();
   const { colors } = useTheme();
-  const width = Math.min(useWindowDimensions().width, Measure.page);
+  // Beside the side rail the page is narrower than the window.
+  const width = Math.min(useAdaptiveLayout().availableWidth, Measure.page);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const { drawn, different, drawing } = useMemo(() => yourSky(devotionals, currentDevotionalId), [devotionals, currentDevotionalId]);
