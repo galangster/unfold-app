@@ -21,7 +21,7 @@ export default function BibleTranslationsScreen() {
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
         <ScreenHeader title="Bible translations" onBack={goBack} />
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={PAGE_FRAME}>
+          <View style={[PAGE_FRAME, styles.page]}>
             <Text style={[styles.intro, { color: colors.textMuted }]}>
               The letters after a reference say which Bible the words come from.
             </Text>
@@ -52,7 +52,8 @@ export default function BibleTranslationsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: Page.gutter, paddingTop: Spacing['3'], paddingBottom: Spacing['24'] },
+  page: { paddingHorizontal: Page.gutter },
+  content: { paddingTop: Spacing['3'], paddingBottom: Spacing['24'] },
   intro: { ...Typography.bodyMd, marginBottom: Spacing['6'] },
   card: { padding: Spacing['5'], paddingBottom: Spacing['4'] },
   name: { ...Type.block.title.xl },

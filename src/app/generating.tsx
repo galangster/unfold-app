@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { WarningCircleIcon } from '@/components/icons';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Spacing, Measure } from '@/constants/spacing';
+import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { Ease, Duration, beat } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { useUnfoldStore, type Devotional } from '@/lib/store';
@@ -1351,7 +1352,7 @@ const genStyles = StyleSheet.create({
   waitLine: { ...Type.read.text.sm, textAlign: 'center' },
   // Fills what is left, with the passage in the middle of it.
   verse: { flexGrow: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing['8'] },
-  waitingActions: { paddingHorizontal: Spacing['8'], paddingBottom: Spacing['4'], alignItems: 'center' },
+  waitingActions: { ...adaptiveFrameStyle(Measure.dialog), paddingHorizontal: Spacing['8'], paddingBottom: Spacing['4'], alignItems: 'center' },
   offer: { marginTop: Spacing['4'], marginBottom: Spacing['2'] },
   exitNote: { ...Type.read.text.sm, textAlign: 'center', marginTop: Spacing['2'] },
 });

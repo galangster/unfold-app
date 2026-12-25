@@ -180,8 +180,20 @@ describe('the library of past series', () => {
     await open([series('past', 4, 4, 9)], { currentDevotionalId: null });
     expect(find((p) => p.read !== undefined).read).toBe(1);
     act(() => find((p) => p.accessibilityLabel === 'Show grid' && p.onPress).onPress());
-    const grid = find((p) => p.numColumns === 2);
+    const grid = find((p) => p.numColumns > 1);
     expect(grid.renderItem({ item: grid.data[0], index: 0 }).props.children[0].props.read).toBe(1);
+  });
+
+  it.each([[393, 2], [834, 3], [1210, 4]])('fits more covers side by side in a wider window (%p)', async (width, columns) => {
+    const size = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width, height: 1000, scale: 2, fontScale: 1 });
+    await open([series('past', 4, 4, 9)], { currentDevotionalId: null });
+    act(() => find((p) => p.accessibilityLabel === 'Show grid' && p.onPress).onPress());
+    const grid = find((p) => p.numColumns > 1);
+    expect(grid.numColumns).toBe(columns);
+    // The covers and the space around them stay inside the page.
+    const cover = grid.renderItem({ item: grid.data[0], index: 0 }).props.children[0].props.width;
+    expect((cover + 16) * columns).toBeLessThanOrEqual(Math.min(width, 1040) - 40);
+    size.mockRestore();
   });
 
   it.each([['', false], ['Words from day one.', true]])('asks before it deletes a series, and says where its pages go (%p)', async (content, saysSo) => {

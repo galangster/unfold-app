@@ -20,7 +20,7 @@ type ScreenHeaderProps = {
   backTestID?: string;
   /** In place of a title, such as a search field. */
   children?: React.ReactNode;
-  /** Set when the page below is two facing pages, so the header is as wide as both. */
+  /** Set when the page below is wider than one page of words, such as two facing pages or a grid, so the header is as wide as it. */
   spansPages?: boolean;
 };
 

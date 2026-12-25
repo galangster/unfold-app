@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { pointerStyle } from '@/components/ui/utils/pointer';
 import type { ColorTheme } from '@/constants/colors';
 import { Corner } from '@/constants/radius';
 import { PressOpacity, Spacing, Stroke, Reach } from '@/constants/spacing';
@@ -46,6 +47,7 @@ export function RecoveryButton({
       hitSlop={Reach.close}
       style={({ pressed }) => [
         styles.button,
+        pointerStyle(disabled),
         subtle
           ? styles.buttonSubtle
           : {

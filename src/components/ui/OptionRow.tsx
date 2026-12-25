@@ -7,6 +7,7 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
+import { pointerStyle } from './utils/pointer';
 import { ChosenCheck } from '@/components/light/ChosenCheck';
 import { IconSize, PressOpacity, Spacing, Stroke, Size } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
@@ -37,7 +38,7 @@ export function OptionRow({ label, description, detail, selected, last = false, 
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={accessibilityLabel ?? [label, detail, description].filter(Boolean).join(', ')}
-      style={[styles.row, inset && styles.inset, !last && { borderBottomWidth: Stroke.hair, borderBottomColor: colors.border }]}
+      style={[pointerStyle(), styles.row, inset && styles.inset, !last && { borderBottomWidth: Stroke.hair, borderBottomColor: colors.border }]}
     >
       <View style={styles.copy}>
         <Text style={[styles.label, { color: selected ? colors.accent : colors.text }]}>{label}</Text>

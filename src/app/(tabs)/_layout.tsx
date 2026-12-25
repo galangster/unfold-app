@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Tabs, useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { adaptiveFloatLane } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { FROM_TO_TAB } from '@/hooks/useCrossTabBack';
 import { useOneSetOfTabs } from '@/hooks/useOneSetOfTabs';
@@ -21,7 +21,7 @@ import { alpha } from '@/components/ui';
 import { FloatingSurface } from '@/components/ui/FloatingSurface';
 import { PressScale } from '@/components/ui/PressScale';
 import { Move } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Layer } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Measure, Size, Layer } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
 import { useStandsAtFoot } from '@/lib/floating-floor';
@@ -68,9 +68,9 @@ function NoteDraftDock() {
 
   if (!draft) return null;
 
-  // The dock spans the safe area. A paired window moves it into the trailing
-  // pane, so the whole-row button never crosses the fold on the midline.
-  const lane = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { margin: Spacing['4'] });
+  // The dock spans the safe area. On an open folding phone it moves into the
+  // second page, so the whole-row button never crosses the fold.
+  const lane = adaptiveFloatLane(adaptiveLayout, { margin: Spacing['4'], maxWidth: Measure.dock });
 
   const handleRestore = () => {
     const noteId = draft.noteId;
@@ -231,7 +231,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
     <Lamp
       items={places}
       // On an open folding phone it stands in the middle of the second page, never on the fold.
-      lane={adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout))}
+      lane={adaptiveFloatLane(adaptiveLayout)}
       quiet={stand === 'low'}
       gone={gone}
       onRect={publishLampRect}

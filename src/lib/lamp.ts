@@ -19,6 +19,10 @@ export const LAMP_SINK = 36;
 export const LAMP_HOLD = 34;
 /** A finger that has gone this far is sliding, not tapping. */
 export const LAMP_SLIDE = 10;
+/** How much of a press the lamp shows while a pointer rests on it. */
+export const LAMP_WARM = 0.5;
+/** How far past a name a pointer still means it. Beyond that it rests on the page, where a click closes the lamp. */
+export const LAMP_PAST = 72;
 /** The widest the roads open, so a thumb can reach both sides on a large window. */
 const LAMP_SPAN = 153;
 
@@ -65,6 +69,15 @@ export function placeUnder(x: number, up: number, places: readonly LampPlace[], 
     if (pull < least) { least = pull; best = i; }
   }
   return best;
+}
+
+/** The place a pointer means. It has no finger down, so it lets go once it is well past the names. */
+export function placeOver(x: number, up: number, places: readonly LampPlace[], before: number): number {
+  'worklet';
+  const index = placeUnder(x, up, places, before);
+  if (index < 0) return -1;
+  const { x: toX, up: toUp } = places[index];
+  return Math.sqrt(x * x + up * up) > Math.sqrt(toX * toX + toUp * toUp) + LAMP_PAST ? -1 : index;
 }
 
 /**
