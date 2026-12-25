@@ -79,8 +79,7 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
   }, []);
   // The avoiding view takes its frame relative to its parent, so it needs the
   // distance from the top of the window. The step fills its parent, so that is
-  // the step's own top. The avoiding view's ref never attaches under
-  // NativeWind, so an opted-out view at its top edge measures it.
+  // the step's own top, which a view at its top edge measures.
   const frameRef = useRef<View>(null);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const measureKeyboardOffset = useCallback(() => {
@@ -120,7 +119,6 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={keyboardOffset} style={{ flex: 1 }}>
       <View
         ref={frameRef}
-        cssInterop={false}
         collapsable={false}
         onLayout={measureKeyboardOffset}
         pointerEvents="none"
@@ -137,7 +135,6 @@ export const FeatureSummaryCarousel = memo(function FeatureSummaryCarousel({
           >
             <ScrollView
               ref={scrollRef}
-              cssInterop={false}
               style={{ flex: 1 }}
               contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing['8'], paddingVertical: isCompanionPage ? Spacing['3'] : Spacing['6'] }}
               keyboardShouldPersistTaps="handled"

@@ -48,10 +48,9 @@ const HINT_KEY = 'unfold.bookshelf-discovered.v1';
 const FILTERS = [{ id: 'all', label: 'All' }, { id: 'progress', label: 'In progress' }, { id: 'completed', label: 'Completed' }] as const;
 type Rect = { x: number; y: number; width: number; height: number };
 
-// Keep the native ref through the inner RN 0.86 function component. The outer
-// Animated.ScrollView bypass alone does not bypass NativeWind at that boundary.
+// Keep the native ref through the inner RN 0.86 function component.
 const NativeShelfScrollView = forwardRef<ScrollView, ScrollViewProps>((props, ref) =>
-  <ScrollView {...props} cssInterop={false} ref={ref} />);
+  <ScrollView {...props} ref={ref} />);
 NativeShelfScrollView.displayName = 'NativeShelfScrollView';
 const AnimatedShelfScrollView = Animated.createAnimatedComponent(NativeShelfScrollView);
 
@@ -80,7 +79,7 @@ const ShelfBook = memo(function ShelfBook({ book, index, scroll, stride, width, 
         accessibilityLabel={[book.title, firstReadingLabel(book), `book ${index + 1}, ${progress.read} of ${progress.total} readings completed`].filter(Boolean).join(', ')}
         accessibilityHint={selected ? 'Opens this book' : 'Centers this book on the shelf'}
         accessibilityActions={[{ name: 'options', label: 'Book options' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'options') onOptions(book); }} accessibilityState={{ selected }} testID={`shelf-book-${index}`}>
-        <View ref={ref} cssInterop={false} collapsable={false} style={{ width, height }}>
+        <View ref={ref} collapsable={false} style={{ width, height }}>
           <SeriesBookCover devotional={book} width={width} height={height} read={seriesReadShare(book)} />
           {/* A finished book catches the light when it comes to the front. */}
           {progress.complete && <View pointerEvents="none" style={[styles.board, { width: board.frontWidth, height: board.frontHeight }]}>
@@ -343,7 +342,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           <SeriesBookCover devotional={item} width={gridCover} height={gridCover * 1.4} compact read={seriesReadShare(item)} />
           <Text style={[styles.meta, { color: quietColor, marginTop: Spacing[2] }]}>{[firstReadingLabel(item), shelfProgressLabel(item)].filter(Boolean).join(' · ')}</Text>
         </PressFade>} /> : <View style={{ flex: 1 }} onLayout={event => setAreaHeight(event.nativeEvent.layout.height)}>
-          <View ref={selectedCover} cssInterop={false} collapsable={false} style={{ height: coverHeight + 28, marginTop: Spacing[2], marginHorizontal: -rowBleed }}>
+          <View ref={selectedCover} collapsable={false} style={{ height: coverHeight + 28, marginTop: Spacing[2], marginHorizontal: -rowBleed }}>
             <AnimatedShelfScrollView ref={list} horizontal
               showsHorizontalScrollIndicator={false} snapToInterval={stride} decelerationRate="fast" disableIntervalMomentum
               contentContainerStyle={{ paddingLeft: shelfStart, paddingRight: Math.max(0, rowWidth - stride - shelfStart) }}

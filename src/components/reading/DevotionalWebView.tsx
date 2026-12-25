@@ -2916,9 +2916,8 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
   }
 
   return (
-    // cssInterop off: through NativeWind's interop the ref never attaches,
-    // and the selection bar needs this view's window frame.
-    <View ref={containerRef} cssInterop={false} collapsable={false} style={styles.container}>
+    // The selection bar needs this view's window frame.
+    <View ref={containerRef} collapsable={false} style={styles.container}>
       <WebView
         key={webViewTargetKey}
         testID={webViewTargetKey}

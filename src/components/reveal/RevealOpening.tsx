@@ -174,7 +174,7 @@ export function RevealOpening({ name, series, title, dayLabel, day, devotionalId
     <View style={[styles.fill, { backgroundColor: colors.background }]} testID="reveal-opening">
       {day && draws ? <PageToCome ref={page.ref} day={day} devotionalId={devotionalId} fontSize={fontSize} onTitle={onTitle} onReady={onPage} /> : null}
       {plain ? null : (
-        <View ref={words.ref} collapsable={false} cssInterop={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+        <View ref={words.ref} collapsable={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
           <WaitingWords {...said} left={left} width={across} titleTop={waitsAt} onPlace={onWords} />
         </View>
       )}
@@ -182,7 +182,6 @@ export function RevealOpening({ name, series, title, dayLabel, day, devotionalId
       <GestureDetector gesture={gesture}>
         <View
           collapsable={false}
-          cssInterop={false}
           style={StyleSheet.absoluteFill}
           accessible={!plain}
           accessibilityRole="header"

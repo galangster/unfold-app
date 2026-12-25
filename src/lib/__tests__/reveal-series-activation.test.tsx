@@ -36,12 +36,11 @@ jest.mock('expo-haptics', () => ({
 
 // The scenes have tests of their own (components/reveal). Here a button opens the day.
 jest.mock('@/components/reveal/RevealOpening', () => {
-  // Bracket access keeps the NativeWind transform off this factory.
   const mockReact = require('react');
   return {
     PlainWords: () => null,
     RevealOpening: ({ onOpen, onOpened }: { onOpen: () => void; onOpened: (picture: null) => void }) => (
-      mockReact['createElement']('reveal-opening', { accessibilityLabel: "Reveal today's reading", onPress: () => { onOpen(); onOpened(null); } })
+      mockReact.createElement('reveal-opening', { accessibilityLabel: "Reveal today's reading", onPress: () => { onOpen(); onOpened(null); } })
     ),
   };
 });

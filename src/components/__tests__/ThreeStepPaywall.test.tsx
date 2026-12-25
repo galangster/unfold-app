@@ -266,9 +266,8 @@ async function render(props: Record<string, unknown>) {
   return tree;
 }
 
-// TouchableOpacity is wrapped by nativewind's JSX interop and forwards its
-// props down, so one control matches at several depths. `deep: false` keeps
-// only the outermost match per control.
+// A TouchableOpacity forwards its props down, so one control matches at
+// several depths. `deep: false` keeps only the outermost match per control.
 function findByLabel(tree: any, label: string) {
   return tree.root.findAll(
     (n: any) => n.props?.accessibilityLabel === label && typeof n.props?.onPress === 'function',

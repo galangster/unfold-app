@@ -9,12 +9,6 @@
  * that loaded configuration. Prepares a Core event with the installed
  * stack parser in a child process.
  *
- * NativeWind is stubbed at the require boundary. Loading the real
- * nativewind/metro wrapper writes TypeScript caches and can start the
- * Tailwind watcher. The installed wrapper delegates to CSS interop,
- * which spreads the configuration and keeps the serializer property.
- * This file does not load that wrapper, so it does not prove NativeWind
- * rendering, CSS output, or serializer preservation after wrap.
  * It does not prove complete app bundling.
  */
 
@@ -135,21 +129,12 @@ async function serializeFixture(serializer, { entry, entryDir, createModuleIdFac
 }
 
 function loadAppMetroWiring() {
-  const nativeWindCalls = [];
   let capturedPlugins;
   let capturedExpoMiddleware;
   const originalLoad = Module._load;
   const previousDevFlag = process.env.___SENTRY_METRO_DEV_SERVER___;
 
   Module._load = function loadIsolated(request, parent, isMain) {
-    if (request === 'nativewind/metro') {
-      return {
-        withNativeWind(config, options) {
-          nativeWindCalls.push(options);
-          return config;
-        },
-      };
-    }
     if (request === 'expo/metro-config') {
       const actual = originalLoad.call(this, request, parent, isMain);
       return new Proxy(actual, {
@@ -174,7 +159,7 @@ function loadAppMetroWiring() {
   try {
     delete require.cache[require.resolve(METRO_CONFIG)];
     const config = require(METRO_CONFIG);
-    return { config, capturedPlugins, capturedExpoMiddleware, nativeWindCalls };
+    return { config, capturedPlugins, capturedExpoMiddleware };
   } finally {
     Module._load = originalLoad;
     if (previousDevFlag === undefined) {
@@ -281,14 +266,12 @@ async function main() {
   const { unstableBeforeAssetSerializationDebugIdPlugin } = require('@sentry/react-native/metro');
   assert.equal(typeof unstableBeforeAssetSerializationDebugIdPlugin, 'function');
 
-  const { config, capturedPlugins, capturedExpoMiddleware, nativeWindCalls } =
+  const { config, capturedPlugins, capturedExpoMiddleware } =
     loadAppMetroWiring();
   const plugins = Array.isArray(capturedPlugins) ? capturedPlugins : [];
   const serializer = config.serializer?.customSerializer;
   const createModuleIdFactory = config.serializer?.createModuleIdFactory;
 
-  assert.equal(nativeWindCalls.length, 1, 'metro.config.js must still compose NativeWind last');
-  assert.equal(nativeWindCalls[0]?.input, './global.css');
   assert.ok(
     plugins.includes(unstableBeforeAssetSerializationDebugIdPlugin),
     'app Metro wiring must pass Sentry Debug ID plugin to Expo getDefaultConfig',
