@@ -1,31 +1,33 @@
-import { BIBLE_STUDY_METHODS } from '../bible-study-methods';
+import { METHOD_INVITES } from '@/lib/method-experience';
+import { ALL_METHOD_IDS, BIBLE_STUDY_METHODS } from '../bible-study-methods';
 
-const sentenceLikePattern = /^[A-Z0-9"“]/;
-const terminalPunctuationPattern = /[.!?"”]$/;
+const methods = ALL_METHOD_IDS.map((id) => BIBLE_STUDY_METHODS[id]!);
+const sentences = methods.flatMap(({ id, about, steps }) => [about, ...steps].map((text) => [id, text] as const));
 
-describe('Bible study method user-facing copy', () => {
-  it('keeps every method description and texture ready for direct display', () => {
-    const methods = Object.values(BIBLE_STUDY_METHODS);
+describe('what readers are told about the ways to study', () => {
+  it('covers the same 32 methods as the pages you go through by touch', () => {
+    expect([...ALL_METHOD_IDS].sort()).toEqual(Object.keys(METHOD_INVITES).sort());
+    expect(ALL_METHOD_IDS).toHaveLength(32);
+  });
 
-    expect(methods).toHaveLength(32);
+  it('gives every method a name of its own that fits at the top of its page', () => {
+    expect(new Set(methods.map(({ name }) => name)).size).toBe(32);
+    for (const { name } of methods) expect(name.length).toBeLessThanOrEqual(16);
+  });
 
-    for (const method of methods) {
-      expect(method.name).toBeTruthy();
-      expect(method.description).toMatch(sentenceLikePattern);
-      expect(method.description).toMatch(terminalPunctuationPattern);
-      expect(method.description).not.toMatch(/\bOT\b|cross-refs/i);
+  it.each(sentences)('says it in whole, short sentences (%s: %s)', (_, text) => {
+    expect(text).toMatch(/^[A-Z].*[.?]$/);
+    expect(text.length).toBeLessThanOrEqual(115);
+  });
 
-      expect(method.emotionalTexture).toMatch(sentenceLikePattern);
-      expect(method.emotionalTexture).toMatch(terminalPunctuationPattern);
+  it('speaks to the person, not about "the reader", and without a writer’s instructions', () => {
+    for (const [, text] of sentences) {
+      expect(text).not.toMatch(/—|the reader|this devotional|\b[A-Z]{5,}\b|\bOT\b/);
+      expect(text).not.toMatch(/['"]/);
     }
   });
 
-  it('keeps the prophetic literature sheet bullet sentence-cased', () => {
-    expect(BIBLE_STUDY_METHODS.prophetic_study.description).toBe(
-      'Forth-telling before foretelling — historical context first, then a bridge to today.',
-    );
-    expect(BIBLE_STUDY_METHODS.prophetic_study.emotionalTexture).toBe(
-      'Urgent — bridging past and present.',
-    );
+  it('ends "Good for" as a phrase, since the full stop is added there', () => {
+    for (const { goodFor } of methods) expect(goodFor).not.toMatch(/[.!?]$|passages passages/);
   });
 });

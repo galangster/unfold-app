@@ -214,6 +214,7 @@ export function DevotionalContent({
   settled = false,
 }: DevotionalContentProps) {
   const { colors, isDark } = useTheme();
+  const method = day.studyMethod ? BIBLE_STUDY_METHODS[day.studyMethod] : undefined;
   const prayerHeadingRef = useRef<View>(null);
   const actLocatedRef = useRef(false);
   const layoutCommitFrameRef = useRef<number | null>(null);
@@ -454,10 +455,10 @@ export function DevotionalContent({
         {day.title}
       </Text>
 
-      <LitRule gap={day.studyMethod ? Spacing[4] : Spacing[7]} drawn={settled} />
+      <LitRule gap={method ? Spacing[4] : Spacing[7]} drawn={settled} />
 
-      {/* Study method row — tappable to open method info sheet */}
-      {day.studyMethod && BIBLE_STUDY_METHODS[day.studyMethod] && (
+      {/* The day's way to study. A tap explains it. */}
+      {method ? (
         <PressScale
           style={[
             dcStyles.methodRow,
@@ -466,17 +467,17 @@ export function DevotionalContent({
               borderColor: colors.borderFocused,
             },
           ]}
-          onPress={() => onStudyMethodPress?.(day.studyMethod!)}
+          onPress={() => onStudyMethodPress?.(method.id)}
           activeOpacity={PressOpacity.default}
           accessibilityRole="button"
-          accessibilityLabel={`Study method: ${BIBLE_STUDY_METHODS[day.studyMethod].name}. Tap for details.`}
+          accessibilityLabel={`Study method: ${method.name}. Tap for details.`}
         >
           <Text style={[dcStyles.methodName, { color: colors.textMuted }]}>
-            {BIBLE_STUDY_METHODS[day.studyMethod].name}
+            {method.name}
           </Text>
           <CaretRightIcon size={IconSize.sm} color={isDark ? colors.text : colors.textMuted} weight={IconWeight.base} />
         </PressScale>
-      )}
+      ) : null}
 
       {/* Scripture block */}
       <View
