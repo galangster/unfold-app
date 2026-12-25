@@ -102,6 +102,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
       style={
         {
           "alignItems": "center",
+          "cursor": "pointer",
           "flexDirection": "row",
           "gap": 12,
           "minHeight": 56,
@@ -256,6 +257,7 @@ exports[`R6: a legacy arc renders as today keeps the legacy chapter list 1`] = `
       style={
         {
           "alignItems": "center",
+          "cursor": "pointer",
           "flexDirection": "row",
           "gap": 12,
           "minHeight": 56,

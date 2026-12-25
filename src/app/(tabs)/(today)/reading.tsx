@@ -38,7 +38,7 @@ import { FontFamily, Tracking } from '@/constants/fonts';
 import { useAmbientPlayerScrollPadding } from '@/lib/ambient-sound-chrome';
 import { useUIState } from '@/lib/ui-state';
 import { Corner } from '@/constants/radius';
-import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Size, Page } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, KEYBOARD_CLEARANCE, IconWeight, Measure, Size, Page } from '@/constants/spacing';
 import { Type, Typography, TextCap } from '@/constants/typography';
 import { LinesToCome, type LineToCome } from '@/components/light/LinesToCome';
 import { Delay, Duration, Move } from '@/constants/animations';
@@ -2799,7 +2799,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
           {/* Bottom buttons - reserve space above the lamp */}
           {!isRetrying && (
-            <View style={{ paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
+            <View style={{ ...adaptiveFrameStyle(Measure.dialog), paddingHorizontal: Spacing['7'], paddingBottom: fallbackBottomPadding, gap: Spacing['3'] }}>
               {continuationDay !== null && (
                 <Button
                   label="Go back to it"

@@ -2,10 +2,12 @@ import {
   ADAPTIVE_CLUSTER_MEASURE,
   ADAPTIVE_READABLE_MEASURE,
   ADAPTIVE_SHEET_MEASURE,
+  ADAPTIVE_SPLIT_MAX,
   ADAPTIVE_SPLIT_MEASURE,
   ADAPTIVE_FOLD_GUTTER,
   ADAPTIVE_PANE_MIN,
   ADAPTIVE_STACKED_MIN_HEIGHT,
+  adaptiveFloatLane,
   adaptivePaneLane,
   foldFirstPane,
   keyboardCrowdsSecondPane,
@@ -23,6 +25,7 @@ import {
   swipeDismissTranslate,
 } from '../adaptive-layout';
 import type { AdaptivePanes } from '../adaptive-layout';
+import { Platform } from 'react-native';
 
 describe('resolveAdaptiveLayout', () => {
   it('keeps a 390pt window as a full-width single column', () => {
@@ -199,9 +202,15 @@ describe('facing panes', () => {
     expect(resolveAdaptivePanes(tallWide)?.axis).toBe('row');
   });
 
-  it('caps wide windows to the split measure around the midline', () => {
+  it('lets two pages grow with a large window, up to a limit, around the midline', () => {
     const wide = resolveAdaptiveLayout({ width: 1366, height: 1024, fontScale: 1 });
-    expect(resolveAdaptivePanes(wide)).toEqual({ axis: 'row', lead: 193, first: 470, second: 470, gutter: ADAPTIVE_FOLD_GUTTER });
+    expect(resolveAdaptivePanes(wide)).toEqual({ axis: 'row', lead: 95.5, first: 567.5, second: 567.5, gutter: ADAPTIVE_FOLD_GUTTER });
+    expect(wide.splitMaxWidth).toBe(1175);
+
+    const small = resolveAdaptiveLayout({ width: 1133, height: 744, fontScale: 1 });
+    expect(small.splitMaxWidth).toBe(ADAPTIVE_SPLIT_MEASURE);
+    const huge = resolveAdaptiveLayout({ width: 1920, height: 1080, fontScale: 1 });
+    expect(huge.splitMaxWidth).toBe(ADAPTIVE_SPLIT_MAX);
   });
 
   it('never pairs at large text sizes or in short windows', () => {
@@ -254,10 +263,29 @@ describe('pane lane', () => {
     expect(lane.left + lane.width).toBeLessThan(inner.width / 2);
 
     const wide = resolveAdaptiveLayout({ width: 1366, height: 1024, fontScale: 1 });
-    expect(adaptivePaneLane(wide, resolveAdaptivePanes(wide), { pane: 'first', margin: 16 })).toEqual({ left: 209, width: 438 });
+    expect(adaptivePaneLane(wide, resolveAdaptivePanes(wide), { pane: 'first', margin: 16 })).toEqual({ left: 111.5, width: 535.5 });
 
     const phone = resolveAdaptiveLayout({ width: 390, height: 844, fontScale: 1 });
     expect(adaptivePaneLane(phone, resolveAdaptivePanes(phone), { pane: 'first' })).toEqual({ left: 0, width: 390 });
+  });
+
+  it('stands the lamp in the middle of an iPad, and in the second page of an open folding phone', () => {
+    for (const [width, height] of [[1210, 834], [1376, 1032], [1032, 1376], [834, 1210], [390, 844]]) {
+      const lane = adaptiveFloatLane(resolveAdaptiveLayout({ width, height, fontScale: 1 }));
+      expect(lane.left + lane.width / 2).toBe(width / 2);
+    }
+
+    const inner = resolveAdaptiveLayout({ width: 951, height: 669, fontScale: 1, insetLeft: 68, insetRight: 80 });
+    expect(adaptiveFloatLane(inner)).toEqual({ left: 495.5, width: 375.5 });
+    const dock = adaptiveFloatLane(resolveAdaptiveLayout({ width: 1210, height: 834, fontScale: 1 }), { margin: 16, maxWidth: 528 });
+    expect(dock).toEqual({ left: 341, width: 528 });
+  });
+
+  it('keeps the lamp in the middle of an iPad window made as narrow as an open folding phone', () => {
+    const isPad = jest.spyOn(Platform as unknown as { isPad: boolean }, 'isPad', 'get').mockReturnValue(true);
+    const lane = adaptiveFloatLane(resolveAdaptiveLayout({ width: 981, height: 1024, fontScale: 1 }));
+    isPad.mockRestore();
+    expect(lane.left + lane.width / 2).toBe(490.5);
   });
 
   it('ignores stacked panes, which leave the full width to floating controls', () => {

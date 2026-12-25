@@ -34,7 +34,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { PlayIcon, PauseIcon } from '@/components/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
-import { adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { adaptiveFloatLane, adaptivePaneLane, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 
 import { useTheme } from '@/lib/theme';
 import { useAudioPlayerState } from '@/lib/audio-player-state';
@@ -154,10 +154,12 @@ export function AudioPlayerPill({ pane = 'second' }: AudioPlayerPillProps = {}) 
     bottom: animatedBottom.value,
   }));
 
-  // -- Horizontal lane — the safe area, or one pane of a paired window, so
-  // the pill never sits on the fold at the window midline --
+  // -- Horizontal lane: over the lamp, or in the first of the reader's two
+  // pages, and never on the fold of an open folding phone --
   const adaptiveLayout = useAdaptiveLayout();
-  const lane = adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { pane });
+  const lane = pane === 'first'
+    ? adaptivePaneLane(adaptiveLayout, resolveAdaptivePanes(adaptiveLayout), { pane })
+    : adaptiveFloatLane(adaptiveLayout);
 
   const onPillLayout = useStandsAtFoot('narration');
 

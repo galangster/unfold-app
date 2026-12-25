@@ -4,6 +4,7 @@
 // own defs. Add new icons here, and import icons from @/components/icons.
 
 export { ArrowBendDownRightIcon } from 'phosphor-react-native/src/icons/ArrowBendDownRight';
+export { ArrowBendUpLeftIcon } from 'phosphor-react-native/src/icons/ArrowBendUpLeft';
 export { ArrowBendUpRightIcon } from 'phosphor-react-native/src/icons/ArrowBendUpRight';
 export { ArrowClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowClockwise';
 export { ArrowDownIcon } from 'phosphor-react-native/src/icons/ArrowDown';
@@ -41,7 +42,6 @@ export { ClockCounterClockwiseIcon } from 'phosphor-react-native/src/icons/Clock
 export { CloudIcon } from 'phosphor-react-native/src/icons/Cloud';
 export { CloudRainIcon } from 'phosphor-react-native/src/icons/CloudRain';
 export { CompassIcon } from 'phosphor-react-native/src/icons/Compass';
-export { ColumnsIcon } from 'phosphor-react-native/src/icons/Columns';
 export { CopyIcon } from 'phosphor-react-native/src/icons/Copy';
 export { CreditCardIcon } from 'phosphor-react-native/src/icons/CreditCard';
 export { CrossIcon } from 'phosphor-react-native/src/icons/Cross';
@@ -74,6 +74,7 @@ export { InfoIcon } from 'phosphor-react-native/src/icons/Info';
 export { LeafIcon } from 'phosphor-react-native/src/icons/Leaf';
 export { LightbulbIcon } from 'phosphor-react-native/src/icons/Lightbulb';
 export { List } from 'phosphor-react-native/src/icons/List';
+export { LinkIcon } from 'phosphor-react-native/src/icons/Link';
 export { ListBulletsIcon } from 'phosphor-react-native/src/icons/ListBullets';
 export { ListNumbersIcon } from 'phosphor-react-native/src/icons/ListNumbers';
 export { LockIcon } from 'phosphor-react-native/src/icons/Lock';

@@ -2058,6 +2058,7 @@ function OnboardingFlow() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <PressFade
+            surface
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2103,6 +2104,7 @@ function OnboardingFlow() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <PressFade
+            surface
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2152,6 +2154,7 @@ function OnboardingFlow() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <PressFade
+            surface
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2235,6 +2238,7 @@ function OnboardingFlow() {
       return (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <PressFade
+            surface
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"
@@ -2274,6 +2278,7 @@ function OnboardingFlow() {
           keyboardShouldPersistTaps="handled"
         >
           <PressFade
+            surface
             activeOpacity={PressOpacity.none}
             disabled={!screenReady}
             accessibilityRole="button"

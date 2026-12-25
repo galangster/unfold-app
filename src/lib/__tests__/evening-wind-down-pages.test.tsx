@@ -3,6 +3,7 @@ import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 
 const renderer = require('react-test-renderer');
 const { act } = renderer;
+const { StyleSheet } = require('react-native');
 
 let mockLayout: object = {};
 const mockExamen: { movements: { title: string; prayer: string }[]; closingLine: string | null } = {
@@ -147,6 +148,15 @@ describe('Evening wind-down pages', () => {
     expect(prayer).toContain('Thank you for this day.');
     expect(prayer).toContain('Goodnight');
     expect(prayer).not.toContain('Evening wind-down');
+  });
+
+  it('starts the two pages lower on an iPad, and at the top of an open folding phone', () => {
+    const top = (layout: object) => {
+      mockLayout = layout;
+      return StyleSheet.flatten(render().root.findByProps({ testID: 'evening-wind-down-pages' }).props.style).paddingTop;
+    };
+    expect(top(duoOpen)).toBe(0);
+    expect(top(resolveAdaptiveLayout({ width: 1210, height: 834, insetTop: 24, insetBottom: 20 }))).toBeGreaterThan(80);
   });
 
   it('tells VoiceOver which movement of the prayer it is on', () => {

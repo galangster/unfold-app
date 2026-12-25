@@ -6,8 +6,9 @@ import { Lamp, type LampItem } from '../Lamp';
 type Touch = { absoluteX: number; absoluteY: number; state?: number };
 type Handlers = Record<string, (event: Touch, done?: boolean) => void>;
 const mockGestures: Handlers[] = [];
+const mockHovers: Handlers[] = [];
 jest.mock('react-native-gesture-handler', () => {
-  const Pan = () => {
+  const make = () => {
     const handlers: Record<string, unknown> = {};
     const made: Record<string, unknown> = { handlers };
     for (const option of ['minDistance', 'maxPointers', 'shouldCancelWhenOutside', 'enabled']) made[option] = () => made;
@@ -15,8 +16,9 @@ jest.mock('react-native-gesture-handler', () => {
     return made;
   };
   return {
-    Gesture: { Pan },
-    GestureDetector: ({ gesture, children }: { gesture: { handlers: Handlers }; children: React.ReactNode }) => {
+    Gesture: { Pan: make, Hover: make, Simultaneous: (touch: { handlers: Handlers }, hover: { handlers: Handlers }) => ({ handlers: touch.handlers, hover: hover.handlers }) },
+    GestureDetector: ({ gesture, children }: { gesture: { handlers: Handlers; hover: Handlers }; children: React.ReactNode }) => {
+      mockHovers[gesture.handlers.onBegin ? 0 : 1] = gesture.hover;
       if (gesture.handlers.onBegin) mockGestures[0] = gesture.handlers;
       else mockGestures[1] = gesture.handlers;
       return children;
@@ -103,6 +105,76 @@ describe('Lamp', () => {
     move(66, 44);
     lift(66, 44);
     expect(went.mock.calls).toEqual([['Journal']]);
+  });
+
+  it('warms under a pointer, and lets go when the pointer leaves', () => {
+    render(lamp());
+    act(() => mockHovers[0].onBegin(spot(0, 0)));
+    expect(uniforms().u_press).toBe(0.5);
+    expect(isOpen()).toBe(false);
+    act(() => mockHovers[0].onFinalize(spot(0, 60)));
+    expect(uniforms().u_press).toBe(0);
+  });
+
+  it('stays warm under a pointer that has clicked', () => {
+    render(lamp());
+    act(() => mockHovers[0].onBegin(spot(0, 0)));
+    down();
+    expect(uniforms().u_press).toBe(1);
+    lift();
+    expect(uniforms().u_press).toBe(0.5);
+  });
+
+  it('goes to the lit place when the click lands beside its name', () => {
+    render(lamp());
+    down();
+    lift();
+    act(() => mockHovers[1].onUpdate(spot(2, 160)));
+    fireEvent.press(screen.getByTestId('lamp-away'));
+    expect(went.mock.calls).toEqual([['Bible']]);
+  });
+
+  it('closes when the click lands far from the names', () => {
+    render(lamp());
+    down();
+    lift();
+    act(() => mockHovers[1].onUpdate(spot(2, 160)));
+    act(() => mockHovers[1].onUpdate(spot(2, 500)));
+    expect(uniforms().u_near[2]).toBe(0);
+    fireEvent.press(screen.getByTestId('lamp-away'));
+    expect(isOpen()).toBe(false);
+    expect(went).not.toHaveBeenCalled();
+  });
+
+  it('closes on a tap after a press on a name was let go of', () => {
+    render(lamp());
+    down(); lift(0, 0, State.FAILED);
+    fireEvent(screen.getByTestId('bottom-tab-bible'), 'pressIn');
+    fireEvent.press(screen.getByTestId('lamp-away'));
+    expect(isOpen()).toBe(false);
+    expect(went).not.toHaveBeenCalled();
+  });
+
+  it('keeps its press while the pointer that holds it slides off', () => {
+    render(lamp());
+    act(() => mockHovers[0].onBegin(spot(0, 0)));
+    down();
+    act(() => mockHovers[0].onFinalize(spot(0, 90)));
+    expect(uniforms().u_press).toBe(1);
+    lift(0, 0, State.FAILED);
+    expect(uniforms().u_press).toBe(0);
+  });
+
+  it('wakes the place a pointer is over, and goes there only on a click', () => {
+    render(lamp());
+    down();
+    lift();
+    act(() => mockHovers[1].onUpdate(spot(2, 160)));
+    expect(uniforms().u_near[2]).toBe(1);
+    act(() => mockHovers[1].onFinalize(spot(2, 900)));
+    expect(uniforms().u_near[2]).toBe(0);
+    expect(isOpen()).toBe(true);
+    expect(went).not.toHaveBeenCalled();
   });
 
   it('goes nowhere when the finger comes back to the lamp', () => {

@@ -173,7 +173,7 @@ export function SkyFinish({
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => run(onDismiss)}>
       <Animated.View style={[styles.page, coverStyle]} accessibilityViewIsModal onAccessibilityEscape={() => run(onDismiss)}>
         <ScrollView style={styles.page} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
-          <PressFade activeOpacity={PressOpacity.none} testID="finish-page" accessible={false} style={styles.page} onPress={skip}>
+          <PressFade surface activeOpacity={PressOpacity.none} testID="finish-page" accessible={false} style={styles.page} onPress={skip}>
             <DayFinish frame={frame} figure={figure} land={land} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} touches={touches} />
             <View style={[styles.words, { paddingTop: frame.y + frame.height, paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter }]}>
               <Animated.View style={[styles.lane, wordsStyle]}>
@@ -208,6 +208,7 @@ export function SkyFinish({
           </PressFade>
           {/* Until the buttons are there, a tap where they will be is still a tap on the page. */}
           <PressFade
+            surface
             activeOpacity={PressOpacity.none}
             testID="finish-actions"
             accessible={false}

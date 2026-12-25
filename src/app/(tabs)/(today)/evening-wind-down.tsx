@@ -119,6 +119,10 @@ function MovementCard({
   );
 }
 
+/** A page this tall inside the safe area has room above its two halves, and leaves this share of it there. */
+const SPREAD_LOWER_FROM = 680;
+const SPREAD_LOWER_BY = 0.14;
+
 export default function EveningWindDownScreen() {
   const params = useLocalSearchParams<{ devotionalId?: string; dayNumber?: string }>();
   // Forward navigation only. The exit is useGuardedBack's; see exitWindDown.
@@ -137,8 +141,11 @@ export default function EveningWindDownScreen() {
   const panes = resolveAdaptivePanes(adaptiveLayout, { stacked: true });
   const spread = panes?.axis === 'row' ? panes : null;
   const stackedPanes = panes?.axis === 'column' ? panes : null;
+  // Two pages hold little each, so they start nearer the middle of an iPad. An open folding phone has no height to spare.
+  // A share of the page, not centered: the prayer arrives later and must not move them.
+  const spreadTop = spread && adaptiveLayout.availableHeight >= SPREAD_LOWER_FROM ? Math.round(adaptiveLayout.availableHeight * SPREAD_LOWER_BY) : 0;
   const spreadStyle = spread
-    ? { flexDirection: 'row' as const, alignItems: 'flex-start' as const, paddingLeft: spread.lead, gap: spread.gutter }
+    ? { paddingTop: spreadTop, flexDirection: 'row' as const, alignItems: 'flex-start' as const, paddingLeft: spread.lead, gap: spread.gutter }
     : undefined;
   const heroPageStyle = spread ? { width: spread.first } : undefined;
   const prayerPageStyle = spread ? { width: spread.second } : undefined;
@@ -149,7 +156,7 @@ export default function EveningWindDownScreen() {
     onScroll: (event) => { pagesScrollY.value = event.contentOffset.y; },
   });
   const canKeepHeroVisible = spread !== null && heroHeight > 0 &&
-    heroHeight <= adaptiveLayout.availableHeight - 100;
+    heroHeight + spreadTop <= adaptiveLayout.availableHeight - 100;
   const heroStickyStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: canKeepHeroVisible ? Math.max(0, pagesScrollY.value) : 0 }],
   }));

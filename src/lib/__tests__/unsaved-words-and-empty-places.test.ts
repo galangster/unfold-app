@@ -6,7 +6,7 @@ const read = (path: string) => readFileSync(join(process.cwd(), 'src', path), 'u
 describe('a half-written Bible note', () => {
   const source = read('app/(tabs)/(bible)/reader.tsx');
 
-  it.each(['navigateChapter', 'handleNavigatorSelect'])('is saved before %s moves to another chapter', (name) => {
+  it.each(['navigateChapter', 'jumpTo'])('is saved before %s moves to another chapter', (name) => {
     const start = source.indexOf(`const ${name} = useCallback`);
     const body = source.slice(start, source.indexOf('}, [', start));
     const keep = body.indexOf('keepUnsavedNote();');

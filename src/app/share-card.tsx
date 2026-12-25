@@ -28,7 +28,8 @@ import { CheckIcon, UploadSimpleIcon, DownloadSimpleIcon, LockSimpleIcon } from 
 import { Corner } from '@/constants/radius';
 import { Delay } from '@/constants/animations';
 import { Glow } from '@/constants/shadows';
-import { Page, Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
+import { Page, Spacing, PressOpacity, IconSize, IconWeight, Measure, Size, Stroke } from '@/constants/spacing';
+import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
 import { AlwaysDarkTheme, useTheme } from '@/lib/theme';
 import { dismissOr } from '@/lib/navigation';
 import { logger } from '@/lib/logger';
@@ -502,6 +503,7 @@ const s = StyleSheet.create({
     backgroundColor: alpha(Fixed.black, Tint.ring),
   },
   actionsWrapper: {
+    ...adaptiveFrameStyle(Measure.page),
     paddingHorizontal: Page.gutter,
   },
   actionsRow: {

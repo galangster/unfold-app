@@ -41,6 +41,11 @@ describe('share card layout', () => {
     expect(card.width / card.height).toBeCloseTo(9 / 16);
   });
 
+  it('grows on an iPad, up to a limit', () => {
+    expect(fitShareCard(1210, 700).height).toBe(700);
+    expect(fitShareCard(1376, 1200).height).toBe(760);
+  });
+
   it('has no size before the space is measured', () => {
     expect(fitShareCard(0, 0)).toEqual({ width: 0, height: 0 });
   });

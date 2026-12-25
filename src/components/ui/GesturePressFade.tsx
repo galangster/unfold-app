@@ -8,7 +8,8 @@
 import React, { type ComponentProps } from 'react';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { PressOpacity } from '@/constants/spacing';
+import { pointerStyle } from './utils/pointer';
 
-export function GesturePressFade({ activeOpacity = PressOpacity.default, ...rest }: ComponentProps<typeof TouchableOpacity>) {
-  return <TouchableOpacity activeOpacity={activeOpacity} {...rest} />;
+export function GesturePressFade({ activeOpacity = PressOpacity.default, style, ...rest }: ComponentProps<typeof TouchableOpacity>) {
+  return <TouchableOpacity activeOpacity={activeOpacity} {...rest} style={[pointerStyle(rest.disabled), style]} />;
 }

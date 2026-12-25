@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { BreathRing } from '@/components/light/BreathRing';
 import { useBreath } from '@/components/light/useBreath';
+import { pointerStyle } from '@/components/ui/utils/pointer';
 import { Swap } from '@/components/motion/Swap';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useAppForegrounded } from '@/hooks/useAppForegrounded';
@@ -94,7 +95,7 @@ export function BreathPrayerGuide({
         }}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
-        style={[styles.control, { opacity: pressed ? PressOpacity.default : 1 }]}
+        style={[styles.control, pointerStyle(), { opacity: pressed ? PressOpacity.default : 1 }]}
       >
         <View
           testID="breath-prayer-frame"

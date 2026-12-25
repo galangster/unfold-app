@@ -1138,7 +1138,7 @@ export default function JournalScreen({ hostTab }: { hostTab?: TabGroup } = {}) 
   ) : null;
 
   return (
-    <PressFade accessible={false} activeOpacity={PressOpacity.none} style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
+    <PressFade accessible={false} activeOpacity={PressOpacity.none} surface style={[jStyles.flex1, { backgroundColor: colors.background }]} onPress={Keyboard.dismiss}>
       <PageLight strength={writing ? 0.45 : 1} rises />
       <SafeAreaView style={jStyles.flex1} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* The draft is always the second pane: an unpaired window stacks it

@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity } from 'react-native';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 import { PRESS_SCALE } from '@/constants/animations';
 
 const renderer = require('react-test-renderer');
@@ -35,6 +35,12 @@ describe('PressScale', () => {
 
   it('gives under the finger on touch down and returns on release', () => {
     expect(press()).toEqual({ held: PRESS_SCALE, released: 1 });
+  });
+
+  it.each([[false, 'pointer'], [true, undefined]])('lights under a trackpad unless it is off (disabled: %s)', (disabled, cursor) => {
+    let tree: ReturnType<typeof renderer.create>;
+    act(() => { tree = renderer.create(<PressScale disabled={disabled} />); });
+    expect(StyleSheet.flatten(tree.root.findByType(TouchableOpacity).props.style).cursor).toBe(cursor);
   });
 
   it('does not move under reduced motion', () => {

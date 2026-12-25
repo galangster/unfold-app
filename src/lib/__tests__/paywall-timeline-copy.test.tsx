@@ -50,8 +50,9 @@ jest.mock('react-native-gesture-handler', () => {
   const gesture: Record<string, unknown> = new Proxy({}, { get: () => () => gesture });
   return { TouchableOpacity, View, Gesture: { Pan: () => gesture, Tap: () => gesture }, GestureDetector: ({ children }: { children: unknown }) => children };
 });
+let mockTopInset = 0;
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: mockTopInset, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
@@ -415,5 +416,64 @@ describe('I7 paywall timeline copy', () => {
     expect(findText(paywall.tree, 'Day 3')).toHaveLength(0);
     expect(findText(paywall.tree, 'Day 4')).toHaveLength(0);
     await paywall.unmount();
+  });
+});
+
+describe('Premium in the space it is given', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const size = (width: number, height: number) => ({ width, height, scale: 2, fontScale: 1 });
+  const parts = ['Close', 'Unlimited devotionals', 'Devotional series', 'Yearly plan', 'Monthly plan', 'Start my free trial', 'Restore purchases'];
+  /** Where each part comes in the page, as VoiceOver meets them. */
+  const order = (tree: { root: { findAll: Function } }) => {
+    const said = tree.root.findAll((node: { type: unknown }) => typeof node.type === 'string')
+      .map((node: { props: { accessibilityLabel?: string; children?: unknown } }) => node.props.accessibilityLabel ?? node.props.children);
+    return parts.map((part) => said.findIndex((words: unknown) => typeof words === 'string' && words.startsWith(part)));
+  };
+  const rows = (tree: { root: { findAll: Function } }) => tree.root.findAll(
+    (node: { type: unknown; props: { style?: { flexDirection?: string; flex?: number } } }) => node.type === 'View' && node.props.style?.flex === 1 && node.props.style?.flexDirection === 'row',
+  );
+
+  it.each([[393, 852, false], [834, 1210, false], [951, 669, true], [1210, 834, true]])('keeps every part, in order, at %i by %i', async (width, height, paired) => {
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue(size(width, height));
+    const { tree, unmount } = await renderPaywall(null);
+    const at = order(tree);
+    expect(at).not.toContain(-1);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(rows(tree)).toHaveLength(paired ? 1 : 0);
+    await unmount();
+  });
+
+  it('keeps Close and the comparison below the status bar on an iPad, where nothing pulls it down', async () => {
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue(size(1210, 834));
+    const { SheetHandle } = require('@/components/ui/SheetHandle');
+    const { StyleSheet } = require('react-native');
+    const look = async () => {
+      const { tree, unmount } = await renderPaywall(null);
+      const tops = tree.root.findAll((node: { props: { contentContainerStyle?: unknown } }) => node.props.contentContainerStyle)
+        .map((node: { props: { contentContainerStyle: unknown } }) => StyleSheet.flatten(node.props.contentContainerStyle).paddingTop as number);
+      const found = {
+        handles: tree.root.findAll((node: { type: unknown }) => node.type === SheetHandle).length,
+        close: StyleSheet.flatten(tree.root.findAll((node: { props: { accessibilityLabel?: string; on?: string } }) => node.props.on === 'page' && node.props.accessibilityLabel === 'Close')[0].props.style).top as number,
+        table: Math.max(...tops.filter(Number.isFinite)),
+      };
+      await unmount();
+      return found;
+    };
+    const card = await look();
+    mockTopInset = 24;
+    jest.spyOn(require('react-native').Platform, 'isPad', 'get').mockReturnValue(true);
+    const full = await look();
+    mockTopInset = 0;
+    expect(card.handles).toBe(1);
+    expect(full).toEqual({ handles: 0, close: card.close + 24, table: card.table + 24 });
+  });
+
+  it('goes by its own width where a sheet is narrower than the window', async () => {
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue(size(1210, 834));
+    const { tree, unmount } = await renderPaywall(null);
+    const page = tree.root.findAll((node: { type: unknown; props: { onLayout?: unknown } }) => node.type === 'View' && typeof node.props.onLayout === 'function')[0];
+    await act(async () => page.props.onLayout({ nativeEvent: { layout: { width: 704, height: 790 } } }));
+    expect(rows(tree)).toHaveLength(0);
+    await unmount();
   });
 });
