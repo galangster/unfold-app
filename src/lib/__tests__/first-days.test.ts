@@ -347,6 +347,22 @@ describe('landing the days', () => {
     expect(state().currentDevotionalId).toBe(SERIES_ID);
   });
 
+  it('keeps when the reading was finished and how its act went, when a sync brought day one first', () => {
+    // The server guesses noon when the plan was made before this phone's read reached it.
+    const guessed = { ...reading, readAt: '2026-12-24T12:00:00.000Z' };
+    useUnfoldStore.setState({
+      devotionals: [
+        { ...setupRow, days: [{ ...reading, actOutcome: 'done' }] },
+        { ...setupRow, id: SERIES_ID, totalDays: 3, currentDay: 1, days: [guessed], seriesArc: arc },
+      ],
+    });
+    landFirstDays({ ...result, devotionalDay: guessed }, READING_ID);
+    expect(series()?.days[0]).toMatchObject({ isRead: true, readAt: READ_AT, actOutcome: 'done' });
+
+    landFirstDays({ ...result, devotionalDay: guessed }, READING_ID);
+    expect(series()?.days[0]).toMatchObject({ isRead: true, readAt: READ_AT, actOutcome: 'done' });
+  });
+
   it('changes nothing the second time', () => {
     landFirstDays(result, READING_ID);
     const once = series();

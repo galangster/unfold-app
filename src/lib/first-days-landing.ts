@@ -23,14 +23,24 @@ import { flushUnfoldStorePersist, useUnfoldStore, type Devotional, type Devotion
 import { enqueueSyncChanges } from '@/lib/sync-outbox';
 import type { SyncPushChange } from '@/lib/sync-types';
 
-/** The server's day one, with what this phone knows about how it was read. */
-function readDayOne(written: DevotionalDay, held: DevotionalDay | undefined, now: string): DevotionalDay {
+const firstDay = (row: Devotional | undefined) => row?.days.find((day) => day.dayNumber === 1);
+
+/**
+ * The server's day one, with what this phone knows about how it was read. The
+ * setup reading comes before a day one a sync brought: it was finished here,
+ * and the server guesses the time when it plans before that read reaches it.
+ */
+function readDayOne(
+  written: DevotionalDay,
+  { finished, pulled, now }: { finished?: DevotionalDay; pulled?: DevotionalDay; now: string },
+): DevotionalDay {
+  const actOutcome = finished?.actOutcome ?? pulled?.actOutcome;
   return {
     ...written,
     isRead: true,
-    readAt: held?.readAt ?? written.readAt ?? now,
+    readAt: finished?.readAt ?? pulled?.readAt ?? written.readAt ?? now,
     isRevealed: true,
-    ...(held?.actOutcome ? { actOutcome: held.actOutcome } : {}),
+    ...(actOutcome ? { actOutcome } : {}),
   };
 }
 
@@ -62,9 +72,7 @@ export function landFirstDays(result: InitialArcResult & { devotionalId: string 
 
   const now = new Date().toISOString();
   const reading = before.devotionals.find((row) => row.id === readingId && isFirstReadingRow(row));
-  const heldDayOne = pulled?.days.find((day) => day.dayNumber === 1)
-    ?? reading?.days.find((day) => day.dayNumber === 1);
-  const dayOne = readDayOne(result.devotionalDay, heldDayOne, now);
+  const dayOne = readDayOne(result.devotionalDay, { finished: firstDay(reading), pulled: firstDay(pulled), now });
   const startedAt = result.seriesStartDate ?? dayOne.readAt ?? now;
   const user = before.user;
 
