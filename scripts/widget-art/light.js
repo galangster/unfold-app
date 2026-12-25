@@ -53,7 +53,12 @@ function painter(scene) {
     canvas.width = Math.round(w * density);
     canvas.height = Math.round(h * density);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    for (const [name, value] of Object.entries(all)) gl[`uniform${value.length}fv`](gl.getUniformLocation(program, name), value);
+    for (const [name, value] of Object.entries(all)) {
+      // A list of numbers or of pairs goes to an array of the shader.
+      const many = Array.isArray(value[0]) || value.length > 4;
+      const wide = Array.isArray(value[0]) ? value[0].length : many ? 1 : value.length;
+      gl[`uniform${wide}fv`](gl.getUniformLocation(program, name), value.flat());
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return canvas.toDataURL('image/webp', 0.92);
   };

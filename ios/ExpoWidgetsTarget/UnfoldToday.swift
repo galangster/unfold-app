@@ -16,7 +16,7 @@ struct UnfoldToday: Widget {
   }
 
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: name, provider: SkyProvider(name: name)) { entry in
+    StaticConfiguration(kind: name, provider: StoredProvider(name: name)) { entry in
       PictureView(entry: entry, folder: "Sky", before: [.systemMedium])
     }
     .configurationDisplayName("Your sky")
@@ -24,39 +24,5 @@ struct UnfoldToday: Widget {
     .supportedFamilies(families)
     // The drawing reaches the edges. The layout keeps its words clear of them.
     .contentMarginsDisabled()
-  }
-}
-
-/// The entries the app stored, each with the size to draw it in.
-struct SkyProvider: TimelineProvider {
-  private let stored: WidgetsTimelineProvider
-
-  init(name: String) {
-    stored = WidgetsTimelineProvider(name: name)
-  }
-
-  func placeholder(in context: Context) -> PictureEntry {
-    PictureEntry(date: Date(), size: context.displaySize, stored: stored.placeholder(in: context))
-  }
-
-  func getSnapshot(in context: Context, completion: @escaping @Sendable (PictureEntry) -> Void) {
-    let size = context.displaySize
-    let empty = stored.placeholder(in: context)
-    // Past midnight, that is the entry for the new day.
-    stored.getTimeline(in: context) { timeline in
-      let now = Date()
-      let entry = timeline.entries.last(where: { $0.date <= now }) ?? timeline.entries.first ?? empty
-      completion(PictureEntry(date: now, size: size, stored: entry))
-    }
-  }
-
-  func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<PictureEntry>) -> Void) {
-    let size = context.displaySize
-    let empty = stored.placeholder(in: context)
-    stored.getTimeline(in: context) { timeline in
-      // Before the app's first opening nothing is stored.
-      let entries = timeline.entries.isEmpty ? [empty] : timeline.entries
-      completion(Timeline(entries: entries.map { PictureEntry(date: $0.date, size: size, stored: $0) }, policy: timeline.entries.isEmpty ? .never : timeline.policy))
-    }
   }
 }

@@ -14,6 +14,8 @@ import {
   EXTERNAL_ROUTE_BLOCKLIST,
   resolveExternalDeepLink,
 } from '../deep-link-allowlist';
+import { lampProps } from '@/lib/widget-lamp';
+import { buildWidgetTimelineEntries } from '@/lib/widget-timeline';
 
 const UUID = '8489bcfc-a86a-44e1-bbb1-6a6fa13d4e97';
 
@@ -71,13 +73,27 @@ describe('deep-link allowlist — legitimate producers', () => {
     expectAllowed('unfold://(tabs)/(bible)', '/reader');
   });
 
+  it('opens the places of the widget "The lamp", with nothing carried along', () => {
+    for (const tab of ['(ask)', '(journal)', '(study)']) {
+      expectAllowed(`unfold://(tabs)/${tab}`, '/');
+      expectRejected(`unfold://(tabs)/${tab}?prompt=hello`, 'unknown-param');
+      expectRejected(`unfold://(tabs)/${tab}/index`, 'unknown-route');
+    }
+    const [shared] = buildWidgetTimelineEntries({ readingDuration: 5, currentDevotional: null }, new Date());
+    const { leftOff } = lampProps(shared.props, { devotional: null, position: { bookId: 19, chapter: 23, verse: 4 }, canOpen: true });
+    expectAllowed(leftOff!.url, '/reader');
+    const source = fs.readFileSync(path.join(__dirname, '../../widgets/ios/UnfoldStreak.tsx'), 'utf-8');
+    const urls = [...source.matchAll(/'(unfold:[^']*)'/g)].map(([, url]) => url);
+    expect(urls.length).toBeGreaterThanOrEqual(6);
+    for (const url of urls) expect(resolveExternalDeepLink(url)).toMatchObject({ allowed: true });
+  });
+
   it('does not collapse private group-only tab routes into the public root', () => {
     for (const url of [
       'unfold://(tabs)',
       'unfold://(ask)',
-      'unfold://(tabs)/(ask)',
-      'unfold://(tabs)/(journal)',
-      'unfold://(tabs)/(study)',
+      'unfold://(journal)',
+      'unfold://(study)',
       'unfold://(tabs)/(you)',
       'unfold://(tabs)/(today)/(ask)',
     ]) {

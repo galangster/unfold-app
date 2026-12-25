@@ -1,6 +1,5 @@
 import {
   getNextMidnight,
-  getWeeklyProgress,
   buildWidgetSharedProps,
   buildWidgetTimelineEntries,
   getTodayReadingProps,
@@ -35,12 +34,8 @@ const devo = (days: unknown[], over: Record<string, unknown> = {}) =>
   }) as never;
 
 const slice = (over: Partial<WidgetStateSlice> = {}): WidgetStateSlice => ({
-  streakCurrent: 3,
-  streakLongest: 5,
-  streakLastReadDate: null,
   readingDuration: 5,
   currentDevotional: null,
-  allDevotionals: [],
   ...over,
 });
 
@@ -56,74 +51,14 @@ describe('getNextMidnight', () => {
   });
 });
 
-describe('getWeeklyProgress (M-Su bits)', () => {
-  it('is all zeros with no devotionals', () => {
-    expect(getWeeklyProgress([], new Date(2026, 5, 10, 14, 0))).toBe('0,0,0,0,0,0,0');
-  });
-
-  it('marks read days of the current week', () => {
-    const d = devo([
-      day({ dayNumber: 1, readAt: new Date(2026, 5, 8, 9, 0).toISOString() }), // Mon
-      day({ dayNumber: 2, readAt: new Date(2026, 5, 10, 9, 0).toISOString() }), // Wed
-    ]);
-    expect(getWeeklyProgress([d], new Date(2026, 5, 10, 14, 0))).toBe('1,0,1,0,0,0,0');
-  });
-
-  it('aggregates ACROSS devotionals (RT-WIDGETS-6)', () => {
-    const a = devo([day({ dayNumber: 1, readAt: new Date(2026, 5, 8, 9, 0).toISOString() })]);
-    const b = devo(
-      [day({ dayNumber: 1, readAt: new Date(2026, 5, 9, 9, 0).toISOString() })],
-      { id: 'd2', title: 'Other Series' }
-    );
-    expect(getWeeklyProgress([a, b], new Date(2026, 5, 10, 14, 0))).toBe('1,1,0,0,0,0,0');
-  });
-
-  it('Sunday read shows in slot 7; next-midnight (Monday) starts a fresh week', () => {
-    const sundayNight = new Date(2026, 5, 14, 23, 0); // Sun Jun 14
-    const d = devo([day({ dayNumber: 1, readAt: new Date(2026, 5, 14, 8, 0).toISOString() })]);
-    expect(getWeeklyProgress([d], sundayNight)).toBe('0,0,0,0,0,0,1');
-    expect(getWeeklyProgress([d], getNextMidnight(sundayNight))).toBe('0,0,0,0,0,0,0');
-  });
-
-  it('Sat/Sun then Monday reads give 0,0,0,0,0,1,1 then 1,0,0,0,0,0,0', () => {
-    const saturday = new Date(2026, 5, 13, 10, 0);
-    const sunday = new Date(2026, 5, 14, 10, 0);
-    const monday = new Date(2026, 5, 15, 10, 0);
-    const weekend = devo([
-      day({ dayNumber: 1, readAt: saturday.toISOString() }),
-      day({ dayNumber: 2, readAt: sunday.toISOString() }),
-    ]);
-    expect(getWeeklyProgress([weekend], sunday)).toBe('0,0,0,0,0,1,1');
-    const withMonday = devo([
-      day({ dayNumber: 1, readAt: saturday.toISOString() }),
-      day({ dayNumber: 2, readAt: sunday.toISOString() }),
-      day({ dayNumber: 3, readAt: monday.toISOString() }),
-    ]);
-    expect(getWeeklyProgress([withMonday], monday)).toBe('1,0,0,0,0,0,0');
-  });
-});
-
 describe('buildWidgetSharedProps', () => {
-  it('hasReadToday compares streakLastReadDate against forDate (not wall clock)', () => {
-    const s = slice({ streakLastReadDate: new Date(2026, 5, 10, 9, 0).toISOString() });
-    expect(buildWidgetSharedProps(s, new Date(2026, 5, 10, 14, 0), 'now').hasReadToday).toBe(true);
-    expect(buildWidgetSharedProps(s, new Date(2026, 5, 11, 0, 0), 'now').hasReadToday).toBe(false);
-  });
-
   it('fills safe defaults with no devotional', () => {
     const p = buildWidgetSharedProps(slice(), new Date(2026, 5, 10, 14, 0), 'now');
     expect(p.devotionalTitle).toBe('Unfold');
     expect(p.dayTitle).toBe('Start your series');
     expect(p.dayNumber).toBe(0);
     expect(p.totalDays).toBe(0);
-    expect(p.weeklyProgress).toBe('0,0,0,0,0,0,0');
-    // Wed Jun 10 2026 → Monday-based index 2
-    expect(p.weekTodayIndex).toBe(2);
-  });
-
-  it('weekTodayIndex maps Sunday to the last slot', () => {
-    const p = buildWidgetSharedProps(slice(), new Date(2026, 5, 14, 14, 0), 'now'); // Sun Jun 14
-    expect(p.weekTodayIndex).toBe(6);
+    expect(p.seriesReadToday).toBe(false);
   });
 
   it('uses the series boundary for totalDays', () => {
@@ -139,15 +74,13 @@ describe('buildWidgetSharedProps', () => {
 describe('buildWidgetTimelineEntries', () => {
   it('returns [now, nextMidnight] entries built by the SAME helper', () => {
     const now = new Date(2026, 5, 10, 14, 0);
-    const s = slice({ streakLastReadDate: new Date(2026, 5, 10, 9, 0).toISOString() });
-    const entries = buildWidgetTimelineEntries(s, now);
+    const d = devo([day({ isRead: true, readAt: new Date(2026, 5, 10, 9, 0).toISOString() }), day({ dayNumber: 2 })], { currentDay: 2 });
+    const entries = buildWidgetTimelineEntries(slice({ currentDevotional: d }), now);
     expect(entries).toHaveLength(2);
     expect(entries[0].date.getTime()).toBe(now.getTime());
     expect(entries[1].date.getTime()).toBe(new Date(2026, 5, 11, 0, 0, 0, 0).getTime());
-    expect(entries[0].props.hasReadToday).toBe(true);
-    expect(entries[1].props.hasReadToday).toBe(false); // the staleness fix
-    expect(entries[0].props.streakCount).toBe(3);
-    expect(entries[1].props.streakCount).toBe(3); // streak not zeroed at midnight
+    expect(entries[0].props.seriesReadToday).toBe(true);
+    expect(entries[1].props.seriesReadToday).toBe(false); // the staleness fix
   });
 
   it('keeps the day read today until midnight, though advanceDay moved currentDay on', () => {
@@ -172,51 +105,33 @@ describe('buildWidgetTimelineEntries', () => {
       { totalDays: 7, currentDay: 4 }
     );
     const [today, midnight] = buildWidgetTimelineEntries(
-      slice({ currentDevotional: d, allDevotionals: [d], streakLastReadDate: readAt }),
+      slice({ currentDevotional: d }),
       new Date(2026, 5, 10, 14, 0)
     );
     expect(today.props).toMatchObject({
       dayNumber: 3,
-      seriesDaysRead: 3,
       seriesReadToday: true,
       scriptureReference: 'Psalm 23:1-2',
-      hasReadToday: true,
     });
     expect(midnight.props).toMatchObject({
       dayNumber: 4,
-      seriesDaysRead: 3,
       seriesReadToday: false,
       scriptureReference: 'Psalm 46:10',
-      hasReadToday: false,
     });
   });
 
   it('marks this series read today only for a reading in it', () => {
-    // Read another series this morning: the streak says read, this series has not been.
+    // Whatever else was read this morning, this series has not been.
     const d = devo(
       [day({ dayNumber: 1, isRead: true, readAt: new Date(2026, 5, 8, 9, 0).toISOString() }), day({ dayNumber: 2 })],
       { totalDays: 7, currentDay: 2 }
     );
     const p = buildWidgetSharedProps(
-      slice({ currentDevotional: d, streakLastReadDate: new Date(2026, 5, 10, 8, 0).toISOString() }),
+      slice({ currentDevotional: d }),
       new Date(2026, 5, 10, 14, 0),
       'now'
     );
-    expect(p).toMatchObject({ hasReadToday: true, seriesReadToday: false });
-  });
-
-  it('counts only days read inside the series boundary', () => {
-    // A repaired three-day plan can keep a stored day 4; Today does not count it.
-    const d = devo(
-      [
-        day({ dayNumber: 1, isRead: true, readAt: new Date(2026, 5, 8, 9, 0).toISOString() }),
-        day({ dayNumber: 2 }),
-        day({ dayNumber: 4, isRead: true, readAt: new Date(2026, 5, 9, 9, 0).toISOString() }),
-      ],
-      { totalDays: 7, currentDay: 2, seriesArc: { totalDaysPlanned: 3 } }
-    );
-    const p = buildWidgetSharedProps(slice({ currentDevotional: d }), new Date(2026, 5, 10, 14, 0), 'now');
-    expect(p.seriesDaysRead).toBe(1);
+    expect(p).toMatchObject({ seriesReadToday: false });
   });
 
   it('keeps the series day while that day has no content yet', () => {
@@ -225,7 +140,7 @@ describe('buildWidgetTimelineEntries', () => {
       { totalDays: 7, currentDay: 2 }
     );
     const [entry] = buildWidgetTimelineEntries(
-      slice({ currentDevotional: d, allDevotionals: [d] }),
+      slice({ currentDevotional: d }),
       new Date(2026, 5, 10, 14, 0)
     );
     expect(entry.props).toMatchObject({ dayNumber: 2, scriptureReference: '' });
@@ -253,10 +168,10 @@ describe('the widgets name the day Today shows', () => {
         readAt: n === 5 ? lastReadAt : new Date(2026, 9, 2 + n, 8, 0).toISOString(),
       })
     );
-  const entriesFor = (days: unknown[], streakLastReadDate: string | null = readThisMorning) => {
+  const entriesFor = (days: unknown[]) => {
     const d = devo(days, { totalDays: 7, currentDay: 6 });
     return buildWidgetTimelineEntries(
-      slice({ currentDevotional: d, allDevotionals: [d], streakLastReadDate }),
+      slice({ currentDevotional: d }),
       now
     );
   };
@@ -268,7 +183,6 @@ describe('the widgets name the day Today shows', () => {
       dayNumber: 5,
       scriptureReference: 'Psalm 5:1',
       scriptureText: 'Verse 5.',
-      quotableLine: 'Line 5',
       nextDayTitle: '',
     });
   });
@@ -281,7 +195,7 @@ describe('the widgets name the day Today shows', () => {
       dayTitle: WIDGET_SERIES_DONE_LINE, dayNumber: 6, scriptureText: 'Verse 6.', scriptureReference: 'Psalm 6:1',
     };
     const at = (when: Date) => buildWidgetTimelineEntries(
-      slice({ currentDevotional: d, allDevotionals: [d], streakLastReadDate: readThisMorning }),
+      slice({ currentDevotional: d }),
       when,
     ).map((entry) => entry.props);
 
@@ -309,7 +223,6 @@ describe('the widgets name the day Today shows', () => {
       dayNumber: 6,
       scriptureReference: '',
       scriptureText: '',
-      quotableLine: '',
     });
   });
 
@@ -324,8 +237,8 @@ describe('the widgets name the day Today shows', () => {
 
   it('builds the sync key fields from the same entries the timeline pushes', () => {
     const d = devo(readDays(readThisMorning), { totalDays: 7, currentDay: 6 });
-    const entries = buildWidgetTimelineEntries(slice({ currentDevotional: d, allDevotionals: [d] }), now);
-    const { reading, totalDays, weeklyProgress, read } = getWidgetSeriesFields(d, [d], now);
+    const entries = buildWidgetTimelineEntries(slice({ currentDevotional: d }), now);
+    const { reading, totalDays, seriesReadToday } = getWidgetSeriesFields(d, now);
     expect(reading).toHaveLength(entries.length);
     reading.forEach(({ dayTitle, readyLineShows, ...props }, i) => {
       const pushed = entries[i].props;
@@ -334,7 +247,7 @@ describe('the widgets name the day Today shows', () => {
       expect(dayTitle).toBe(readyLineShows ? '' : pushed.dayTitle);
     });
     expect(reading.map(({ readyLineShows }) => readyLineShows)).toEqual([false, true]);
-    expect(entries[0].props).toMatchObject({ ...read, totalDays, weeklyProgress });
+    expect(entries[0].props).toMatchObject({ totalDays, seriesReadToday });
   });
 
   it('keeps the sync key fields the same each day while the next day stays off the device', () => {
@@ -344,7 +257,7 @@ describe('the widgets name the day Today shows', () => {
       { totalDays: 7, currentDay: 6 }
     );
     const days = [13, 14, 15].map((date) => new Date(2026, 9, date, 14, 0));
-    const keys = days.map((date) => JSON.stringify(getWidgetSeriesFields(d, [d], date)));
+    const keys = days.map((date) => JSON.stringify(getWidgetSeriesFields(d, date)));
     expect(new Set(keys).size).toBe(1);
     // The line each midnight entry pushes still turns over. Only the key leaves its text out.
     const pushed = days.map((date) => getTodayReadingProps(d, getNextMidnight(date), 'midnight').dayTitle);
@@ -357,14 +270,12 @@ describe('the widgets name the day Today shows', () => {
       dayTitle: 'Title 5',
       dayNumber: 5,
       scriptureReference: 'Psalm 5:1',
-      quotableLine: 'Line 5',
       nextDayTitle: 'Title 6',
     });
     expect(midnight.props).toMatchObject({
       dayTitle: 'Title 6',
       dayNumber: 6,
       scriptureReference: 'Psalm 6:1',
-      quotableLine: 'Line 6',
       nextDayTitle: '',
     });
   });
@@ -372,12 +283,11 @@ describe('the widgets name the day Today shows', () => {
   it('names the unread day by number before its content reaches the device', () => {
     // Day 5 was read yesterday: Day 6 is today's reading, not pulled yet.
     const readYesterday = new Date(2026, 9, 6, 8, 0).toISOString();
-    const [today] = entriesFor(readDays(readYesterday), readYesterday);
+    const [today] = entriesFor(readDays(readYesterday));
     expect(today.props).toMatchObject({
       dayTitle: 'Day 6 isn’t available yet',
       dayNumber: 6,
       scriptureReference: '',
-      quotableLine: '',
     });
   });
 });

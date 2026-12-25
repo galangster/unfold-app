@@ -2,7 +2,7 @@ import WidgetKit
 import SwiftUI
 internal import ExpoWidgets
 
-/// What the widgets that draw over a picture share: "The hours", "Your sky" and "By heart".
+/// What the widgets that draw over a picture share: "The hours", "Your sky", "By heart" and "The lamp".
 struct PictureEntry: TimelineEntry {
   let date: Date
   /// The widget's size in points, which the layout places its drawing by.
@@ -11,6 +11,40 @@ struct PictureEntry: TimelineEntry {
   let stored: WidgetsTimelineEntry
   /// Shown in the gallery.
   var isPreview = false
+}
+
+/// The entries the app stored, each with the size to draw it in.
+struct StoredProvider: TimelineProvider {
+  private let stored: WidgetsTimelineProvider
+
+  init(name: String) {
+    stored = WidgetsTimelineProvider(name: name)
+  }
+
+  func placeholder(in context: Context) -> PictureEntry {
+    PictureEntry(date: Date(), size: context.displaySize, stored: stored.placeholder(in: context))
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping @Sendable (PictureEntry) -> Void) {
+    let size = context.displaySize
+    let empty = stored.placeholder(in: context)
+    // Past midnight, that is the entry for the new day.
+    stored.getTimeline(in: context) { timeline in
+      let now = Date()
+      let entry = timeline.entries.last(where: { $0.date <= now }) ?? timeline.entries.first ?? empty
+      completion(PictureEntry(date: now, size: size, stored: entry))
+    }
+  }
+
+  func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<PictureEntry>) -> Void) {
+    let size = context.displaySize
+    let empty = stored.placeholder(in: context)
+    stored.getTimeline(in: context) { timeline in
+      // Before the app's first opening nothing is stored.
+      let entries = timeline.entries.isEmpty ? [empty] : timeline.entries
+      completion(Timeline(entries: entries.map { PictureEntry(date: $0.date, size: size, stored: $0) }, policy: timeline.entries.isEmpty ? .never : timeline.policy))
+    }
+  }
 }
 
 struct PictureView: View {

@@ -12,42 +12,28 @@
 import type { Devotional, DevotionalDay } from '@/lib/store';
 import { hasNothingLeftToAnnounce } from './daily-reminder-content';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
-import { getDaysReadToday, getTodayDay, getTodayDayNumber, hasReadTodayGlobal } from './home-devotional-state';
-import { countReadDaysWithinBoundary } from './series-path';
+import { getDaysReadToday, getTodayDay, getTodayDayNumber } from './home-devotional-state';
 import { copyVariationAt, drawCopy } from './variation-bag';
 import { dayScripture } from './day-words';
 
 export type WidgetSharedProps = {
-  streakCount: number;
-  streakLongest: number;
-  hasReadToday: boolean;
   devotionalTitle: string;
   dayTitle: string;
   dayNumber: number;
   totalDays: number;
   scriptureReference: string;
   scriptureText: string;
-  /** Days of the series the reader has finished. */
-  seriesDaysRead: number;
-  /** A day of THIS series was read today (hasReadToday counts any series). */
+  /** A day of this series was read today. */
   seriesReadToday: boolean;
-  quotableLine: string;
   readingMinutes: number;
-  weeklyProgress: string;
-  /** 0 = Monday … 6 = Sunday, the slot in weeklyProgress that is `forDate`. */
-  weekTodayIndex: number;
   nextDayTitle: string;
   /** The series was finished on an earlier date, also when days in it were skipped. */
   isSeriesDone: boolean;
 };
 
 export type WidgetStateSlice = {
-  streakCurrent: number;
-  streakLongest: number;
-  streakLastReadDate: string | null;
   readingDuration: number;
   currentDevotional: Devotional | null | undefined;
-  allDevotionals: Devotional[];
 };
 
 /** 00:00:00.000 of the next local calendar day. */
@@ -125,41 +111,9 @@ function dayReadyLine(devotional: Devotional, dayNumber: number, forDate: Date):
   return drawCopy(WIDGET_DAY_READY_LINES, copyVariationAt(devotional.id, forDate), 'widget-day-ready')(dayNumber);
 }
 
-/**
- * Build a comma-separated "1"/"0" string for M-Su of forDate's week.
- * Scans ALL devotionals (RT-WIDGETS-6): a day counts as read if any series
- * has a readAt on that calendar date.
- */
-export function getWeeklyProgress(devotionals: Devotional[], forDate: Date): string {
-  const dayOfWeek = forDate.getDay(); // 0=Sun, 1=Mon...
-  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-
-  const bits: string[] = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(forDate);
-    d.setDate(d.getDate() + mondayOffset + i);
-    const dateStr = d.toDateString();
-
-    const wasRead = devotionals.some((devotional) =>
-      (devotional.days ?? []).some(
-        (dayItem) => dayItem.readAt && new Date(dayItem.readAt).toDateString() === dateStr
-      )
-    );
-    bits.push(wasRead ? '1' : '0');
-  }
-
-  return bits.join(',');
-}
-
-/** How far the reader is in this series. A finished reading counts for its day until midnight. */
-function getSeriesReadProps(
-  devotional: Devotional | null | undefined,
-  forDate: Date
-): Pick<WidgetSharedProps, 'seriesDaysRead' | 'seriesReadToday'> {
-  return {
-    seriesDaysRead: devotional ? countReadDaysWithinBoundary(devotional) : 0,
-    seriesReadToday: getDaysReadToday(devotional, forDate).length > 0,
-  };
+/** A finished reading counts for its day until midnight. */
+function hasReadSeriesToday(devotional: Devotional | null | undefined, forDate: Date): boolean {
+  return getDaysReadToday(devotional, forDate).length > 0;
 }
 
 type TodayReadingProps = Pick<
@@ -168,7 +122,6 @@ type TodayReadingProps = Pick<
   | 'dayNumber'
   | 'scriptureReference'
   | 'scriptureText'
-  | 'quotableLine'
   | 'nextDayTitle'
   | 'isSeriesDone'
 > & {
@@ -208,7 +161,6 @@ export function getTodayReadingProps(
     dayNumber,
     scriptureReference: scripture.reference,
     scriptureText: scripture.text,
-    quotableLine: todayDay?.quotableLine ?? '',
     nextDayTitle: nextDay?.title ?? '',
     isSeriesDone: isDone,
   };
@@ -216,9 +168,9 @@ export function getTodayReadingProps(
 
 /**
  * The series fields the widgets show, built as the timeline builds them: the
- * reading of both entries (the day Today shows, its verse and quote, the next
- * day, and whether the midnight line for a day not on the device shows), the
- * day total, the weekly checks and the days read. The sync
+ * reading of both entries (the day Today shows, its verse, the next day, and
+ * whether the midnight line for a day not on the device shows), the day total,
+ * and whether a day of the series was read today. The sync
  * fingerprint and Today's sync key both compare these, so a change the
  * widget shows triggers a push. Writing on a day does not change them.
  *
@@ -230,7 +182,6 @@ export function getTodayReadingProps(
  */
 export function getWidgetSeriesFields(
   devotional: Devotional | null | undefined,
-  devotionals: Devotional[],
   now: Date
 ) {
   return {
@@ -241,8 +192,7 @@ export function getWidgetSeriesFields(
       return { ...rest, dayTitle: readyLineShows ? '' : props.dayTitle, readyLineShows };
     }),
     totalDays: getServerOwnedSeriesTotalDays(devotional),
-    weeklyProgress: getWeeklyProgress(devotionals, now),
-    read: getSeriesReadProps(devotional, now),
+    seriesReadToday: hasReadSeriesToday(devotional, now),
   };
 }
 
@@ -254,27 +204,16 @@ export function buildWidgetSharedProps(
 ): WidgetSharedProps {
   const devotional = slice.currentDevotional;
 
-  const hasReadToday = hasReadTodayGlobal({
-    streakLastReadDate: slice.streakLastReadDate,
-    now: forDate,
-  });
-
   const reading = getTodayReadingProps(devotional, forDate, entry);
   return {
-    streakCount: slice.streakCurrent,
-    streakLongest: slice.streakLongest,
-    hasReadToday,
     devotionalTitle: devotional?.title ?? 'Unfold',
     dayTitle: reading.dayTitle,
     dayNumber: reading.dayNumber,
     totalDays: getServerOwnedSeriesTotalDays(devotional),
     scriptureReference: reading.scriptureReference,
     scriptureText: reading.scriptureText,
-    ...getSeriesReadProps(devotional, forDate),
-    quotableLine: reading.quotableLine,
+    seriesReadToday: hasReadSeriesToday(devotional, forDate),
     readingMinutes: slice.readingDuration,
-    weeklyProgress: getWeeklyProgress(slice.allDevotionals, forDate),
-    weekTodayIndex: (forDate.getDay() + 6) % 7,
     nextDayTitle: reading.nextDayTitle,
     isSeriesDone: reading.isSeriesDone,
   };
@@ -283,8 +222,7 @@ export function buildWidgetSharedProps(
 /**
  * Two-entry timeline: current state now + recomputed state at next midnight,
  * so WidgetKit flips "read today" off at 00:00 without the app running
- * (RT-WIDGETS-5). Streak count intentionally stays as-last-synced; streak
- * reconciliation is app-side.
+ * (RT-WIDGETS-5).
  */
 export function buildWidgetTimelineEntries(
   slice: WidgetStateSlice,

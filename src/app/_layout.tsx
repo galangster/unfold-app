@@ -30,6 +30,7 @@ import { useRevenueCatSync } from '@/hooks/useRevenueCatSync';
 import { useCheckInNotifications } from '@/hooks/useCheckInNotifications';
 import { registerCheckInBackgroundTopup } from '@/lib/check-in-background-task';
 import { useDailyReminderSync } from '@/hooks/useDailyReminderSync';
+import { useWidgetSync } from '@/hooks/useWidgetSync';
 import { useActReminderSync } from '@/hooks/useActReminderSync';
 import { useStreakReconcile } from '@/hooks/useStreakReconcile';
 import { useUserProfileSync } from '@/hooks/useUserProfileSync';
@@ -164,6 +165,9 @@ function RootLayoutNav() {
   // Keep the 8am daily reminder payload fresh as devotional state changes.
   // Without this, the iOS/Android recurring trigger fires stale copy forever.
   useDailyReminderSync();
+
+  // Widgets show where the reader stopped, so they are brought up to date when they leave.
+  useWidgetSync();
 
   // One-shot reminder for the day's act at the moment the act names.
   useActReminderSync();

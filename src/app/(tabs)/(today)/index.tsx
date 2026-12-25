@@ -33,6 +33,7 @@ import { useUIState } from '@/lib/ui-state';
 import { StreakCelebration } from '@/components/StreakCelebration';
 import { CheckInSheet } from '@/components/CheckInSheet';
 import { syncWidgets } from '@/lib/widget-bridge';
+import { widgetSky } from '@/lib/widget-sky';
 import { getWidgetSeriesFields } from '@/lib/widget-timeline';
 import { generateBridge, type BridgeCheckIn } from '@/lib/bridge-service';
 import { isDisplayableBridge } from '@/lib/bridge-text';
@@ -839,12 +840,12 @@ export default function HomeScreen() {
   // restores a day, and the day watch below lands one while Today stays
   // open. Sync the widgets again when what they show changes. A replaced day
   // keeps the day count, and an earlier day restored or marked read keeps the
-  // reading too, so the key is the series fields the sync fingerprint
-  // compares (getWidgetSeriesFields). Writing on a day does not change them,
-  // so it does not re-sync. They change only with the local day, so the key
-  // follows calendarNow, not the minute clock.
+  // reading too, so the key has the series fields (getWidgetSeriesFields) and
+  // the stars of Your sky (widgetSky), as the sync fingerprint does. Writing on
+  // a day does not change them, so it does not re-sync. They change only with
+  // the local day, so the key follows calendarNow, not the minute clock.
   const widgetSyncKey = useMemo(
-    () => JSON.stringify(getWidgetSeriesFields(currentDevotional, devotionals, calendarNow)),
+    () => JSON.stringify([getWidgetSeriesFields(currentDevotional, calendarNow), widgetSky(devotionals, currentDevotional?.id)]),
     [currentDevotional, devotionals, calendarNow],
   );
   useEffect(() => {
