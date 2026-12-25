@@ -27,8 +27,9 @@ import { MMKV } from 'react-native-mmkv';
 import { repairBibleText } from '@/lib/bible-text-repairs';
 import { logger } from '@/lib/logger';
 import { getAuthHeaders, PRIMARY_BACKEND_URL } from '@/lib/api-config';
-import { referenceToRoute, resolveBookName } from '@/lib/bible-constants';
+import { resolveBookName } from '@/lib/bible-constants';
 import { booksOf, fullTextQuery, LIT_FROM, LIT_TO, type BookCount, type SearchOrder, type SearchPlace } from '@/lib/bible-search';
+import { placeTyped } from '@/lib/bible-typed-place';
 import { expectedVerseNumbers, versesMatchExpected } from '@/lib/bible-verse-integrity';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -623,7 +624,7 @@ export async function searchBible(
     const db = await openBibleDb();
     if (!db) return [];
 
-    const reference = referenceToRoute(query);
+    const reference = placeTyped(query);
     if (reference) {
       const clauses = ['book_id = ?', 'chapter = ?'];
       const params: (string | number)[] = [reference.bookId, reference.chapter];
