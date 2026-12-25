@@ -80,6 +80,8 @@ interface ChapterPageProps extends ReaderPageType {
   inks: ReaderInks;
   layoutKey: string;
   width: number;
+  /** The margin beside the words. */
+  side: number;
   frameStyle: ViewStyle;
   contentStyle: ViewStyle;
   chosen: ReadonlySet<number>;
@@ -109,7 +111,7 @@ function ChapterToCome() {
 
 /** One chapter, with its own scroll. The pager keeps the ones beside it ready. */
 export const ChapterPage = React.memo(function ChapterPage({
-  number, active, settled, translation, pageLayout, showNumbers, redLetters, inks, layoutKey, width, frameStyle, contentStyle,
+  number, active, settled, translation, pageLayout, showNumbers, redLetters, inks, layoutKey, width, side, frameStyle, contentStyle,
   chosen, coveredBelow, target, chrome, scrollGesture, onPressVerse, onHoldVerse, onReadTo, onNext, onOpenNavigator,
   fontSize, lineHeight, fontFamily, fontScale,
 }: ChapterPageProps) {
@@ -515,7 +517,7 @@ export const ChapterPage = React.memo(function ChapterPage({
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={arriving}>
-          <View ref={rootRef} collapsable={false} style={[frameStyle, styles.column]}>
+          <View ref={rootRef} collapsable={false} style={[frameStyle, { paddingHorizontal: side }]}>
             <VerseLight place={lightPlace} width={width} />
             <ChapterOpening
               key={`opening-${fontScale}`}
@@ -552,6 +554,7 @@ export const ChapterPage = React.memo(function ChapterPage({
                 dim={dim}
                 contentKey={contentKey}
                 layoutKey={layoutKey}
+                side={side}
                 rootRef={rootRef}
                 onPress={onPressVerse}
                 onHold={onHoldVerse}
@@ -574,7 +577,6 @@ export const ChapterPage = React.memo(function ChapterPage({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  column: { paddingHorizontal: Spacing['8'] },
   toCome: { paddingTop: Spacing['6'] },
   failed: { alignItems: 'center', gap: Spacing['5'], paddingTop: Spacing['10'] },
   failedText: { ...Type.read.text.base, textAlign: 'center' },

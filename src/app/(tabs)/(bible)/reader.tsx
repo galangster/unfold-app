@@ -6,6 +6,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
+import { DEFAULT_READING_MARGIN, READING_MARGINS } from '@/lib/reading-margins';
 import { useIsFocused, useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
@@ -548,13 +549,14 @@ export default function BibleReaderScreen() {
   const { fontScale } = adaptiveLayout;
   const width = adaptiveLayout.width - studyWidth;
   const pageRoom = width - pageInsets.left - pageInsets.right;
-  const readableMaxWidth = Math.min(adaptiveLayout.readableMaxWidth, pageRoom);
+  const margin = READING_MARGINS[bibleReaderSettings.margin ?? DEFAULT_READING_MARGIN];
+  const readableMaxWidth = Math.min(margin.measure, pageRoom);
   // A screen reader moves from verse to verse, so each verse has to stand alone.
   const pageLayout = screenReader ? 'verses' : bibleReaderSettings.pageLayout ?? 'paragraphs';
   const showNumbers = bibleReaderSettings.showVerseNumbers;
   const layoutKey = `${buildBibleReaderLayoutKey({
     readableWidth: readableMaxWidth, fontSize, lineHeightMultiplier, fontScale, fontFamily: readingFont.body,
-  })}:${showNumbers}`;
+  })}:${showNumbers}:${margin.side}`;
   const inks = useMemo<ReaderInks>(() => ({
     isDark,
     text: colors.text,
@@ -601,6 +603,7 @@ export default function BibleReaderScreen() {
                   inks={inks}
                   layoutKey={layoutKey}
                   width={Math.min(width, readableMaxWidth)}
+                  side={margin.side}
                   frameStyle={readerFrameStyle}
                   contentStyle={contentStyle}
                   chosen={active ? selectedVerses : NO_VERSES}

@@ -26,8 +26,9 @@ const HOLD_MS = 380;
 const RESTING_INK = 0.62;
 /** A line of poetry that wraps is set closer than two lines, so it reads as one. */
 const POETRY_LEADING = 1.45;
-/** The page's own margin, where a psalm's verse numbers stand. */
+/** The most of the page's margin that a psalm's verse numbers take. */
 const NUMBER_MARGIN = Spacing['7'];
+const NUMBER_GAP = Spacing['1.5'];
 /** The name of a passage is a point larger than its words. */
 const NAME_STEP = 1;
 /** How far the second line of a couplet is set in, as a share of the text size. */
@@ -69,6 +70,8 @@ interface ReaderBlockProps extends ReaderPageType {
   dim: SharedValue<number>;
   contentKey: string;
   layoutKey: string;
+  /** The page's margin beside the words. */
+  side: number;
   rootRef: React.RefObject<View | null>;
   onPress: (verse: number) => void;
   onHold: (verse: number) => void;
@@ -193,7 +196,7 @@ function BlockInk({ inks, lines, type, fontSize, isDark, fontFamily }: {
  * its identity, so choosing a verse renders only the blocks it touches.
  */
 export const ReaderBlock = React.memo(function ReaderBlock({
-  block, inks, verseByVerse, showNumbers, chosen, marked, noted, dim, contentKey, layoutKey, rootRef,
+  block, inks, verseByVerse, showNumbers, chosen, marked, noted, dim, contentKey, layoutKey, side, rootRef,
   onPress, onHold, onPlace, fontSize, lineHeight, fontFamily, fontScale,
 }: ReaderBlockProps) {
   const first = block.pieces[0];
@@ -205,7 +208,8 @@ export const ReaderBlock = React.memo(function ReaderBlock({
 
   // A psalm's numbers stand in the margin, so its lines start at one edge. Larger
   // text sizes don't leave them room there.
-  const marginFits = `${first.verse}`.length * numberSize(fontSize) * fontScale * 0.64 < NUMBER_MARGIN - Spacing['1'];
+  const numberRoom = Math.min(NUMBER_MARGIN, side);
+  const marginFits = `${first.verse}`.length * numberSize(fontSize) * fontScale * 0.64 < numberRoom - Spacing['1'];
   const numberInMargin = poetry && marginFits;
   const runs = useMemo(() => blockRuns(block, { noted: notedVerses, numberInMargin, showNumbers }), [block, notedVerses, numberInMargin, showNumbers]);
 
@@ -372,7 +376,7 @@ export const ReaderBlock = React.memo(function ReaderBlock({
             <Text
               key={`number-${fontScale}`}
               maxFontSizeMultiplier={0}
-              style={[styles.marginNumber, block.inset ? { left: -NUMBER_MARGIN - Math.round(fontSize * INSET) } : null, numberType(fontSize), { lineHeight: leading, color: numberColorOf(first.verse) }]}
+              style={[styles.marginNumber, { left: -numberRoom - (block.inset ? Math.round(fontSize * INSET) : 0), width: numberRoom - NUMBER_GAP }, numberType(fontSize), { lineHeight: leading, color: numberColorOf(first.verse) }]}
             >
               {first.verse}
             </Text>
@@ -413,7 +417,7 @@ function spaceAbove(block: BibleBlock, { lineHeight, leading, verseByVerse }: { 
 
 const styles = StyleSheet.create({
   name: { marginBottom: Spacing['3'], opacity: Veil.strong },
-  marginNumber: { position: 'absolute', top: 0, left: -NUMBER_MARGIN, width: NUMBER_MARGIN - Spacing['1.5'], textAlign: 'right' },
+  marginNumber: { position: 'absolute', top: 0, textAlign: 'right' },
   measured: { position: 'absolute', top: 0, left: 0, opacity: 0 },
   marker: { position: 'absolute', left: 0, right: 0, height: Stroke.line },
 });

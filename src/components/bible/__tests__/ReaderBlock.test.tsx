@@ -41,7 +41,7 @@ const SETTING = {
   inks: { isDark: true, text: '#ffffff', number: '#888888', accent: '#c8a55c', red: '#ee8e80' },
   verseByVerse: false, showNumbers: true, chosen: '', marked: '', noted: '',
   dim: { value: 0 } as never,
-  contentKey: '43:3:BSB:paragraphs', layoutKey: 'phone', rootRef: { current: null },
+  contentKey: '43:3:BSB:paragraphs', layoutKey: 'phone', side: 32, rootRef: { current: null },
   onPress: jest.fn(), onHold: jest.fn(), onPlace: jest.fn(),
   fontSize: 20, lineHeight: 36, fontFamily: 'SourceSerif', fontScale: 1,
 };
@@ -106,6 +106,22 @@ describe('ReaderBlock', () => {
     );
     expect(colorOf('For God so').color).toBe('#ffffff');
     expect(colorOf('For God did').color).not.toBe('#ffffff');
+  });
+
+  it('keeps a psalm\'s verse number on the page when the margins are narrow', () => {
+    const line = (verse: number, inset = false): BibleBlock => ({ ...PROSE, kind: 'line', inset, pieces: [{ ...PROSE.pieces[0], verse }] });
+    const placeOf = (verse: number) => {
+      const own = tree.root.findAll((node) => node.type === Text && text(node) === `${verse}`)[0];
+      return own ? StyleSheet.flatten(own.props.style) : null;
+    };
+    draw({ block: line(16) });
+    expect(placeOf(16)).toMatchObject({ left: -28, width: 22 });
+    draw({ block: line(16), side: 20 });
+    expect(placeOf(16)).toMatchObject({ left: -20, width: 14 });
+    // Three digits have no room there, so they stand before the words.
+    draw({ block: line(119), side: 20 });
+    expect(placeOf(119)).toBeNull();
+    expect(text(words())).toContain('119\u00A0');
   });
 
   it('gives a screen reader one element for each verse', () => {
