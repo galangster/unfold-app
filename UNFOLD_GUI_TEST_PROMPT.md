@@ -479,12 +479,6 @@ The You tab is hidden from the tab bar but accessible via profile avatar.
 - [ ] Scroll through all past devotionals
 - [ ] Test empty state (new user)
 
-### Saved Passages (You tab)
-- [ ] Navigate to saved-passages.tsx
-- [ ] Verify saved passages display
-- [ ] Tap a passage — verify navigation
-- [ ] Test empty state
-
 ### Saved (Journal tab)
 - [ ] Open You > Saved — verify the Journal opens on its Saved tab
 - [ ] Verify saved items display

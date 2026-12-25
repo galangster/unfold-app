@@ -147,6 +147,12 @@ jest.mock('@/lib/mmkv-storage', () => {
   };
 });
 
+let mockNow: Date | undefined;
+jest.mock('@/hooks/useCalendarNow', () => {
+  const { useCalendarNow } = jest.requireActual('@/hooks/useCalendarNow');
+  return { useCalendarNow: () => { const now = useCalendarNow(); return mockNow ?? now; } };
+});
+
 import JournalHubScreen from '../../app/(tabs)/(journal)/index';
 import type { JournalMatch } from '@/lib/journal-search';
 import { useUnfoldStore, type Note } from '@/lib/store';
@@ -342,9 +348,58 @@ describe('one search', () => {
     // From a reading it brings the way back, until that is taken.
     mockParams = { segment: 'saved', source: 'devotional', type: 'all', fromTab: '(study)', fromSeries: 'd1', fromDay: '5', at: '4' };
     act(() => tree.update(<JournalHubScreen />));
-    expect(mockShown.SavedSegment.link).toEqual({ source: 'devotional', type: 'all', from: { tab: '(study)', devotionalId: 'd1', dayNumber: 5 } });
+    const { link } = mockShown.SavedSegment;
+    expect(link).toMatchObject({ source: 'devotional', type: 'all' });
+    expect(mockShown.SavedSegment.from).toEqual({ tab: '(study)', devotionalId: 'd1', dayNumber: 5 });
     act(() => (mockShown.SavedSegment.onWentBack as () => void)());
-    expect(mockShown.SavedSegment.link).toEqual({ source: 'devotional', type: 'all' });
+    expect(mockShown.SavedSegment.from).toBeUndefined();
+    // A new link object would put back the link's filter over the reader's own.
+    expect(mockShown.SavedSegment.link).toBe(link);
+    // Nor is it offered after another tab, or by a link from elsewhere.
+    mockParams = { ...mockParams, at: '4b' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.from).toBeDefined();
+    goTo('notebook');
+    goTo('saved');
+    expect(mockShown.SavedSegment.from).toBeUndefined();
+    mockParams = { ...mockParams, at: '4c' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.from).toBeDefined();
+    mockParams = { segment: 'saved', source: 'all', type: 'all', at: '4d' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.from).toBeUndefined();
+    mockParams = {};
+  });
+
+  it('shows what a second link names from the top of a list already scrolled down', () => {
+    mockParams = { segment: 'saved', source: 'all', type: 'all', at: '5' };
+    act(() => tree.update(<JournalHubScreen />));
+    const scrollToOffset = jest.spyOn(tree.root.findAllByType(FlatList)[0].instance, 'scrollToOffset').mockImplementation(() => {});
+    mockParams = { ...mockParams, at: '6' };
+    act(() => tree.update(<JournalHubScreen />));
+    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: false });
+    mockParams = {};
+  });
+
+  it('offers the way back to a reading only on the day it was left', () => {
+    mockParams = { segment: 'saved', source: 'bible', type: 'all', fromTab: '(today)', fromSeries: 'd1', fromDay: '5', at: '7' };
+    act(() => tree.update(<JournalHubScreen />));
+    const { link } = mockShown.SavedSegment;
+    expect(mockShown.SavedSegment.from).toEqual({ tab: '(today)', devotionalId: 'd1', dayNumber: 5 });
+    mockNow = new Date('2099-01-02T08:00:00');
+    act(() => tree.update(<JournalHubScreen />));
+    expect(mockShown.SavedSegment.from).toBeUndefined();
+    expect(mockShown.SavedSegment.link).toBe(link);
+    mockNow = undefined;
+    mockParams = {};
+  });
+
+  it('opens on the way back when the Journal itself is opened by the link', () => {
+    act(() => tree.unmount());
+    mockParams = { segment: 'saved', source: 'bible', type: 'all', fromTab: '(today)', fromSeries: 'd1', fromDay: '5', at: '8' };
+    act(() => { tree = renderer.create(<JournalHubScreen />); });
+    expect(mockShown.SavedSegment.link).toMatchObject({ source: 'bible', type: 'all' });
+    expect(mockShown.SavedSegment.from).toEqual({ tab: '(today)', devotionalId: 'd1', dayNumber: 5 });
     mockParams = {};
   });
 });

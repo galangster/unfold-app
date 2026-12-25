@@ -18,6 +18,7 @@
 import type { ColorTheme } from '@/constants/colors';
 import { RecoveryButton } from '@/components/RecoveryButton';
 import { RecoveryMessage, RecoveryPage } from '@/components/RecoveryPage';
+import { DEVICE_WORD } from '@/lib/device-word';
 
 export interface RecoveryScreenProps {
   /** Theme colours, same shape the rest of the app renders against. */
@@ -40,7 +41,7 @@ export function RecoveryScreen({ colors, variant = 'locked', onRetry }: Recovery
       <RecoveryMessage color={colors.textMuted}>
         {isReady
           ? 'Close Unfold and open it again.'
-          : 'Your phone was locked when Unfold opened. Everything is still here.'}
+          : `Your ${DEVICE_WORD} was locked when Unfold opened. Everything is still here.`}
       </RecoveryMessage>
       {isReady ? null : (
         <>

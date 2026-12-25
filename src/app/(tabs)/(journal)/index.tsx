@@ -456,23 +456,34 @@ export default function JournalHubScreen() {
   const [activeSegment, setActiveSegment] = useState<Segment>(() =>
     isSegment(params.segment) ? params.segment : 'reflections',
   );
+  const now = useCalendarNow();
+  const today = now.toDateString();
+  const listRef = useRef<FlatList<JournalMatch>>(null);
   // What the link to Saved asked for. It ends once the reader leaves that tab.
   const [savedLink, setSavedLink] = useState(() => savedLinkFrom(params));
+  // The reading it came from, kept apart so that going back leaves the filter as the reader has it.
+  const [readingLeft, setReadingLeft] = useState(savedLink.from);
+  const forgetReading = useCallback(() => setReadingLeft(undefined), []);
+  // Yesterday's reading is not one to go back to. A link that arrives with the new day is read after this.
+  useEffect(forgetReading, [today, forgetReading]);
   useEffect(() => {
-    if (activeSegment !== 'saved') setSavedLink(EVERYTHING_SAVED);
-  }, [activeSegment]);
+    if (activeSegment === 'saved') return;
+    setSavedLink(EVERYTHING_SAVED);
+    forgetReading();
+  }, [activeSegment, forgetReading]);
   useEffect(() => {
     if (!isSegment(params.segment)) return;
     setActiveSegment(params.segment);
-    setSavedLink(savedLinkFrom({
+    const link = savedLinkFrom({
       source: params.source, type: params.type,
       fromTab: params.fromTab, fromSeries: params.fromSeries, fromDay: params.fromDay,
-    }));
+    });
+    setSavedLink(link);
+    setReadingLeft(link.from);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
     setShowSearch(false);
     setSearchQuery('');
   }, [params.segment, params.at, params.source, params.type, params.fromTab, params.fromSeries, params.fromDay]);
-  // The way back to the reading has been taken, so it is not offered again tomorrow.
-  const forgetReading = useCallback(() => setSavedLink(({ source, type }) => ({ source, type })), []);
   const savedUndo = useSavedUndo();
   const { remove } = savedUndo;
   // Undo shows at the foot of the page, where the keyboard of a search would cover it.
@@ -515,7 +526,6 @@ export default function JournalHubScreen() {
   }, [anySheetOpen, setTabBarHidden]);
 
   const lastScrollY = useRef(0);
-  const listRef = useRef<FlatList<JournalMatch>>(null);
   // Tabs and search that stay above the list can be pressed from anywhere in it, so what they open starts at its top.
   const topStays = panes !== null;
   useEffect(() => {
@@ -658,7 +668,6 @@ export default function JournalHubScreen() {
   const shownEntries = writtenEntries.slice(0, entriesShown);
 
   const focused = useIsFocused();
-  const now = useCalendarNow();
   // What the open page is today. An entry written today shows its words. A day
   // that still asks something asks it. Otherwise the page is a new one: today's
   // note, or an empty page for one.
@@ -1469,7 +1478,7 @@ export default function JournalHubScreen() {
           entering={reducedMotion ? undefined : Arrive.soft()}
           style={[savedSwipeStyle, showSearch && mainStyles.away]}
         >
-          <SavedSegment link={savedLink} onWentBack={forgetReading} onRemove={removeSaved} />
+          <SavedSegment link={savedLink} from={readingLeft} onWentBack={forgetReading} onRemove={removeSaved} />
         </Animated.View>
       )}
         </View>

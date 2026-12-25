@@ -62,7 +62,7 @@ function setting<T extends string>({ id, title, ask, choices, read, write, text,
   };
 }
 
-const THEMES = [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }, { label: 'Match my phone', value: 'system' }] as const;
+const THEMES = [{ label: 'Light', value: 'light' }, { label: 'Dark', value: 'dark' }, { label: `Match my ${DEVICE_WORD}`, value: 'system' }] as const;
 const DURATIONS = [{ label: '5 minutes', value: '5' }, { label: '15 minutes', value: '15' }, { label: '30 minutes', value: '30' }] as const;
 const TONES = [{ label: 'Like a friend', value: 'warm' }, { label: 'Straight to the point', value: 'direct' }, { label: 'With beauty', value: 'poetic' }] as const;
 const DEPTHS = [{ label: 'Keep it simple', value: 'simple' }, { label: 'A good balance', value: 'balanced' }, { label: 'Take me deeper', value: 'theological' }] as const;
@@ -168,7 +168,7 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
   setting<ThemeMode>({
     id: 'look.theme', group: 'look', icon: 'moon', title: 'Light or dark', example: 'Switch to light mode',
     ask: 'Which would you like?', choices: THEMES, read: () => user()?.themeMode ?? 'dark', write: (themeMode) => update({ themeMode }),
-    text: (_label, value) => (value === 'light' ? 'Bright and clear.' : value === 'dark' ? 'Easy on the eyes.' : 'I’ll follow your phone.'),
+    text: (_label, value) => (value === 'light' ? 'Bright and clear.' : value === 'dark' ? 'Easy on the eyes.' : `I’ll follow your ${DEVICE_WORD}.`),
   }),
   setting<AccentThemeId>({
     id: 'look.accent', group: 'look', icon: 'palette', title: 'Accent color', example: 'Change the accent to rose',

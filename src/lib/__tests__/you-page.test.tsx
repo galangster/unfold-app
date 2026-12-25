@@ -45,6 +45,14 @@ it('opens the library from You, which holds the sky as well', () => {
   expect(mockPush).toHaveBeenCalledWith('/(tabs)/(you)/past-devotionals');
 });
 
+it('opens Saved in the Journal from You', () => {
+  fireEvent.press(render(<YouScreen />).getByText('Saved'));
+  expect(mockPush).toHaveBeenLastCalledWith(expect.objectContaining({
+    pathname: '/(tabs)/(journal)',
+    params: expect.objectContaining({ segment: 'saved', source: 'all', type: 'all' }),
+  }));
+});
+
 it('shows a group of settings beside the reader on a wide window, and leaves it to its own page on a phone', () => {
   const phone = render(<YouScreen />);
   expect(phone.getByTestId('doors').props.children).toBe('pages');

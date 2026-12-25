@@ -17,7 +17,7 @@ jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ colors: jest.requireActual('@/constants/colors').Colors, isDark: true }),
 }));
 const mockTo = jest.fn();
-jest.mock('@/components/WayBackRow', () => ({ WayBackRow: ({ to }: { to: unknown }) => { mockTo(to); return null; } }));
+jest.mock('@/components/WayBackRow', () => ({ WayBackRow: ({ to, onUsed }: { to: unknown; onUsed: () => void }) => { mockTo(to, onUsed); return null; } }));
 jest.mock('../SavedRows', () => ({
   BookmarkRow: () => null,
   SavedRow: () => null,
@@ -68,16 +68,17 @@ it.each([
 
 it('leads back to the reading it was opened from, and to none left over from an earlier link', () => {
   const from = { tab: '(today)' as const, devotionalId: 'd1', dayNumber: 5 };
-  render(<SavedSegment link={savedLinkFrom(savedHref({ source: 'devotional', from }).params)} onRemove={jest.fn()} />);
+  const onWentBack = jest.fn();
+  const link = savedLinkFrom(savedHref({ source: 'devotional', from }).params);
+  render(<SavedSegment link={link} from={link.from} onWentBack={onWentBack} onRemove={jest.fn()} />);
+  // The row tells the Journal when it has been used.
   expect(mockTo).toHaveBeenLastCalledWith(expect.objectContaining({
     title: 'Named before you spoke',
     href: { pathname: '/(tabs)/(today)/reading', params: { devotionalId: 'd1', dayNumber: '5' } },
-  }));
-  mockTo.mockClear();
+  }), onWentBack);
   // An open Journal keeps the params that a new link doesn't name.
   const params = { ...savedHref({ from }).params, ...savedHref({ source: 'bible' }).params };
-  render(<SavedSegment link={savedLinkFrom(params)} onRemove={jest.fn()} />);
-  expect(mockTo).not.toHaveBeenCalled();
+  expect(savedLinkFrom(params)).toEqual({ source: 'bible', type: 'all' });
 });
 
 it('reads the links of older versions, and ignores what it does not know', () => {

@@ -85,10 +85,8 @@ src/
 │       ├── journal.tsx    # Reflection input
 │       ├── wallpaper.tsx  # Quote wallpaper generator
 │       ├── past-devotionals.tsx
-│       ├── my-responses.tsx
 │       ├── journal-detail.tsx # Individual journal entry view
 │       ├── stats.tsx         # Streak tracking & stats (premium)
-│       ├── saved-passages.tsx # Bookmarked scripture passages (premium)
 │       └── settings.tsx
 ├── components/
 │   ├── TypewriterText.tsx # Sacred typewriter animation
