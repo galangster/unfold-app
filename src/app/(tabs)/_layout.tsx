@@ -124,7 +124,6 @@ function NoteDraftDock() {
 
 /** The app's places: the lamp at the foot of the page, or the side rail on a closed iPhone Duo. */
 function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
-  const { colors } = useTheme();
   const adaptiveLayout = useAdaptiveLayout();
   const stand = useLampStand();
   const sideRail = useSideRail();

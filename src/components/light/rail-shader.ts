@@ -18,12 +18,13 @@ half4 main(float2 p) {
     float r = length(p - u_first);
     float open = u_near[0];
     line = exp(-r * r / mix(7.0, 12.0, open)) * 1.2 + ink(abs(r - 11.0 - open * 4.0), 0.9) * (0.6 - open * 0.4);
-    glow = exp(-r * r / mix(110.0, 220.0, open)) * mix(0.34, 0.5, open);
+    glow = exp(-r * r / mix(110.0, 220.0, open)) * mix(0.34, 0.5, open) * (1.0 - smoothstep(12.0, 23.0, r));
   } else {
     for (int k = 0; k < 5; k++) {
       float near = u_near[k];
       float2 q = float2(p.x - u_first.x, u_first.y + u_row * float(k) - p.y) / u_scale;
-      glow += exp(-dot(q, q) / 190.0) * near * 0.34;
+      // It ends before the row does, so no edge cuts it.
+      glow += exp(-dot(q, q) / 190.0) * near * 0.34 * (1.0 - smoothstep(11.0, 20.5, length(q)));
       if (abs(q.x) < 20.0 && abs(q.y) < 18.0) {
         // The companion looks to the page beside it.
         line += sign_of(k, q, u_since[k] < 0.0 ? 0.0 : near, max(u_since[k], 0.0), float2(-30.0, 8.0)) * (0.82 + u_paper * 0.1 + near * 0.3);

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SideRailTools } from '@/components/SideRail';
 import { SideRailTabs, type SideRailTab } from '@/components/SideRailTabs';
 import { Text, View } from 'react-native';
+import { Size } from '@/constants/spacing';
 import { SIDE_RAIL_TAB_HEIGHT } from '@/lib/side-rail';
 
 const mockWindow = { width: 466, height: 678 };
@@ -69,6 +70,7 @@ it('lights the sign of the place the reader is in, and draws one small light whi
   expect(mockSigns).toHaveBeenLastCalledWith(expect.objectContaining({ folded: true, lit: -1 }));
   fireEvent.press(screen.getByLabelText('Menu'));
   expect(mockSigns).toHaveBeenCalledWith(expect.objectContaining({ folded: true, lit: 0 }));
+  expect(mockSigns).toHaveBeenCalledWith(expect.objectContaining({ lit: 0, row: Size.large, height: Size.large * 2 }));
   expect(screen.getByText('Close', { includeHiddenElements: true })).toBeTruthy();
 });
 

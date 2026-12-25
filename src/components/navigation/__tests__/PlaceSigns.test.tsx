@@ -56,6 +56,7 @@ it('only brightens under Reduce Motion', () => {
   const view = render(signs(1));
   view.rerender(signs(2));
   expect(drawn()).toMatchObject({ u_near: [0, 0, 1, 0, 0], u_since: [-1, -1, -1, -1, -1] });
+  expect(mockMoves).toEqual([[1, LightMove.gather]]);
 });
 
 it('gives the shader every value it names', () => {

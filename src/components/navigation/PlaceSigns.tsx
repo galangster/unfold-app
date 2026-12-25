@@ -47,9 +47,11 @@ export function PlaceSigns({ lit, width, height, row, x, y, scale = 1, folded = 
     to.value = only(lit);
     pass.value = 0;
     pass.value = withTiming(1, LightMove.gather);
+    // The small light has nothing of its own to do, and under Reduce Motion nothing has.
+    if (folded || reducedMotion) return;
     told.value = 0;
     told.value = withTiming(DONE, LampMove.sign);
-  }, [from, lit, pass, to, told, was]);
+  }, [folded, from, lit, pass, reducedMotion, to, told, was]);
 
   const still = useSharedValue(0);
   const fixed = useMemo(() => ({ u_first: [x, y], u_row: row, u_scale: scale, u_folded: folded ? 1 : 0 }), [folded, row, scale, x, y]);

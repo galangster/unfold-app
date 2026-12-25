@@ -33,6 +33,8 @@ const GROUP_EDGE = Spacing['0.5'];
 const SIGN_MIDDLE = Spacing['6'];
 /** As large as the rail is wide, less some air. */
 const SIGN_SCALE = 1.15;
+/** A long name gets this much smaller, and then ends in dots. */
+const NAME_MIN_SCALE = 0.8;
 const MENU_ENTER_SCALE = 0.96;
 
 const fadeIn = Arrive.quick();
@@ -119,7 +121,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
               accessibilityLabel={tab.accessibilityLabel}
               style={styles.menuRow}
             >
-              <Text style={[styles.menuLabel, { color: tab.selected ? colors.text : colors.accent }]}>{tab.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={NAME_MIN_SCALE} maxFontSizeMultiplier={TextCap.control} style={[styles.menuLabel, { color: tab.selected ? colors.text : colors.accent }]}>{tab.label}</Text>
             </PressScale>
           ))}
         </Animated.View>
@@ -177,6 +179,7 @@ export function SideRailTabs({ rail, tabs, folded, hidden, onRowRect }: {
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit
+                    minimumFontScale={NAME_MIN_SCALE}
                     maxFontSizeMultiplier={TextCap.fixed}
                     style={[styles.tabLabel, { color: tab.selected ? colors.text : colors.accent }]}
                   >
@@ -210,7 +213,7 @@ const styles = StyleSheet.create({
   },
   menu: {
     position: 'absolute',
-    minWidth: 208, // Grows with large text, so a long name never pushes into its icon.
+    minWidth: 208, // Grows with large text, so a long name never pushes into its sign.
     borderRadius: Corner.cardLead,
     padding: Spacing['1.5'],
     transformOrigin: 'bottom right',
