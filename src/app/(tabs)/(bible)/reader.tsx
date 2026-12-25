@@ -36,9 +36,12 @@ import { BIBLE_BOOKS, citationBookName, getNextChapter, getPreviousChapter, form
 import { chapterNumber } from '@/lib/bible-chapter-order';
 import { followRoute, goToVerse, NOWHERE } from '@/lib/bible-place';
 import type { BibleTranslation } from '@/lib/bible-db';
+import { passageReference, verseId, type VersePlace } from '@/lib/bible-study';
+import { endUnlessAt, followPassage, goBack, lastLeft, NO_TRAIL, turnPage } from '@/lib/bible-trail';
 import { ChapterPage } from '@/components/bible/ChapterPage';
 import { ChapterPager, type ChapterPagerHandle } from '@/components/bible/ChapterPager';
-import { CompareSheet, type ComparedPassage } from '@/components/bible/CompareSheet';
+import { StudySheet, type StudiedPassage } from '@/components/bible/study/StudySheet';
+import { WayBack } from '@/components/bible/WayBack';
 import { ReaderHeader } from '@/components/bible/ReaderHeader';
 import type { ReaderInks } from '@/components/bible/ReaderBlock';
 import { VerseActions } from '@/components/bible/VerseActions';
@@ -130,8 +133,9 @@ export default function BibleReaderScreen() {
   const [showHighlightPremiumSheet, setShowHighlightPremiumSheet] = useState(false);
   const [showExplainSheet, setShowExplainSheet] = useState(false);
   const [selectedExplanationInput, setSelectedExplanationInput] = useState<ScriptureExplainRequest | null>(null);
-  const [compared, setCompared] = useState<ComparedPassage | null>(null);
-  const [showCompare, setShowCompare] = useState(false);
+  const [studied, setStudied] = useState<StudiedPassage | null>(null);
+  const [showStudy, setShowStudy] = useState(false);
+  const [trail, setTrail] = useState(NO_TRAIL);
   const pagerRef = useRef<ChapterPagerHandle>(null);
 
   const showActions = selectedVerses.size > 0;
@@ -408,12 +412,12 @@ export default function BibleReaderScreen() {
   }, [commitNote]);
   useEffect(() => () => saveNoteOnLeave.current(), []);
 
-  const handleCompare = useCallback(() => {
+  const handleStudy = useCallback(() => {
     if (selectedVerses.size === 0 || !book) return;
     Touch.tap();
     const { reference } = quoteVerses(book.name, chapter, new Set(selectedVerses), () => '');
-    setCompared({ bookId, chapter, verses: [...selectedVerses], reference });
-    setShowCompare(true);
+    setStudied({ bookId, chapter, verses: [...selectedVerses], reference });
+    setShowStudy(true);
   }, [book, bookId, chapter, selectedVerses]);
 
   // ─── The highlight all of the chosen verses already have ──────────────────
@@ -444,8 +448,9 @@ export default function BibleReaderScreen() {
     bringBack();
     const turningTo = chapterNumber(beside);
     setPlace((before) => ({ ...before, turningTo }));
+    setTrail((before) => turnPage(before, number, turningTo));
     router.setParams({ bookId: String(beside.bookId), chapter: String(beside.chapter), verse: '1' });
-  }, [nextChapter, prevChapter, router, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
+  }, [nextChapter, prevChapter, router, number, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
 
   // Another tab can open a chapter here while verses of this one are chosen.
   const leaveVerses = useRef<() => void>(() => {});
@@ -461,8 +466,7 @@ export default function BibleReaderScreen() {
   const openNavigator = useCallback(() => setShowNavigator(true), []);
   const goToNextChapter = useCallback(() => pagerRef.current?.turn(1), []);
 
-  const handleNavigatorSelect = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
-    setShowNavigator(false);
+  const jumpTo = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
     keepUnsavedNote();
     clearSelection();
     bringBack();
@@ -477,6 +481,34 @@ export default function BibleReaderScreen() {
       verse: String(verse ?? 1),
     });
   }, [router, number, clearSelection, bringBack, keepUnsavedNote]);
+
+  const handleNavigatorSelect = useCallback((selectedBookId: number, selectedChapter: number, verse?: number) => {
+    setShowNavigator(false);
+    setTrail(NO_TRAIL);
+    jumpTo(selectedBookId, selectedChapter, verse);
+  }, [jumpTo]);
+
+  // ─── The way back from a linked passage ───────────────────────────────────
+
+  const wayBack = lastLeft(trail, number);
+  // With a devotional's own way back there too, a notice takes its place for a moment.
+  const showsWayBack = wayBack !== null && !showActions && !showNavigator && !(returnShown && toast !== null);
+  // A chapter reached some other way ends it for good, also if the reader returns here later.
+  useEffect(() => setTrail((before) => endUnlessAt(before, number)), [number]);
+
+  const handleFollow = useCallback((to: VersePlace) => {
+    if (!studied) return;
+    const from = { bookId: studied.bookId, chapter: studied.chapter, verse: Math.min(...studied.verses) };
+    setTrail((before) => followPassage(before, from, to));
+    jumpTo(to.bookId, to.chapter, to.verse);
+  }, [jumpTo, studied]);
+
+  const handleWayBack = useCallback(() => {
+    if (!wayBack) return;
+    Touch.tap();
+    setTrail(goBack);
+    jumpTo(wayBack.bookId, wayBack.chapter, wayBack.verse);
+  }, [jumpTo, wayBack]);
 
   // Once it has played, no later chapter or launch plays it again.
   const [peeks, setPeeks] = useState(() => {
@@ -656,9 +688,9 @@ export default function BibleReaderScreen() {
             setShowHighlightPremiumSheet(true);
           }}
           onExplain={handleExplain}
+          onStudy={handleStudy}
           onNote={handleNote}
           onCopy={handleCopy}
-          onCompare={handleCompare}
           onShare={handleShare}
           onClose={() => {
             Touch.tap();
@@ -676,7 +708,18 @@ export default function BibleReaderScreen() {
         />
       )}
 
-      <CompareSheet passage={compared} visible={showCompare} onClose={() => setShowCompare(false)} />
+      <StudySheet passage={studied} translation={translation} visible={showStudy} onClose={() => setShowStudy(false)} onGo={handleFollow} />
+
+      {wayBack && showsWayBack ? (
+        <WayBack
+          reference={passageReference({ start: verseId(wayBack), end: verseId(wayBack) })}
+          away={away}
+          isAway={isAway}
+          raised={returnShown}
+          onBack={handleWayBack}
+          onClose={() => { Touch.tap(); setTrail(NO_TRAIL); }}
+        />
+      ) : null}
 
       {selectedExplanationInput && (
         <ScriptureExplainSheet
@@ -721,7 +764,7 @@ export default function BibleReaderScreen() {
         onClose={() => setShowNavigator(false)}
       />
 
-      <Toast message={toast?.message ?? null} offer={toast?.made} raised={returnShown} onHide={hideToast} />
+      <Toast message={toast?.message ?? null} offer={toast?.made} raised={returnShown || showsWayBack} onHide={hideToast} />
       {/* Premium upsell sheet for highlight colors */}
       <PremiumFeatureSheet
         visible={showHighlightPremiumSheet}

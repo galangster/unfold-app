@@ -98,6 +98,7 @@ function useBibleSearchCore(
       return failEmptyReadWithoutDb(await searchBible(debouncedQuery, translation, limit));
     },
     enabled: isReady && isQueryValid,
+    networkMode: 'always', // The Bible is on the phone
     staleTime: 5 * 60 * 1000, // Cache search results for 5 minutes
     gcTime: 10 * 60 * 1000,
   });
