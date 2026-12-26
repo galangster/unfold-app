@@ -19,7 +19,7 @@ import { Touch } from '@/lib/haptics';
 export type { CompanionExpression };
 
 export interface CompanionOrbProps
-  extends Pick<CompanionAvatarProps, 'mood' | 'form' | 'talking' | 'gaze' | 'responds' | 'greets' | 'glow' | 'tone' | 'halo'> {
+  extends Pick<CompanionAvatarProps, 'mood' | 'form' | 'talking' | 'gaze' | 'responds' | 'greets' | 'between' | 'tone' | 'halo'> {
   accentColor: string;
   size?: number;
   onPress?: () => void;
