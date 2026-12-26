@@ -104,3 +104,38 @@ it('keeps its light inside its canvas, however high it hops', () => {
     }
   }
 });
+
+it('lets every spark go out before the edge of its canvas', () => {
+  const life = createCompanionLife(FORM.pearl, 0, false, 7);
+  let sparks = 0;
+  for (let seed = 1; seed <= 8; seed += 1) {
+    Object.assign(life, { burst: 0.45, burstSeed: seed, burstSize: 1.4 });
+    const at = draw(life);
+    const end = SIDE / 2 / UNIT;
+    for (let i = 1; i < SIDE; i += 1) {
+      const along = (i - SIDE / 2) / UNIT;
+      const rim = [at(along, end), at(along, -end + 1 / UNIT), at(end - 1 / UNIT, along), at(-end, along)].map((point) => point[3]);
+      expect(Math.max(...rim)).toBeLessThan(10);
+      sparks = Math.max(sparks, at(along, 2)[3]);
+    }
+  }
+  expect(sparks).toBeGreaterThan(40);
+});
+
+it('closes its pearls behind its face, never across it', () => {
+  const life = createCompanionLife(FORM.pearl, 0, true, 7);
+  for (let frame = 0; frame < 60; frame += 1) stepCompanionLife(life, wish({ thinking: true }), 1 / 60, null);
+  for (let frame = 0; frame < 32; frame += 1) {
+    stepCompanionLife(life, wish(), 1 / 60, null);
+    if (frame % 3) continue;
+    const at = draw(life);
+    const alone = draw({ ...life, handLeft: [0, 0, 0], handRight: [0, 0, 0] });
+    for (let x = -0.5; x <= 0.5; x += 0.1) {
+      for (let y = -0.5; y <= 0.5; y += 0.1) {
+        if (Math.hypot(x, y) > life.size * 0.75) continue;
+        const without = alone(x, y + life.y);
+        at(x, y + life.y).forEach((value, channel) => expect(Math.abs(value - without[channel])).toBeLessThan(8));
+      }
+    }
+  }
+});

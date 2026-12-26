@@ -170,6 +170,8 @@ export type CompanionLife = {
   /** x, y and size of each hand. */
   handLeft: number[];
   handRight: number[];
+  /** 1 while its hands are before its body, 0 while they are pearls that come and go behind it. */
+  inFront: number;
   /** 1 while it is three small pearls, and how large it is then. */
   split: number;
   size: number;
@@ -244,7 +246,7 @@ export function createCompanionLife(form: number, mood: number, thinking: boolea
     lookX, lookY, nextLook: 1, gazeX: lookX, gazeY: lookY, headX: lookX, headY: lookY, blink: 0, blinkAt: 1.6,
     mood, moodAt: 0, feltPitch: feels.pitch, feltTurn: feels.turn, feltX: feels.lift[0], feltY: feels.lift[1], feltStretchX: feels.stretch[0], feltStretchY: feels.stretch[1],
     haloFelt: feels.halo.slice(), feltFlare: feels.flare, tint: Math.max(0, TINTS[mood]), tintBy: feels.tintBy,
-    glow: 1, rings: 1, flare: 0, handLeft: thinking ? [-PEARLS.apart, 0, PEARLS.size] : HAND_PLACES[feels.hands][0].slice(), handRight: thinking ? [PEARLS.apart, 0, PEARLS.size] : HAND_PLACES[feels.hands][1].slice(), split: thinking ? 1 : 0, size: 1, voice: 0,
+    glow: 1, rings: 1, flare: 0, handLeft: thinking ? [-PEARLS.apart, 0, PEARLS.size] : HAND_PLACES[feels.hands][0].slice(), handRight: thinking ? [PEARLS.apart, 0, PEARLS.size] : HAND_PLACES[feels.hands][1].slice(), inFront: thinking ? 0 : 1, split: thinking ? 1 : 0, size: 1, voice: 0,
     burstAt: -9, burst: -1, burstSeed: 1, burstSize: 1,
     does: 0, since: 0, nextDoes: 2, last: 0, pokes: 0, pokedAt: -9,
   };
@@ -688,10 +690,19 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
     const bob = 0.13 * apart;
     life.y += bob * Math.sin(t * 4.2);
     const out = PEARLS.apart * ease((life.split - 0.25) / 0.75);
+    // Hands that are out go behind it softly.
+    life.inFront = Math.max(life.handLeft[2], life.handRight[2]) < 0.02 ? 0 : toward(life.inFront, 0, 14, dt);
     const comes = PEARLS.size * ease(life.split * 1.6);
     becomePearl(life.handLeft, -out, bob * Math.sin(t * 4.2 + 0.95), comes, life.split, dt);
     becomePearl(life.handRight, out, bob * Math.sin(t * 4.2 - 0.95), comes, life.split, dt);
   } else {
+    if (life.inFront < 0.02) {
+      // The pearls stay behind it. Hands come out anew, from where they wait.
+      life.handLeft[2] = 0;
+      life.handRight[2] = 0;
+      life.inFront = 1;
+    }
+    life.inFront = toward(life.inFront, 1, 14, dt);
     moveHand(life.handLeft, leftX, leftY, leftSize, -1, dt);
     moveHand(life.handRight, rightX, rightY, rightSize, 1, dt);
   }

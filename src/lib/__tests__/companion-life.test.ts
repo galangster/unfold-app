@@ -157,6 +157,21 @@ describe('what it is asked while it leaves its thoughts', () => {
     }
   });
 
+  it('takes folded hands behind it softly, and brings them back from the side', () => {
+    const asked = wish({ mood: MOOD.praying });
+    const life = createCompanionLife(FORM.pearl, MOOD.praying, false, 7);
+    for (let frame = 0; frame < 60; frame += 1) step(life, asked, 1 / 60);
+    expect(life.inFront).toBeCloseTo(1, 2);
+    for (let frame = 0; frame < 240; frame += 1) {
+      const was = life.inFront;
+      step(life, { ...asked, thinking: frame < 90 }, 1 / 60);
+      // Only while there are no hands to see may it change at once.
+      if (life.handLeft[2] > 0.05) expect(Math.abs(life.inFront - was)).toBeLessThan(0.25);
+      if (frame === 60) expect(life.inFront).toBeLessThan(0.01);
+    }
+    expect(life.inFront).toBeCloseTo(1, 2);
+  });
+
   it('draws in a hand that waves when it starts to think', () => {
     const life = createCompanionLife(FORM.pearl, 0, false, 7);
     react(life, REACTION.cheer, 0);

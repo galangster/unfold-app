@@ -32,7 +32,7 @@ uniform vec4 u_left, u_right;      // height, bend, lid, tilt
 uniform vec4 u_eye;                // width, light in it, lower lid, tears
 uniform vec2 u_sign;               // what stands in the eyes, how much of it
 uniform vec2 u_gaze;
-uniform vec3 u_skin;               // blush, how much of the face shows, how large it is
+uniform vec4 u_skin;               // blush, how much of the face shows, how large it is, how far its hands are in front
 uniform vec3 u_handL, u_handR;     // x, y, size
 uniform vec4 u_halo;               // light, height, turn, width
 uniform float u_haloKind;
@@ -359,8 +359,8 @@ vec4 main(vec2 xy) {
     vec2 z = p - hand.xy;
     float dh = length(z) - hand.z;
     if (dh > .5) continue;
-    // While it comes apart into three, the other two come out from behind it. Hands that were in front go there softly.
-    float before = 1. - solid * smoothstep(0., .35, 1. - u_skin.z);
+    // While it comes apart into three, the other two come out from behind it.
+    float before = 1. - solid * (1. - u_skin.w);
     add(col, u_glow, exp(-max(dh, 0.) * 9.) * .35 * step(0., dh) * step(0., d));
     over(col, mix(u_edge, u_mid, .25), exp(-max(dh, 0.) * 13.) * .42 * step(d, 0.) * before);
     vec3 c = ramp(sqrt(max(1. - dot(z, z) / (hand.z * hand.z), 0.)) * .72 + .22 * blob(z, hand.z));
@@ -431,7 +431,7 @@ export function companionUniforms(life: CompanionLife, canvas: CompanionCanvas) 
     u_eye: [0.155 * life.eyeWidth, life.glint, life.lowerLid, life.tears],
     u_sign: [life.sign, life.signed],
     u_gaze: [life.gazeX, life.gazeY],
-    u_skin: [life.blush, Math.max(0, 1 - life.split * 2.6), life.size],
+    u_skin: [life.blush, Math.max(0, 1 - life.split * 2.6), life.size, life.inFront],
     u_handL: [life.handLeft[0] + life.x, life.handLeft[1] + handsY, life.handLeft[2]],
     u_handR: [life.handRight[0] + life.x, life.handRight[1] + handsY, life.handRight[2]],
     u_halo: [life.halo, life.haloY, life.haloTurn, life.haloWidth],
