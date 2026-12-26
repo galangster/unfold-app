@@ -1,6 +1,7 @@
 import {
   createAudioInterruptionCoordinator,
   createAudioSessionRegistry,
+  outranks,
 } from "../audio-session-registry";
 
 jest.mock("expo-audio", () => ({ setAudioModeAsync: jest.fn() }));
@@ -142,6 +143,19 @@ describe("audio session registry", () => {
     expect(registry.acquire({ owner: "ambient", mode: 1 })).toBeNull();
     reading!.release();
     expect(registry.acquire({ owner: "ambient", mode: 1 })).not.toBeNull();
+  });
+
+  it("tells who takes the session, also when nobody had it, and until told to stop", () => {
+    const registry = createAudioSessionRegistry(async () => {});
+    const heard = jest.fn();
+    const stop = registry.watch(heard);
+    registry.acquire({ owner: "narration" });
+    expect(registry.acquire({ owner: "ambient" })).toBeNull();
+    registry.acquire({ owner: "voice-recording" })!.release();
+    stop();
+    registry.acquire({ owner: "ambient" });
+    expect(heard.mock.calls).toEqual([["narration"], ["voice-recording"]]);
+    expect([outranks("meditation", "narration"), outranks("ambient", "narration")]).toEqual([true, false]);
   });
 
   it("rejects lower priority ownership while audio is active", () => {

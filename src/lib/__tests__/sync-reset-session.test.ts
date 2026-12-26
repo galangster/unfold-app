@@ -55,6 +55,7 @@ jest.mock('../companion-chat-store', () => ({
 jest.mock('../bridge-service', () => ({ clearBridgeCache: jest.fn() }));
 jest.mock('../examen-service', () => ({ clearExamenCache: jest.fn() }));
 jest.mock('../scripture-explain-api', () => ({ clearScriptureExplainCache: jest.fn() }));
+jest.mock('../listening/recordings', () => ({ forgetRecordings: jest.fn() }));
 jest.mock('../bible-api', () => ({ clearVerseCache: jest.fn() }));
 jest.mock('../trial-notification', () => ({ clearTrialNotificationMirror: jest.fn() }));
 jest.mock('../bug-logger', () => ({

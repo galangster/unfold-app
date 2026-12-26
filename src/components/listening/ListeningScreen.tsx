@@ -71,7 +71,7 @@ function useQuiet(may: boolean): { quiet: boolean; wake: () => void } {
 }
 
 /** One reading, heard in the way the reader likes best. The voice goes on when this page is closed. */
-export function ListeningScreen({ recording, onClose }: { recording: Recording; onClose: () => void }) {
+export function ListeningScreen({ recording, waited = false, note, onClose }: { recording: Recording; /** Its reader had to wait for it, so it comes by itself. */ waited?: boolean; /** What there is to say about the voices, in place of the time. */ note?: string; onClose: () => void }) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const hears = useScreenReaderEnabled();
@@ -86,7 +86,7 @@ export function ListeningScreen({ recording, onClose }: { recording: Recording; 
   const [choosing, setChoosing] = useState(false);
   const { quiet, wake } = useQuiet(drawn !== 'words' && !hears && (playing || (ended && drawn === 'flame')));
   useIdleKeepAwake({ tag: KEEP_AWAKE_TAG, forMs: (narration.seconds * 1000) / rate, active: playing });
-  useEffect(() => { beginListening(recording); }, [recording]);
+  useEffect(() => { beginListening(recording, waited); }, [recording, waited]);
 
   const { moment, drawn: drawnMoment, moves } = useVoice(narration, drawn);
   const sentences = useMemo(() => sentencesOf(narration), [narration]);
@@ -179,9 +179,9 @@ export function ListeningScreen({ recording, onClose }: { recording: Recording; 
         />
       </View>
       <View pointerEvents="box-none" style={[styles.foot, { left: second.left, width: second.width, bottom }]}>
-        <ListeningControls moment={moment} quiet={quiet} />
+        <ListeningControls moment={moment} quiet={quiet} note={note} />
       </View>
-      <ListeningSheet visible={choosing} onClose={() => setChoosing(false)} />
+      <ListeningSheet visible={choosing} voices={recording.voice !== undefined} onClose={() => setChoosing(false)} />
     </View>
   );
 }

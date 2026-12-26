@@ -19,6 +19,8 @@ export interface RemoteConfigV1 {
   chapteredSeries: { enabled: boolean };
   /** Whether a new reader's first reading goes on as three free days. A missing or malformed field reads as off. */
   firstDays: { enabled: boolean };
+  /** Only while readings can be heard. Test builds have them either way. */
+  listening?: { enabled: true };
   /** Only in the answer to the owner's own phone, which may send notifications to readers. */
   canAnnounce?: true;
   source: 'db' | 'fallback';
@@ -91,6 +93,7 @@ export function parseRemoteConfig(json: unknown): RemoteConfigV1 | null {
     },
     chapteredSeries: { enabled: isSwitchedOn(row.chapteredSeries) },
     firstDays: { enabled: isSwitchedOn(row.firstDays) },
+    ...(isSwitchedOn(row.listening) ? { listening: { enabled: true as const } } : {}),
     ...(row.canAnnounce === true ? { canAnnounce: true as const } : {}),
     source: row.source,
   };
@@ -236,6 +239,11 @@ export function readAutoTrialSwitchSnapshot(
     return { enabled: false, maxTrialDays, fetchedAtMs, reason: 'platform_off' };
   }
   return { enabled: true, maxTrialDays, fetchedAtMs, reason: 'on' };
+}
+
+/** Whether readings can be heard, as the server last said. Null while it hasn't said. */
+export function readListeningEnabled(current: RemoteConfigState = state): boolean | null {
+  return current.status === 'ok' ? current.config.listening !== undefined : null;
 }
 
 /** False until the first fetch has answered, ok or failed. Tells "off" apart from "not known yet". */

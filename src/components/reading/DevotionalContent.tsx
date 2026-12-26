@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type React from 'react';
 import { AccessibilityInfo, View, StyleSheet, findNodeHandle, type LayoutChangeEvent } from 'react-native';
 import { ReaderText as Text } from './ReaderText';
@@ -136,6 +136,8 @@ interface DevotionalContentProps {
   readingProgress?: SharedValue<number>;
   /** Nothing plays as it comes: it is being drawn for a picture, or a picture of it was just here. */
   settled?: boolean;
+  /** Opens the day to be heard, under its title. */
+  listen?: ReactNode;
 }
 
 /**
@@ -222,6 +224,7 @@ export function DevotionalContent({
   readingProgress,
   settled = false,
   onUnfold,
+  listen,
 }: DevotionalContentProps) {
   const { colors, isDark } = useTheme();
   const method = day.studyMethod ? BIBLE_STUDY_METHODS[day.studyMethod] : undefined;
@@ -468,6 +471,8 @@ export function DevotionalContent({
       </Text>
 
       <LitRule gap={method ? Spacing[4] : Spacing[7]} drawn={settled} />
+
+      {listen}
 
       {/* The day's way to study. A tap explains it. */}
       {method ? (

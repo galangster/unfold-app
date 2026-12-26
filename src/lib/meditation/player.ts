@@ -310,3 +310,10 @@ export function leaveMeditation(): void {
   set(NOTHING);
   void ambience.to(0, FADE.leave).then(() => { if (mine === ask) letGo(); });
 }
+
+/** Ends it at once, also while it is still fading: the sound is wanted for something else. */
+export function makeWayForVoice(): void {
+  leaveMeditation();
+  ask++;
+  letGo();
+}

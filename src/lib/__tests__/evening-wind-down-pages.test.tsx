@@ -50,6 +50,8 @@ jest.mock('@/components/ambient/AmbientQuietEnding', () => ({ AmbientQuietEnding
 jest.mock('@/lib/ambient-audio-coordination', () => ({ endAmbientReflection: jest.fn(), letAmbientSleep: jest.fn() }));
 jest.mock('@/lib/ambient-audio-feature', () => ({ isAmbientAudioEnabled: () => false }));
 jest.mock('@/lib/ambient-sound-chrome', () => ({ useAmbientPlayerScrollPadding: () => 100, useAmbientSoundChrome: { getState: () => ({ setAsleep: mockSetAsleep }) } }));
+const mockPauseReading = jest.fn();
+jest.mock('@/lib/listening/player', () => ({ pauseListening: () => mockPauseReading() }));
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => mockLayout }));
 jest.mock('@/hooks/useFloatingPlace', () => ({ useFloatingPlace: () => ({ left: 16, right: 16, bottom: 190 }) }));
 jest.mock('@/lib/theme', () => ({
@@ -313,6 +315,7 @@ describe('Evening wind-down pages', () => {
       expect(mockStoreState.markEveningWindDownCompleted).toHaveBeenCalled();
       // The page is dark now. Nothing lights it again, and the player is off it until they leave.
       expect(mockSetAsleep).toHaveBeenLastCalledWith(true);
+      expect(mockPauseReading).toHaveBeenCalled();
       textSize = 1.6;
       act(() => { tree.update(React.createElement(EveningWindDownScreen)); });
       expect(tree.root.findAllByType('KeptEvening' as never)).toHaveLength(1);

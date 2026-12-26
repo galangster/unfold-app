@@ -10,11 +10,12 @@ import { Radius } from '@/constants/radius';
 import { IconSize, IconWeight, Layer, Size, Spacing } from '@/constants/spacing';
 import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useAmbientSoundVisibility } from '@/hooks/useAmbientSoundVisibility';
 import { useAsleepLook } from '@/hooks/useAsleepLook';
 import { useFloatingPlace } from '@/hooks/useFloatingPlace';
 import { Arrive, Leave } from '@/lib/arrive';
 import { formatTrackDuration } from '@/lib/ambient-audio-catalog';
-import { useStandsAtFoot } from '@/lib/floating-floor';
+import { useFootCovered, useStandsAtFoot } from '@/lib/floating-floor';
 import { Touch } from '@/lib/haptics';
 import { useLampHeard } from '@/lib/lamp-read';
 import { leaveListening, toggleListening, useListening } from '@/lib/listening/player';
@@ -25,7 +26,10 @@ import { useToldSeconds } from './useVoice';
 export function ListeningBar() {
   const recording = useListening((voice) => voice.recording);
   const ended = useListening((voice) => voice.status === 'ended');
-  return recording && !ended ? <Bar title={recording.title} seconds={recording.narration.seconds} /> : null;
+  // It comes up with the keyboard on Android, over what is being written.
+  const { keyboardVisible } = useAmbientSoundVisibility();
+  const covered = useFootCovered((foot) => foot.covered);
+  return recording && !ended && !keyboardVisible && !covered ? <Bar title={recording.title} seconds={recording.narration.seconds} /> : null;
 }
 
 function Bar({ title, seconds }: { title: string; seconds: number }) {

@@ -61,6 +61,7 @@ import { SideRailAmbient } from '@/components/SideRail';
 import { Button } from '@/components/ui/Button';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Touch } from '@/lib/haptics';
+import { pauseListening } from '@/lib/listening/player';
 
 /** The last of the day's light, low behind the page. */
 const DUSK = { x: 0.5, y: 1.02 };
@@ -292,6 +293,7 @@ export default function EveningWindDownScreen() {
 
   const handleShowCelebration = useCallback(() => {
     if (!keepEvening()) return;
+    pauseListening();
     // Here goodnight has a cue of its own, so the music ends for it.
     endAmbientReflection();
     setCelebrationMessage(getEveningCelebrationMessage(copyVariationFor(new Date())));
@@ -349,6 +351,7 @@ export default function EveningWindDownScreen() {
           }}
           onGoodnight={() => {
             if (!keepEvening()) return false;
+            pauseListening();
             if (isAmbientAudioEnabled()) letAmbientSleep(MUSIC_LASTS);
             setAsleep(true);
             return true;

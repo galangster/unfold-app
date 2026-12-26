@@ -84,7 +84,7 @@ jest.mock('expo-audio', () => ({
   }),
 }));
 jest.mock('@/lib/audio-session-registry', () => ({
-  retryAudioAfterInterruption: jest.fn(),
+  getAudioSessionSnapshot: () => ({ owner: null, revision: 0 }), watchAudioSession: () => () => {}, outranks: () => false, retryAudioAfterInterruption: jest.fn(),
   acquireAudioSession: () => ({ isActive: () => true, configure: async () => true, release: jest.fn() }),
 }));
 

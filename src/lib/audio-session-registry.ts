@@ -29,6 +29,8 @@ export interface AudioSessionRegistry<Mode = AudioSessionMode> {
     onInvalidated?: () => void;
   }): AudioSessionLease | null;
   getSnapshot(): { owner: AudioSessionOwner | null; revision: number };
+  /** Hears of every owner that takes the session, also when nobody had it. Returns how to stop. */
+  watch(heard: (owner: AudioSessionOwner) => void): () => void;
 }
 
 const PRIORITY: Record<AudioSessionOwner, number> = {
@@ -45,12 +47,16 @@ const PRIORITY: Record<AudioSessionOwner, number> = {
   "system-interruption": 100,
 };
 
+/** Whether the one takes the session from the other. */
+export const outranks = (one: AudioSessionOwner, other: AudioSessionOwner): boolean => PRIORITY[one] > PRIORITY[other];
+
 export function createAudioSessionRegistry<Mode>(
   setMode: (mode: Mode) => Promise<void>,
 ): AudioSessionRegistry<Mode> {
   let revision = 0;
   let current: Lease | null = null;
   let modeWriteTail: Promise<void> = Promise.resolve();
+  const watchers = new Set<(owner: AudioSessionOwner) => void>();
 
   class Lease implements AudioSessionLease {
     private active = true;
@@ -121,9 +127,16 @@ export function createAudioSessionRegistry<Mode>(
       const previous = current;
       current = lease;
       previous?.invalidate();
+      watchers.forEach((heard) => {
+        try { heard(owner); } catch (error) { logger.warn("[AudioSession] a watcher failed", error); }
+      });
       return lease;
     },
     getSnapshot: () => ({ owner: current?.owner ?? null, revision }),
+    watch(heard) {
+      watchers.add(heard);
+      return () => { watchers.delete(heard); };
+    },
   };
 }
 
@@ -135,6 +148,8 @@ export function acquireAudioSession(
 ): AudioSessionLease | null {
   return audioSessionRegistry.acquire(options);
 }
+
+export const watchAudioSession = (heard: (owner: AudioSessionOwner) => void): (() => void) => audioSessionRegistry.watch(heard);
 
 export function getAudioSessionSnapshot(): {
   owner: AudioSessionOwner | null;
