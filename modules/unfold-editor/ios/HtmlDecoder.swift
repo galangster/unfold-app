@@ -8,11 +8,12 @@ import Proton
 /// - `<ul>`, `<ol>`, `<li>` (with `data-level` and `data-checked` for checklists)
 /// - `<b>`, `<i>`, `<u>`, `<s>`, `<code>`
 /// - `<a href="...">`
+/// - `<br>`, as U+2028
 ///
 /// **Spike limitations** (handled in Phase A):
 /// - No `<img>` parsing yet
 /// - No `<pre><code>` code block parsing (only inline `<code>`)
-/// - HTML entities only decoded for `&amp; &lt; &gt; &quot;`
+/// - HTML entities decoded by number and for the names in `namedEntities`
 /// - Tag matching is regex-based, not a real parser. Works for our schema only.
 enum HtmlDecoder {
 
@@ -165,7 +166,7 @@ enum HtmlDecoder {
       guard let match = match,
             let keyRange = Range(match.range(at: 1), in: raw),
             let valueRange = Range(match.range(at: 2), in: raw) else { return }
-      result[String(raw[keyRange])] = String(raw[valueRange])
+      result[String(raw[keyRange])] = decodeEntities(String(raw[valueRange]))
     }
     return result
   }
@@ -392,6 +393,7 @@ enum HtmlDecoder {
     var index = html.startIndex
     var styleStack: [String] = []
     var hrefStack: [String] = []
+    var lastBreak: Int?
 
     while index < html.endIndex {
       if html[index] == "<" {
@@ -413,6 +415,14 @@ enum HtmlDecoder {
           // Open tag — extract tag name and attrs
           let parts = tagContent.split(separator: " ", maxSplits: 1)
           let tagName = String(parts[0])
+          if tagName == "br" || tagName == "br/" {
+            // A line break stays inside its paragraph, so it is U+2028 here and
+            // `<br>` again in HtmlEncoder.
+            lastBreak = result.length
+            let attrs = inlineAttributes(forStack: styleStack, hrefStack: hrefStack)
+            result.append(NSAttributedString(string: "\u{2028}", attributes: attrs))
+            continue
+          }
           if tagName == "a" {
             let attrs = parts.count > 1 ? parseAttrs(String(parts[1])) : [:]
             hrefStack.append(attrs["href"] ?? "")
@@ -430,6 +440,13 @@ enum HtmlDecoder {
         let attrs = inlineAttributes(forStack: styleStack, hrefStack: hrefStack)
         result.append(NSAttributedString(string: decoded, attributes: attrs))
         index = textEnd
+      }
+    }
+    // HTML draws nothing for a break at the very end.
+    if let lastBreak {
+      let after = (result.string as NSString).substring(from: lastBreak + 1)
+      if after.allSatisfy({ $0 == " " || $0.isNewline }) {
+        result.deleteCharacters(in: NSRange(location: lastBreak, length: 1))
       }
     }
     return result
@@ -503,10 +520,34 @@ enum HtmlDecoder {
 
   // MARK: - Entity decoding
 
+  /// The names that `src/lib/note-html.ts` reads too.
+  private static let namedEntities: [String: String] = [
+    "nbsp": "\u{00A0}", "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'",
+    "zwnj": "\u{200C}", "zwj": "\u{200D}", "mdash": "—", "ndash": "–", "hellip": "…",
+    "lsquo": "‘", "rsquo": "’", "ldquo": "“", "rdquo": "”",
+  ]
+
+  private static let entityPattern = try! NSRegularExpression(
+    pattern: "&(?:#([0-9]+)|#x([0-9a-f]+)|([a-z]+));", options: [.caseInsensitive])
+
+  /// Reads each entity once, so words about "&lt;" are not read twice.
   private static func decodeEntities(_ s: String) -> String {
-    s.replacingOccurrences(of: "&quot;", with: "\"")
-      .replacingOccurrences(of: "&gt;", with: ">")
-      .replacingOccurrences(of: "&lt;", with: "<")
-      .replacingOccurrences(of: "&amp;", with: "&")
+    guard s.contains("&") else { return s }
+    let source = s as NSString
+    var result = ""
+    var end = 0
+    for match in entityPattern.matches(in: s, range: NSRange(location: 0, length: source.length)) {
+      func group(_ index: Int) -> String? {
+        let range = match.range(at: index)
+        return range.location == NSNotFound ? nil : source.substring(with: range)
+      }
+      let code = group(1).flatMap { UInt32($0) } ?? group(2).flatMap { UInt32($0, radix: 16) }
+      let decoded = group(3).flatMap { namedEntities[$0.lowercased()] }
+        ?? code.flatMap { $0 > 0 ? Unicode.Scalar($0) : nil }.map { String(Character($0)) }
+      result += source.substring(with: NSRange(location: end, length: match.range.location - end))
+      result += decoded ?? source.substring(with: match.range)
+      end = NSMaxRange(match.range)
+    }
+    return result + source.substring(from: end)
   }
 }
