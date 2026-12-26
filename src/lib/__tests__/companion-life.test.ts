@@ -134,6 +134,29 @@ describe('what it is asked while it leaves its thoughts', () => {
     }
   });
 
+  it('stands still as three pearls of one size, whatever its hands did', () => {
+    for (const mood of [MOOD.gentle, MOOD.praying]) {
+      const { handLeft, handRight, size } = stillCompanionLife(wish({ mood, thinking: true }));
+      expect(handLeft[2]).toBeCloseTo(size, 2);
+      expect(handRight[2]).toBeCloseTo(size, 2);
+      expect(handRight[0] - handLeft[0]).toBeCloseTo(1.58, 2);
+    }
+  });
+
+  it('has no halo that comes back after a short thought, on its way to another shape', () => {
+    for (let frames = 1; frames < 40; frames += 1) {
+      const life = createCompanionLife(FORM.pearl, 0, false, 7);
+      for (let frame = 0; frame < 60; frame += 1) step(life, wish(), 1 / 60);
+      for (let frame = 0; frame < frames; frame += 1) step(life, wish({ thinking: true }), 1 / 60);
+      let least = life.halo;
+      for (let frame = 0; frame < 120; frame += 1) {
+        step(life, wish({ form: FORM.star }), 1 / 60);
+        least = Math.min(least, life.halo);
+        expect(life.halo - least).toBeLessThan(0.08);
+      }
+    }
+  });
+
   it('draws in a hand that waves when it starts to think', () => {
     const life = createCompanionLife(FORM.pearl, 0, false, 7);
     react(life, REACTION.cheer, 0);

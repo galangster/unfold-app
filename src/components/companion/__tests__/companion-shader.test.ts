@@ -88,17 +88,19 @@ it('keeps its light inside its canvas, however high it hops', () => {
   for (const [reaction, mood, halo] of hops.flatMap((hop) => COMPANION_HALOS.map((_, index) => [...hop, index] as const))) {
     const life = createCompanionLife(FORM.pearl, MOOD[mood], false, 7);
     react(life, REACTION[reaction], 0.3);
+    // Drawn once, where it is highest.
+    let highest = structuredClone(life);
     for (let frame = 0; frame < 90; frame += 1) {
       stepCompanionLife(life, wish({ mood: MOOD[mood] }), 1 / 60, null);
-      if (frame % 4) continue;
-      const at = draw(life, false, halo);
-      const end = SIDE / 2 / UNIT;
-      for (let i = 1; i < SIDE; i += 1) {
-        const along = (i - SIDE / 2) / UNIT;
-        const rim = [at(along, end), at(along, -end + 1 / UNIT), at(end - 1 / UNIT, along), at(-end, along)].map((point) => point[3]);
-        // No more than a trace of its glow.
-        expect(Math.max(...rim)).toBeLessThan(10);
-      }
+      if (life.halo > 0.1 && life.y + life.haloY > highest.y + highest.haloY) highest = structuredClone(life);
+    }
+    const at = draw(highest, false, halo);
+    const end = SIDE / 2 / UNIT;
+    for (let i = 1; i < SIDE; i += 1) {
+      const along = (i - SIDE / 2) / UNIT;
+      const rim = [at(along, end), at(along, -end + 1 / UNIT), at(end - 1 / UNIT, along), at(-end, along)].map((point) => point[3]);
+      // No more than a trace of its glow.
+      expect(Math.max(...rim)).toBeLessThan(10);
     }
   }
 });

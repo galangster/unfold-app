@@ -359,8 +359,8 @@ vec4 main(vec2 xy) {
     vec2 z = p - hand.xy;
     float dh = length(z) - hand.z;
     if (dh > .5) continue;
-    // While it comes apart into three, the other two come out from behind it.
-    float before = u_skin.z < .999 ? 1. - solid : 1.;
+    // While it comes apart into three, the other two come out from behind it. Hands that were in front go there softly.
+    float before = 1. - solid * smoothstep(0., .35, 1. - u_skin.z);
     add(col, u_glow, exp(-max(dh, 0.) * 9.) * .35 * step(0., dh) * step(0., d));
     over(col, mix(u_edge, u_mid, .25), exp(-max(dh, 0.) * 13.) * .42 * step(d, 0.) * before);
     vec3 c = ramp(sqrt(max(1. - dot(z, z) / (hand.z * hand.z), 0.)) * .72 + .22 * blob(z, hand.z));

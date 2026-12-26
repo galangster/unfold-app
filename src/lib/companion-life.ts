@@ -244,7 +244,7 @@ export function createCompanionLife(form: number, mood: number, thinking: boolea
     lookX, lookY, nextLook: 1, gazeX: lookX, gazeY: lookY, headX: lookX, headY: lookY, blink: 0, blinkAt: 1.6,
     mood, moodAt: 0, feltPitch: feels.pitch, feltTurn: feels.turn, feltX: feels.lift[0], feltY: feels.lift[1], feltStretchX: feels.stretch[0], feltStretchY: feels.stretch[1],
     haloFelt: feels.halo.slice(), feltFlare: feels.flare, tint: Math.max(0, TINTS[mood]), tintBy: feels.tintBy,
-    glow: 1, rings: 1, flare: 0, handLeft: HAND_PLACES[feels.hands][0].slice(), handRight: HAND_PLACES[feels.hands][1].slice(), split: thinking ? 1 : 0, size: 1, voice: 0,
+    glow: 1, rings: 1, flare: 0, handLeft: thinking ? [-PEARLS.apart, 0, PEARLS.size] : HAND_PLACES[feels.hands][0].slice(), handRight: thinking ? [PEARLS.apart, 0, PEARLS.size] : HAND_PLACES[feels.hands][1].slice(), split: thinking ? 1 : 0, size: 1, voice: 0,
     burstAt: -9, burst: -1, burstSeed: 1, burstSize: 1,
     does: 0, since: 0, nextDoes: 2, last: 0, pokes: 0, pokedAt: -9,
   };
@@ -392,11 +392,11 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
   }
 
   if (held !== null && !wish.thinking && held.from !== held.to) holdBetween(life, held, dt);
-  // Out of its thoughts it is in its shape by the time the pearls have closed.
+  // Out of its thoughts it changes faster while the pearls still close, and ends at its usual pace.
   else changeShape(life, wish.thinking ? 0 : wish.form, wish.thinking ? 1 : 1 + 4 * life.split, dt);
   if (wish.thinking) life.isThought = true;
   else if (life.change >= 1 && life.form === wish.form) life.isThought = false;
-  life.pearlHalo = toward(life.pearlHalo, life.isThought && wish.form !== FORM.pearl ? 0 : 1, 14, dt);
+  life.pearlHalo = toward(life.pearlHalo, life.isThought && wish.form !== FORM.pearl ? 0 : 1, life.split > 0 ? 40 : 14, dt);
   const isChanging = life.change < 1;
   const passed = ease(life.change);
   for (let i = 0; i < 4; i += 1) life.face[i] = FACES[life.from][i] + (FACES[life.form][i] - FACES[life.from][i]) * passed;
