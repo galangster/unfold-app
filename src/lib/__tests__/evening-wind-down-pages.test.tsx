@@ -275,6 +275,7 @@ describe('Evening wind-down pages', () => {
 
   describe('the sky', () => {
     const { useUIState } = require('@/lib/ui-state');
+    const { pretendAway, useWelcomeBack } = require('@/lib/welcome-back');
     const saved = { ...mockStoreState };
     let textSize = 1;
     let width = 393;
@@ -302,9 +303,12 @@ describe('Evening wind-down pages', () => {
       expect(sky.props).toMatchObject({ name: 'Alex', about: 'Bread', lights: mockWords.lights });
       expect(useUIState.getState().tabBarHidden).toBe(true);
       mockStoreState.addCheckIn.mockClear();
+      // Back after days away, and straight to the evening.
+      pretendAway(5);
       let ended;
       act(() => { ended = sky.props.onGoodnight(); });
       expect(ended).toBe(true);
+      expect(useWelcomeBack.getState().until).toBe(0);
       expect(mockStoreState.addCheckIn).toHaveBeenCalledTimes(1);
       expect(mockStoreState.markEveningWindDownCompleted).toHaveBeenCalled();
       // The page is dark now. Nothing lights it again, and the player is off it until they leave.
