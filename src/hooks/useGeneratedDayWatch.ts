@@ -99,7 +99,7 @@ export function useGeneratedDayWatch({
       const lastDiscoveryAt = automaticDiscoveryAtByKey.get(recoveryKey);
       if (lastDiscoveryAt !== undefined && now - lastDiscoveryAt < AUTOMATIC_DISCOVERY_COOLDOWN_MS) return;
       automaticDiscoveryAtByKey.set(recoveryKey, now);
-      void controller.checkAgain();
+      void controller.start();
     };
 
     const applyNetworkState = (network: { isConnected: boolean | null; isInternetReachable: boolean | null }) => (
