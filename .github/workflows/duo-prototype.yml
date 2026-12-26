@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  # Not `verify`: that name belongs to the check that GitHub requires on main.
+  prototype:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
