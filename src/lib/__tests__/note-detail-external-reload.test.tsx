@@ -25,10 +25,11 @@ const { act } = renderer;
 for (const name of ['__setList', '__indentList', '__outdentList', '__toggleItalic']) (globalThis as any)[name] = jest.fn(async () => {});
 (globalThis as any).__blurEditor = jest.fn().mockResolvedValue(undefined);
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => {
   const ReactActual = require('react');
   return {
-    useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: jest.fn() }),
+    useRouter: () => ({ canGoBack: () => true, back: jest.fn(), replace: jest.fn(), push: mockPush }),
   useSegments: () => [],
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
     useLocalSearchParams: () => (globalThis as any).__noteParams,
@@ -643,5 +644,16 @@ describe('resolveExternalNoteReload', () => {
       title: 'New',
       html: '<p>b</p>',
     });
+  });
+
+  it('opens the Bible at a verse tapped above the note', () => {
+    let tree: any;
+    act(() => { tree = renderer.create(<NoteDetailScreen />); });
+    act(() => { editorNode(tree).props.onScripturePress({ nativeEvent: { rawText: 'John 3:16' } }); });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/(tabs)/(bible)/reader',
+      params: { bookId: '43', chapter: '3', verse: '16' },
+    });
+    act(() => tree.unmount());
   });
 });

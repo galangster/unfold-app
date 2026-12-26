@@ -1462,6 +1462,24 @@ function NoteEditor({ ref, params, creation, beside, onFirstSave, onGone, onLigh
     [noteId, updateNote, scriptureRefs],
   );
 
+  const router = useRouter();
+  /** The references above the note open the Bible, as ScriptureRefPill does on Android. */
+  const openScripture = useCallback((event: { nativeEvent: { rawText: string } }) => {
+    const route = referenceToRoute(event.nativeEvent.rawText);
+    if (!route) return;
+    Touch.tap();
+    // The native editor keeps its keyboard over the next page unless it is blurred.
+    void editorRef.current?.blur().catch(() => {});
+    router.push({
+      pathname: '/(tabs)/(bible)/reader',
+      params: {
+        bookId: String(route.bookId),
+        chapter: String(route.chapter),
+        ...(route.verse != null ? { verse: String(route.verse) } : {}),
+      },
+    });
+  }, [router]);
+
   /** Auto-detect: native editor fires onScriptureRefs on every text change.
    *  Parse rawText → ScriptureRef, deduplicate, and persist new ones. */
   const handleNativeScriptureRefs = useCallback(
@@ -1823,6 +1841,7 @@ function NoteEditor({ ref, params, creation, beside, onFirstSave, onGone, onLigh
                 scheduleAutoSave(e.nativeEvent.html);
               }}
               onScriptureRefs={handleNativeScriptureRefs}
+              onScripturePress={openScripture}
               onEditorFocus={() => { /* native editor focused */ }}
               onEditorBlur={() => { /* native editor blurred */ }}
               onEditorSelectionChange={(e: { nativeEvent: UnfoldEditorSelectionState }) => {

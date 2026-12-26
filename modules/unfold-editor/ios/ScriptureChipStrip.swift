@@ -6,7 +6,7 @@ final class ScriptureChipStrip: UIView {
   private let scrollView = UIScrollView()
   private let stack = UIStackView()
   private var currentRefs: [ScriptureRef] = []
-  /// Controls the chip strip's own height — 0 when empty, 36 when chips exist.
+  /// Controls the chip strip's own height — 0 when empty, `ChipButton.reach` when chips exist.
   private var heightConstraint: NSLayoutConstraint!
 
   override init(frame: CGRect) {
@@ -62,7 +62,7 @@ final class ScriptureChipStrip: UIView {
     }
 
     // Collapse to 0 height when empty so no vertical space is wasted.
-    let targetHeight: CGFloat = unique.isEmpty ? 0 : 36
+    let targetHeight: CGFloat = unique.isEmpty ? 0 : ChipButton.reach
     guard heightConstraint.constant != targetHeight else { return }
     heightConstraint.constant = targetHeight
     superview?.setNeedsLayout()
@@ -84,10 +84,20 @@ final class ScriptureChipStrip: UIView {
       return outgoing
     }
 
-    let button = UIButton(configuration: config)
+    let button = ChipButton(configuration: config)
     button.accessibilityIdentifier = "chip-\(ref.rawText)"
-    button.accessibilityLabel = "Scripture: \(ref.rawText)"
+    button.accessibilityLabel = "Open \(ref.rawText) in Bible reader"
+    button.accessibilityTraits = .link
     button.addAction(UIAction { [weak self] _ in self?.onChipTap?(ref) }, for: .touchUpInside)
     return button
+  }
+}
+
+/// A chip is lower than a finger needs, so it answers above and below itself too.
+private final class ChipButton: UIButton {
+  static let reach: CGFloat = 44
+
+  override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+    bounds.insetBy(dx: 0, dy: min(0, (bounds.height - Self.reach) / 2)).contains(point)
   }
 }

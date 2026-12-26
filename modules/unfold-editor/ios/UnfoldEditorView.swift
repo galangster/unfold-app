@@ -15,6 +15,7 @@ final class UnfoldEditorView: ExpoView {
   // Events emitted back to React Native.
   let onChangeHtml = EventDispatcher()
   let onScriptureRefs = EventDispatcher()
+  let onScripturePress = EventDispatcher()
   let onEditorFocus = EventDispatcher()
   let onEditorBlur = EventDispatcher()
   let onEditorSelectionChange = EventDispatcher()
@@ -80,6 +81,9 @@ final class UnfoldEditorView: ExpoView {
         ]
       }
       self?.onScriptureRefs(["refs": serialized])
+    }
+    controller.onScripturePress = { [weak self] ref in
+      self?.onScripturePress(["rawText": ref.rawText])
     }
     controller.onFocus = { [weak self] in
       self?.onEditorFocus([:])
