@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import type { DevotionalDay } from '@/lib/store';
 import { FacingPanes } from '@/components/ui/FacingPanes';
@@ -31,7 +32,7 @@ jest.mock('@/lib/devotional-web-fonts', () => ({ useDevotionalWebFont: () => ({ 
 jest.mock('@/hooks/useSideRail', () => ({ useSideRail: () => null }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: (_, name) => (name === '__esModule' ? true : () => null) }));
 jest.mock('@/components/reading/InlineReflectionJournal', () => ({ InlineReflectionJournal: () => null }));
-const mockStore = { devotionals: [], bookmarks: [], bibleReaderSettings: { translation: 'BSB' }, readingPages: { upright: 'one', sideways: 'reading-first' }, user: {} };
+const mockStore = { devotionals: [], bookmarks: [], bibleReaderSettings: { translation: 'BSB' }, readingPages: { upright: 'one', sideways: 'reading-first' }, readingMargin: 'medium', user: {} };
 jest.mock('@/lib/store', () => ({
   ...jest.requireActual('@/lib/reading-size'),
   HIGHLIGHT_COLOR_LABELS: {},
@@ -64,6 +65,17 @@ it('stands where the reader keeps the reading', async () => {
   expect(await at('one')).toBeNull();
   Object.assign(mockWindow, { width: 390, height: 844 });
   mockStore.readingPages.sideways = 'reading-first';
+});
+
+it.each([['narrow', 12, 736], ['medium', 24, 672], ['wide', 48, 464]])('has the reader’s margins: %s', async (margin, side, measure) => {
+  mockStore.readingMargin = margin;
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => { tree = renderer.create(<PageToCome ref={null} day={day} devotionalId="a" fontSize="medium" onTitle={jest.fn()} onReady={jest.fn()} />); });
+  const styles = tree.root.findAll((node) => typeof node.type === 'string').map((node) => StyleSheet.flatten(node.props.style) ?? {});
+  expect(styles.filter(({ paddingHorizontal }) => paddingHorizontal === side).length).toBeGreaterThan(0);
+  expect(styles.filter(({ maxWidth }) => maxWidth === Math.min(measure, 390 - side * 2))).toHaveLength(1);
+  act(() => tree.unmount());
+  mockStore.readingMargin = 'medium';
 });
 
 it('says that the page stands once the words in it are laid out, and again when they change', async () => {

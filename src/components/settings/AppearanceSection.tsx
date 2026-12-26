@@ -7,6 +7,7 @@ import { ThemePages } from '@/components/appearance/ThemePages';
 import { TextSizeStepper } from '@/components/reader/TextSizeStepper';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Gap, Spacing, Size, Stroke } from '@/constants/spacing';
+import { useWidePageExtra } from '@/hooks/useWidePageExtra';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
 import { resolveEffectiveAccentThemeId } from '@/lib/accent-theme-policy';
 import { Touch } from '@/lib/haptics';
@@ -34,6 +35,7 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
   const policy = usePremiumAccessPolicy();
   const isPremium = policy === 'granted';
   const face = useReadingFont().body;
+  const bodyExtra = useWidePageExtra();
   // What the app is showing, which is the free choice once Premium has ended.
   const accent = resolveEffectiveAccentThemeId(user?.accentTheme, policy);
 
@@ -51,11 +53,11 @@ export function AppearanceSection({ onPremiumFeature, children }: AppearanceSect
           <View style={styles.sizeRow}>
             <Text style={[styles.label, { color: colors.text }]}>Text size</Text>
             <TextSizeStepper
-              sizes={READING_BODY_SIZES}
-              value={FONT_SIZE_VALUES[user?.fontSize ?? 'medium'].body}
+              sizes={READING_BODY_SIZES.map((body) => body + bodyExtra)}
+              value={FONT_SIZE_VALUES[user?.fontSize ?? 'medium'].body + bodyExtra}
               onChange={(body) => {
                 Touch.tap();
-                updateUser({ fontSize: fontSizeForBody(body) });
+                updateUser({ fontSize: fontSizeForBody(body - bodyExtra) });
               }}
             />
           </View>

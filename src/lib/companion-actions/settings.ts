@@ -12,6 +12,7 @@ import { PASSCODE, setJournalLock, unlocksWith, useJournalLock } from '@/lib/jou
 import { getSoundEffectsEnabled, setSoundEffectsEnabled } from '@/lib/success-cues';
 import { isTouchEnabled, setTouchEnabled } from '@/lib/touch-setting';
 import { COMPANION_NAME_MAX_LENGTH, resolveCompanionDisplayName } from '@/lib/support-clarity';
+import type { ReadingMargin } from '@/lib/reading-margins';
 import { READING_FONTS, useUnfoldStore, type FontSize, type ReadingFontId, type ThemeMode, type UserProfile } from '@/lib/store';
 import type { ActionArgs, ActionOutcome, CompanionActionDefinition } from './types';
 import { tidy } from './values';
@@ -72,6 +73,7 @@ const DEPTHS = [{ label: 'Keep it simple', value: 'simple' }, { label: 'A good b
 const TRANSLATIONS = [{ label: 'BSB', value: 'BSB' }, { label: 'KJV', value: 'KJV' }] as const;
 const SIZE_LABELS: Record<FontSize, string> = { small: 'Small', medium: 'Medium', large: 'Large', xlarge: 'Extra large', xxlarge: 'Largest' };
 const SIZES = Object.keys(FONT_SIZE_VALUES) as FontSize[];
+const MARGINS = [{ label: 'Narrow', value: 'narrow' }, { label: 'Medium', value: 'medium' }, { label: 'Wide', value: 'wide' }] as const;
 const HALO_LABELS: Record<CompanionHalo, string> = { ring: 'Ring', twin: 'Two rings', stars: 'Stars', laurel: 'Laurel' };
 const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -184,6 +186,11 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
     ask: 'Which one reads best to you?', choices: READING_FONTS.map(({ id, name }) => ({ label: name, value: id })),
     read: () => user()?.readingFont ?? 'source-serif', write: (readingFont) => update({ readingFont }),
     text: (label) => `Your readings are in ${label} now.`, needsPremium: 'Reading fonts come with Premium.',
+  }),
+  setting<ReadingMargin>({
+    id: 'look.margins', group: 'look', icon: 'text', title: 'Margins in my readings', example: 'Make the margins wider',
+    ask: 'How much space beside the words?', choices: MARGINS, read: () => state().readingMargin, write: (margin) => state().setReadingMargin(margin),
+    text: (_label, value) => (value === 'narrow' ? 'More words on each line now.' : value === 'wide' ? 'More room around the words now.' : 'Back to the middle.'),
   }),
   {
     id: 'look.size', group: 'look', icon: 'text', title: 'Text size', example: 'Make the text bigger',
