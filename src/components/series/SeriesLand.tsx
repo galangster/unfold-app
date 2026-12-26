@@ -26,7 +26,7 @@ const LISTENS = 45000;
  * comes up, and the light waits at Day 1.
  */
 export function SeriesLand({ stage, days, children }: {
-  /** Being written, ready, or stopped, with the light waiting before the first day. */
+  /** Being written, ready, or stopped, with the light waiting low on the path, under the words. */
   stage: 'wait' | 'open' | 'still';
   days: number;
   children: ReactNode;
@@ -39,6 +39,7 @@ export function SeriesLand({ stage, days, children }: {
   const [crowded, setCrowded] = useState(false);
   const goals = useMemo(() => {
     const goes = goalsFor({ stage: stage === 'still' ? 'tell' : stage, land: landFor({ theme, type }), days, lamp: lampStart(page, 0) });
+    if (stage === 'still') return { ...goes, way: 0 };
     return crowded ? { ...goes, quiet: BEHIND } : goes;
   }, [crowded, days, page, stage, theme, type]);
   const scene = usePathLand({ page, goals, days, walks: stage === 'wait' });

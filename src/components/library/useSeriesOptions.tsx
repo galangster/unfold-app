@@ -26,6 +26,8 @@ export function useSeriesOptions() {
 
   const keepAsBook = useCallback(async (series: Devotional) => {
     if (exporting.current) return;
+    // Not known yet: a paying reader must not meet the paywall.
+    if (premiumPolicy === 'unknown') { showDialog('One moment', 'Checking your subscription'); return; }
     if (premiumPolicy !== 'granted') { router.push('/paywall'); return; }
     if (!isPDFExportSupported()) return;
     exporting.current = true;

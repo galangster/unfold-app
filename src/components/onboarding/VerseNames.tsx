@@ -12,7 +12,12 @@ import { useTheme } from '@/lib/theme';
 import { NAME_HEIGHT, NAME_WIDTH, placeNames } from './verse-names';
 
 /** The names of the reader's own verses, beside their lights, once the field has come to rest. */
-export function VerseNames({ verses, sight }: { verses: readonly number[]; sight: VerseSight }) {
+export function VerseNames({ verses, sight, over }: {
+  verses: readonly number[];
+  sight: VerseSight;
+  /** Where the words under the field begin. The names stay over them. */
+  over?: number;
+}) {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -24,7 +29,7 @@ export function VerseNames({ verses, sight }: { verses: readonly number[]; sight
       accessibilityLabel={`Lit for you: ${verses.map((n) => verseAt(n)?.reference).filter(Boolean).join(', ')}`}
       onLayout={({ nativeEvent: { layout } }) => setSize({ width: layout.width, height: layout.height })}
     >
-      {size ? placeNames(versePlaces(verses, sight, size), size.width).map(({ n, toLeft, left, top }, i) => (
+      {size ? placeNames(versePlaces(verses, sight, size), size.width, over).map(({ n, toLeft, left, top }, i) => (
         <Animated.View key={n} entering={reducedMotion ? undefined : Arrive.soft(Verses.moves * 0.8 + i * 120)} style={[styles.name, { left, top }]}>
           <Text maxFontSizeMultiplier={TextCap.fixed} numberOfLines={1} style={[styles.words, { color: colors.text, textAlign: toLeft ? 'right' : 'left' }]}>{verseAt(n)?.reference}</Text>
         </Animated.View>

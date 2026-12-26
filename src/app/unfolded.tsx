@@ -570,7 +570,7 @@ function HeartCard({ data }: { data: RecapData }) {
     const firstWord = moodWord(first.avg);
     const lastWord = moodWord(last.avg);
     if (firstWord === lastWord) return null;
-    return `From "${firstWord}" to "${lastWord}."`;
+    return `From “${firstWord}” to “${lastWord}.”`;
   };
 
   const arcNarrative = getArcNarrative();

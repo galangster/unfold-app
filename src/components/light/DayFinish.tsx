@@ -31,9 +31,11 @@ const SPILL = 420;
  * series' sky and stays there as a star, on the same spot where Today keeps it.
  * On the last day of a series the whole picture then lights up.
  */
-export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried, settled, touches }: {
+export function DayFinish({ frame, column, figure, land, kept, day, last, clock, hurried, settled, touches }: {
   /** Today's sky, in window points. */
   frame: SkyFrame;
+  /** How wide Today's own sky is, where this one reaches further to come to the edges of the page. */
+  column?: number;
   figure: SkyFigure;
   /** Today's own land, which the sun lights as it comes up. */
   land: LandName;
@@ -110,11 +112,11 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
     Touch.lit();
   }, [hurried]);
 
-  const { horizon, place } = skyGeometry(frame.width, frame.height, frame.y);
+  const { horizon, place } = skyGeometry(frame.width, frame.height, frame.y, column);
   const plan = planSky(figure, kept.length);
   const star = plan.stars[day] ? place(plan.stars[day]) : { x: frame.width / 2, y: frame.y };
   const rest = { x: frame.width / 2, y: sunRest(horizon, frame.y) };
-  const halo = frame.width * 2.4;
+  const halo = (column ?? frame.width) * 2.4;
 
   const moving = useAnimatedStyle(() => {
     const up = risen(clock.value);
@@ -148,6 +150,7 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
     <View testID="day-finish" pointerEvents="none" style={[styles.sky, { left: frame.x }]}>
       <DaySky
         width={frame.width}
+        column={column}
         height={frame.height}
         above={frame.y}
         figure={figure}
@@ -177,7 +180,7 @@ export function DayFinish({ frame, figure, land, kept, day, last, clock, hurried
             </Animated.View>
           </>
         )}
-        <DayLand name={land} width={frame.width} height={frame.height} above={frame.y} still={reducedMotion} hurried={hurried} touches={touches} />
+        <DayLand name={land} width={frame.width} column={column} height={frame.height} above={frame.y} still={reducedMotion} hurried={hurried} touches={touches} />
       </DaySky>
       {/* The light reaches over the horizon, onto the page the words stand on. */}
       {reducedMotion ? null : (

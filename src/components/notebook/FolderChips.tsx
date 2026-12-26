@@ -85,7 +85,6 @@ export function FolderChips({
 
   const handleFolderPress = useCallback(
     (folderId: string | null) => {
-      Touch.tap();
       onSelectFolder(folderId);
     },
     [onSelectFolder],

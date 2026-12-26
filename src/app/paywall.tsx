@@ -726,12 +726,12 @@ export default function PaywallScreen() {
   const yearlyRaw = yearlyPackage?.product.price ?? 0;
   // Shared trunc-to-cent formatter — both paywalls must show the same $/mo
   const perMonthFromYearly = getPerMonthEquivalent(yearlyRaw, yearlyPrice);
-  const savingsPercent = monthlyRaw > 0 ? Math.round((1 - yearlyRaw / 12 / monthlyRaw) * 100) : 0;
+  const savingsPercent = monthlyRaw > 0 && yearlyRaw > 0 ? Math.round((1 - yearlyRaw / 12 / monthlyRaw) * 100) : 0;
 
   // Plan chip labels carry the real annual price only after offerings resolve —
   // never announce a stale/empty price to VoiceOver while plans are loading.
   const yearlyPlanAccessibilityLabel = offeringsReady
-    ? `Yearly plan, ${yearlyPrice} per year, equal to ${perMonthFromYearly} per month${savingsPercent > 0 ? `, save ${savingsPercent} percent` : ''}`
+    ? `Yearly plan, ${yearlyPrice} per year${perMonthFromYearly ? `, equal to ${perMonthFromYearly} per month` : ''}${savingsPercent > 0 ? `, save ${savingsPercent} percent` : ''}`
     : 'Yearly plan loading';
 
   // Renewal disclosure (App Review 3.1.2) — null until offerings resolve so we
@@ -1159,7 +1159,7 @@ export default function PaywallScreen() {
               Touch.tap();
               setSelectedPlan('monthly');
             }}
-            accessibilityLabel={`Monthly plan, ${monthlyPrice} per month`}
+            accessibilityLabel={offeringsReady ? `Monthly plan, ${monthlyPrice} per month` : 'Monthly plan loading'}
             accessibilityRole="radio"
             accessibilityState={{ selected: selectedPlan === 'monthly', checked: selectedPlan === 'monthly' }}
             style={{
