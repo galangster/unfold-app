@@ -20,7 +20,8 @@ describe('JournalLockRow', () => {
   it('says what it asks for, and stays off until the phone knows the reader', async () => {
     mockKind = 'Face ID';
     act(() => { tree = renderer.create(<JournalLockRow />); });
-    expect(words()).toContain('Asks for Face ID when you open it.');
+    expect(words()).toContain('Locks when you leave the app, and asks for Face ID to open it again.');
+    expect(words()).toContain('the companion can’t look in your entries, prayers or notebook, only at highlights and Bible notes');
     await act(async () => { toggle().onValueChange(true); });
     expect(setJournalLock).toHaveBeenCalledWith(true);
     expect(toggle().value).toBe(false);

@@ -50,6 +50,18 @@ describe('what the companion is told', () => {
     expect(recentActions).toEqual(['done: Remembering things about them', 'done: Something you remembered', 'done: Something you remembered']);
   });
 
+  it('keeps the words of a locked journal to itself, and still says that something was written', () => {
+    const wrote = (id: string, title: string, detail: string) => ({ ...card('done', title, detail), action: { ...card('done', title, detail).action!, id } });
+    const messages = [
+      wrote('journal.add', 'Today’s journal', 'I am tired of waiting.'), wrote('prayer.add', 'Prayer request', 'For Ellie’s surgery'),
+      wrote('prayer.answered', 'Answered', 'A job for Max'), wrote('folder.add', 'Letters to Dad', 'New folder'), wrote('look.theme', 'Theme', 'Light'),
+    ];
+    expect(companionKnows(state(), messages, false, NOW, [], true).recentActions).toEqual([
+      'done: Today’s journal', 'done: Prayer request', 'done: Answered', 'done: A folder in their notebook', 'done: Theme, Light',
+    ]);
+    expect(companionKnows(state(), messages, false, NOW).recentActions[1]).toBe('done: Prayer request, For Ellie’s surgery');
+  });
+
   it('says turned down only of what was offered', () => {
     const refused = { ...card('dismissed', 'Prayer request') };
     refused.action!.options = [{ label: 'Do it', call: { id: 'prayer.add' } }];

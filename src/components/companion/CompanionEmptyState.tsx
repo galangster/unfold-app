@@ -37,6 +37,7 @@ import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Gap, M
 import { useUnfoldStore } from '@/lib/store';
 import { companionGreeting } from '@/constants/daily-copy';
 import { companionStarters, type StarterKind } from '@/lib/companion-starters';
+import { isJournalLocked, useJournalLock } from '@/lib/journal-lock';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
@@ -122,6 +123,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme, faceSize = 0,
 
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
+  const journalLocked = useJournalLock(isJournalLocked);
   // A reading that waits comes first, and takes the place of one thing to ask,
   // so the page is as tall as on any other day.
   const isReadingWaiting = useWayBack() !== null;
@@ -129,10 +131,11 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme, faceSize = 0,
     () => companionStarters({
       readingTitle: todayTheme,
       devotionals: devotionals ?? [],
-      journalEntries: journalEntries ?? [],
+      // A prayer behind the lock is one that the companion can't look back at.
+      journalEntries: journalLocked ? [] : journalEntries ?? [],
       now: calendarNow.getTime(),
     }),
-    [todayTheme, devotionals, journalEntries, calendarNow],
+    [todayTheme, devotionals, journalEntries, journalLocked, calendarNow],
   );
 
   const starters = useMemo(() => {

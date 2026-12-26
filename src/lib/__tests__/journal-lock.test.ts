@@ -36,6 +36,16 @@ beforeEach(() => {
 });
 
 describe('the lock on the journal', () => {
+  it.each([[null, false], ['false', false], ['true', true], ['', true], ['tr', true]])('starts from what the phone kept: %p', (kept, shut) => {
+    jest.isolateModules(() => {
+      const { mmkvStorage: storage } = require('@/lib/mmkv-storage') as typeof import('@/lib/mmkv-storage');
+      if (kept === null) storage.removeItem(JOURNAL_LOCK_KEY);
+      else storage.setItem(JOURNAL_LOCK_KEY, kept);
+      const { isLockedNow } = require('@/lib/journal-lock') as typeof import('@/lib/journal-lock');
+      expect(isLockedNow()).toBe(shut);
+    });
+  });
+
   it('is turned on only by the reader, and does not shut the page they are on', async () => {
     mockAuth.authenticateAsync.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
     expect(await setJournalLock(true)).toBe(false);
