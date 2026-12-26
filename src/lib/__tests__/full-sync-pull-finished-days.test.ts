@@ -181,6 +181,17 @@ describe('finished days in the full sync', () => {
     expect(peekSyncOutbox()).toEqual([]);
   });
 
+  it('keeps a day revealed when a newer row arrives before it is read', () => {
+    seedSeries({ isRevealed: true }, { currentDay: 3 });
+
+    applyPulledUserData({
+      timestamp: NOW,
+      changes: { devotional_days: [pulled(dayRow({ isRead: false, bodyText: 'Rewritten' }))] },
+    });
+
+    expect(storedDay3()).toMatchObject({ bodyText: 'Rewritten', isRead: false, isRevealed: true });
+  });
+
   it('leaves an unread day unread', () => {
     seedSeries({}, { currentDay: 3 });
 
