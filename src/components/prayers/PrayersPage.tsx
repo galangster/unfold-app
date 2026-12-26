@@ -119,8 +119,11 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
   const [fromWall, setFromWall] = useState(true);
 
   const top = insets.top + Size.action;
-  const line = (width >= WIDE ? Type.block.title.lg : Type.block.title.subhead).lineHeight * Math.min(fontScale, TextCap.app);
-  const layout = useMemo(() => wallLayout({ width, height, top, lineHeight: line, gutter: Page.gutter }), [height, line, top, width]);
+  // On a closed iPhone Duo the menu stands at the side, and everything here stands beside it.
+  const { left: clearLeft, right: clearRight } = insets;
+  const sides = useMemo(() => ({ left: clearLeft, right: clearRight }), [clearLeft, clearRight]);
+  const line = (width - clearLeft - clearRight >= WIDE ? Type.block.title.lg : Type.block.title.subhead).lineHeight * Math.min(fontScale, TextCap.app);
+  const layout = useMemo(() => wallLayout({ width, height, sides, top, lineHeight: line, gutter: Page.gutter }), [height, line, sides, top, width]);
   const foot = useAmbientPlayerScrollPadding(FOOT);
   const footNear = useAmbientPlayerScrollPadding(insets.bottom);
 
@@ -413,7 +416,7 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
     <>
       {nothing ? null : <PrayerWallLight layout={layout} light={light} seconds={seconds} cells={cells.length} />}
       {nothing ? (
-        <View style={[styles.nothing, { paddingTop: top, paddingBottom: foot }]}>
+        <View testID="no-prayers" style={[styles.nothing, sides, { paddingTop: top, paddingBottom: foot }]}>
           <EmptyState
             icon={HandsPrayingIcon}
             title="No prayers yet"
@@ -442,62 +445,64 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
         </View>
       )}
       {near ? <AloneOnThePage /> : null}
-      {open && (doing === 'one' || doing === 'answering') ? (
-        <OnePrayer
-          prayer={open}
-          dayTitle={dayTitle}
-          now={now}
-          sill={nearSill(layout, 0)}
-          low={layout.low}
-          foot={footNear}
-          fromWall={fromWall}
-          answering={doing === 'answering'}
-          alone={nextPrayer(prayers, open.key) === null}
-          onHold={onHold}
-          onPrayed={onDone}
-          onStroke={onStroke}
-          onAnswered={answered}
-          onNotAnswered={notAnswered}
-          onHow={() => askHow(open)}
-          onDay={onDay}
-        />
-      ) : null}
-      {doing === 'how' && open ? (
-        <PrayerWords
-          about={open.text.trim()}
-          asks="How was it answered?"
-          placeholder="A line to remember it by"
-          value={words}
-          onChange={write}
-          keep="Keep it"
-          onKeep={() => keepHow(true)}
-          away="Skip"
-          onAway={() => keepHow(false)}
-          mayKeep={Boolean(words.trim()) || Boolean(open.how)}
-          after={Delay.md}
-          sill={nearSill(layout, 1)}
-          foot={footNear}
-        />
-      ) : null}
-      {doing === 'new' ? (
-        <PrayerWords
-          asks="What are you praying for?"
-          placeholder="Pray for"
-          value={words}
-          onChange={write}
-          keep="Light it"
-          onKeep={lightIt}
-          away="Cancel"
-          onAway={() => {
-            letGo();
-            toWall();
-          }}
-          mayKeep={Boolean(words.trim())}
-          after={Lamps.words}
-          sill={nearSill(layout, 1)}
-          foot={footNear}
-        />
-      ) : null}
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, sides]}>
+        {open && (doing === 'one' || doing === 'answering') ? (
+          <OnePrayer
+            prayer={open}
+            dayTitle={dayTitle}
+            now={now}
+            sill={nearSill(layout, 0)}
+            low={layout.low}
+            foot={footNear}
+            fromWall={fromWall}
+            answering={doing === 'answering'}
+            alone={nextPrayer(prayers, open.key) === null}
+            onHold={onHold}
+            onPrayed={onDone}
+            onStroke={onStroke}
+            onAnswered={answered}
+            onNotAnswered={notAnswered}
+            onHow={() => askHow(open)}
+            onDay={onDay}
+          />
+        ) : null}
+        {doing === 'how' && open ? (
+          <PrayerWords
+            about={open.text.trim()}
+            asks="How was it answered?"
+            placeholder="A line to remember it by"
+            value={words}
+            onChange={write}
+            keep="Keep it"
+            onKeep={() => keepHow(true)}
+            away="Skip"
+            onAway={() => keepHow(false)}
+            mayKeep={Boolean(words.trim()) || Boolean(open.how)}
+            after={Delay.md}
+            sill={nearSill(layout, 1)}
+            foot={footNear}
+          />
+        ) : null}
+        {doing === 'new' ? (
+          <PrayerWords
+            asks="What are you praying for?"
+            placeholder="Pray for"
+            value={words}
+            onChange={write}
+            keep="Light it"
+            onKeep={lightIt}
+            away="Cancel"
+            onAway={() => {
+              letGo();
+              toWall();
+            }}
+            mayKeep={Boolean(words.trim())}
+            after={Lamps.words}
+            sill={nearSill(layout, 1)}
+            foot={footNear}
+          />
+        ) : null}
+      </View>
       <View pointerEvents="box-none" style={[styles.header, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <ScreenHeader
           spansPages={layout.wide}

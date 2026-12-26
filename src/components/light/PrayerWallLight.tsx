@@ -47,7 +47,7 @@ export const PrayerWallLight = memo(function PrayerWallLight({ layout, light, se
   /** How many niches the wall has. */
   cells: number;
 }) {
-  const { columns, rows, places, scale, near, top, width, height } = layout;
+  const { columns, rows, places, scale, near, top, middle, sideFades, width, height } = layout;
   const cellHeight = layout.cell.height / scale;
   const allRows = Math.ceil(cells / columns);
 
@@ -69,7 +69,7 @@ export const PrayerWallLight = memo(function PrayerWallLight({ layout, light, se
     const eyeY = between(beforeRow, rowOf, on) * cellHeight + NICHE.middle;
     const zoom = Math.exp(between(Math.log(scale), Math.log(near * between(1, RAISED, raised)), at));
     // It goes in a straight line from its place on the wall to where it stands when it is near.
-    const x = between(width / 2 + eyeX * scale, width / 2, at);
+    const x = between(middle + eyeX * scale, middle, at);
     const y = between(top + eyeY * scale - light.scroll.value, nearMiddle(layout, raised), at);
     const first = firstRow(eyeY - (y - top * (1 - at)) / zoom, cellHeight, rows, allRows);
     const all = light.lamps.value;
@@ -107,6 +107,7 @@ export const PrayerWallLight = memo(function PrayerWallLight({ layout, light, se
       u_lift: answer < 1 ? answer : 0,
       u_wall: calmly(share(light.told.value, 0, 0.6)) * (far ? Math.abs(2 * turned - 1) : 1),
       u_edge: [top + FADES.light.head[0], top + FADES.light.head[1], height - FADES.light.foot[0], height - FADES.light.foot[1]],
+      u_side: sideFades,
       u_foot: [sill + 16, sill + 84],
     };
   });
