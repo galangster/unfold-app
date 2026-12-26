@@ -2953,6 +2953,18 @@ AppState.addEventListener('change', (status) => {
 export const flushUnfoldStorePersist = () => unfoldPersistStorage.flushPendingWrites();
 
 /**
+ * The same for a screen's AppState listener. Nobody catches there: a throw
+ * would keep the listeners after it from hearing that the app was left.
+ */
+export const flushUnfoldStoreOnLeaving = () => {
+  try {
+    unfoldPersistStorage.flushPendingWrites();
+  } catch (error) {
+    reportFailedSave(error);
+  }
+};
+
+/**
  * Puts everything under the library's own key now, where an older version of
  * the app reads it too. For what could not be had again if it were missed there.
  */

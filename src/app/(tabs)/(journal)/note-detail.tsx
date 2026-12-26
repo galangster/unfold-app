@@ -54,7 +54,7 @@ import {
 } from '@/lib/note-more-menu-placement';
 import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
-import { flushUnfoldStorePersist, useUnfoldStore, READING_FONTS, type Note, type NoteCategory, type ScriptureRef } from '@/lib/store';
+import { flushUnfoldStoreOnLeaving, useUnfoldStore, READING_FONTS, type Note, type NoteCategory, type ScriptureRef } from '@/lib/store';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { TapAway } from '@/components/ui/TapAway';
 import { NotesPage } from '@/components/notebook/NotesPage';
@@ -1169,7 +1169,7 @@ function NoteEditor({ ref, params, creation, beside, onFirstSave, onGone, onLigh
       // The store's own persist flush (registered at module load) already ran,
       // so land the write this flush just made instead of leaving it in the
       // 1000 ms coalescing window (WR-23).
-      flushUnfoldStorePersist();
+      flushUnfoldStoreOnLeaving();
     });
 
     return () => subscription.remove();

@@ -52,7 +52,7 @@ jest.mock('@/lib/store', () => ({
   FONT_SIZE_VALUES: {
     medium: { body: 18, bodyLineHeight: 28 },
   },
-  flushUnfoldStorePersist: () => mockFlushUnfoldStorePersist(),
+  flushUnfoldStoreOnLeaving: () => mockFlushUnfoldStorePersist(),
   flushUnfoldStorePersistAsync: () => mockFlushUnfoldStorePersistAsync(),
   useUnfoldStore: Object.assign(
     (selector: (state: unknown) => unknown) => selector({

@@ -3,11 +3,12 @@ import type { AppStateStatus } from 'react-native';
 
 const mockDisk = new Map<string, string>();
 let mockDiskIsFull = false;
+let mockRefusedKey = '';
 jest.mock('../mmkv-storage', () => ({
   mmkvStorage: {
     getItem: (key: string) => mockDisk.get(key) ?? null,
     setItem: (key: string, value: string) => {
-      if (mockDiskIsFull) throw new Error('No space left');
+      if (mockDiskIsFull || key === mockRefusedKey) throw new Error('No space left');
       mockDisk.set(key, value);
     },
     removeItem: (key: string) => { mockDisk.delete(key); },
@@ -62,6 +63,7 @@ describe('the library on disk', () => {
     mockDisk.clear();
     mockPull.mockReset();
     mockDiskIsFull = false;
+    mockRefusedKey = '';
   });
 
   it('keeps a note through a crash without writing the library again', () => {
@@ -125,6 +127,26 @@ describe('the library on disk', () => {
     mockDiskIsFull = false;
     app.goTo('inactive');
     expect(boot().useUnfoldStore.getState().notes.map(({ title }) => title)).toContain('Written on a full disk');
+  });
+
+  it('still saves a sentence when the disk has no room for the whole library', () => {
+    const app = begun();
+    addNote(app, 'One');
+    app.goTo('inactive');
+    mockRefusedKey = WHOLE;
+    app.goTo('background');
+    addNote(app, 'Two');
+    app.goTo('inactive');
+    expect(titles(mockDisk.get(WHOLE))).not.toContain('One');
+    expect(mockDisk.get(CHANGES)).toContain('Two');
+  });
+
+  it('lets a screen save as the app is left on a full disk without a throw', () => {
+    const app = begun();
+    addNote(app, 'Kept');
+    mockDiskIsFull = true;
+    expect(app.flushUnfoldStoreOnLeaving).not.toThrow();
+    expect(() => app.flushUnfoldStorePersist()).toThrow('No space left');
   });
 
   it('changes and writes nothing for a pull that brought nothing new', async () => {

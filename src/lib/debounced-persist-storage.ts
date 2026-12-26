@@ -251,8 +251,9 @@ export function createDebouncedJSONStorage<S>(
     const serialized = JSON.stringify(id ? { ...write.value, savedAs: id } : write.value);
     return startOperation(() => {
       stored = null;
-      whole = null;
+      // Refused, the whole write before it is still there for small saves to build on.
       const result = keepIfFailed(write, () => inner.setItem(write.name, serialized));
+      whole = null;
       if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
         return Promise.resolve(result).then(() => { stored = written; });
       }
