@@ -489,6 +489,8 @@ export const Lamps = {
   nears: { duration: 1600, easing: Ease.glide },
   /** The words under it come once the other lamps have gone (ms). */
   words: 600,
+  /** And later under a lamp that comes up from below, once it has gone by where they stand (ms). */
+  passes: 1250,
   /** Along the wall to the next one. */
   turns: { duration: 1400, easing: Ease.glide },
   /** The lamp goes up to make room for the keyboard. */

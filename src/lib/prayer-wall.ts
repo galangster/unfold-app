@@ -132,6 +132,8 @@ export function lampSeed(key: string): number {
 
 /** How much smaller it is while the keyboard is up. */
 export const RAISED = 0.72;
+/** On the way to a lamp the names and the rows under it are gone by here, and on the way back the wall is clear of the page's title from here. As a share of the way, reached by `Lamps.words`. */
+export const GIVES_WAY = 0.2;
 /** From the middle of a niche to its sill and to its top, in the wall's units. */
 export const NEAR_SILL = NICHE.sill - NICHE.middle;
 const TO_TOP = NICHE.tall - NEAR_SILL;
@@ -147,4 +149,11 @@ export const nearMiddle = ({ stands, top, near }: Pick<WallLayout, 'stands' | 't
 export const nearSill = (layout: Pick<WallLayout, 'stands' | 'top' | 'near'>, raised: number) => {
   'worklet';
   return nearMiddle(layout, raised) + NEAR_SILL * layout.near * (1 + (RAISED - 1) * raised);
+};
+
+/** Whether a lamp on the wall comes up from well below where its words will stand, and so goes by there. */
+export const passesWords = (index: number, scroll: number, layout: WallLayout, raised: number) => {
+  const { columns, cell, scale, top } = layout;
+  const sill = top + Math.floor(index / columns) * cell.height + NICHE.sill * scale - scroll;
+  return sill > nearSill(layout, raised) + cell.height / 4;
 };

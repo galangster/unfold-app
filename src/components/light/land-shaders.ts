@@ -321,25 +321,34 @@ half4 main(float2 p) {
   float2 v = p - float2(u_size.x * 0.5, u_horizon - u_size.x * 0.13);
   float r = length(v);
   float gap = 8.5;
-  float id = floor(r / gap);
+  float nearest = floor(r / gap * 2.0);
   float shade = 0.0;
   float hand = touched(p);
   float turn = atan(v.y, v.x) / 6.2831853;
-  for (int k = 0; k < 2; k++) {
-    float n = id * 2.0 + float(k);
-    float at = (id + 0.25 + 0.5 * float(k) + (draw(n) - 0.5) * 0.2) * gap;
+  // A star's glow reaches over the arcs beside its own, so those are drawn here too.
+  for (int k = -2; k < 3; k++) {
+    float n = nearest + float(k);
+    if (n < 0.0) { continue; }
+    float at = (n * 0.5 + 0.25 + (draw(n) - 0.5) * 0.2) * gap;
     float d = abs(r - at);
+    if (d > 7.5) { continue; }
     float s = fract(turn * -1.0 + draw(n + 31.0) - u_t * 0.0085);
     // Two stars to an arc's circle. They come out one by one, and draw out a little further as the night goes on.
     float part = fract(s * 2.0);
     float which = n * 2.0 + floor(s * 2.0);
-    float reach = mix(0.10, 0.55, draw(which + 7.0)) * mix(0.8, 1.0, u_told) * (1.0 + hand * 0.8 * (1.0 - u_hush));
-    float tail = 1.0 - (1.0 - part) / max(reach, 0.001);
-    float along = clamp(tail, 0.0, 1.0);
-    float bright = mix(0.22, 1.0, pow(draw(which + 3.0), 3.0)) * come(draw(which + 5.0));
+    if (d < 1.5) {
+      float reach = mix(0.10, 0.55, draw(which + 7.0)) * mix(0.8, 1.0, u_told) * (1.0 + hand * 0.8 * (1.0 - u_hush));
+      float along = clamp(1.0 - (1.0 - part) / max(reach, 0.001), 0.0, 1.0);
+      shade += ink(d, 0.9) * along * along * mix(0.22, 1.0, pow(draw(which + 3.0), 3.0)) * come(draw(which + 5.0)) * 0.75;
+    }
     float head = min(part, 1.0 - part) * 3.14159 * at;
-    shade += ink(d, 0.9) * along * along * bright * 0.75;
-    shade += exp(-(d * d + head * head) / 2.2) * bright * 1.1 + exp(-(d * d + head * head) / 22.0) * bright * 0.30;
+    float off = d * d + head * head;
+    if (off < 110.0) {
+      // Ahead of a star the circle is the other one's, but the glow there is still its own.
+      float whose = part < 0.5 ? n * 2.0 + 1.0 - floor(s * 2.0) : which;
+      float glow = exp(-off / 2.2) * 1.1 + exp(-off / 22.0) * 0.30 * (1.0 - smoothstep(4.5, 7.5, d));
+      shade += glow * mix(0.22, 1.0, pow(draw(whose + 3.0), 3.0)) * come(draw(whose + 5.0));
+    }
   }
   float far = smoothstep(18.0, 60.0, r) * exp(-r / (u_size.x * 0.62));
   float a = clamp(shade * far * (1.5 + hand * 12.0) * u_sky + airy(hand, p), 0.0, 1.0);
