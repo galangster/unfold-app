@@ -12,7 +12,6 @@ const SLOW = {
   'src/lib/__tests__/day-lands-touch.test.ts': 26,
   'src/components/light/__tests__/first-light.test.ts': 21,
   'src/components/reading/__tests__/DevotionalWebView.test.tsx': 20,
-  'src/lib/__tests__/revenuecat-identity-reset.test.ts': 19,
   'src/lib/__tests__/reading-cancelled-swipe-navigation.test.tsx': 16,
   'src/lib/__tests__/react-compiler-worklets-3.test.ts': 16,
   'src/lib/__tests__/react-compiler-worklets-2.test.ts': 16,
@@ -34,6 +33,7 @@ const SLOW = {
   'src/lib/__tests__/sky-figures.test.ts': 5,
   'src/lib/__tests__/crisis-words.test.ts': 5,
   'src/components/welcome/__tests__/scenes.test.ts': 5,
+  'src/lib/__tests__/revenuecat-identity-reset.test.ts': 4,
 };
 const ORDINARY = 0.25;
 

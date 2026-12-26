@@ -58,6 +58,16 @@ async function waitUntil(predicate: () => boolean, label: string): Promise<void>
   throw new Error(`timed out waiting for ${label}`);
 }
 
+/** Waiting on a hung login gives up after five seconds, passed here on Jest's clock. */
+async function afterFiveSeconds<T>(asking: Promise<T>): Promise<T> {
+  let answered = false;
+  void asking.then(() => { answered = true; });
+  await jest.advanceTimersByTimeAsync(4_900);
+  expect(answered).toBe(false);
+  await jest.advanceTimersByTimeAsync(100);
+  return asking;
+}
+
 function makePurchasesMock(initialSdkUser = ANON_SDK_USER) {
   let sdkUser = initialSdkUser;
   const logins: string[] = [];
@@ -311,6 +321,7 @@ async function setupClient({
 }
 
 afterEach(() => {
+  jest.useRealTimers();
   delete process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY;
   jest.dontMock('react-native');
   jest.dontMock('@/lib/logger');
@@ -370,19 +381,20 @@ describe('MP-1 RevenueCat identity after reset', () => {
 
   it('keeps a hung logout in the native sequence and does not grant a later identity', async () => {
     const { client, sdk, rotate } = await setupClient();
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     sdk.purchasesMock.logOut.mockImplementationOnce(() => new Promise(() => {}));
 
     client.invalidateRevenueCatIdentityReadiness();
     void client.logoutUser();
     rotate();
     void client.establishRevenueCatIdentityForCurrentDevice();
-    const purchase = await client.purchasePackage({ identifier: 'synthetic_package' } as any);
+    const purchase = await afterFiveSeconds(client.purchasePackage({ identifier: 'synthetic_package' } as any));
 
     expect(purchase.ok).toBe(false);
     expect(sdk.purchasesMock.purchasePackage).not.toHaveBeenCalled();
     expect(sdk.logins).toEqual([OLD_APP_USER]);
     expect(sdk.purchasesMock.configure).toHaveBeenCalledTimes(1);
-  }, 15_000);
+  });
 
   it('still establishes the new identity when logout fails', async () => {
     const { client, sdk, rotate } = await setupClient();
@@ -601,6 +613,7 @@ describe('MP-1 RevenueCat identity after reset', () => {
   it('times out hung login readiness and only becomes ready after the final native target settles', async () => {
     const { client, sdk, rotate } = await setupClient({ holdLogin: true });
     await waitUntil(() => sdk.loginWaits.length === 1, 'initial login');
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
 
     client.invalidateRevenueCatIdentityReadiness();
     void client.logoutUser();
@@ -609,7 +622,7 @@ describe('MP-1 RevenueCat identity after reset', () => {
     await tick();
     expect(sdk.loginWaits).toHaveLength(1);
 
-    const timedOut = await client.purchasePackage({ identifier: 'synthetic_package' } as any);
+    const timedOut = await afterFiveSeconds(client.purchasePackage({ identifier: 'synthetic_package' } as any));
     expect(timedOut).toMatchObject({ ok: false, reason: 'timeout' });
     expect(sdk.purchasesMock.purchasePackage).not.toHaveBeenCalled();
 
@@ -623,7 +636,7 @@ describe('MP-1 RevenueCat identity after reset', () => {
     const purchase = await client.purchasePackage({ identifier: 'synthetic_package' } as any);
     expect(purchase.ok).toBe(true);
     expect(sdk.purchases).toEqual([NEW_APP_USER]);
-  }, 15_000);
+  });
 
   it('notifies identity-verified observers after establish, not on invalidation', async () => {
     const { client, rotate } = await setupClient();
@@ -672,6 +685,9 @@ describe('MP-1 RevenueCat identity after reset', () => {
 });
 
 describe('MP-1 client/reset boundaries', () => {
+  // The first load of the reset compiles everything it clears, so it gets its own time.
+  beforeAll(async () => { await setupClient({ withReset: true }); }, 30_000);
+
   it('invalidates identity and blocks an in-flight customer read before the first reset await', async () => {
     const { client, sdk, reset, fence, ui } = await setupClient({ withReset: true });
     expect(reset).not.toBeNull();
@@ -735,6 +751,7 @@ describe('MP-1 client/reset boundaries', () => {
   it('releases reset after a hung new login and keeps later store actions bounded until that login settles', async () => {
     const { client, sdk, reset, fence } = await setupClient({ withReset: true });
     sdk.setHoldLogin(true);
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
     const pendingReset = reset!.performFullLocalReset({
       serverEraseTimeoutMs: 5,
       revenueCatLogoutTimeoutMs: 20,
@@ -743,10 +760,11 @@ describe('MP-1 client/reset boundaries', () => {
       () => sdk.loginWaits.some((wait) => wait.id === NEW_APP_USER),
       'held post-rotation login',
     );
+    await jest.advanceTimersByTimeAsync(20);
     await pendingReset;
     expect(fence.isLocalResetInProgress()).toBe(false);
 
-    const timedOut = await client.purchasePackage({ identifier: 'synthetic_package' } as any);
+    const timedOut = await afterFiveSeconds(client.purchasePackage({ identifier: 'synthetic_package' } as any));
     expect(timedOut).toMatchObject({ ok: false, reason: 'timeout' });
     expect(sdk.purchasesMock.purchasePackage).not.toHaveBeenCalled();
 
@@ -759,7 +777,7 @@ describe('MP-1 client/reset boundaries', () => {
     expect(purchase.ok).toBe(true);
     expect(sdk.purchases).toEqual([NEW_APP_USER]);
     expect(sdk.sdkUser).toBe(NEW_APP_USER);
-  }, 15_000);
+  });
 
   it('settles an entitlement wait started before reset as null when identity changes', async () => {
     const { client, reset } = await setupClient({ withReset: true });
