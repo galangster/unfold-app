@@ -1,6 +1,6 @@
 /**
  * Widget Data Bridge
- * Pushes app state (streak, devotional progress, etc.) to iOS widgets.
+ * Pushes app state (today's reading, the series, the place in the Bible) to iOS widgets.
  *
  * Widgets run in a separate process and can't access Zustand directly.
  * Data flows: App → Widget.updateTimeline([now, midnight]) → WidgetKit renders
@@ -13,8 +13,11 @@ import UnfoldVerseWidget from '@/widgets/ios/UnfoldVerse';
 import { useUnfoldStore } from '@/lib/store';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { loadDayWords } from '@/lib/load-day-words';
-import { buildWidgetTimelineEntries, getWidgetSeriesFields, widgetPassages } from '@/lib/widget-timeline';
-import { hasReadTodayGlobal } from './home-devotional-state';
+import { heartProps } from '@/lib/widget-heart';
+import { hourVerses } from '@/lib/widget-hours';
+import { lampProps } from '@/lib/widget-lamp';
+import { widgetSky, type WidgetSky } from '@/lib/widget-sky';
+import { buildWidgetTimelineEntries, getWidgetSeriesFields, widgetPassages, type WidgetStateSlice } from '@/lib/widget-timeline';
 
 // ---------------------------------------------------------------------------
 // Fingerprint guard (RS10-1)
@@ -23,16 +26,16 @@ import { hasReadTodayGlobal } from './home-devotional-state';
 // entries to WidgetKit has a measurable IPC cost, so we skip the native call
 // when nothing material has changed. The fingerprint captures the shared-prop
 // dimensions that affect widget rendering:
-//   1. streakCurrent — badge count + streak display
-//   2. streakLastReadDate — determines hasReadToday (self-expires at midnight)
-//   3. current day id — the series and the day it is on
-//   4. the series fields (getWidgetSeriesFields), built as the timeline
+//   1. current day id — the series and the day it is on
+//   2. the series fields (getWidgetSeriesFields), built as the timeline
 //      builds them and shared with Today's sync key: the reading of BOTH
-//      entries, the day total, the M-Su "read" dots, and the Lock Screen
-//      fields. One exception: the midnight line counts only as shown or not
+//      entries, the day total, and whether a day of the series was read today.
+//      One exception: the midnight line counts only as shown or not
 //      (readyLineShows), and its text and the dayTitle that carries it stay
 //      out, so a day that stays off the device does not push each morning
-//   5. readingMinutes — the reader's reading length
+//   3. readingMinutes — the reader's reading length
+//   4. translation — the verses of The hours come in the reader's own
+//   5. sky — the stars and pictures of Your sky
 //
 // The fingerprint is a JSON-stringified plain object of these values. It is
 // intentionally NOT a hash — the string compare is cheap and human-readable
@@ -43,33 +46,86 @@ let lastWidgetSyncFingerprint: string | null = null;
 
 /**
  * The single native push shared by syncWidgets() and clearWidgets()
- * (RT-WIDGETS-5: every widget receives the same multi-entry timeline; vault
- * rule deterministic-twin-paths-must-share-one-helper).
+ * (RT-WIDGETS-5: these widgets receive the same multi-entry timeline; vault
+ * rule deterministic-twin-paths-must-share-one-helper). UnfoldVerse, "The
+ * hours", also gets its week of verses in the translation the reader reads, and
+ * UnfoldToday, "Your sky", the picture the series draws. UnfoldStreak, "The
+ * lamp", and UnfoldDashboard, "By heart", have a push of their own.
  */
-function pushTimelineToAllWidgets(entries: ReturnType<typeof buildWidgetTimelineEntries>): void {
-  UnfoldStreakWidget.updateTimeline(entries);
-  UnfoldTodayWidget.updateTimeline(entries);
-  UnfoldDashboardWidget.updateTimeline(entries);
-  UnfoldVerseWidget.updateTimeline(entries);
+function pushTimelineToWidgets(entries: ReturnType<typeof buildWidgetTimelineEntries>, sky: WidgetSky | null): void {
+  // iOS stores the props as a property list, which has no null, so without a sky there is no key.
+  UnfoldTodayWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: sky ? { ...props, sky } : props })));
+  const hours = hourVerses(readerTranslation());
+  UnfoldVerseWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: { ...props, hours } })));
+}
+
+/**
+ * "By heart" keeps the reader's place itself, so it is only sent the verses
+ * when they differ from the ones it has, together with the place it had.
+ */
+async function pushHeart(): Promise<void> {
+  try {
+    const [stored] = await UnfoldDashboardWidget.getTimeline();
+    const before = stored?.props;
+    const props = heartProps(readerTranslation(), before);
+    if (JSON.stringify(before?.verses) === JSON.stringify(props.verses)) return;
+    UnfoldDashboardWidget.updateTimeline([{ date: new Date(), props }]);
+  } catch (error) {
+    logger.log('[Widgets] by heart error (non-fatal):', error);
+  }
+}
+
+let lastLamp: string | null = null;
+
+/**
+ * "The lamp" also shows where the reader stopped in the Bible. That changes far
+ * more often than the rest, so it goes without the other widgets.
+ */
+function pushLamp(): void {
+  try {
+    const now = new Date();
+    const state = useUnfoldStore.getState();
+    const devotional = state.getCurrentDevotional();
+    const context = { devotional, position: state.getLastBiblePosition(), canOpen: state.user?.hasCompletedOnboarding === true };
+    const entries = buildWidgetTimelineEntries(currentSlice(), now).map(({ date, props }) => ({ date, props: lampProps(props, context) }));
+    const lamp = JSON.stringify([now.toDateString(), entries.map(({ props }) => props)]);
+    if (lamp === lastLamp) return;
+    UnfoldStreakWidget.updateTimeline(entries);
+    lastLamp = lamp;
+  } catch (error) {
+    logger.log('[Widgets] the lamp error (non-fatal):', error);
+  }
+}
+
+function currentSlice(): WidgetStateSlice {
+  const state = useUnfoldStore.getState();
+  return { readingDuration: state.user?.readingDuration ?? 5, currentDevotional: state.getCurrentDevotional() };
+}
+
+/** What the reader's days have drawn. */
+function readerSky(): WidgetSky | null {
+  const state = useUnfoldStore.getState();
+  return widgetSky(state.devotionals ?? [], state.getCurrentDevotional()?.id);
+}
+
+function readerTranslation(): BibleTranslation {
+  return useUnfoldStore.getState().bibleReaderSettings.translation as BibleTranslation;
 }
 
 /** Build the fingerprint string for the current store state. */
-function buildSyncFingerprint(now: Date): string {
+function buildSyncFingerprint(now: Date, sky: WidgetSky | null): string {
   const state = useUnfoldStore.getState();
   const devotional = state.getCurrentDevotional();
 
-  const hasReadToday = hasReadTodayGlobal({ streakLastReadDate: state.streakLastReadDate, now });
-
   return JSON.stringify({
-    streakCurrent: state.streakCurrent,
-    streakLastReadDate: state.streakLastReadDate,
-    hasReadToday,
     dayId: devotional ? `${devotional.id}:${devotional.currentDay}` : null,
-    ...getWidgetSeriesFields(devotional, state.devotionals ?? [], now),
+    ...getWidgetSeriesFields(devotional, now),
     // FAP-LIB-4: readingDuration is rendered by widgets (totalMinutes field) but was
     // omitted from the fingerprint, so changing reading duration in settings never
     // triggered a widget sync.
     readingMinutes: state.user?.readingDuration ?? 5,
+    translation: readerTranslation(),
+    sky,
   });
 }
 
@@ -79,18 +135,21 @@ function buildSyncFingerprint(now: Date): string {
  */
 export function resetWidgetSyncFingerprintForTesting(): void {
   lastWidgetSyncFingerprint = null;
+  lastLamp = null;
 }
 
 /**
  * Push current app state to all widgets as a two-entry timeline
  * (now + next midnight) so the "read today" state self-expires at 00:00.
- * Call this whenever streak, devotional, or reading state changes.
+ * Call this whenever the devotional, reading or Bible state changes.
  * Skips the native push when the material widget inputs are unchanged
  * since the last successful sync (RS10-1).
  */
 export function syncWidgets(): void {
   pushIfChanged();
+  pushLamp();
   void pushBibleWords();
+  void pushHeart();
 }
 
 /** The Bible's own words take a lookup, so they follow in a push of their own. */
@@ -98,7 +157,7 @@ async function pushBibleWords(): Promise<void> {
   try {
     const state = useUnfoldStore.getState();
     const passages = widgetPassages(state.getCurrentDevotional(), new Date());
-    if (await loadDayWords(passages, state.bibleReaderSettings.translation as BibleTranslation)) pushIfChanged();
+    if (await loadDayWords(passages, readerTranslation())) pushIfChanged();
   } catch (error) {
     logger.log('[Widgets] passage error (non-fatal):', error);
   }
@@ -107,24 +166,13 @@ async function pushBibleWords(): Promise<void> {
 function pushIfChanged(): void {
   try {
     const now = new Date();
-    const fingerprint = buildSyncFingerprint(now);
+    const sky = readerSky();
+    const fingerprint = buildSyncFingerprint(now, sky);
     if (fingerprint === lastWidgetSyncFingerprint) return;
 
-    const state = useUnfoldStore.getState();
+    const entries = buildWidgetTimelineEntries(currentSlice(), now);
 
-    const entries = buildWidgetTimelineEntries(
-      {
-        streakCurrent: state.streakCurrent,
-        streakLongest: state.streakLongest,
-        streakLastReadDate: state.streakLastReadDate,
-        readingDuration: state.user?.readingDuration ?? 5,
-        currentDevotional: state.getCurrentDevotional(),
-        allDevotionals: state.devotionals ?? [],
-      },
-      now
-    );
-
-    pushTimelineToAllWidgets(entries);
+    pushTimelineToWidgets(entries, sky);
 
     lastWidgetSyncFingerprint = fingerprint;
   } catch (error) {
@@ -140,20 +188,18 @@ function pushIfChanged(): void {
  * never skipped. Non-fatal on any error, like syncWidgets().
  */
 export function clearWidgets(): void {
+  const entries = buildWidgetTimelineEntries({ readingDuration: 5, currentDevotional: null }, new Date());
   try {
-    const entries = buildWidgetTimelineEntries(
-      {
-        streakCurrent: 0,
-        streakLongest: 0,
-        streakLastReadDate: null,
-        readingDuration: 5,
-        currentDevotional: null,
-        allDevotionals: [],
-      },
-      new Date(),
-    );
-
-    pushTimelineToAllWidgets(entries);
+    // First and by itself, so that nothing keeps the last reader's place on it.
+    const context = { devotional: null, position: null, canOpen: false };
+    UnfoldStreakWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: lampProps(props, context) })));
+    lastLamp = null;
+  } catch (error) {
+    logger.log('[Widgets] clearing the lamp error (non-fatal):', error);
+  }
+  try {
+    pushTimelineToWidgets(entries, null);
+    UnfoldDashboardWidget.updateTimeline([{ date: new Date(), props: heartProps(readerTranslation(), undefined) }]);
 
     lastWidgetSyncFingerprint = null;
     logger.log('[Widgets] Cleared widget timelines');
