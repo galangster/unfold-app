@@ -2,7 +2,7 @@ import { getRecentReviewRequests, shouldRequestReview, type ReviewPromptHistory 
 const now = new Date('2026-09-23T12:00:00Z');
 const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
 const empty: ReviewPromptHistory = { reviewPromptDates: [], reviewPromptLastDate: null, reviewPromptCount: 0, reviewPromptDaysAtLast: 0, hasReviewed: false };
-const completion = { totalDaysCompleted: 3, currentStreak: 3, justCompletedSeries: false };
+const completion = { totalDaysCompleted: 3, justCompletedSeries: false };
 it('waits for three readings and catches an opportunity missed on exactly day three', () => {
   expect(shouldRequestReview(empty, { ...completion, totalDaysCompleted: 1 }, now)).toBe(false);
   expect(shouldRequestReview(empty, completion, now)).toBe(true);

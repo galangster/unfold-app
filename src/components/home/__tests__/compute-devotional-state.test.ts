@@ -206,7 +206,7 @@ describe('computeDevotionalState', () => {
     expect('seriesTitle' in state && state.seriesTitle).toBe('Your First Devotional');
   });
 
-  it('writes the finished sentence with the streak line for an ordinary series', () => {
+  it('writes the finished sentence for an ordinary series', () => {
     const state = computeDevotionalState({ ...baseInput, isJourneyComplete: true, progress: 100 });
 
     expect(state.type === 'journey-complete' && state.subtitle).toBe(

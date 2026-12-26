@@ -60,7 +60,7 @@ describe('NightSky', () => {
     });
   });
 
-  it('keeps its stars where they are when the streak changes under it', () => {
+  it('keeps its stars where they are when the count changes under it', () => {
     show(<NightSky kept={3} />);
     lay(400, 850);
     const places = () => kept().map(({ left, top }) => [left, top]);

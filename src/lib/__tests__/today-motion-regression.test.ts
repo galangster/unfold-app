@@ -15,7 +15,7 @@ describe('Today tab motion guardrails', () => {
   const todayCardStackSource = readSource('components/home/TodayCardStack.tsx');
   const crossTabBackSource = readSource('hooks/useCrossTabBack.ts');
 
-  it('orders Today section entrances from hero to context to streak to bento', () => {
+  it('orders Today section entrances from hero to context to bento', () => {
     expect(bentoGridSource).toContain('entering(Arrive.soft(Delay.sm))');
   });
 
@@ -51,7 +51,7 @@ describe('Today tab motion guardrails', () => {
     const heroZoneIndex = todayIndexSource.indexOf("/* Zone 3: Hero Devotional — Today's primary act */");
     const contextColumnIndex = todayIndexSource.indexOf('<View style={todayTrailColumnStyle}>', heroZoneIndex);
     const todayCardStackIndex = todayIndexSource.indexOf('<TodayCardStack', contextColumnIndex);
-    const dailyRhythmIndex = todayIndexSource.indexOf('/* Zone 6: Daily Rhythm */', todayCardStackIndex);
+    const bentoIndex = todayIndexSource.indexOf('/* Zone 6: Bento Grid */', todayCardStackIndex);
     const revealStart = devotionalCardSource.indexOf('function RevealReadyState');
     const revealEnd = devotionalCardSource.indexOf('// ─── Preparing state', revealStart);
     const revealSource = devotionalCardSource.slice(revealStart, revealEnd);
@@ -60,11 +60,11 @@ describe('Today tab motion guardrails', () => {
     expect(heroZoneIndex).toBeGreaterThan(-1);
     expect(contextColumnIndex).toBeGreaterThan(heroZoneIndex);
     expect(todayCardStackIndex).toBeGreaterThan(contextColumnIndex);
-    expect(dailyRhythmIndex).toBeGreaterThan(todayCardStackIndex);
+    expect(bentoIndex).toBeGreaterThan(todayCardStackIndex);
     expect(todayIndexSource).toContain('hasOptionalTodayStack && (');
     expect(todayIndexSource).toContain('cards={todayStackCards}');
     expect(todayIndexSource).toContain('style={styles.todayStackWrapper}');
-    expect(todayIndexSource).toContain('hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero');
+    expect(todayIndexSource).toContain('hasOptionalTodayStack ? styles.bentoAfterOptionalStack : styles.bentoAfterHero');
 
     expect(revealSource).toContain('<HeroSky');
     expect(revealSource).not.toContain('styles.revealCard');

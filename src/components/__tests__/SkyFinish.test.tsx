@@ -40,7 +40,7 @@ jest.mock('react-native-reanimated', () => ({
 const primary = jest.fn();
 const secondary = jest.fn();
 const nextStep = { primaryLabel: 'Return to Today', onPrimary: primary, secondaryLabel: 'More from this day', onSecondary: secondary };
-const sky = { seriesId: 'synthetic', day: 2, kept: [true, true, false], streak: 4, ahead: { label: 'Tomorrow', title: 'The faithful close.' } };
+const sky = { seriesId: 'synthetic', day: 2, kept: [true, true, false], ahead: { label: 'Tomorrow', title: 'The faithful close.' } };
 const finish = (over: object = {}) => (
   <CompletionCelebration visible type="day" title="Day 2 is finished." message="Go slowly." sky={sky} nextStep={nextStep} onDismiss={jest.fn()} {...over} />
 );
@@ -55,17 +55,16 @@ afterEach(() => jest.useRealTimers());
 it('gives the line to carry, says what was finished, and names tomorrow', () => {
   const screen = day();
   expect(screen.getByText('Go slowly.')).toBeTruthy();
-  expect(screen.getByText('Day 2 is finished. 4 days in a row.')).toBeTruthy();
+  expect(screen.getByText('Day 2 is finished.')).toBeTruthy();
   expect(screen.getByText('Tomorrow')).toBeTruthy();
   expect(screen.getByText('The faithful close.')).toBeTruthy();
   expect(scene()).toMatchObject({ day: 1, last: false, kept: [true, true, false], hurried: false, land: landFor('synthetic', 2) });
 });
 
 it('leads with the finished day when there is no line, and says it once', () => {
-  const screen = day({ message: '', sky: { ...sky, streak: 1, ahead: null } });
+  const screen = day({ message: '', sky: { ...sky, ahead: null } });
   expect(screen.getAllByText(/Day 2 is finished/)).toHaveLength(1);
   expect(screen.queryByText('Tomorrow')).toBeNull();
-  expect(screen.queryByText(/in a row/)).toBeNull();
 });
 
 it('stands over the words beside a rail, and still reaches both edges', () => {

@@ -44,11 +44,7 @@ export interface RecapData {
   mostReflectiveMonth: string | null;
   mostReflectiveMonthCount: number;
 
-  // Card 7: Streak
-  currentStreak: number;
-  longestStreak: number;
-
-  // Card 8: Closing — Theme identity
+  // Card 7: Closing — Theme identity
   topTheme: ThemeCategory | null;
   topThemeName: string | null;
   topThemeCount: number;
@@ -91,7 +87,6 @@ function getWeekday(dateStr: string): number {
 function computeArchetype(params: {
   themesExplored: number;
   themeBreakdown: { theme: ThemeCategory; count: number }[];
-  longestStreak: number;
   totalJournalEntries: number;
   uniqueBooks: number;
   totalDaysRead: number;
@@ -102,7 +97,7 @@ function computeArchetype(params: {
   mostActiveWeekdayIndex: number;
 }): { archetype: SpiritualArchetype; name: string; description: string } {
   const {
-    themesExplored, themeBreakdown, longestStreak, totalJournalEntries,
+    themesExplored, themeBreakdown, totalJournalEntries,
     uniqueBooks, totalDaysRead, completedSeries, totalSeries,
     totalCheckIns, totalWordsWritten, mostActiveWeekdayIndex,
   } = params;
@@ -149,24 +144,6 @@ function computeArchetype(params: {
       archetype: 'writer',
       name: 'The Writer',
       description: 'A heart that processes through pen and paper, turning prayer into prose.',
-    };
-  }
-
-  // Lamplighter: 14+ day streak — burning bright consistently
-  if (longestStreak >= 14) {
-    return {
-      archetype: 'lamplighter',
-      name: 'The Lamplighter',
-      description: 'Two weeks straight. Your light held steady.',
-    };
-  }
-
-  // Faithful: streak >= 7 — consistency is their gift
-  if (longestStreak >= 7) {
-    return {
-      archetype: 'faithful',
-      name: 'The Faithful',
-      description: 'Steady and rooted, showing up day after day without fanfare.',
     };
   }
 
@@ -230,7 +207,7 @@ function computeArchetype(params: {
     return {
       archetype: 'returner',
       name: 'The Returner',
-      description: 'You keep coming back. That says more than any streak number ever could.',
+      description: 'You keep coming back. That says more than any number ever could.',
     };
   }
 
@@ -244,8 +221,26 @@ function computeArchetype(params: {
     };
   }
 
-  // Root Grower: 5-14 days, streak 3+ — building a habit
-  if (totalDaysRead >= 5 && longestStreak >= 3) {
+  // Lamplighter: 14+ days read — burning bright
+  if (totalDaysRead >= 14) {
+    return {
+      archetype: 'lamplighter',
+      name: 'The Lamplighter',
+      description: 'Two weeks of readings. Your light held steady.',
+    };
+  }
+
+  // Faithful: 7+ days read — they keep showing up
+  if (totalDaysRead >= 7) {
+    return {
+      archetype: 'faithful',
+      name: 'The Faithful',
+      description: 'Steady and rooted, showing up without fanfare.',
+    };
+  }
+
+  // Root Grower: 5 or 6 days read — the beginning of something
+  if (totalDaysRead >= 5) {
     return {
       archetype: 'root-grower',
       name: 'The Root Grower',
@@ -303,15 +298,11 @@ export function computeRecapData(params: {
   devotionals: Devotional[];
   journalEntries: JournalEntry[];
   checkIns: CheckIn[];
-  streakCurrent: number;
-  streakLongest: number;
 }): RecapData {
   const {
     devotionals,
     journalEntries,
     checkIns,
-    streakCurrent: currentStreak,
-    streakLongest: longestStreak,
   } = params;
 
   // --- Single pass through devotionals for Cards 1, 2, and weekday stats ---
@@ -452,7 +443,6 @@ export function computeRecapData(params: {
   const { archetype: spiritualArchetype, name: archetypeName, description: archetypeDescription } = computeArchetype({
     themesExplored,
     themeBreakdown: themeBreakdown.map((t) => ({ theme: t.theme, count: t.count })),
-    longestStreak,
     totalJournalEntries,
     uniqueBooks,
     totalDaysRead,
@@ -487,8 +477,6 @@ export function computeRecapData(params: {
     totalWordsWritten,
     mostReflectiveMonth,
     mostReflectiveMonthCount,
-    currentStreak,
-    longestStreak,
     topTheme,
     topThemeName,
     topThemeCount,
@@ -509,8 +497,7 @@ export const RECAP_PAGE = {
   scripture: 3,
   heart: 4,
   journal: 5,
-  streak: 6,
-  closing: 7,
+  closing: 6,
 } as const;
 
 /** Leaves out every page that would have nothing of the reader's own to show. */
@@ -521,7 +508,6 @@ export function recapPages(data: RecapData): number[] {
   if (data.uniqueScriptures > 0) pages.push(RECAP_PAGE.scripture);
   if (data.totalCheckIns > 0) pages.push(RECAP_PAGE.heart);
   if (data.totalJournalEntries > 0) pages.push(RECAP_PAGE.journal);
-  if (data.longestStreak > 1) pages.push(RECAP_PAGE.streak);
   pages.push(RECAP_PAGE.closing);
   return pages;
 }

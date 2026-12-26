@@ -17,7 +17,6 @@ import {
   GENERATING_STATUS_LINES,
   QUIET_ENDING_COPY,
   REFLECTION_COMPOSER_PLACEHOLDERS,
-  RHYTHM_LINES,
   SERIES_COMPLETE_MESSAGES,
   SERIES_COMPLETE_TITLES,
   TODAY_CARD_COPY,
@@ -30,7 +29,6 @@ import {
   generatingStatusLines,
   quietEndingCopy,
   reflectionComposerPlaceholder,
-  rhythmLine,
   todayCardCopy,
   todayGreeting,
 } from '../daily-copy';
@@ -118,7 +116,6 @@ const NEW_LINES: Record<string, readonly string[]> = {
   seriesCompleteTitles: SERIES_COMPLETE_TITLES,
   seriesCompleteMessages: SERIES_COMPLETE_MESSAGES,
   ...prefixed('card', TODAY_CARD_COPY),
-  ...prefixed('rhythm', RHYTHM_LINES),
   ...prefixed('greeting', TODAY_GREETINGS),
   ...prefixed('quiet', QUIET_ENDING_COPY),
   ...prefixed('act', ACT_OUTCOME_NOTES),
@@ -171,8 +168,6 @@ describe('rotating copy — house style', () => {
       ...Object.values(ACT_OUTCOME_NOTES).flat(),
       ...REFLECTION_COMPOSER_PLACEHOLDERS, ...COMPANION_INPUT_PLACEHOLDERS,
       ...NEW_LINES.generating, ...NEW_LINES.companion, ...NEW_LINES.companionNamed,
-      // The one rhythm line that names the morning shipped before this change.
-      ...Object.values(RHYTHM_LINES).flat().filter((line) => line !== 'A long obedience, one morning at a time.'),
     ];
     for (const line of timeless) expectNoTimeOfDay(line);
   });
@@ -298,7 +293,6 @@ const FIELDS: Record<string, (variation: CopyVariation) => string> = {
     (Object.keys(TODAY_CARD_COPY) as (keyof typeof TODAY_CARD_COPY)[])
       .map((kind) => [`card.${kind}`, (v: CopyVariation) => todayCardCopy(v)[kind]]),
   ),
-  ...Object.fromEntries([0, 1, 4, 12, 45].map((streak) => [`rhythm@${streak}`, (v: CopyVariation) => rhythmLine(streak, v)])),
   ...Object.fromEntries(GREETING_HOURS.map((hour) => [`greeting@${hour}h`, (v: CopyVariation) => todayGreeting(hour, v)])),
   composer: reflectionComposerPlaceholder,
   companionPlaceholder: companionInputPlaceholder,
