@@ -82,7 +82,7 @@ export type ActionGroup = 'readings' | 'journal' | 'bible' | 'reminders' | 'look
 export type ActionIcon =
   | 'book' | 'plus' | 'pause' | 'play' | 'trash' | 'compass' | 'pencil' | 'pray' | 'note' | 'search' | 'bookmark'
   | 'heart' | 'bell' | 'moon' | 'sun' | 'palette' | 'text' | 'sound' | 'vibration' | 'chat' | 'spark' | 'gear' | 'gift' | 'help'
-  | 'share' | 'crown' | 'clock' | 'fire' | 'user';
+  | 'share' | 'crown' | 'clock' | 'user';
 
 export interface CompanionActionDefinition {
   id: string;

@@ -74,11 +74,11 @@ function Kept({ star, size, light, strength, now, behind, still }: {
 /**
  * The sky at the end of a day. The day's light goes down behind the page, the
  * stars come out from the top and begin to turn over the place where it went,
- * each drawing the thread of its way. Each day the reader has kept in a row is
+ * each drawing the thread of its way. Each day the reader has read is
  * one star in gold, and those stand. It draws its own ground.
  */
 export function NightSky({ kept = 0, deep = true, always = false, words = WORDS, stand }: {
-  /** Days read in a row. */
+  /** Days read, in a row or not. */
   kept?: number;
   /** The light is all the way down. Otherwise the last of it still stands on the horizon. */
   deep?: boolean;

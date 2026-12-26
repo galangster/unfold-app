@@ -4,7 +4,7 @@ import { useUnfoldStore } from '../store';
 jest.mock('expo-store-review', () => ({ isAvailableAsync: jest.fn(), requestReview: jest.fn() }));
 jest.mock('@/lib/store', () => ({ useUnfoldStore: { getState: jest.fn() } }));
 jest.mock('@/lib/logger', () => ({ logger: { warn: jest.fn() } }));
-const completion = { totalDaysCompleted: 3, currentStreak: 3, justCompletedSeries: false };
+const completion = { totalDaysCompleted: 3, justCompletedSeries: false };
 const record = jest.fn();
 beforeEach(() => {
   jest.clearAllMocks();

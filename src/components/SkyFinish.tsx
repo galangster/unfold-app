@@ -36,8 +36,6 @@ export interface FinishSky {
   day: number;
   /** One for each day of the series, with this one. */
   kept: readonly boolean[];
-  /** Days in a row, with this one. */
-  streak: number;
   /** What waits for the reader next: "Tomorrow", and the title of that day. */
   ahead?: { label: string; title: string } | null;
 }
@@ -150,10 +148,9 @@ export function SkyFinish({
   const finished = title ?? copy.title;
   const carried = last || week ? '' : message?.trim() ?? '';
   const line = smartQuotes(week?.title ?? (carried || finished));
-  const tally = sky.streak > 1 ? `${sky.streak} days in a row.` : null;
   const under = last
     ? null
-    : week?.line ?? [carried ? finished : null, tally].filter(Boolean).join(' ');
+    : week?.line ?? (carried ? finished : null);
   const summary = last ? formatSeriesCompletionSummary(seriesReflectionSummary) : null;
 
   const coverStyle = useAnimatedStyle(() => ({ opacity: cover.value, backgroundColor: colors.background }));

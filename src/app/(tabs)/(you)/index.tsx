@@ -22,7 +22,6 @@ import { SettingsRow } from '@/components/settings/SettingsRow';
 import { getSettingsCardStyle } from '@/components/settings/SettingsSectionHeader';
 import { YouShelf } from '@/components/settings/YouShelf';
 import { SettingsDoors } from '@/components/settings/SettingsDoors';
-import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { Spacing, IconSize, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { FROM_TO_ROUTE } from '@/hooks/useCrossTabBack';
@@ -142,10 +141,6 @@ export default function YouScreen() {
                     </Text>
                   </GesturePressFade>
                 )}
-                {/* The name's own touch area already leaves a small gap, so the pill stays with it. */}
-                <View>
-                  <StreakDisplay compact />
-                </View>
                 </View>
               </Animated.View>
 

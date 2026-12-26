@@ -26,12 +26,10 @@ import { starDay } from '@/lib/star-days';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { getFeedbackProgress, shouldOfferAppFeedback } from '@/lib/app-feedback-policy';
 import { useQuery } from '@tanstack/react-query';
-import { StreakBox } from '@/components/StreakBox';
 import { TourOwner, tourReading, useTodayTour } from '@/lib/today-tour';
 import { SunMark } from '@/components/light/SunMark';
 import { useLight } from '@/components/light/useLight';
 import { useUIState } from '@/lib/ui-state';
-import { StreakCelebration } from '@/components/StreakCelebration';
 import { CheckInSheet } from '@/components/CheckInSheet';
 import { syncWidgets } from '@/lib/widget-bridge';
 import { widgetSky } from '@/lib/widget-sky';
@@ -105,6 +103,7 @@ import {
 } from '@/lib/support-clarity';
 import { captureSyncSession, isSyncSessionCurrent, subscribeLocalResetIdle } from '@/lib/sync-session-fence';
 import {
+  countDaysRead,
   getCurrentDevotional,
   getHomeDevotionalDayData,
   getTodayCarryLine,
@@ -127,7 +126,6 @@ import { useReadBudgetBlocked } from '@/hooks/useReadBudgetBlocked';
 import { logBugEvent } from '@/lib/bug-logger';
 import { SyncPullRateLimitedError } from '@/lib/sync-pull-backoff';
 import { getQaTodayProfileMarker } from '@/lib/qa-today-marker';
-import { takeStreakMilestone } from '@/lib/streak-helpers';
 import { Touch } from '@/lib/haptics';
 
 // Zone components
@@ -154,16 +152,14 @@ const QA_BRIDGE_TEXT = 'Nick, today’s reading picks up the thread of waiting w
 
 const TODAY_RELATIONSHIP_SPACING = {
   heroToOptionalStack: Spacing['5'],
-  heroToRhythm: Spacing['5'],
-  optionalStackToRhythm: Spacing['4'],
-  rhythmToBento: Spacing['3'],
+  heroToBento: Spacing['5'],
+  optionalStackToBento: Spacing['4'],
 } as const;
 
-type TodayPremiumFeature = 'streak' | 'series' | 'general';
+type TodayPremiumFeature = 'series' | 'general';
 
 function getTodayPremiumFeature(feature: string): TodayPremiumFeature {
-  if (feature === 'streak' || feature === 'series') return feature;
-  return 'general';
+  return feature === 'series' ? feature : 'general';
 }
 
 type QaContextSlotPreview = Extract<ContextSlotType, 'midday' | 'evening' | 'bridge' | 'bridge-loading'>;
@@ -356,7 +352,6 @@ export default function HomeScreen() {
   const clearResumeContext = useUnfoldStore((s) => s.clearResumeContext);
   const updateUser = useUnfoldStore((s) => s.updateUser);
   const updateDevotionalDays = useUnfoldStore((s) => s.updateDevotionalDays);
-  const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
   const addCheckIn = useUnfoldStore((s) => s.addCheckIn);
   const markMiddayCheckInCompleted = useUnfoldStore((s) => s.markMiddayCheckInCompleted);
   const beginRitualSession = useUnfoldStore((s) => s.beginRitualSession);
@@ -717,7 +712,7 @@ export default function HomeScreen() {
   // Premium sync handled globally by useRevenueCatSync in _layout.tsx
 
   // Premium nudge system
-  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge(clockNow);
+  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge();
 
   // Sync widget data whenever home screen mounts or re-focuses
   // Also reset nudge session so one nudge can show per focus cycle
@@ -812,15 +807,6 @@ export default function HomeScreen() {
     hasReadDevotionalToday({ devotionals, currentDevotionalId, now: clockNow })
   ), [currentDevotionalId, devotionals, clockNow]);
 
-
-  // The finish says that the day is done. A streak worth stopping for has its
-  // own moment here, once the finish has closed.
-  const [milestone, setMilestone] = useState<number | null>(null);
-  useEffect(() => {
-    if (!isTodayFocused) return;
-    const reached = takeStreakMilestone(new Date());
-    if (reached !== null) setMilestone(reached);
-  }, [isTodayFocused]);
 
   const currentDevotional = useMemo(() => (
     getCurrentDevotional(devotionals, currentDevotionalId)
@@ -1834,7 +1820,7 @@ export default function HomeScreen() {
   const backFrom = useBackFrom(clockNow);
   const isBack = backFrom !== null && !hasReadToday;
   const daysReadInAll = useMemo(
-    () => (backFrom ? devotionals.reduce((sum, series) => sum + series.days.filter((day) => day.isRead).length, 0) : 0),
+    () => (backFrom ? countDaysRead(devotionals) : 0),
     [devotionals, backFrom],
   );
   const canWelcome = devotionalState.type === 'unread' || devotionalState.type === 'reveal-ready' || devotionalState.type === 'preparing'
@@ -1903,7 +1889,6 @@ export default function HomeScreen() {
           {/* Zone 1: Greeting */}
           <GreetingRow
             hasReadToday={hasReadToday}
-            quiet={devotionalState.type === 'empty'}
             now={clockNow}
             kept={backFrom ? stillYours(daysReadInAll) : null}
           />
@@ -1947,27 +1932,8 @@ export default function HomeScreen() {
             </View>
           )}
 
-          {/* Zone 6: Daily Rhythm */}
-          <View style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}>
-            {/* With no series there is no reading to start, and the header
-                already says the streak is at zero. On the day they come back
-                it says what they have read instead. */}
-            {!(isBack && streakCurrent === 0) && (currentDevotional || streakCurrent > 0 || hasReadToday) && (
-              <Animated.View
-                entering={entering(Arrive.soft(Delay.sm))}
-                style={styles.streakWrapper}
-              >
-                <StreakBox
-                  streakCount={streakCurrent}
-                  hasReadToday={hasReadToday}
-                  onPress={() => router.push('/streak-settings')}
-                />
-              </Animated.View>
-            )}
-          </View>
-
-          {/* Zone 7: Bento Grid */}
-          <View style={styles.bentoWrapper}>
+          {/* Zone 6: Bento Grid */}
+          <View style={hasOptionalTodayStack ? styles.bentoAfterOptionalStack : styles.bentoAfterHero}>
             <BentoGrid
               onNewSeries={OFFERS_NEW_SERIES.has(devotionalState.type) ? handleCreateNew : undefined}
               music={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() && !sideRail ? <AmbientMusicEntry /> : null}
@@ -2015,8 +1981,6 @@ export default function HomeScreen() {
         context="churned"
       />
 
-      {milestone !== null ? <StreakCelebration streak={milestone} onComplete={() => setMilestone(null)} /> : null}
-
       {devotionalState.type !== 'preparing' ? <SideRailAmbient /> : null}
     </View>
     </TourOwner>
@@ -2032,17 +1996,11 @@ const styles = StyleSheet.create({
   todayStackWrapper: {
     marginTop: TODAY_RELATIONSHIP_SPACING.heroToOptionalStack,
   },
-  streakWrapper: {
-    paddingHorizontal: Page.gutter,
+  bentoAfterHero: {
+    marginTop: TODAY_RELATIONSHIP_SPACING.heroToBento,
   },
-  rhythmAfterHero: {
-    marginTop: TODAY_RELATIONSHIP_SPACING.heroToRhythm,
-  },
-  rhythmAfterOptionalStack: {
-    marginTop: TODAY_RELATIONSHIP_SPACING.optionalStackToRhythm,
-  },
-  bentoWrapper: {
-    marginTop: TODAY_RELATIONSHIP_SPACING.rhythmToBento,
+  bentoAfterOptionalStack: {
+    marginTop: TODAY_RELATIONSHIP_SPACING.optionalStackToBento,
   },
   splitColumns: {
     flexDirection: 'row',

@@ -95,7 +95,7 @@ jest.mock('@/components/ui/PressScale', () => {
 // the real pieces with jest.requireActual.
 for (const piece of [
   'Breathing', 'Caught', 'ChatThread', 'FirstDaysRoad', 'FirstLight', 'Flood', 'FocusLight', 'HeldLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'PrayerMark', 'PrayerWallLight', 'TimeLeft', 'ReadingStar', 'LightOver', 'LightPass',
-  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'MarginThread', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SeriesPicture', 'SeriesPlate', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'Unfolding', 'VerseLights', 'WeekThread',
+  'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'MarginThread', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SeriesPicture', 'SeriesPlate', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'SunMark', 'TimeRing', 'TravelingLine', 'Unfolding', 'VerseLights', 'WeekThread',
 ]) {
   jest.doMock(`@/components/light/${piece}`, () => ({ [piece]: () => null }));
 }
@@ -151,9 +151,6 @@ jest.doMock('@/components/light/LightWords', () => ({
     require('react').useEffect(() => { onArrive?.(); }, [text]);
     return require('react').createElement(require('@/components/ui/AppText').AppText, { accessibilityRole: header ? 'header' : 'text', style, testID }, text);
   },
-}));
-jest.doMock('@/components/light/RollingNumber', () => ({
-  RollingNumber: ({ value, ...rest }) => require('react').createElement(require('@/components/ui/AppText').AppText, rest, value),
 }));
 
 // No test may reach a live server. A test that needs an answer mocks fetch itself.

@@ -45,6 +45,7 @@ import { useJournalLock } from '@/lib/journal-lock';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { eveningFits } from '@/lib/evening-sky';
+import { countDaysRead } from '@/lib/home-devotional-state';
 import { KeptEvening } from '@/components/evening/KeptEvening';
 import { keptSkyEffect } from '@/components/evening/kept-shader';
 import { getEveningCelebrationMessage } from '@/constants/check-in-messages';
@@ -187,7 +188,7 @@ export default function EveningWindDownScreen() {
   const user = useUnfoldStore((s) => s.user);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
-  const streak = useUnfoldStore((s) => s.streakCurrent);
+  const daysRead = useMemo(() => countDaysRead(devotionals), [devotionals]);
   const checkIns = useUnfoldStore((s) => s.checkIns);
   const entries = useUnfoldStore((s) => s.journalEntries);
   const journalLocks = useJournalLock((lock) => lock.enabled);
@@ -643,13 +644,13 @@ export default function EveningWindDownScreen() {
         ) : null}
       </SafeAreaView>
       {isAmbientAudioEnabled() ? (
-        <AmbientQuietEnding visible={showCelebration} kept={streak} onClose={handleDismissCelebration} />
+        <AmbientQuietEnding visible={showCelebration} kept={daysRead} onClose={handleDismissCelebration} />
       ) : (
         <EveningCelebration
           visible={showCelebration}
           onDismiss={handleDismissCelebration}
           message={celebrationMessage}
-          kept={streak}
+          kept={daysRead}
         />
       )}
       {offer}

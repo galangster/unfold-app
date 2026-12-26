@@ -24,7 +24,6 @@ import {
   PaletteIcon,
   BookOpenTextIcon,
   CrownIcon,
-  FireIcon,
   TextAaIcon,
   ImageIcon,
   ChatCircleIcon,
@@ -82,11 +81,6 @@ const FEATURES: Record<string, FeatureConfig> = {
   wallpaper: {
     icon: ImageIcon,
     headline: 'More backgrounds',
-    cta: 'See plans',
-  },
-  streak: {
-    icon: FireIcon,
-    headline: 'Cover missed days',
     cta: 'See plans',
   },
   journal: {

@@ -2,8 +2,6 @@ import { evaluateNudges, type NudgeContext, type NudgeState } from '../nudges';
 
 const baseContext: NudgeContext = {
   isPremium: false,
-  streakCurrent: 6,
-  streakJustReset: false,
   seriesJustCompleted: 'When You Can\'t See the Path',
 };
 

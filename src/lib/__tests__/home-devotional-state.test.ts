@@ -4,7 +4,7 @@ import {
   getTodayDayContext,
   getTodayReadKey,
   hasReadDevotionalToday,
-  hasReadTodayGlobal,
+  countDaysRead,
   shouldAutoPrepareCurrentDevotionalDay,
   shouldPrepareCurrentDevotionalDay,
 } from '../home-devotional-state';
@@ -78,7 +78,7 @@ describe('home devotional state helpers', () => {
     expect(hasReadDevotionalToday({ devotionals: [current], currentDevotionalId: 'missing', now: today })).toBe(false);
   });
 
-  it('documents global streak read-today separately from current-devotional completion', () => {
+  it('does not count a reading of another series as the current one read today', () => {
     const readSeries = devotional({
       id: 'read-series',
       days: [day({ devotionalId: 'read-series', isRead: true, readAt: new Date(2026, 3, 25, 9, 0, 0).toISOString() })],
@@ -88,7 +88,6 @@ describe('home devotional state helpers', () => {
       days: [day({ devotionalId: 'current-series', isRead: false })],
     });
 
-    expect(hasReadTodayGlobal({ streakLastReadDate: new Date(2026, 3, 25, 9, 0, 0).toISOString(), now: today })).toBe(true);
     expect(
       hasReadDevotionalToday({
         devotionals: [readSeries, currentSeries],
@@ -379,22 +378,12 @@ describe('getTodayDayContext', () => {
   });
 });
 
-describe('getReadingWeek', () => {
-  const { getReadingWeek } = jest.requireActual('../home-devotional-state');
-  const now = new Date(2026, 11, 23, 0, 30);
-  const series = (days: object[]) => ({ id: 's', days }) as never;
-
-  it('ends with today and marks each local day with a finished reading, from any series', () => {
-    const week = getReadingWeek([
-      series([{ isRead: true, readAt: new Date(2026, 11, 22, 23, 59).toISOString() }]),
-      series([
-        { isRead: true, readAt: new Date(2026, 11, 17, 6).toISOString() },
-        { isRead: true, readAt: new Date(2026, 11, 16, 6).toISOString() },
-        { isRead: false, readAt: new Date(2026, 11, 23, 0, 10).toISOString() },
-      ]),
-    ], now);
-    expect(week.map((day: { read: boolean }) => day.read)).toEqual([true, false, false, false, false, true, false]);
-    expect(week[6].isToday).toBe(true);
-    expect(week[6].date.getDate()).toBe(23);
+describe('countDaysRead', () => {
+  it('counts every day read, of every series, however far apart they were', () => {
+    expect(countDaysRead([])).toBe(0);
+    expect(countDaysRead([
+      devotional({ id: 'a', days: [day({ isRead: true, readAt: '2026-01-02T12:00:00.000Z' }), day({ id: 'day-2', dayNumber: 2, isRead: false })] }),
+      devotional({ id: 'b', days: [day({ isRead: true, readAt: '2026-03-20T12:00:00.000Z' })] }),
+    ])).toBe(2);
   });
 });

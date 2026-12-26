@@ -199,8 +199,8 @@ function Material() {
   return (
     <Piece title="Glass" note="iOS 26 glass, or the frosted surface where there is none.">
       <Glass interactive style={styles.glass}><Text style={[styles.label, { color: colors.text }]}>Listen</Text></Glass>
-      <ZoomLink href="/streak-settings">
-        <PressScale accessibilityRole="link" accessibilityLabel="Open your streak"><Tile label="Grow into a page, drawn by iOS" /></PressScale>
+      <ZoomLink href="/year">
+        <PressScale accessibilityRole="link" accessibilityLabel="Open the church year"><Tile label="Grow into a page, drawn by iOS" /></PressScale>
       </ZoomLink>
     </Piece>
   );
