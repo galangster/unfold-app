@@ -54,3 +54,15 @@ it('says when it is late, and tries again after it failed', async () => {
   await wait(5_100);
   expect(result.current.shapes).toEqual({ isPicture: true });
 });
+
+it('takes a picture that comes after it was given up, once', async () => {
+  let answer: (asset: object) => void = () => undefined;
+  mockDownload.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; })).mockReturnValue(new Promise(() => undefined));
+  const useShapesPicture = load();
+  const { result } = await renderHook(() => useShapesPicture());
+  await wait(8_500);
+  expect(result.current.shapes).toBeNull();
+  await act(async () => { answer({ localUri: 'file:///shapes.webp' }); });
+  await wait(10);
+  expect(result.current.shapes).toEqual({ isPicture: true });
+});

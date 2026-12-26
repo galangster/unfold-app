@@ -72,7 +72,7 @@ describe('what it is asked while it leaves its thoughts', () => {
       step(life, wish({ form: wanted }), 1 / 60);
       seen.push({ halo: life.halo, jump: life.form === wanted && frame > 0 ? life.change - was : 0, first: life.change });
     }
-    expect(life).toMatchObject({ form: wanted, change: 1, closes: false, isThought: false });
+    expect(life).toMatchObject({ form: wanted, change: 1, isThought: false });
     return seen;
   };
 
@@ -109,6 +109,41 @@ describe('what it is asked while it leaves its thoughts', () => {
           if (own === FORM.flame && began < 0.4) expect(most).toBeLessThan(0.6);
         }
       }
+    }
+  });
+
+  it('gets where it is asked to, whenever a thought comes and goes on the way', () => {
+    for (const between of [FORM.moon, FORM.star]) {
+      for (let before = 1; before < 60; before += 4) {
+        for (let frames = 1; frames < 60; frames += 3) {
+          const life = createCompanionLife(FORM.pearl, 0, false, 7);
+          for (let frame = 0; frame < before; frame += 1) step(life, wish({ form: between }), 1 / 60);
+          for (let frame = 0; frame < frames; frame += 1) step(life, wish({ thinking: true }), 1 / 60);
+          for (let frame = 0; frame < 5; frame += 1) step(life, wish(), 1 / 60);
+          let was = life.change;
+          let shape = life.form;
+          for (let frame = 0; frame < 150; frame += 1) {
+            step(life, wish({ form: frame < 8 ? between : FORM.pearl }), 1 / 60);
+            if (life.form === shape && life.change < 1) expect(Math.abs(life.change - was)).toBeLessThan(0.11);
+            was = life.change;
+            shape = life.form;
+          }
+          expect(life).toMatchObject({ form: FORM.pearl, change: 1 });
+        }
+      }
+    }
+  });
+
+  it('draws in a hand that waves when it starts to think', () => {
+    const life = createCompanionLife(FORM.pearl, 0, false, 7);
+    react(life, REACTION.cheer, 0);
+    for (let frame = 0; frame < 40; frame += 1) step(life, wish(), 1 / 60);
+    expect(life.handLeft[2]).toBeGreaterThan(0.1);
+    for (let frame = 0; frame < 60; frame += 1) {
+      const was = life.handLeft.slice();
+      step(life, wish({ thinking: true }), 1 / 60);
+      expect(Math.hypot(life.handLeft[0] - was[0], life.handLeft[1] - was[1])).toBeLessThan(0.25);
+      expect(Math.abs(life.handLeft[2] - was[2])).toBeLessThan(0.06);
     }
   });
 

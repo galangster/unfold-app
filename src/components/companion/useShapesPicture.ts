@@ -5,6 +5,8 @@ import { logger } from '@/lib/logger';
 
 let ready: SkImage | null = null;
 let loading: Promise<void> | null = null;
+/** Told once it is there, also when it comes after it was given up. */
+const waiting = new Set<() => void>();
 
 const ANSWERS_WITHIN_MS = 8_000;
 
@@ -26,7 +28,10 @@ function open(): Promise<void> {
 async function load(): Promise<void> {
   try {
     const { localUri } = await Asset.fromModule(require('../../../assets/companion/shapes.webp')).downloadAsync();
-    if (localUri) ready = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(localUri));
+    if (!localUri) return;
+    const picture = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(localUri));
+    ready ??= picture;
+    if (ready) waiting.forEach((take) => take());
   } catch (error) {
     logger.warn('[Companion] shapes did not load', error);
   }
@@ -52,20 +57,21 @@ export function useShapesPicture(): { shapes: SkImage | null; isLate: boolean } 
     if (shapes) return;
     let isHere = true;
     let again: ReturnType<typeof setTimeout> | undefined;
+    const take = () => setShapes(ready);
+    waiting.add(take);
     const ask = (tries: number) => {
       void open().then(() => {
         if (!isHere) return;
-        if (ready) setShapes(ready);
-        else {
-          setIsLate(true);
-          if (tries < AGAIN_MS.length) again = setTimeout(() => ask(tries + 1), AGAIN_MS[tries]);
-        }
+        if (ready) return take();
+        setIsLate(true);
+        if (tries < AGAIN_MS.length) again = setTimeout(() => ask(tries + 1), AGAIN_MS[tries]);
       });
     };
     ask(0);
     const patience = setTimeout(() => setIsLate(true), PATIENCE_MS);
     return () => {
       isHere = false;
+      waiting.delete(take);
       clearTimeout(patience);
       clearTimeout(again);
     };

@@ -96,6 +96,15 @@ describe('before the picture of its shapes is there', () => {
     expect(formOf(screen)).toBe(0);
   });
 
+  it('stays once it came as a pearl after it had waited', async () => {
+    mockShapes = { shapes: null, isLate: false };
+    const screen = await render(<CompanionAvatar size={64} form="moon" animated={false} />);
+    expect(formOf(screen)).toBeUndefined();
+    await screen.rerender(<CompanionAvatar size={64} animated={false} />);
+    await screen.rerender(<CompanionAvatar size={64} form="moon" animated={false} />);
+    expect(formOf(screen)).toBe(0);
+  });
+
   it('is there at once as a pearl', async () => {
     mockShapes = { shapes: null, isLate: false };
     expect(formOf(await render(<CompanionAvatar size={64} animated={false} />))).toBe(0);

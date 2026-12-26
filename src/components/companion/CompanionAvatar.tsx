@@ -100,10 +100,11 @@ const ENERGY: Record<CompanionIdleStyle, number> = { calm: 0, joyful: 1, invitin
 
 export const CompanionAvatar = memo(function CompanionAvatar(props: CompanionAvatarProps) {
   const { shapes, isLate } = useShapesPicture();
-  const isPearl = (props.form ?? 'pearl') === 'pearl';
+  const mustWait = !shapes && !isLate && (props.form ?? 'pearl') !== 'pearl';
   // Its own shape comes a moment later rather than after a pearl it never was. One already there stays.
-  const [waits] = useState(!shapes && !isPearl);
-  if (waits && !shapes && !isLate && !isPearl) return <View pointerEvents="none" style={{ width: props.size, height: props.size }} />;
+  const [waits, setWaits] = useState(mustWait);
+  if (waits && !mustWait) setWaits(false);
+  if (waits && mustWait) return <View pointerEvents="none" style={{ width: props.size, height: props.size }} />;
   return <CompanionBody {...props} shapes={shapes} />;
 });
 

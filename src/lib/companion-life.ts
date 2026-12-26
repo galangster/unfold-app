@@ -95,10 +95,6 @@ export type CompanionLife = {
   changeSpeed: number;
   /** It was asked to go back, or on to another, before it got there. */
   turnsBack: boolean;
-  /** Out of its thoughts, the pearls close straight into its own shape. */
-  closes: boolean;
-  /** How far apart the pearls were when it stopped thinking. */
-  wasApart: number;
   /** A pearl it only is because it thinks has no halo. How much of the pearl's halo there is. */
   isThought: boolean;
   pearlHalo: number;
@@ -239,7 +235,7 @@ export function createCompanionLife(form: number, mood: number, thinking: boolea
   const lookY = feels.look ? feels.look[1] : 0;
   return {
     time: 0, seed,
-    form: shape, from: shape, change: 1, changeSpeed: 0, turnsBack: false, closes: thinking, wasApart: thinking ? 1 : 0, isThought: thinking, pearlHalo: thinking && form !== FORM.pearl ? 0 : 1, next: -1, flicker: shape === 1 ? 1 : 0, sway: 0, face: FACES[shape].slice(),
+    form: shape, from: shape, change: 1, changeSpeed: 0, turnsBack: false, isThought: thinking, pearlHalo: thinking && form !== FORM.pearl ? 0 : 1, next: -1, flicker: shape === 1 ? 1 : 0, sway: 0, face: FACES[shape].slice(),
     x: 0, y: 0, goesX: feels.lift[0], goesY: feels.lift[1], turn: feels.turn, scaleX: 1, scaleY: 1, stretchX: feels.stretch[0], stretchY: feels.stretch[1],
     squash: 0, squashSpeed: 0, push: 0, pushSpeed: 0, yaw: 0, pitch: 0, bowed: 0,
     halo: 0, haloY: HALO_Y, haloLift: feels.lift[1] + feels.halo[0], haloSpeed: 0, haloTurn: feels.halo[1] - feels.turn * 0.6, haloWidth: HALO_WIDTH,
@@ -277,7 +273,7 @@ export function react(life: CompanionLife, reaction: number, from: number): void
 }
 
 /** Another shape. It can be asked at any moment: on its way it turns back, or finishes softly and goes on. */
-function changeShape(life: CompanionLife, wanted: number, dt: number): void {
+function changeShape(life: CompanionLife, wanted: number, hurry: number, dt: number): void {
   'worklet';
   if (life.change >= 1) {
     if (wanted === life.form) return;
@@ -296,11 +292,11 @@ function changeShape(life: CompanionLife, wanted: number, dt: number): void {
     // A pearl it only is because it thinks is no place to go through, if where it came from is nearer.
     if (life.isThought && life.form === FORM.pearl && life.change < 0.5) life.turnsBack = true;
   }
-  const pace = (life.next >= 0 ? 1.7 : 1) * (life.turnsBack ? -1 : 1);
+  const pace = (life.next >= 0 ? 1.7 : 1) * hurry * (life.turnsBack ? -1 : 1);
   life.changeSpeed = toward(life.changeSpeed, pace, 16, dt);
   life.change += (life.changeSpeed * dt) / CHANGE_SECONDS;
   // It may still have speed the other way when it turns, but it doesn't arrive there.
-  if (life.turnsBack) life.change = Math.min(life.change, 0.9999);
+  life.change = life.turnsBack ? Math.min(life.change, 0.9999) : Math.max(life.change, 0);
   if (life.turnsBack ? life.change > 0 : life.change < 1) return;
   const became = life.turnsBack ? life.from : life.form;
   life.form = became;
@@ -366,6 +362,15 @@ function moveHand(hand: number[], x: number, y: number, size: number, side: numb
   hand[2] = toward(hand[2], size, size > 0 ? 13 : 10, dt);
 }
 
+/** A hand that was out is drawn in and turns into the pearl. The farther apart they are, the closer it keeps to its place. */
+function becomePearl(hand: number[], x: number, y: number, size: number, split: number, dt: number): void {
+  'worklet';
+  const rate = hand[2] < 0.02 ? 1000 : 8 + 120 * split * split;
+  hand[0] = toward(hand[0], x, rate, dt);
+  hand[1] = toward(hand[1], y, rate, dt);
+  hand[2] = toward(hand[2], size, rate, dt);
+}
+
 /** True while it only breathes, so it can be drawn less often. */
 export function isCompanionResting(life: CompanionLife, wish: CompanionWish): boolean {
   'worklet';
@@ -387,22 +392,11 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
   }
 
   if (held !== null && !wish.thinking && held.from !== held.to) holdBetween(life, held, dt);
-  else changeShape(life, wish.thinking ? 0 : wish.form, dt);
-  if (wish.thinking) {
-    life.closes = true;
-    life.isThought = true;
-  } else if (life.next >= 0 || life.change >= 1) {
-    // It has its shape, or was asked for yet another, which takes its usual time.
-    life.closes = false;
-    if (life.next < 0) life.isThought = false;
-  }
+  // Out of its thoughts it is in its shape by the time the pearls have closed.
+  else changeShape(life, wish.thinking ? 0 : wish.form, wish.thinking ? 1 : 1 + 4 * life.split, dt);
+  if (wish.thinking) life.isThought = true;
+  else if (life.change >= 1 && life.form === wish.form) life.isThought = false;
   life.pearlHalo = toward(life.pearlHalo, life.isThought && wish.form !== FORM.pearl ? 0 : 1, 14, dt);
-  if (!wish.thinking && life.closes) {
-    // Not into a pearl first. After only a moment's thought there are no pearls to close, and it takes its usual time.
-    const closed = life.wasApart > 0 ? ease((life.wasApart - 0.3) / 0.5) * (1 - life.split / life.wasApart) : 0;
-    if (life.turnsBack && life.form === FORM.pearl) life.change = Math.min(life.change, 1 - closed);
-    else if (life.from === FORM.pearl) life.change = Math.max(life.change, closed);
-  }
   const isChanging = life.change < 1;
   const passed = ease(life.change);
   for (let i = 0; i < 4; i += 1) life.face[i] = FACES[life.from][i] + (FACES[life.form][i] - FACES[life.from][i]) * passed;
@@ -685,7 +679,6 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
   // It draws in until it is one of three, and the other two come out of it.
   life.split = toward(life.split, wish.thinking ? 1 : 0, wish.thinking ? 6 : 8, dt);
   if (life.split < 0.001) life.split = 0;
-  if (wish.thinking) life.wasApart = life.split;
   const apart = ease(life.split);
   const size = 1 - (1 - PEARLS.size) * apart;
   life.size = size;
@@ -695,12 +688,9 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
     const bob = 0.13 * apart;
     life.y += bob * Math.sin(t * 4.2);
     const out = PEARLS.apart * ease((life.split - 0.25) / 0.75);
-    life.handLeft[0] = -out;
-    life.handRight[0] = out;
-    life.handLeft[1] = bob * Math.sin(t * 4.2 + 0.95);
-    life.handRight[1] = bob * Math.sin(t * 4.2 - 0.95);
-    life.handLeft[2] = PEARLS.size * ease(life.split * 1.6);
-    life.handRight[2] = life.handLeft[2];
+    const comes = PEARLS.size * ease(life.split * 1.6);
+    becomePearl(life.handLeft, -out, bob * Math.sin(t * 4.2 + 0.95), comes, life.split, dt);
+    becomePearl(life.handRight, out, bob * Math.sin(t * 4.2 - 0.95), comes, life.split, dt);
   } else {
     moveHand(life.handLeft, leftX, leftY, leftSize, -1, dt);
     moveHand(life.handRight, rightX, rightY, rightSize, 1, dt);

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { CanvasKit, CanvasKitInitOptions, Image, RuntimeEffect } from 'canvaskit-wasm';
 import { COMPANION_FORMS } from '@/lib/companion-forms';
+import { COMPANION_HALOS } from '@/lib/companion-look';
 import { createCompanionLife, FORM, MOOD, react, REACTION, stepCompanionLife, stillCompanionLife, type CompanionLife, type CompanionWish } from '@/lib/companion-life';
 
 jest.mock('@/lib/mmkv-storage', () => ({ mmkvStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } }));
@@ -31,8 +32,8 @@ const SIDE = Math.ceil(UNIT * COMPANION_REACH * 2);
 const wish = (over: Partial<CompanionWish> = {}): CompanionWish => ({ form: 0, mood: 0, thinking: false, talking: false, energy: 0, gazeX: 0, gazeY: 0, voice: 0, ...over });
 
 /** One picture of it on nothing, as red, green, blue and cover for each point. */
-function draw(life: CompanionLife, isPaper = false) {
-  const values = companionUniforms(life, { x: SIDE / 2, y: SIDE / 2, unit: UNIT, dots: UNIT, isPaper, tone: 0, halo: 0 }) as Record<string, number | readonly number[]>;
+function draw(life: CompanionLife, isPaper = false, halo = 0) {
+  const values = companionUniforms(life, { x: SIDE / 2, y: SIDE / 2, unit: UNIT, dots: UNIT, isPaper, tone: 0, halo }) as Record<string, number | readonly number[]>;
   const names = [...Array(effect.getUniformCount())].map((_, index) => effect.getUniformName(index));
   expect(Object.keys(values).sort()).toEqual([...names].sort());
   const flat = names.flatMap((name, index) => {
@@ -52,7 +53,7 @@ function draw(life: CompanionLife, isPaper = false) {
   shader.delete();
   paint.delete();
   picture.delete();
-  surface.delete();
+  surface.dispose();
   return (x: number, y: number) => {
     const at = (Math.round(SIDE / 2 - y * UNIT) * SIDE + Math.round(SIDE / 2 + x * UNIT)) * 4;
     return pixels.slice(at, at + 4);
@@ -83,13 +84,14 @@ it('draws every moment of a change, of thinking and of a cheer', () => {
 });
 
 it('keeps its light inside its canvas, however high it hops', () => {
-  for (const [reaction, mood] of [['cheer', 'gentle'], ['greet', 'startled'], ['spin', 'startled'], ['spin', 'surprised']] as const) {
+  const hops = [['cheer', 'gentle'], ['greet', 'startled'], ['spin', 'startled'], ['spin', 'surprised']] as const;
+  for (const [reaction, mood, halo] of hops.flatMap((hop) => COMPANION_HALOS.map((_, index) => [...hop, index] as const))) {
     const life = createCompanionLife(FORM.pearl, MOOD[mood], false, 7);
     react(life, REACTION[reaction], 0.3);
     for (let frame = 0; frame < 90; frame += 1) {
       stepCompanionLife(life, wish({ mood: MOOD[mood] }), 1 / 60, null);
       if (frame % 4) continue;
-      const at = draw(life);
+      const at = draw(life, false, halo);
       const end = SIDE / 2 / UNIT;
       for (let i = 1; i < SIDE; i += 1) {
         const along = (i - SIDE / 2) / UNIT;

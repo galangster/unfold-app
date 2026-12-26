@@ -276,10 +276,12 @@ vec4 main(vec2 xy) {
   }
 
   // ── The far side of the halo ──
+  // Its halo and its sparks go out before the edge of the canvas would cut them.
+  float room = 1. - smoothstep(2.25, 2.55, max(abs(p.x), abs(p.y)));
   vec2 at = turned(v - vec2(0., u_halo.y), u_halo.z), halo = vec2(0.);
   float front = 1. - smoothstep(-.02, .02, at.y);
   if (u_halo.x > .01 && abs(at.y) < .75) {
-    halo = haloAt(at) * u_halo.x;
+    halo = haloAt(at) * u_halo.x * room;
     add(col, u_glow, halo.y * .34);
     over(col, mix(mix(u_mid, u_core, .45), u_mid * .82, u_paper * .8), halo.x * (1. - front * step(d, 0.)));
   }
@@ -369,8 +371,6 @@ vec4 main(vec2 xy) {
   // ── Sparks that leave it when it is glad ──
   if (u_burst.x >= 0. && d > -.1) {
     float A = u_burst.x, B = 1. - A, far = 1. - B * B * B;
-    // They go out before the edge of the canvas would cut them.
-    float room = 1. - smoothstep(2.15, 2.5, max(abs(p.x), abs(p.y)));
     for (int i = 0; i < 12; i++) {
       float n = float(i), r = hash(n + u_burst.y), a = (n + r * .7) / 12. * 2. * PI;
       vec2 z = v - vec2(cos(a), sin(a) * .94) * (1.05 + far * (.55 + r * .75) * u_burst.z) + vec2(0., A * A * .22);
@@ -412,6 +412,8 @@ export function companionUniforms(life: CompanionLife, canvas: CompanionCanvas) 
   const from = MIDDLES[life.from];
   const to = MIDDLES[life.form];
   const isChanging = life.change < 1;
+  // Hands go where it goes. Pearls each float by themselves.
+  const handsY = life.y * (1 - Math.min(1, life.split * 2.5));
   return {
     u_c: [canvas.x, canvas.y],
     u_unit: canvas.unit,
@@ -430,8 +432,8 @@ export function companionUniforms(life: CompanionLife, canvas: CompanionCanvas) 
     u_sign: [life.sign, life.signed],
     u_gaze: [life.gazeX, life.gazeY],
     u_skin: [life.blush, Math.max(0, 1 - life.split * 2.6), life.size],
-    u_handL: [life.handLeft[0] + life.x, life.handLeft[1] + (life.split > 0 ? 0 : life.y), life.handLeft[2]],
-    u_handR: [life.handRight[0] + life.x, life.handRight[1] + (life.split > 0 ? 0 : life.y), life.handRight[2]],
+    u_handL: [life.handLeft[0] + life.x, life.handLeft[1] + handsY, life.handLeft[2]],
+    u_handR: [life.handRight[0] + life.x, life.handRight[1] + handsY, life.handRight[2]],
     u_halo: [life.halo, life.haloY, life.haloTurn, life.haloWidth],
     u_haloKind: halo,
     u_light: [life.glow, life.rings, life.flare],
