@@ -302,6 +302,13 @@ function RootLayoutNav() {
           }}
         />
         <Stack.Screen
+          name="listen"
+          options={{
+            presentation: 'fullScreenModal',
+            animation: 'fade',
+          }}
+        />
+        <Stack.Screen
           name="companion-memory"
           options={{
             animation: 'slide_from_right',

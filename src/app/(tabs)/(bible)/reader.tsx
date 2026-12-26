@@ -244,8 +244,18 @@ export default function BibleReaderScreen() {
     recordBibleReading({ bookId, bookName: book.name, chapter, verse, translation });
   }, [book, bookId, chapter, recordBibleReading, translation]);
 
+  // A verse someone sent leaves the reader's own place alone. Reading on from it, or turning the page, moves that place.
+  const targetRef = useRef(place.target);
+  targetRef.current = place.target;
+  const readOnFrom = useRef<string | null>(null);
+  const visited = useCallback(() => {
+    const target = targetRef.current;
+    return target?.sent && readOnFrom.current !== target.key ? target : null;
+  }, []);
+
   const readToRef = useRef<{ number: number; verse: number } | null>(null);
   useEffect(() => {
+    if (visited()) return;
     const known = readToRef.current;
     const verse = known?.number === number ? known.verse : targetVerse ?? 1;
     readToRef.current = { number, verse };
@@ -255,10 +265,15 @@ export default function BibleReaderScreen() {
 
   const handleReadTo = useCallback((page: number, verse: number) => {
     stayAwake();
-    if (page !== number || (readToRef.current?.number === page && readToRef.current.verse === verse)) return;
+    if (page !== number) return;
+    const visit = visited();
+    // The verses above it were on the page from the start.
+    if (visit && verse <= visit.verse) return;
+    if (visit) readOnFrom.current = visit.key;
+    if (readToRef.current?.number === page && readToRef.current.verse === verse) return;
     readToRef.current = { number: page, verse };
     savePosition(verse);
-  }, [number, savePosition, stayAwake]);
+  }, [number, savePosition, stayAwake, visited]);
 
   // ─── Verse selection ────────────────────────────────────────────────────────
 
@@ -501,8 +516,19 @@ export default function BibleReaderScreen() {
 
   // ─── Chapter navigation ───────────────────────────────────────────────────
 
+  // Once it has played, no later chapter or launch plays it again. Whoever turned a page knows it already.
+  const [peeks, setPeeks] = useState(() => {
+    const hasSeenHint = bibleReaderHints.getBoolean(HAS_SEEN_SWIPE_HINT_KEY) ?? false;
+    return !hasSeenHint && !reducedMotion;
+  });
+  const handlePeeked = useCallback(() => {
+    bibleReaderHints.set(HAS_SEEN_SWIPE_HINT_KEY, true);
+    setPeeks(false);
+  }, []);
+
   /** The pager has turned the page. The route follows it. */
   const navigateChapter = useCallback((turningTo: number, from: number) => {
+    if (peeks) handlePeeked();
     const beside = chapterAt(turningTo);
     Touch.soft();
     stayAwake();
@@ -512,7 +538,7 @@ export default function BibleReaderScreen() {
     setPlace((before) => turnsTo(before, turningTo));
     setTrail((before) => turnPage(before, from, turningTo));
     router.setParams({ bookId: String(beside.bookId), chapter: String(beside.chapter), verse: '1' });
-  }, [router, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
+  }, [router, peeks, handlePeeked, keepUnsavedNote, clearSelection, bringBack, stayAwake]);
 
   const isTurning = place.turning.length > 0;
   const isTurningRef = useRef(isTurning);
@@ -598,16 +624,6 @@ export default function BibleReaderScreen() {
     jumpTo(wayBack.bookId, wayBack.chapter, wayBack.verse);
   }, [jumpTo, wayBack]);
 
-  // Once it has played, no later chapter or launch plays it again.
-  const [peeks, setPeeks] = useState(() => {
-    const hasSeenHint = bibleReaderHints.getBoolean(HAS_SEEN_SWIPE_HINT_KEY) ?? false;
-    return !hasSeenHint && !reducedMotion;
-  });
-  const handlePeeked = useCallback(() => {
-    bibleReaderHints.set(HAS_SEEN_SWIPE_HINT_KEY, true);
-    setPeeks(false);
-  }, []);
-
   // ─── The page ─────────────────────────────────────────────────────────────
 
   const { fontSize, lineHeightMultiplier } = bibleReaderSettings;
@@ -656,7 +672,8 @@ export default function BibleReaderScreen() {
               number={number}
               width={width}
               onTurn={navigateChapter}
-              peeks={peeks}
+              // Not over a verse someone sent, until they go on from it.
+              peeks={peeks && !place.target?.sent}
               onPeeked={handlePeeked}
               renderPage={({ number: page, active, settled, scrollGesture }) => (
                 <ChapterPage
@@ -854,7 +871,7 @@ export default function BibleReaderScreen() {
         onClose={closeNavigator}
         onGo={handleNavigatorSelect}
         onScrub={scrubTo}
-        teaches={teaches && !showsWayBack}
+        teaches={teaches && !showsWayBack && toast === null}
         away={away}
         isAway={isAway}
         inFront={isFocused}

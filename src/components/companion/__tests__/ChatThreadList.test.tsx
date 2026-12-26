@@ -9,7 +9,7 @@ const mockThreads: { near: readonly [number, number] }[] = [];
 jest.mock('@/components/light/ChatThread', () => ({
   ChatThread: (props: { near: readonly [number, number] }) => { mockThreads.push(props); return null; },
 }));
-jest.mock('../MessageListTopFade', () => ({ MessageListTopFade: () => null }));
+jest.mock('../MessageListFade', () => ({ MessageListFade: () => null }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { background: '#000000' } }) }));
 
 import { ChatThreadList } from '../ChatThreadList';

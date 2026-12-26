@@ -25,7 +25,7 @@ typography:
 spacing:
   scale: [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 80, 96, 128, 160, 192]
 radii:
-  scale: [0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 999]
+  scale: [0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 26, 999]
 ---
 
 # Unfold Design Context
@@ -215,7 +215,7 @@ Screens ask for a value by what it is for. The size scales below and above only 
 |---|---|
 | Corners | `Corner.card`, `Corner.button`, `Corner.field`, `Corner.sheet` … (`constants/radius`) |
 | A color laid over the page | `alpha(color, Tint.soft)`; `Veil` for how much a surface hides (`constants/tint`) |
-| Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`) |
+| Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`); in the companion chat `CHAT_GUTTER` (`lib/companion-layout`) |
 | What sits on top, how wide it grows, how far a tap reaches | `Layer`, `Measure`, `Reach` (`constants/spacing`) |
 | A mark or drawing held at one strength | `Tint` for a wash, `Veil` for something quieter (`constants/tint`) |
 | Vibration | `Touch.tap()`, `Touch.kept()`, `Touch.lit()` … (`lib/haptics`), see Touch below |
@@ -262,6 +262,7 @@ Source: `src/constants/radius.ts`.
 | `lg` | 16 |
 | `xl` | 20 |
 | `2xl` | 24 |
+| `pill` | 26 |
 | `full` | 999 |
 
 ## Depth
@@ -294,6 +295,7 @@ Today is one scene, not a stack of cards: the day's light waits under a horizon 
 Every day read, in a row or not (up to 1,000), opens out from the sun as `DaysOfLight`, which carries "Your story" and the picture shared from it.
 
 A reading is one calm page. On an iPad or an open folding phone held upright it fills the window, with the reflection after it, as on a phone. Held sideways, the reflection stands beside it like an open book. Under Aa the reader picks one page or two and the side the reading is on (`ReadingPagesControl`), once for each way of holding the device, and `resolveReadingPanes` keeps the reading, the page the reveal lands on and the page to stay with a passage or prayer to that choice. Upright, a day without questions is one page whatever was chosen. Words written beside the reading stay in view when it turns to one page, unless a reminder opened it for its act. Whichever side the reading is on, the way back stays at the window's top left.
+A devotional's document turns off the text enlarging that iOS does by itself, since it skips inline blocks. On an open iPhone Duo the teaching stands 4 points larger on purpose (`widePageExtra`), and the text size control names that size.
 
 The Journal is a page in lamplight (`src/components/journal`). It opens on one question with a caret waiting on the first rule (`OpenPage`, `RuledPage`), or on the reader's own first lines once they have written. Under it, the last seven days are lights (`WrittenWeek`): a written day is lit and opens, and a day without writing stays dark without a word about it. A card brings back an earlier page or note (`LookBackCard`), the calendar shows a month of the same lights and the pages of the day that is picked (`CalendarMonth`, `PageRow`), and older pages are quiet rows (`EntryRow`). Where `resolveAdaptivePanes` gives two pages, the title and tabs stand above both, the open page is on the first and the older pages on the second. An open note has its list beside it there (`NotesPage`): the folder or the starred notes it was opened from, or every note, with the open one lit, and a note picked from it takes the place of the open one. From the calendar the reader keeps a copy of all of it, as a PDF or a text file (`SaveCopy`, `journal-export`). While someone types, the title and tabs around the page, or a note's date line, fade (`Hush`) and return at the first pause. That is the only place words may fade below the contrast floor, since they still work when touched; under reduced motion they stay as they are. A list of pages leads with the reader's words, and the reading's title is the quiet line. In the notebook, a note goes by its title or its own first line (`noteHeading`), and its quiet line names its folder when the list holds more than one. A reader can lock it all (`JournalGate`): a cover with one button stands over the pages until the phone knows them, and again each time the app is left. While it is shut, the companion can't look in the entries, prayers or notebook either (check-ins and what it remembers from the chats stay open to it, and so do highlights and Bible notes while their look-up is on; words already in the chat still go along), and says so when asked. Sheets hide under it by themselves (`SheetFrame`, `Covered`). Inside a note, the date line also counts the words, and what the words can become is three rows of icons (`EditorFormatting`): letters, paragraphs, lists. One search looks through entries, notes and saved things at once, in place of the tabs, and `LitWords` lights the match inside the words around it.
 
@@ -316,7 +318,7 @@ The Journal is a page in lamplight (`src/components/journal`). It opens on one q
 - `PageLight` is the light behind a page of setup without the field: it starts low and faint and climbs with every answer. `LitProgress` carries light at the front of its line, there and in the first run.
 - `How Unfold works` says what the app is on a few pages (`Tour`), drawn with the app's own light parts and no art of their own. Its star picture is one that no series draws (`TOUR_FIGURE`).
 - The first run is one field (`VerseLights`): every verse of the Bible as one light, set the way a sunflower sets its seeds, so Genesis is the heart and Revelation the rim. It starts as one light, opens, and is never cut: each page only sees it from another place (`first-run-sights.ts`). A light means its verse. A finger on the field reads one out, an answer lights the verse that speaks to it (`answer-verses.ts`), and the first reading's own verse becomes the day. Say where words stand (`words`), and the lights go quiet behind them. Under a price the field stands still. At the end everything gathers into one light low on the page, where Today begins. Before a page without it, the light goes down and is not cut off (`DimsAway`).
-- A verse is shared as that same one light (`HeldLight` on `pass-light`). The reader lifts it and the words go into it (`LiftedWords`), the last word first, following the finger both ways. It is a link (`light-link.ts`): it opens the verse in the reader, or on the website for someone without the app. The verse and the first name stand after its `#`, so no server learns them: the website sees at most which book was opened. A long passage goes out as a picture.
+- A verse is shared as that same one light (`HeldLight` on `pass-light`). The reader lifts it and the words go into it (`LiftedWords`), the last word first, following the finger both ways. The light rests above the words at the foot, and a passage without room gets smaller, then ends in “…”; what is sent stays whole. It is a link (`light-link.ts`): it opens the verse in the reader, or on the website for someone without the app. The verse and the first name stand after its `#`, so no server learns them: the website sees at most which book was opened. A long passage goes out as a picture.
 - The first run has one sound per page, a slow pad as long as the field's move, and a small bloom when a verse lights (`first-run-sound.ts`). They play along with the reader's own music and follow "Sound effects", the silent switch and VoiceOver.
 - Words that come up one after another use `LightWords`, in place of typing them out. They stand in their final lines from the first frame, and VoiceOver reads them as one text.
 - The wait for the first reading goes slowly nearer to the field. When the reading is here, the light of its own verse becomes the day, over its title and passage (`DevotionalSegue`).
@@ -373,6 +375,8 @@ What they cost: a field is one pass over its area, at most sixty times a second.
 
 Guided meditation (`src/app/meditate.tsx`) is the one page of many small fields: ten skies for how someone feels, and nine doors out of the Bible for everything else. They share two canvases and one clock, together cover less than a page, are drawn every other frame, and rest after `Flow.lasts`. What is touched spreads over the whole page from the finger, a door is walked through, and the page then has one scene. The sky clears as the meditation goes on, the lines thin out behind words, and the controls go out when nobody touches them. It goes on for as long as the session plays, and breathes with the words that lead a breath, which the hand feels turn. `scenes/` holds the drawings. Three of them loop more often than sixteen times, and leave a turn at once where it has nothing to draw. A variable in them is never called `gl`, a name OpenGL keeps for itself. `SceneMove` has the pace. A window wider than tall has the scene on one side and the words on the other. A taller one keeps one lane down its middle.
 
+A reading that is heard (`src/app/listen.tsx`) can be followed in four ways, and `WAYS` in `lib/listening/choices.ts` lists them. Sky of sentences opens first: each sentence is a star, and a finger on one hears it again. Lit words is the page itself, where each word comes up into the light as it is said and the page goes along. In Voice and land the hills are as high as the voice is loud, and the sun comes up with the reading. Bedside flame grows small and goes out with the last word. One field is drawn at a time, and `moment.ts` tells all of them where the voice is, eased, so nothing jumps when a reader goes to another sentence. The lamp in the middle carries the voice: its ring fills, a touch stops it, and away from this page the lamp of the app fills in its place (`lampHeard`) with `ListeningBar` over it. Words that are still to come keep their contrast of 4.5 to 1. The field goes on for as long as the voice does. Under Reduce Motion and in Low Power Mode nothing in it moves, and it is drawn again about ten times a second as the light comes along. The hills loop up to 26 times, and leave a turn at once where they have nothing to draw. The page opens only in test builds until a voice is chosen (`isListeningOpen`).
+
 A beginning (`Unfolding`): strands stand folded over one light and open to both sides, like the pages of a book. It is for the end of the first reading and for nothing a reader sees every day. Its light stands on the page's one button, or on its sun, and `words` is where the words are, so no strand runs behind them. A page with a price on it has the still light of `PageLight` and no field.
 
 The breath guide (`BreathRing`) is a ring of nine strands to breathe with. They lie together when a breath is out, and part and fill with light as it comes in. The light is drawn in from around them and goes out again the same way. The words in the middle change at the turn of a breath, while they are out of sight, and a soft touch marks each turn for eyes that are shut. It goes on for as long as someone breathes with it, in Low Power Mode too, because they are following it.
@@ -395,6 +399,7 @@ Source: `src/constants/animations.ts`.
 | --- | --- |
 | `Ease.out` | Anything that enters, leaves or answers a touch |
 | `Ease.sheet` | Bottom sheets sliding in |
+| `easeAway(start)` | Bottom sheets going down: gently after a tap, at the finger's speed after a flick |
 | `Ease.loop` | Repeating motion: pulses, shimmers, waveforms |
 | `Ease.drift` | Particles, sparks and rings that coast to a stop |
 
@@ -433,7 +438,7 @@ Source: `src/components/ui`.
 | `Sheet` | A bottom sheet with standard layout. The default |
 | `ActionSheet` | What can be done with one thing, such as a series in the library: a title and `ActionRow`s. A choice runs once the sheet is gone, so what it opens is not lost. `useChoiceAfterClose` gives that to a sheet with its own layout |
 | `ActionRow` | One choice in a sheet: an icon, a title and a word on what it does. `actionRowStyles` for a sheet that sets its rows in its own list |
-| `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |
+| `SheetFrame` | The parts every bottom sheet shares: backdrop, tap away, keyboard, width, edges, shadow and the way out for VoiceOver. Use it with `useSheetMotion` when a sheet needs its own header or body height. The slide begins only once the modal is on screen (`onShow`) and the sheet has its height, so nobody sees it start halfway; a sheet with its own `Modal` passes both on. Four draw their own: `CheckInSheet` (a fixed height), the two voice sheets (they wait for a recording to stop) and the Music sheet (it also opens inside another sheet) |
 | `useSheetMotion`, `useSheetDrag` | Slide, drag and reduced motion for a sheet that uses `SheetFrame`. `verticalOnly` for a drag region beside buttons |
 | `sheet-motion.ts` | The distances, speeds and curves of every bottom sheet, and `shouldDismissSheet`: a flick down or a long drag closes, a flick up keeps it open |
 | `swipe-motion.ts` | How a card that swipes away, or a row that slides over its actions, settles. A flick decides by its direction, then the distance |
@@ -442,6 +447,7 @@ Source: `src/components/ui`.
 | `SettingsGroupPage` | One group of settings as a page. Where `resolveAdaptivePanes` gives two pages, You and Settings keep the list (`SettingsDoors` with `beside`) on the first and this on the second, and `useOpenSettingsGroup` keeps the open group in the route |
 | `FacingPanes` | Two pages that meet on the middle of the window, where a folding phone bends. Pages that open, close or trade sides are never started over |
 | `PictureChoice` | A setting drawn as what it gives, with its name under it, side by side in `PictureChoices`: the themes and a reading's pages |
+| `MarginsControl` | Narrow, Medium or Wide space beside the words. The Bible and devotionals share it and each keep their own choice (`lib/reading-margins`) |
 | `ReadingPagesControl` | One page or two, and which side the reading is on, each drawn as a small window. It shows only where there is room for two |
 | `SettingsToggleRow` | The same row with a switch at its end, for something that is on or off |
 | `PressScale` | A touchable that gives under the finger, for buttons, icons and cards. `Button`, `Chip` and `OptionCard` use it. So do the names on the lamp's roads |

@@ -59,6 +59,15 @@ describe('companion chat retention and pairing', () => {
     });
   });
 
+  it('keeps the name a reader gave a chat when they start a new one', () => {
+    useCompanionChatStore.setState({
+      conversations: [conversation('a', [userMessage('m', 'How do I pray when I am tired')], { title: 'For Mum', archived: false })],
+      activeConversationId: 'a',
+    });
+    useCompanionChatStore.getState().startNewConversation();
+    expect(useCompanionChatStore.getState().conversations.find(({ id }) => id === 'a')).toMatchObject({ title: 'For Mum', archived: true });
+  });
+
   it('forgets a deleted conversation\'s unsent draft', () => {
     writeCompanionDraft('conv-deleted', 'Half a thought');
     useCompanionChatStore.getState().deleteConversation('conv-deleted');

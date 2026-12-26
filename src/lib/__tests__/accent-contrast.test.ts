@@ -76,7 +76,7 @@ describe.each(MODES)('%s mode contrast', (mode, theme) => {
 });
 
 describe('Home Screen widgets', () => {
-  it.each(['UnfoldDashboard', 'UnfoldToday', 'UnfoldStreak', 'UnfoldVerse'])('%s has no ink too faint for words', (name) => {
+  it.each(['UnfoldDashboard', 'UnfoldToday', 'UnfoldStreak', 'UnfoldVerse', 'UnfoldPrayers'])('%s has no ink too faint for words', (name) => {
     const source = fs.readFileSync(path.join(__dirname, `../../widgets/ios/${name}.tsx`), 'utf-8');
     const palettes = [...source.matchAll(/\{\s*bg: '(#\w{6})',([\s\S]*?)\n {6}\}/g)];
     expect(palettes).toHaveLength(2);

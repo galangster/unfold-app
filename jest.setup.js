@@ -120,8 +120,8 @@ for (const [piece, isOn, testID] of [
     [piece]: (props) => (isOn(props) ? require('react').createElement(require('react-native').View, { testID }) : null),
   }));
 }
-// How far a page has been read, for the ring of the lamp.
-jest.doMock('@/lib/lamp-read', () => ({ lampRead: { value: 0 }, useLampRead: () => {} }));
+// How far a page has been read or a reading heard, for the ring of the lamp.
+jest.doMock('@/lib/lamp-read', () => ({ lampRead: { value: 0 }, lampHeard: { value: 0 }, useLampRead: () => {}, useLampHeard: () => {} }));
 // There is no graphics chip here to make a land for.
 jest.doMock('@/components/light/land-shaders', () => ({ landEffect: jest.fn(() => ({})) }));
 // The land a new series is made in, with the light always where it was asked to be.

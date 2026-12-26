@@ -528,7 +528,7 @@ export const useCompanionChatStore = create<CompanionChatState>()(
             const tags: string[] = []; // Topic tags now handled server-side
             conversations = conversations.map(c => {
               if (c.id !== active.id) return c;
-              const nextConv = { ...c, archived: true, topicTags: tags, title: generateTitle({ ...c, topicTags: tags }), updatedAt: now };
+              const nextConv = { ...c, archived: true, topicTags: tags, title: c.title ?? generateTitle({ ...c, topicTags: tags }), updatedAt: now };
               enqueuePersonalDataSyncChange('companion_conversations', nextConv.id, companionConversationSyncData(nextConv), now);
               return nextConv;
             });

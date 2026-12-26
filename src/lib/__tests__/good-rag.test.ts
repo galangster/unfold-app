@@ -1,5 +1,5 @@
 import { preventOrphan } from '../cn';
-import { wrapEnding } from '../good-rag';
+import { readingWrapCSS, wrapEnding } from '../good-rag';
 
 it('keeps original whitespace and manual line breaks when binding a paragraph end', () => {
   const original = ' The  way is open.\r\n\r\nA moment of peace.  ';
@@ -19,4 +19,10 @@ it('keeps escaped copy and inline references searchable at the same offsets', ()
   const punctuation = 'Read <strong>this</strong>. Listen.';
   expect(wrapEnding(punctuation)).toBe(punctuation);
   expect(wrapEnding(ref + ', quietly.')).toBe(ref + ', quietly.');
+});
+
+it('keeps iOS from enlarging a wide page around the words that are held together', () => {
+  // The phone enlarges long lines but passes over inline blocks, such as the last two words.
+  expect(readingWrapCSS).toContain('.word-pair { display: inline-block;');
+  expect(readingWrapCSS).toContain('-webkit-text-size-adjust: 100%');
 });

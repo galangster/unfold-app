@@ -50,7 +50,7 @@ const from: UnfoldFrom = {
 };
 const calls = { onClosed: jest.fn(), onOpenBible: jest.fn(), onMore: jest.fn(), onFailed: jest.fn() };
 let place = { x: 0, y: 59, width: 393, height: 793 };
-const draw = () => render(<PassageUnfolds from={from} readableWidth={672} {...calls} />);
+const draw = () => render(<PassageUnfolds from={from} readableWidth={672} pageSide={24} {...calls} />);
 const layout = () => fireEvent(screen.getByTestId('passage-unfolds'), 'layout', { nativeEvent: { layout: place } });
 const scroll = () => screen.getByTestId('unfold-chapter', { includeHiddenElements: true });
 /** What the phone tells once the verses before the passage have been set. */
@@ -102,8 +102,15 @@ it('sets the passage in the middle of the page once the device is turned', () =>
   place = { x: 0, y: 24, width: 1000, height: 600 };
   layout();
   const { paddingLeft, width } = scroll().props.contentContainerStyle;
-  expect(width - paddingLeft).toBe(672 - 48);
-  expect(paddingLeft).toBe((1000 - (672 - 48)) / 2);
+  expect(width - paddingLeft).toBe(672);
+  expect(paddingLeft).toBe((1000 - 672) / 2);
+});
+
+it('takes the new margins when they change while it is open', () => {
+  const view = draw();
+  settle();
+  view.rerender(<PassageUnfolds from={from} readableWidth={297} pageSide={48} {...calls} />);
+  expect(scroll().props.contentContainerStyle).toMatchObject({ paddingLeft: 48, width: 48 + 297 });
 });
 
 it('closes with its button and with the phone’s own way back, once', () => {
@@ -123,7 +130,7 @@ it('leaves the phone’s way back to the tab that was opened over it', () => {
   settle();
   mockInFront = false;
   listen.mockClear();
-  view.rerender(<PassageUnfolds from={from} readableWidth={672} {...calls} />);
+  view.rerender(<PassageUnfolds from={from} readableWidth={672} pageSide={24} {...calls} />);
   expect(remove).toHaveBeenCalled();
   expect(listen).not.toHaveBeenCalled();
 });

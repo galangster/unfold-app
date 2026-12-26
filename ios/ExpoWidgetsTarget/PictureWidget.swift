@@ -2,7 +2,7 @@ import WidgetKit
 import SwiftUI
 internal import ExpoWidgets
 
-/// What the widgets that draw over a picture share: "The hours", "Your sky", "By heart" and "The lamp".
+/// What the widgets that draw over a picture share: "The hours", "Your sky", "By heart", "The lamp" and "Prayer lights".
 struct PictureEntry: TimelineEntry {
   let date: Date
   /// The widget's size in points, which the layout places its drawing by.
@@ -47,6 +47,46 @@ struct StoredProvider: TimelineProvider {
   }
 }
 
+/// The one entry the app stored, which a tap on the widget changes: "By heart" and "Prayer lights".
+struct KeptProvider: TimelineProvider {
+  private let stored: WidgetsTimelineProvider
+
+  init(name: String) {
+    stored = WidgetsTimelineProvider(name: name)
+  }
+
+  func placeholder(in context: Context) -> PictureEntry {
+    PictureEntry(date: Date(), size: context.displaySize, stored: stored.placeholder(in: context))
+  }
+
+  func getSnapshot(in context: Context, completion: @escaping @Sendable (PictureEntry) -> Void) {
+    current(in: context, completion: completion)
+  }
+
+  func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<PictureEntry>) -> Void) {
+    current(in: context) { entry in
+      // The same again at midnight, because on a new day words that were looked at
+      // hide, and lamps that were prayed for burn low.
+      let midnight = Calendar.current.dateInterval(of: .day, for: entry.date)?.end ?? entry.date.addingTimeInterval(24 * 60 * 60)
+      let tomorrow = PictureEntry(date: midnight, size: entry.size, stored: entry.stored)
+      completion(Timeline(entries: [entry, tomorrow], policy: .atEnd))
+    }
+  }
+
+  /// Dated now, because what the app stored may be weeks old.
+  private func current(in context: Context, completion: @escaping @Sendable (PictureEntry) -> Void) {
+    let size = context.displaySize
+    let isPreview = context.isPreview
+    let empty = stored.placeholder(in: context)
+    stored.getTimeline(in: context) { timeline in
+      let now = Date()
+      // The timeline of the large reading widget had two entries, now and midnight.
+      let entry = timeline.entries.last(where: { $0.date <= now }) ?? timeline.entries.first ?? empty
+      completion(PictureEntry(date: now, size: size, stored: entry, isPreview: isPreview))
+    }
+  }
+}
+
 struct PictureView: View {
   @Environment(\.self) private var environment
   /// Grows with the reader's own text size, as the app's faces do.
@@ -66,6 +106,8 @@ struct PictureView: View {
     values["height"] = Double(entry.size.height)
     values["textScale"] = Double(hundred) / 100
     values["preview"] = entry.isPreview
+    // iOS covers text marked as private on a locked phone, but not what VoiceOver says.
+    values["redacted"] = environment.redactionReasons.contains(.privacy)
     // Buttons work in widgets from iOS 17 on.
     if #available(iOS 17.0, *) {
       values["taps"] = true

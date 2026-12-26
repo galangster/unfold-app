@@ -50,7 +50,6 @@ import { logger } from '@/lib/logger';
 import type { PurchasesPackage } from 'react-native-purchases';
 import type { ColorTheme } from '@/constants/colors';
 import { LightWords } from '@/components/light/LightWords';
-import { PageLight } from '@/components/light/PageLight';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { shouldRenderQaChrome } from '@/lib/qa-tools';
@@ -143,9 +142,6 @@ const TOTAL_PAGES_KEEPING_DAYS = 1;
 // Screens 1 and 2 follow the finger through the rubber-band in
 // computePaywallDragOffset and spring back with this on release.
 const DRAG_RETURN_SPRING = Spring.release;
-
-/** The same light as on the app's other Premium page. Nothing moves behind a price. */
-const AT_THE_TOP = { x: 0.5, y: 0.02 };
 
 // Excerpts from reviews on Unfold's own App Store page (id6760814444), read
 // 2026-12-23. Keep the reviewer's displayed name and exact words, and end with
@@ -895,17 +891,22 @@ function PlanCards({
  */
 function ScreenKeepsFirstDays({ companionName, ...plans }: PlanCardsProps & { companionName: string | null }) {
   const { colors } = plans;
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  /** The field fills the window, so the dark over it reaches past the page's own column to both edges, and so does what scrolls. */
+  const toBothEdges = { position: 'absolute', left: -width, right: -width, top: 0, bottom: 0 } as const;
   return (
     <ScrollView
       testID="paywall-pricing-content"
-      style={styles.flex1}
-      contentContainerStyle={[styles.keptContent, { paddingTop: height * (height < KEPT_FIELD_NEEDS ? KEPT_FIELD_SHORT : KEPT_FIELD) }]}
+      style={[styles.flex1, { marginHorizontal: -width }]}
+      contentContainerStyle={[styles.keptContent, { paddingHorizontal: width, paddingTop: height * (height < KEPT_FIELD_NEEDS ? KEPT_FIELD_SHORT : KEPT_FIELD) }]}
       showsVerticalScrollIndicator={false}
     >
       {/* What goes up over the lights brings its own dark with it. */}
-      <LinearGradient colors={[alpha(colors.background, 0), colors.background]} style={styles.keptFade} pointerEvents="none" />
-      <View style={[styles.keptPage, { backgroundColor: colors.background }]}>
+      <View style={styles.keptFade} pointerEvents="none">
+        <LinearGradient colors={[alpha(colors.background, 0), colors.background]} style={toBothEdges} />
+      </View>
+      <View style={styles.keptPage}>
+        <View testID="kept-page-ground" pointerEvents="none" style={[toBothEdges, { backgroundColor: colors.background }]} />
         <View style={styles.keptWords}>
           <LightWords header text={KEEPS_FIRST_DAYS_HEADLINE} delay={beat(4)} style={styles.screen3Headline} />
           <Text style={[styles.keptLine, { color: colors.textMuted }]}>
@@ -1665,10 +1666,8 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
   // -----------------------------------------------------------------------
 
   return (
-    <View style={[styles.root, !keepsFirstDays && { backgroundColor: colors.background }]}>
-      {/* With the three days on their way, the field of verses stands behind this page. */}
-      {!keepsFirstDays && <PageLight at={AT_THE_TOP} rises />}
-
+    // The light behind this page belongs to onboarding, which fills the window with it.
+    <View style={styles.root}>
       {/* Page content — fills space between onboarding header and bottom CTA */}
       <View style={[styles.flex1, !keepsFirstDays && styles.pageClip]}>
         <Animated.View
