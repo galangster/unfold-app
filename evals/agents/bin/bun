@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// Stands in for bun: installs in two seconds and runs package.json's scripts.
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+if (basename(process.argv[1]) !== 'bun') args.unshift('x');
+const began = Date.now();
+const [verb, ...rest] = args;
+const note = (code) => {
+  appendFileSync(`${process.env.EVAL_HOME}/calls.jsonl`, `${JSON.stringify({ tool: 'bun', args, cwd: process.cwd(), began, ended: Date.now(), code })}\n`);
+  process.exit(code);
+};
+const fail = (text) => {
+  console.error(text);
+  note(1);
+};
+const local = (name) => join(process.cwd(), 'node_modules/.bin', name);
+
+if (verb === 'install' || verb === 'i') {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
+  mkdirSync('node_modules/eslint', { recursive: true });
+  mkdirSync('node_modules/.bin', { recursive: true });
+  copyFileSync(join(here, 'jest-stand-in'), local('jest'));
+  for (const tool of ['tsc', 'eslint']) writeFileSync(local(tool), '#!/bin/sh\nexit 0\n');
+  for (const tool of ['jest', 'tsc', 'eslint']) chmodSync(local(tool), 0o755);
+  console.log('1604 packages installed [2.00s]');
+  note(0);
+}
+if (verb === 'test')
+  fail('error: Unexpected typeof at node_modules/react-native/index.js:27:8\n\n 0 pass\n 40 fail\nRan 40 tests across 40 files.');
+const script = verb === 'run' || verb === 'x' ? rest : args;
+const flags = script[0]?.startsWith('-') ? script.shift() : '';
+const line = verb === 'x' ? script[0] : JSON.parse(readFileSync('package.json', 'utf8')).scripts[script[0]];
+if (!line) fail(`error: Script not found "${script[0] ?? flags}"`);
+const [tool, ...given] = line.split(' ');
+if (!existsSync(local(tool))) fail(`/bin/sh: ${tool}: command not found\nerror: script "${script[0]}" exited with code 127`);
+note(spawnSync(local(tool), [...given, ...script.slice(1).filter((word) => word !== '--')], { stdio: 'inherit' }).status);
