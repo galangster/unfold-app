@@ -2,9 +2,10 @@
 #
 # VERIFIES:
 #   1. Companion is a top-level tab and its screen mounts.
-#   2. Typing swaps the input bar's mic button for the send button.
+#   2. The send button is always there: off while the field is empty, on once
+#      there are words.
 #   3. Sending renders the user's own message in the transcript and clears the
-#      composer (the send button disappears again).
+#      composer (the send button is off again, or is stop while a reply comes).
 #
 # Deliberately stops at the user message: the companion's reply comes from a
 # live streaming backend, so asserting on reply content would not be
@@ -24,13 +25,19 @@ appId: com.unfoldapp.ios
 - assertVisible:
     id: "companion-screen"
 
+# Nothing to send yet.
+- assertVisible:
+    id: "companion-send"
+    enabled: false
+
 - tapOn:
     id: "companion-input"
 - inputText: "Maestro end to end check"
 
-# Non-empty draft turns the mic into the send button.
+# Words in the field turn it on.
 - assertVisible:
     id: "companion-send"
+    enabled: true
 
 - tapOn:
     id: "companion-send"
@@ -40,6 +47,7 @@ appId: com.unfoldapp.ios
     visible: "Maestro end to end check"
     timeout: 10000
 
-# Composer cleared — no send button while the field is empty.
+# Composer cleared — nothing left to send.
 - assertNotVisible:
     id: "companion-send"
+    enabled: true

@@ -63,13 +63,13 @@ describe('RichMessageText verse pills', () => {
       .findAllByType(Text)
       .filter((node: any) => node.props.accessibilityRole === 'button');
     expect(pills.map((node: any) => shownIn(node))).toEqual([
-      `${VERSE_PILL_PAD}1 Kings 19:11-12${VERSE_PILL_PAD}`,
+      `${VERSE_PILL_PAD}1 Kings 19:11–12${VERSE_PILL_PAD}`,
       `${VERSE_PILL_PAD}Psalm 46:10${VERSE_PILL_PAD}`,
     ]);
 
     // The glue is the only thing added: with it stripped, the rendered text
-    // is exactly the source text — no ordinary spaces sneak in around pills.
-    expect(visibleText(tree.toJSON()).split(VERSE_PILL_PAD).join('')).toBe(source);
+    // is exactly the source text, but for the dash of a range — no ordinary spaces sneak in around pills.
+    expect(visibleText(tree.toJSON()).split(VERSE_PILL_PAD).join('')).toBe(source.replace('11-12', '11–12'));
   });
 
   it('uses a non-breaking glue character, never a word space', () => {
@@ -100,10 +100,10 @@ describe('RichMessageText verse pills', () => {
       .findAllByType(Text)
       .filter((node: any) => node.props.accessibilityRole === 'button');
     expect(pills.map((node: any) => shownIn(node))).toEqual([
-      `${VERSE_PILL_PAD}Acts 5-7${VERSE_PILL_PAD}`,
+      `${VERSE_PILL_PAD}Acts 5–7${VERSE_PILL_PAD}`,
     ]);
     expect(visibleText(tree.toJSON()).split(VERSE_PILL_PAD).join('')).toBe(
-      'Acts 5-7 is not theoretical.',
+      'Acts 5–7 is not theoretical.',
     );
   });
 });
