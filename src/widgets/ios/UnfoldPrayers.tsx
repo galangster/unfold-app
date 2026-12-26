@@ -57,6 +57,8 @@ type PrayersEnvironment = Omit<WidgetEnvironment, 'widgetFamily'> & {
   taps?: boolean;
   /** Shown in the gallery, which other people may be looking at too. */
   preview?: boolean;
+  /** iOS is covering what is private, as on a locked phone. */
+  redacted?: boolean;
 };
 
 const PrayersWidget = (props: Partial<PrayersProps>, environment: PrayersEnvironment) => {
@@ -160,8 +162,10 @@ const PrayersWidget = (props: Partial<PrayersProps>, environment: PrayersEnviron
   const isPainted = environment.widgetRenderingMode !== 'accented' && environment.showsContainerBackground !== false;
   const isLight = environment.colorScheme === 'light' && isPainted;
   // The small size also stands on an iPad's Lock Screen, in StandBy and in a car,
-  // where anyone can see it. As on the Lock Screen, no words of a prayer there.
+  // where anyone can see it. As on the Lock Screen, no words of a prayer there,
+  // nor on any size that iOS shows while the phone is locked.
   const isInOpen =
+    environment.redacted === true ||
     environment.widgetRenderingMode === 'vibrant' ||
     (environment.widgetRenderingMode !== 'accented' && environment.showsContainerBackground === false);
   const wordsOf = (light: PrayerLight) => (isInOpen ? '' : light.words);

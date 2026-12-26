@@ -106,6 +106,8 @@ struct PictureView: View {
     values["height"] = Double(entry.size.height)
     values["textScale"] = Double(hundred) / 100
     values["preview"] = entry.isPreview
+    // iOS covers text marked as private on a locked phone, but not what VoiceOver says.
+    values["redacted"] = environment.redactionReasons.contains(.privacy)
     // Buttons work in widgets from iOS 17 on.
     if #available(iOS 17.0, *) {
       values["taps"] = true

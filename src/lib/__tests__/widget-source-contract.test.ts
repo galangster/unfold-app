@@ -128,6 +128,11 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
     expect(count(pbxproj, `/* ${folder} */`)).toBe(3);
   });
 
+  it('tells the layout when iOS covers what is private, since VoiceOver would still say it', () => {
+    const swift = fs.readFileSync(path.join(targetDir, 'PictureWidget.swift'), 'utf-8');
+    expect(swift).toContain('values["redacted"] = environment.redactionReasons.contains(.privacy)');
+  });
+
   it('draws By heart and Prayer lights anew at midnight, however late iOS reloads it', () => {
     const swift = fs.readFileSync(path.join(targetDir, 'PictureWidget.swift'), 'utf-8');
     expect(swift).toContain('PictureEntry(date: midnight, size: entry.size, stored: entry.stored)');

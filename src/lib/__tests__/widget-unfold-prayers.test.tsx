@@ -157,6 +157,7 @@ describe('privacy', () => {
 
   it.each([
     ['an iPad’s Lock Screen', { widgetRenderingMode: 'vibrant' }],
+    ['a locked phone', { redacted: true }],
     ['StandBy and a car', { widgetRenderingMode: 'fullColor', showsContainerBackground: false }],
   ])('has no word of a prayer on %s, seen or spoken', (_place, environment) => {
     for (const family of HOME) {
