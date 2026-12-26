@@ -11,10 +11,9 @@ const between = (source: string, from: string, to: string) => {
   return source.slice(start, end);
 };
 
-it('stands under both of Today’s empty states', () => {
-  const card = src('components/home/DevotionalCard.tsx');
-  expect(between(card, 'function FirstTimeEmptyState', '\n}\n')).toContain('<FeelingDoor');
-  expect(between(card, 'function ReturningEmptyState(', '\n}\n')).toContain('<FeelingDoor');
+it('is behind each need on Today, and in its list of everything', () => {
+  expect(src('components/home/TodayBoxes.tsx')).toContain("router.push({ pathname: '/feelings', params: { feeling } })");
+  expect(src('lib/today-boxes.ts')).toContain("way: { to: '/feelings' }");
 });
 
 it('has a row on You', () => {

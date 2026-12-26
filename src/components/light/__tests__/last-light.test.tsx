@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SKY_FIGURES } from '@/lib/sky-figures';
 
 const mockHow = jest.fn();
@@ -26,8 +27,8 @@ const { DaySky } = jest.requireActual<typeof import('@/components/light/DaySky')
 
 let tree: ReactTestRenderer;
 /** How much of the last light there is in the first frame. */
-const first = (open: boolean) => {
-  act(() => { tree = create(<DaySky width={390} height={300} figure={SKY_FIGURES[0]} kept={[true, false]} dawn="rests" open={open} />); });
+const first = (open: boolean, land: ReactNode = <View />) => {
+  act(() => { tree = create(<DaySky width={390} height={300} figure={SKY_FIGURES[0]} kept={[true, false]} dawn="rests" open={open}>{land}</DaySky>); });
   const light = tree.root.find((node) => (node.type as unknown) === 'AnimatedView' && node.props.testID === 'last-light');
   return (StyleSheet.flatten(light.props.style) as { opacity: number }).opacity;
 };
@@ -37,6 +38,12 @@ it('waits for the land that is to stand in front of it', () => {
   expect(first(true)).toBe(0);
   // Skipped under Reduce Motion, it would show before the land again.
   expect(mockHow).toHaveBeenLastCalledWith(expect.objectContaining({ reduceMotion: 'never' }));
+});
+
+it('stays down while there is no land yet', () => {
+  mockHow.mockClear();
+  expect(first(true, null)).toBe(0);
+  expect(mockHow).not.toHaveBeenCalled();
 });
 
 it('is there at once under a horizon of its own', () => {

@@ -34,6 +34,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View: MockView, createAnimatedComponent: (of: unknown) => of },
     Easing: { bezier: curve, inOut: curve, out: curve, in: curve, ease: curve(), quad: curve(), linear: curve(), cubic: curve(), sin: curve() },
     cancelAnimation: jest.fn(),
+    ReduceMotion: { Never: 'never', System: 'system' },
     interpolate: (at: number, from: number[], to: number[]) => (at <= from[0] ? to[0] : to[to.length - 1]),
     useAnimatedProps: (make: () => object) => make(),
     useAnimatedStyle: (make: () => object) => make(),
