@@ -18,6 +18,8 @@ import { SETTINGS_TITLES } from './settings-sections';
 import { Touch } from '@/lib/haptics';
 import { Type } from '@/constants/typography';
 
+const LOOK_INSET = Spacing['2.5'];
+
 type Part = 'name' | 'look' | 'talk';
 
 /** Everything that makes the companion the reader's own: its name, how it looks and how it talks. */
@@ -51,11 +53,11 @@ export function CompanionPersonalitySection() {
             </View>
           </SettingsReveal>
         )}
-        <SettingsRow {...row('look')} icon={SparkleIcon} label={`How ${companionName ?? 'your Companion'} looks`} detail="Color and halo" />
+        <SettingsRow {...row('look')} icon={SparkleIcon} label={`How ${companionName ?? 'your Companion'} looks`} detail="Shape, color and halo" />
         {open === 'look' && (
           <SettingsReveal>
             <View style={styles.look}>
-              <CompanionLookOptions />
+              <CompanionLookOptions inset={LOOK_INSET} />
             </View>
           </SettingsReveal>
         )}
@@ -92,6 +94,6 @@ export function CompanionPersonalitySection() {
 const styles = StyleSheet.create({
   reveal: { padding: Spacing['4'] },
   // Narrow at the sides, so that all six colors stay on one line of a phone 390 points wide.
-  look: { paddingVertical: Spacing['3'], paddingHorizontal: Spacing['2.5'] },
+  look: { paddingVertical: Spacing['3'], paddingHorizontal: LOOK_INSET },
   description: { ...Type.read.text.footnote, paddingHorizontal: Spacing['4'], paddingTop: Spacing['4'] },
 });

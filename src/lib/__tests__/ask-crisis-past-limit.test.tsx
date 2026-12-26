@@ -14,7 +14,9 @@ const mockQuota = { remaining: 0 };
 const mockIncrement = jest.fn();
 const mockSend = jest.fn();
 const mockRegenerate = jest.fn();
-const mockChat: { messages: Message[] } = { messages: [] };
+const mockChat: { messages: Message[]; isStreaming: boolean } = { messages: [], isStreaming: false };
+const mockCalm = { reducedMotion: true };
+const mockThinksInPlace: { isOn?: boolean } = {};
 const mockInput: { onSend?: (text: string) => boolean } = {};
 const mockRetry = new Map<string, () => void>();
 
@@ -45,7 +47,7 @@ jest.mock('@/hooks/useAdaptiveLayout', () => ({
     width: 390, height: 844, insetTop: 47, insetBottom: 34, insetLeft: 0, insetRight: 0,
   }),
 }));
-jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: true }) }));
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => mockCalm }));
 jest.mock('@/hooks/usePremiumAccessPolicy', () => ({ usePremiumAccessPolicy: () => 'denied' }));
 jest.mock('@/lib/theme', () => ({
   useTheme: () => ({ isDark: false, colors: new Proxy({}, { get: () => '#888888' }) }),
@@ -70,7 +72,7 @@ jest.mock('@/lib/use-companion-chat', () => ({
   useCompanionChat: () => ({
     messages: mockChat.messages,
     activeConversationId: 'a',
-    isStreaming: false,
+    isStreaming: mockChat.isStreaming,
     activeRequestCompanionId: null,
     suggestions: [],
     sendMessage: mockSend,
@@ -82,6 +84,13 @@ jest.mock('@/lib/use-companion-chat', () => ({
   }),
 }));
 jest.mock('@/components/icons', () => ({ CrownIcon: () => null, List: () => null, NotePencil: () => null, SidebarSimpleIcon: () => null }));
+jest.mock('@/components/companion/ThinksInPlace', () => ({
+  ThinksInPlace: ({ children }: { children: React.ReactNode }) => children,
+  ThoughtProvider: ({ isOn, children }: { isOn: boolean; children: React.ReactNode }) => {
+    mockThinksInPlace.isOn = isOn;
+    return children;
+  },
+}));
 jest.mock('@/components/companion/CompanionActionsSheet', () => ({ CompanionActionsSheet: () => null }));
 jest.mock('@/components/companion/CompanionActionCard', () => ({ CompanionActionCard: () => null }));
 jest.mock('@/components/companion/RichMessageText', () => ({ plainReply: (text: string) => text }));
@@ -254,5 +263,29 @@ describe('Ask crisis conversation past the daily limit', () => {
     render();
     expect(await send(PLAIN_TEXT)).toBe(true);
     expect(mockIncrement).not.toHaveBeenCalled();
+  });
+});
+
+describe('where the companion thinks', () => {
+  const first: Message[] = [
+    { id: 'u1', role: 'user', content: PLAIN_TEXT, status: 'complete' },
+    { id: 'c1', role: 'companion', content: '', status: 'pending' },
+  ];
+  afterEach(() => {
+    act(() => { mounted.splice(0).forEach((tree) => tree.unmount()); });
+    Object.assign(mockChat, { messages: [], isStreaming: false });
+    mockCalm.reducedMotion = true;
+  });
+
+  it.each([
+    ['where the first answer appears', first, true, false, true],
+    ['in the toolbar once it is written', first, false, false, false],
+    ['in the toolbar for later answers', [...first, ...first.map((message) => ({ ...message, id: `${message.id}b` }))], true, false, false],
+    ['in the toolbar with Reduce Motion', first, true, true, false],
+  ])('is %s', (_where, messages, isStreaming, reducedMotion, isOn) => {
+    Object.assign(mockChat, { messages, isStreaming });
+    mockCalm.reducedMotion = reducedMotion;
+    render();
+    expect(mockThinksInPlace.isOn).toBe(isOn);
   });
 });

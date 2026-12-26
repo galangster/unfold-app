@@ -61,6 +61,7 @@ import { CompanionReadingPage } from '@/components/companion/CompanionReadingPag
 import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { CompanionEmptyState } from '@/components/companion/CompanionEmptyState';
+import { ThinksInPlace, ThoughtProvider } from '@/components/companion/ThinksInPlace';
 import { CompanionPresence } from '@/components/companion/CompanionPresence';
 import { StepAside } from '@/components/companion/StepAside';
 import { CompanionPassageStart } from '@/components/companion/CompanionPassageStart';
@@ -77,7 +78,6 @@ import type { ActionCardHandlers } from '@/components/companion/CompanionActionC
 import { plainReply } from '@/components/companion/RichMessageText';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { ASKABLE_ACTION_IDS, useCompanionActions } from '@/lib/companion-actions/use-companion-actions';
-import type { CompanionForm } from '@/lib/companion-forms';
 import type { CompanionMood } from '@/lib/companion-life';
 import { signalCompanion } from '@/lib/companion-signal';
 import { CompanionTalkSheet, useCompanionLabel, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
@@ -766,6 +766,9 @@ export default function CompanionScreen() {
     ? toolbarHeight + faceMiddle - TOOLBAR_PADDING_TOP - HEADER_COMPANION_SIZE / 2
     : null;
   const last = messages[messages.length - 1];
+  // It thinks through the first reply where the words will be. From then on it stays in the toolbar.
+  const placeOfThought = useSharedValue<{ x: number; y: number } | null>(null);
+  const thinksInPlace = messages.length <= 2 && isStreaming && isFocused && !reducedMotion && !isSavingPower;
   const isSpeaking = last?.role === 'companion' && last.content.length > 0;
   // Read again only when the reader says something, not at every word of a reply.
   // Only the companion's face waits for it, so the chat is drawn first.
@@ -779,10 +782,10 @@ export default function CompanionScreen() {
   );
   // How it stands there: near and quiet in hard times, asleep late at night,
   // all ears while the reader writes, and otherwise itself.
-  const presence = useMemo((): { mood?: CompanionMood; form?: CompanionForm } => {
+  const presence = useMemo((): { mood?: CompanionMood } => {
     if (inCrisis) return { mood: 'tender' };
     if (writing || last?.action?.state === 'asking') return { mood: 'listening' };
-    if (isEmpty && isLateAt(calendarNow)) return { mood: 'sleepy', form: 'moon' };
+    if (isEmpty && isLateAt(calendarNow)) return { mood: 'sleepy' };
     return {};
   }, [inCrisis, writing, last?.action?.state, isEmpty, calendarNow]);
   const showDailyLimit = !isPremium && dailyRemaining < FREE_COMPANION_DAILY_LIMIT;
@@ -872,60 +875,61 @@ export default function CompanionScreen() {
         {/* The companion opens how it talks. Its face follows the choice. The
             button goes where the face goes, for a finger and for VoiceOver. */}
         <View style={{ width: HEADER_COMPANION_SIZE, height: HEADER_COMPANION_SIZE }}>
-          <CompanionPresence
-            toolbarSize={HEADER_COMPANION_SIZE}
-            pageSize={PAGE_COMPANION_SIZE}
-            drop={companionDrop}
-            reducedMotion={reducedMotion}
-          >
-            <PressScale
-              testID="companion-talk-button"
-              onPress={(event) => {
-                // Up close it answers the finger. In the toolbar, where it is
-                // small, it opens what makes it the reader's own.
-                if (companionDrop !== null && !screenReaderOn && !reducedMotion && !isSavingPower) {
-                  Touch.soft();
-                  signalCompanion({ reaction: 'poke', fromX: event.nativeEvent.locationX / PAGE_COMPANION_SIZE * 2 - 1 });
-                  return;
-                }
-                Touch.tap();
-                setTalkOpen(true);
-              }}
-              onLongPress={() => {
-                Touch.press();
-                setTalkOpen(true);
-              }}
-              // Up close a tap only answers the finger, so the way in is an action of its own too.
-              accessibilityActions={OPEN_TALK}
-              onAccessibilityAction={() => {
-                Touch.tap();
-                setTalkOpen(true);
-              }}
-              activeOpacity={PressOpacity.none}
-              accessibilityRole="button"
-              accessibilityLabel={isStreaming ? `${companionLabel} is replying` : talkTitle}
-              accessibilityHint="Opens how your companion looks and talks"
-              // Only while replying, or every finished reply would read out the
-              // button's own name.
-              accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}
+          <ThinksInPlace place={placeOfThought} size={HEADER_COMPANION_SIZE}>
+            <CompanionPresence
+              toolbarSize={HEADER_COMPANION_SIZE}
+              pageSize={PAGE_COMPANION_SIZE}
+              drop={companionDrop}
+              reducedMotion={reducedMotion}
             >
-              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <CompanionOrb
-                  accentColor={colors.accent}
-                  size={PAGE_COMPANION_SIZE}
-                  expression={companionPersonality}
-                  mood={presence.mood}
-                  form={presence.form}
-                  thinking={isStreaming && !isSpeaking}
-                  talking={isStreaming && isSpeaking}
-                  gaze={writing ? LOOKING_AT_THE_FIELD : null}
-                  responds
-                  greets
-                  active={isFocused && !drawerOpen && !talkOpen && !actionsOpen}
-                />
-              </View>
-            </PressScale>
-          </CompanionPresence>
+              <PressScale
+                testID="companion-talk-button"
+                onPress={(event) => {
+                  // Up close it answers the finger. In the toolbar, where it is
+                  // small, it opens what makes it the reader's own.
+                  if (companionDrop !== null && !screenReaderOn && !reducedMotion && !isSavingPower) {
+                    Touch.soft();
+                    signalCompanion({ reaction: 'poke', fromX: event.nativeEvent.locationX / PAGE_COMPANION_SIZE * 2 - 1 });
+                    return;
+                  }
+                  Touch.tap();
+                  setTalkOpen(true);
+                }}
+                onLongPress={() => {
+                  Touch.press();
+                  setTalkOpen(true);
+                }}
+                // Up close a tap only answers the finger, so the way in is an action of its own too.
+                accessibilityActions={OPEN_TALK}
+                onAccessibilityAction={() => {
+                  Touch.tap();
+                  setTalkOpen(true);
+                }}
+                activeOpacity={PressOpacity.none}
+                accessibilityRole="button"
+                accessibilityLabel={isStreaming ? `${companionLabel} is replying` : talkTitle}
+                accessibilityHint="Opens how your companion looks and talks"
+                // Only while replying, or every finished reply would read out the
+                // button's own name.
+                accessibilityLiveRegion={isStreaming ? 'polite' : 'none'}
+              >
+                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <CompanionOrb
+                    accentColor={colors.accent}
+                    size={PAGE_COMPANION_SIZE}
+                    expression={companionPersonality}
+                    mood={presence.mood}
+                    thinking={isStreaming && !isSpeaking}
+                    talking={isStreaming && isSpeaking}
+                    gaze={writing ? LOOKING_AT_THE_FIELD : null}
+                    responds
+                    greets
+                    active={isFocused && !drawerOpen && !talkOpen && !actionsOpen}
+                  />
+                </View>
+              </PressScale>
+            </CompanionPresence>
+          </ThinksInPlace>
         </View>
 
         <View
@@ -968,33 +972,35 @@ export default function CompanionScreen() {
         </View>
       ) : (
         <View style={{ flex: 1 }}>
-          <FlatList
-            // Each conversation gets its own list, so one never opens at the
-            // place another was scrolled to.
-            key={activeConversationId}
-            ref={listRef}
-            data={invertedMessages}
-            onScrollToIndexFailed={handleSeekFailed}
-            renderItem={renderItem}
-            keyExtractor={keyExtractor}
-            inverted
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="always"
-            initialNumToRender={initialRows}
-            maxToRenderPerBatch={10}
-            windowSize={11}
-            removeClippedSubviews
-            onScroll={handleScroll}
-            onScrollBeginDrag={onScrollBeginDrag}
-            maintainVisibleContentPosition={maintainVisibleContentPosition}
-            scrollEventThrottle={100}
-            contentContainerStyle={{
-              // Inverted: this is the top, where text fades under the header.
-              paddingBottom: Spacing['6'],
-              paddingTop: Spacing['2'],
-              ...askFrameStyle,
-            }}
-          />
+          <ThoughtProvider place={placeOfThought} isOn={thinksInPlace}>
+            <FlatList
+              // Each conversation gets its own list, so one never opens at the
+              // place another was scrolled to.
+              key={activeConversationId}
+              ref={listRef}
+              data={invertedMessages}
+              onScrollToIndexFailed={handleSeekFailed}
+              renderItem={renderItem}
+              keyExtractor={keyExtractor}
+              inverted
+              keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps="always"
+              initialNumToRender={initialRows}
+              maxToRenderPerBatch={10}
+              windowSize={11}
+              removeClippedSubviews
+              onScroll={handleScroll}
+              onScrollBeginDrag={onScrollBeginDrag}
+              maintainVisibleContentPosition={maintainVisibleContentPosition}
+              scrollEventThrottle={100}
+              contentContainerStyle={{
+                // Inverted: this is the top, where text fades under the header.
+                paddingBottom: Spacing['6'],
+                paddingTop: Spacing['2'],
+                ...askFrameStyle,
+              }}
+            />
+          </ThoughtProvider>
           <MessageListTopFade />
           {awayFromLatest && (
             <ScrollToLatestButton onPress={scrollToLatest} reducedMotion={reducedMotion} />

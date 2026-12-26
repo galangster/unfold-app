@@ -140,7 +140,7 @@ import {
 } from '@/lib/onboarding-step-helpers';
 import { StudyBookList } from '@/components/onboarding/StudyBookList';
 import { MultiSelectPills } from '@/components/onboarding/MultiSelectPills';
-import { MeetCompanion } from '@/components/onboarding/MeetCompanion';
+import { MeetCompanion, type MeetingPage } from '@/components/onboarding/MeetCompanion';
 import { DevotionalSegue } from '@/components/onboarding/DevotionalSegue';
 import { ReadDevotionalStep } from '@/components/onboarding/ReadDevotionalStep';
 import { OnboardingCelebration } from '@/components/onboarding/OnboardingCelebration';
@@ -609,6 +609,7 @@ function OnboardingFlow() {
       ?? resolveCompanionDisplayName(existingUser?.companionName, useUnfoldStore.getState().companionName)
       ?? '',
   );
+  const [meetingPage, setMeetingPage] = useState<MeetingPage>('look');
   const [companionPersonality, setCompanionPersonality] = useState(() =>
     resolveCompanionPersonality(restoredDraft?.companionPersonality ?? existingUser?.companionPersonality),
   );
@@ -1828,6 +1829,11 @@ function OnboardingFlow() {
 
     if (askingForReminder) {
       setAskingForReminder(false);
+      return;
+    }
+
+    if (currentStepId === 'featureSummary' && meetingPage === 'manner') {
+      setMeetingPage('look');
       return;
     }
 
@@ -3160,6 +3166,8 @@ function OnboardingFlow() {
     if (step.type === 'featureSummary') {
       return (
         <MeetCompanion
+          page={meetingPage}
+          onPageChange={setMeetingPage}
           colors={colors}
           companionName={companionNameInput}
           onCompanionNameChange={setCompanionNameInput}

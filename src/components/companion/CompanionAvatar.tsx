@@ -41,7 +41,7 @@ export interface CompanionAvatarProps {
   /** How it feels. `expression` is its resting face, and this wins over it. */
   mood?: CompanionMood;
   expression?: CompanionExpression;
-  /** What it has become. */
+  /** What it has become. Otherwise it has the shape its reader chose. */
   form?: CompanionForm;
   /** Three pearls, while it finds its words. */
   thinking?: boolean;
@@ -100,7 +100,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   size,
   mood,
   expression = 'gentle',
-  form = 'pearl',
+  form,
   thinking = false,
   talking = false,
   gaze = null,
@@ -140,7 +140,8 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   const momentTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(momentTimer.current), []);
 
-  const wishedForm = moment?.form ?? form;
+  // Light needs no picture, so it is that until the shapes are here.
+  const wishedForm = shapes ? moment?.form ?? form ?? own.shape : 'pearl';
   const wishedMood = moment?.mood ?? mood ?? (idleStyle === 'listening' ? 'listening' : expression);
   const voice = Number.isFinite(listeningLevel) ? Math.max(0, Math.min(1, listeningLevel)) : 0;
   const gazeX = gaze?.x ?? null;
@@ -167,6 +168,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   useEffect(() => { drawnOn.value = canvas; }, [canvas, drawnOn]);
 
   const isSmall = size <= SMALL;
+  const hasShapes = shapes !== null;
   const onFrame = useCallback((frame: FrameInfo) => {
     'worklet';
     const now = wished.value;
@@ -174,7 +176,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
       simulation.value = { life: createCompanionLife(now.form, now.mood, now.thinking, seed), waited: 0, heard: 0 };
     }
     const running = simulation.value;
-    const finger = between?.value ?? null;
+    const finger = hasShapes ? between?.value ?? null : null;
     const isNew = heard.value.count !== running.heard;
     running.waited += (frame.timeSincePreviousFrame ?? 16) / 1000;
     const isSlow = isSmall || (finger === null && !isNew && isCompanionResting(running.life, now));
@@ -189,7 +191,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
     const held: CompanionBetween | null = finger === null ? null : { from: FORM[finger.from], to: FORM[finger.to], k: finger.k };
     stepCompanionLife(running.life, now, dt, held);
     uniforms.value = companionUniforms(running.life, drawnOn.value);
-  }, [between, drawnOn, heard, isSmall, seed, simulation, uniforms, wished]);
+  }, [between, drawnOn, hasShapes, heard, isSmall, seed, simulation, uniforms, wished]);
   const frames = useFrameCallback(onFrame, false);
 
   useEffect(() => {
@@ -226,7 +228,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   const source = companionEffect();
   return (
     <View pointerEvents="none" style={{ width: size, height: size, overflow: 'visible' }}>
-      {source && picture && (shapes || wish.form === FORM.pearl) ? (
+      {source && picture ? (
         <Canvas style={{ position: 'absolute', left, top, width: side, height: side }}>
           <Fill>
             <Shader source={source} uniforms={uniforms}>

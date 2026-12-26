@@ -451,6 +451,8 @@ describe('optional questions about the reader’s life', () => {
 // "the companion should be named what the user named it in the beginning".
 describe('companion name', () => {
   type MeetingProps = {
+    page: string;
+    onPageChange: (page: string) => void;
     companionName: string;
     onCompanionNameChange: (name: string) => void;
     onContinue: () => void;
@@ -489,6 +491,18 @@ describe('companion name', () => {
     });
 
     expect(mockStoreState.setCompanionName).toHaveBeenLastCalledWith('Selah');
+  });
+
+  it('goes back from how it talks to how it looks, and only then to the step before', async () => {
+    const screen = await openAt('featureSummary');
+    expect(meetingProps().page).toBe('look');
+    await act(async () => { meetingProps().onPageChange('manner'); });
+    expect(meetingProps().page).toBe('manner');
+
+    const meetings = mockMeetCompanion.mock.calls.length;
+    await act(async () => { findByLabel(screen, 'Go back')[0].props.onPress(); });
+    expect(meetingProps().page).toBe('look');
+    expect(mockMeetCompanion.mock.calls.length).toBeGreaterThan(meetings);
   });
 
   it('keeps no name, not the default, when the reader leaves the field empty', async () => {

@@ -11,7 +11,8 @@ export default function YouLayout() {
       }}
     >
       <Stack.Screen name="index" options={ScreenChange.fade} />
-      <Stack.Screen name="settings" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
+      {/* The companion is slid from shape to shape here, so only the edge of the page goes back. */}
+      <Stack.Screen name="settings" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: false }} />
       <Stack.Screen name="bible-translations" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
       <Stack.Screen name="announce" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
       <Stack.Screen name="gifts" options={{ animation: 'ios_from_right', gestureEnabled: true }} />

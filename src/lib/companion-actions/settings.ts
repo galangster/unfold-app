@@ -2,8 +2,18 @@
 import { onIPad } from '@/lib/adaptive-layout';
 import { DEVICE_WORD } from '@/lib/device-word';
 import { ACCENT_THEMES, type AccentThemeId } from '@/constants/colors';
-import { COMPANION_HALOS, COMPANION_TONE_NAMES, useCompanionLook, type CompanionHalo, type CompanionTone } from '@/lib/companion-look';
-import { COMPANION_FORMS, type CompanionForm } from '@/lib/companion-forms';
+import {
+  COMPANION_HALOS,
+  COMPANION_SHAPES,
+  COMPANION_SHAPE_LABELS,
+  COMPANION_TONE_LABELS,
+  COMPANION_TONE_NAMES,
+  useCompanionLook,
+  type CompanionHalo,
+  type CompanionShape,
+  type CompanionTone,
+} from '@/lib/companion-look';
+import { COMPANION_FORM_SHAPES, COMPANION_FORMS, type CompanionForm } from '@/lib/companion-forms';
 import { COMPANION_PERSONALITIES, resolveCompanionPersonality, type CompanionPersonality } from '@/lib/companion-personality';
 import { commitDailyReminderSetting, requestNotificationPermissions } from '@/lib/notifications';
 import { chooseYear, useYearChoice, YEAR_KEEP_WORDS, YEAR_KEEPS, type YearEaster, type YearKeep } from '@/lib/church-year-choice';
@@ -72,6 +82,7 @@ const DEPTHS = [{ label: 'Keep it simple', value: 'simple' }, { label: 'A good b
 const TRANSLATIONS = [{ label: 'BSB', value: 'BSB' }, { label: 'KJV', value: 'KJV' }] as const;
 const SIZE_LABELS: Record<FontSize, string> = { small: 'Small', medium: 'Medium', large: 'Large', xlarge: 'Extra large', xxlarge: 'Largest' };
 const SIZES = Object.keys(FONT_SIZE_VALUES) as FontSize[];
+const nameOf = (form: CompanionForm) => (form in COMPANION_SHAPE_LABELS ? COMPANION_SHAPE_LABELS[form as CompanionShape] : cap(form));
 const HALO_LABELS: Record<CompanionHalo, string> = { ring: 'Ring', twin: 'Two rings', stars: 'Stars', laurel: 'Laurel' };
 const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -286,9 +297,15 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
     read: () => resolveCompanionPersonality(user()?.companionPersonality), write: (companionPersonality) => update({ companionPersonality }),
     text: (_label, value) => (value === 'thoughtful' ? 'I’ll bring my questions.' : value === 'encouraging' ? 'I’m with you. Let’s go.' : 'Softly, then.'),
   }),
+  setting<CompanionShape>({
+    id: 'companion.shape', group: 'companion', icon: 'spark', title: 'Your shape', example: 'Be a star from now on',
+    ask: 'What shall I be from now on?', choices: COMPANION_SHAPES.map((value) => ({ label: COMPANION_SHAPE_LABELS[value], value })),
+    read: () => useCompanionLook.getState().shape, write: (shape) => useCompanionLook.getState().setShape(shape),
+    text: () => 'This feels like me.',
+  }),
   setting<CompanionTone>({
-    id: 'companion.tone', group: 'companion', icon: 'palette', title: 'Your color', example: 'Turn rose',
-    ask: 'What color am I?', choices: COMPANION_TONE_NAMES.map((value) => ({ label: cap(value), value })),
+    id: 'companion.tone', group: 'companion', icon: 'palette', title: 'Your color', example: 'Turn blue',
+    ask: 'What color am I?', choices: COMPANION_TONE_NAMES.map((value) => ({ label: COMPANION_TONE_LABELS[value], value })),
     read: () => useCompanionLook.getState().tone, write: (tone) => useCompanionLook.getState().setTone(tone),
     text: (label) => `How do I look in ${label.toLowerCase()}?`,
   }),
@@ -296,7 +313,9 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
     id: 'companion.halo', group: 'companion', icon: 'spark', title: 'Your halo', example: 'Give yourself a laurel halo',
     ask: 'Which halo suits me?', choices: COMPANION_HALOS.map((value) => ({ label: HALO_LABELS[value], value })),
     read: () => useCompanionLook.getState().halo, write: (halo) => useCompanionLook.getState().setHalo(halo),
-    text: () => 'I like it up here.',
+    text: () => (COMPANION_FORM_SHAPES[useCompanionLook.getState().shape].halo
+      ? 'I like it up here.'
+      : `I’ll keep it. ${COMPANION_SHAPE_LABELS[useCompanionLook.getState().shape]} shines without a halo, so you’ll see it in another shape.`),
   }),
   {
     id: 'companion.turn', group: 'companion', icon: 'spark', title: 'Turn into something', example: 'Turn into a star',
@@ -304,9 +323,11 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
       const next = COMPANION_FORMS.find((name) => name === form);
       if (!next) {
         const names = COMPANION_FORMS.filter((name) => name !== 'pearl');
-        return choose('companion.turn', 'Turn into something', 'Watch this. What shall I be?', names.map((name) => ({ label: cap(name), value: name })), 'form');
+        return choose('companion.turn', 'Turn into something', 'Watch this. What shall I be?', names.map((name) => ({ label: nameOf(name), value: name })), 'form');
       }
-      return { state: 'dismissed', text: next === 'pearl' ? 'Just me again.' : 'Ta-da.', title: cap(next), form: next as CompanionForm, mood: 'playful' };
+      // Itself is the shape its reader chose.
+      const becomes = next === 'pearl' ? useCompanionLook.getState().shape : next;
+      return { state: 'dismissed', text: next === 'pearl' ? 'Just me again.' : 'Ta-da.', title: nameOf(becomes), form: becomes, mood: 'playful' };
     },
   },
   {

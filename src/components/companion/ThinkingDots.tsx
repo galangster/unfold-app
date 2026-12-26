@@ -18,6 +18,7 @@ import { Leading } from '@/constants/fonts';
 import { Radius } from '@/constants/radius';
 import { Spacing } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { PlaceOfThought, usePlaceOfThought } from './ThinksInPlace';
 
 const DOTS = [0, 1, 2] as const;
 const DOT = Spacing['1.5'];
@@ -37,14 +38,17 @@ export function ThinkingDots({ moving, testID }: { moving: boolean; testID?: str
   const { colors } = useTheme();
   const breath = useSharedValue(0);
   const reducedMotion = useReducedMotion();
+  const thought = usePlaceOfThought();
 
   useEffect(() => {
-    if (!moving || reducedMotion) return;
+    if (!moving || reducedMotion || thought) return;
     breath.value = 0;
     breath.value = withRepeat(withTiming(1, { duration: Loop.breath, easing: Ease.steady }), -1);
     return () => cancelAnimation(breath);
-  }, [breath, moving, reducedMotion]);
+  }, [breath, moving, reducedMotion, thought]);
 
+  // The companion itself comes to think here.
+  if (thought) return <View testID={testID}><PlaceOfThought {...thought} height={styles.row.height} /></View>;
   return (
     <View testID={testID} style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {DOTS.map((place) => <Dot key={place} place={place} breath={breath} color={colors.accent} />)}
