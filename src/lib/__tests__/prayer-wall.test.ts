@@ -1,6 +1,6 @@
-import { FADES, firstRow, lampSeed, nearMiddle, nearSill, scrollTo, wallHeight, wallLayout } from '@/lib/prayer-wall';
+import { FADES, firstRow, lampSeed, NICHE, nearMiddle, nearSill, scrollTo, wallHeight, wallLayout } from '@/lib/prayer-wall';
 
-const lay = (width: number, height: number, lineHeight = width >= 600 ? 24 : 20) => wallLayout({ width, height, top: 104, lineHeight, gutter: 20 });
+const lay = (width: number, height: number, lineHeight = width >= 600 ? 24 : 20, sides = { left: 0, right: 0 }) => wallLayout({ width, height, sides, top: 104, lineHeight, gutter: 20 });
 const PAGES = [[320, 568], [375, 667], [402, 874], [440, 956], [669, 750], [750, 669], [1024, 1366], [1366, 1024]] as const;
 
 describe.each(PAGES)('a page of %d by %d', (width, height) => {
@@ -23,6 +23,35 @@ describe.each(PAGES)('a page of %d by %d', (width, height) => {
     expect(nearMiddle(wall, 1)).toBeLessThanOrEqual(nearMiddle(wall, 0));
     expect(nearSill(wall, 1)).toBeLessThan(height * 0.48);
   });
+});
+
+it.each([
+  ['a closed iPhone Duo', 466, 678, { left: 0, right: 84 }],
+  ['a page on its side with a wide inset', 678, 466, { left: 0, right: 84 }],
+  ['a page with a wide inset on the left', 466, 678, { left: 84, right: 0 }],
+] as const)('stands clear of the side on %s', (_, width, height, sides) => {
+  const wall = lay(width, height, 20, sides);
+  const end = wall.left + wall.cell.width * wall.columns;
+  expect(wall.left).toBeGreaterThanOrEqual(sides.left + 19.9);
+  expect(end).toBeLessThanOrEqual(width - sides.right - 19.9);
+  // The lamp that is stood before is in the middle of the same room.
+  expect(wall.middle).toBeCloseTo((wall.left + end) / 2);
+  expect(wall.middle).toBeCloseTo((sides.left + width - sides.right) / 2);
+  // Its neighbours' light is out before the side begins, and whole over the wall's own niches.
+  const [out, whole, goes, gone] = wall.sideFades;
+  if (sides.right) expect(gone).toBe(width - sides.right);
+  else expect(goes).toBeGreaterThan(width);
+  if (sides.left) expect(out).toBe(sides.left);
+  else expect(whole).toBeLessThan(0);
+  const beside = ((NICHE.width - NICHE.wide) / 2) * wall.scale;
+  expect(whole).toBeLessThanOrEqual(wall.left + beside + 2);
+  expect(goes).toBeGreaterThanOrEqual(end - beside - 2);
+});
+
+it('gives a low page the smaller lamp', () => {
+  expect(lay(466, 678).low).toBe(true);
+  expect(lay(375, 667).low).toBe(true);
+  expect(lay(402, 874).low).toBe(false);
 });
 
 it('gives large words wider cells', () => {
