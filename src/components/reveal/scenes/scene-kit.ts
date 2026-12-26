@@ -29,7 +29,8 @@ uniform float u_fade;      // the finished reading over all of it, 0 to 1
 uniform float2 u_from;     // where it opens from
 uniform float2 u_finger;
 uniform float u_held;      // a finger is down
-uniform float2 u_rise;     // from where the title waits to where it is read
+uniform float2 u_rise;     // how far the title has come from where it waits
+uniform float2 u_lands;    // how far that is once it lies where it is read
 uniform float4 u_title;    // where the title and its quiet words stand: middle, half size
 uniform float4 u_name;     // the title alone: left, top, right, foot
 uniform float2 u_pair;     // two hands' worth: the leaves of the door, or the two sides of the page
@@ -61,11 +62,13 @@ float4 setOn(float3 picture) {
 // At its very edge a picture runs out into black, so that is left off.
 float pictured(float2 p) { return within(p, float4(1.0, 1.0, u_size - 1.0)); }
 float4 waiting(float2 p) { return setOn(words.eval(p).rgb) * float4(1.0, 1.0, 1.0, u_has.x * pictured(p)); }
-// The title is left out here: it rises to its place by itself.
+// The title is left out here, where it will lie and where it is now: it goes to its place by itself.
 float4 reading(float2 p) {
-  float title = within(p - u_rise, u_name);
+  float title = max(within(p - u_lands, u_name), within(p - u_rise, u_name));
   return setOn(page.eval(p).rgb) * float4(1.0, 1.0, 1.0, u_has.y * pictured(p) * (1.0 - title));
 }
+// 1 while the title is still on its way, 0 once it lies where it is read.
+float toGo() { return smoothstep(0.0, 4.0, length(u_lands - u_rise)); }
 `;
 
 const LOOK = `
@@ -89,6 +92,7 @@ const LIGHT_CARRIED = `
 `;
 
 const TITLE_STANDS = `
+  float apart = toGo();
   float2 on = here - u_rise + ripple;
   float4 title = waiting(on);
   title.a *= within(on, u_name) * mix(clamp(lit, 0.0, 1.0), 1.0, smoothstep(0.0, 0.5, u_open));
@@ -98,6 +102,7 @@ const TITLE_STANDS = `
 const TITLE_LIES_ABOUT = `
   float4 title = float4(u_ink, 0.0);
   float home = smoothstep(0.0, 0.30, u_open);
+  float apart = max(toGo(), 1.0 - home);
   for (int i = 0; i < 4; i++) {
     float4 box = u_chunks[i];
     if (box.z <= box.x) continue;
@@ -130,12 +135,17 @@ const finish = (hush: string) => `
   // Words come up in the light, gold first.
   float4 day = reading(at);
   color = mix(color, mix(day.rgb, u_line, clamp(young, 0.0, 1.0) * 0.6), day.a * clamp(shown, 0.0, 1.0));
-  color = mix(color, title.rgb, title.a);
+  // A title that is still on its way when the reading fades up is gone, with its quiet words, before the one on the page comes.
+  // Crossing over would show it in two places.
+  apart *= u_has.y;
+  float leaves = 1.0 - apart * smoothstep(0.0, 0.5, u_fade);
+  color = mix(color, title.rgb, title.a * leaves);
   float4 small = waiting(here + ripple);
   small.a *= (1.0 - within(here + ripple, u_name)) * quietly * (1.0 - smoothstep(0.0, 0.22, u_open)) * smoothstep(0.45, 0.9, u_told);
-  color = mix(color, small.rgb, small.a);
+  color = mix(color, small.rgb, small.a * leaves);
   // Or the reading comes up in place over a scene that stays as it is.
-  color = mix(color, mix(u_page, page.eval(here).rgb, pictured(here)), u_fade * u_has.y);
+  float comes = 1.0 - apart * within(here - u_lands, u_name) * (1.0 - smoothstep(0.5, 1.0, u_fade));
+  color = mix(color, mix(u_page, page.eval(here).rgb, pictured(here) * comes), u_fade * u_has.y);
   return half4(half3(color + grain(here)), 1.0);
 `;
 
