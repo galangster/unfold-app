@@ -374,6 +374,11 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
 
   if (held !== null && !wish.thinking && held.from !== held.to) holdBetween(life, held, dt);
   else changeShape(life, wish.thinking ? 0 : wish.form, dt);
+  if (!wish.thinking && life.split > 0 && life.change < 1) {
+    // Out of its thoughts it closes straight into its own shape, not into a pearl first.
+    if (life.turnsBack && life.form === FORM.pearl) life.change = Math.min(life.change, life.split);
+    else if (life.from === FORM.pearl) life.change = Math.max(life.change, 1 - life.split);
+  }
   const isChanging = life.change < 1;
   const passed = ease(life.change);
   for (let i = 0; i < 4; i += 1) life.face[i] = FACES[life.from][i] + (FACES[life.form][i] - FACES[life.from][i]) * passed;

@@ -46,6 +46,19 @@ describe('the life of the companion', () => {
     expect(life.scaleX).toBeGreaterThan(0.9);
     expect(life.handLeft[2]).toBeLessThan(0.02);
   });
+
+  it.each([30, 45, 120])('closes straight into its own shape after %s frames of thinking, with no halo of the pearl on the way', (frames) => {
+    const asked = wish({ form: FORM.flame });
+    const life = createCompanionLife(FORM.flame, 0, false, 7);
+    for (let frame = 0; frame < frames; frame += 1) step(life, { ...asked, thinking: true }, 1 / 60);
+    const halos: number[] = [];
+    for (let frame = 0; frame < 40; frame += 1) {
+      step(life, { ...asked, talking: true }, 1 / 60);
+      halos.push(life.halo);
+    }
+    expect(Math.max(...halos)).toBeLessThan(0.05);
+    expect(life.form === FORM.flame ? life.change : 1 - life.change).toBeGreaterThan(0.95);
+  });
 });
 
 describe('its shape', () => {
