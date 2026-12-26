@@ -48,6 +48,7 @@ import { updateSyncedDevotionals, useUnfoldStore } from '@/lib/store';
 import { followSetupReading } from '@/lib/followed-reading';
 import { LightPool } from '@/components/light/LightPool';
 import { useLight } from '@/components/light/useLight';
+import { ListenButton } from '@/components/listening/ListenButton';
 import { Glowing } from '@/constants/light';
 import type { ReactNode } from 'react';
 import { Toast, type ToastAction } from '@/components/ui/Toast';
@@ -2980,6 +2981,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                 onGoToPrayer={handleGoToPrayer}
                 readingProgress={scrollProgress}
                 settled={revealedDay === String(viewingDay)}
+                listen={effectiveDevotionalId ? <ListenButton key={viewingDay} devotionalId={effectiveDevotionalId} day={currentDayData} /> : null}
               />
 
               {/* Amen finishes the day. A finished day keeps its line, a way back and the rest of the day. */}

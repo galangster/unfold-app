@@ -13,6 +13,7 @@ import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useIdleKeepAwake } from '@/hooks/useIdleKeepAwake';
 import { useLampRead } from '@/lib/lamp-read';
+import { useCoversFoot } from '@/lib/floating-floor';
 import { useReaderBars } from '@/hooks/useReaderBars';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -127,6 +128,7 @@ export default function BibleReaderScreen() {
   const [trayHeight, setTrayHeight] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [showNavigator, setShowNavigator] = useState(false);
+  useCoversFoot(showNavigator);
   const [toast, setToast] = useState<{ message: string; made: number } | null>(null);
   /** The verses a note is being written to. They stay these, whatever is tapped or opened meanwhile. */
   const [noteOn, setNoteOn] = useState<NotedVerses | null>(null);

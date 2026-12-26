@@ -114,6 +114,7 @@ jest.mock('../scripture-explain-api', () => ({
   clearScriptureExplainCache: jest.fn(),
 }));
 
+jest.mock('../listening/recordings', () => ({ forgetRecordings: jest.fn() }));
 jest.mock('../bible-api', () => ({
   clearVerseCache: jest.fn(),
 }));
@@ -176,6 +177,7 @@ import { COPY_MEMORY_KEY_PREFIX, rememberCarriedCues, takeCompletionOrdinal } fr
 import { DELETED_SERIES_KEY, rememberDeletedSeries } from '../deleted-series';
 import { LISTENING_DEFAULTS, LISTENING_STORAGE_KEY, useListeningChoices } from '../listening/choices';
 import { useListening } from '../listening/player';
+import { forgetRecordings } from '../listening/recordings';
 import {
   mmkvStorage,
   rotateDeviceId,
@@ -548,6 +550,11 @@ describe('performFullLocalReset', () => {
 
     expect(fenceDuringFirstAwait).toBe(true);
     expect(isLocalResetInProgress()).toBe(false);
+  });
+
+  it('leaves no reading behind that was read aloud', async () => {
+    await performFullLocalReset();
+    expect(forgetRecordings).toHaveBeenCalled();
   });
 
   it('deletes the persisted voice draft audio during a full reset', async () => {

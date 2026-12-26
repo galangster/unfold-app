@@ -1,6 +1,6 @@
 import { MEDITATIONS } from '../library';
 import {
-  beginMeditation, leaveMeditation, mixMeditation, pauseMeditation, placeIn, resumeMeditation, seekMeditation, skipMeditation, useMeditationPlayer,
+  beginMeditation, leaveMeditation, makeWayForVoice, mixMeditation, pauseMeditation, placeIn, resumeMeditation, seekMeditation, skipMeditation, useMeditationPlayer,
 } from '../player';
 import { CALM_MIX, DEFAULT_MIX } from '../mix';
 import { MEDITATION_DEFAULTS, useMeditationChoices } from '../state';
@@ -71,6 +71,16 @@ describe('playing a meditation', () => {
     await settle();
     jest.advanceTimersByTime(5_000);
     expect(now()).toBeCloseTo(35, 0);
+  });
+
+  it('is gone at once for a reading read aloud, also while it goes out', async () => {
+    await begin();
+    leaveMeditation();
+    expect(going()).not.toHaveLength(0);
+    makeWayForVoice();
+    expect(going()).toHaveLength(0);
+    expect(mockRelease).toHaveBeenCalled();
+    expect(state().status).toBe('idle');
   });
 
   it('skips and seeks inside the session only', async () => {

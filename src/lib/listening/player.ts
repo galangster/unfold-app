@@ -2,11 +2,12 @@ import { AppState } from 'react-native';
 import { createAudioPlayer, type AudioStatus } from 'expo-audio';
 import type { AudioPlayer } from 'expo-audio/build/AudioModule.types';
 import { create } from 'zustand';
-import { acquireAudioSession, retryAudioAfterInterruption, type AudioSessionLease } from '@/lib/audio-session-registry';
+import { acquireAudioSession, getAudioSessionSnapshot, outranks, retryAudioAfterInterruption, watchAudioSession, type AudioSessionLease, type AudioSessionOwner } from '@/lib/audio-session-registry';
 import { logger } from '@/lib/logger';
+import { makeWayForVoice } from '@/lib/meditation/player';
 import { useListeningChoices, type Pace } from './choices';
 import { hopFrom, sentenceAt, sentencesOf, type PlacedSentence } from './model';
-import type { Recording } from './source';
+import { isSameDay, type Recording } from './source';
 
 type Status = 'idle' | 'playing' | 'paused' | 'ended';
 
@@ -37,6 +38,8 @@ const OFF = 0.12;
 const UNDER = { level: 0.5, step: 50, comes: 2400, rests: 900, ends: 6000 } as const;
 /** A voice that still says it stands after this long was stopped from outside. Before that it may only be loading or on its way to another place (ms). */
 const STOPPED = 350;
+/** A sound that isn't there after this long won't come (ms). It is on the phone, so it takes a moment at most. */
+const COMES_WITHIN = 10_000;
 const LIGHT_LEVEL = 0.35;
 
 const SOUND = {
@@ -74,6 +77,8 @@ let onLoaded: (() => void) | null = null;
 let onFaded: (() => void) | null = null;
 let fadesTo = 0;
 let away: { remove(): void } | null = null;
+let watching: (() => void) | null = null;
+let late: ReturnType<typeof setTimeout> | null = null;
 
 /** Android stops every timer once the app is out of sight, so nothing may wait for one there. */
 const outOfSight = (): boolean => AppState.currentState === 'background';
@@ -137,23 +142,53 @@ function loaded(): void {
   onLoaded = null;
 }
 
-function letGo(): void {
+/** The voice alone. The music goes on, for the voice that comes next. */
+function letVoiceGo(): void {
   noDoubt();
-  stopFading();
+  notLate();
   loaded();
-  away?.remove();
-  away = null;
   told?.remove();
   told = null;
   const was = voice;
   voice = null;
   if (was) tell('let the lock screen go', () => was.clearLockScreenControls());
-  [was, under, light].forEach(letPlayerGo);
+  letPlayerGo(was);
+}
+
+function letGo(): void {
+  stopFading();
+  letVoiceGo();
+  away?.remove();
+  away = null;
+  watching?.();
+  watching = null;
+  [under, light].forEach(letPlayerGo);
   under = null;
   light = null;
   level = 0;
   lease?.release();
   lease = null;
+}
+
+/**
+ * Something else takes the sound while this has no hold on it: while it stands,
+ * or while its music goes out after the last word.
+ */
+function makeWay(owner: AudioSessionOwner): void {
+  if (owner === 'narration' || lease) return;
+  const { status } = get();
+  if (status === 'ended') {
+    if (outranks(owner, 'narration')) {
+      ask++;
+      letGo();
+    } else if (owner === 'ambient') {
+      const mine = ++ask;
+      fadeUnder(0, UNDER.rests, () => { if (mine === ask) letGo(); });
+    }
+  } else if (status === 'paused' && owner !== 'system-interruption' && outranks(owner, 'narration')) {
+    // Play on the lock screen would speak into a recording. It has them again once it goes on.
+    tell('let the lock screen go', () => voice?.clearLockScreenControls());
+  }
 }
 
 function strikeLight(at: number): void {
@@ -182,6 +217,7 @@ function hear(player: AudioPlayer, status: AudioStatus): void {
   }
   if (status.playing) {
     noDoubt();
+    notLate();
     // Play, on the lock screen.
     if (state.status === 'paused' && rested) return resumeListening();
     if (state.status !== 'playing' || !sent) return;
@@ -203,6 +239,10 @@ function hear(player: AudioPlayer, status: AudioStatus): void {
   } else rested = state.status === 'paused';
 }
 
+const notLate = (): void => {
+  if (late) clearTimeout(late);
+  late = null;
+};
 const noDoubt = (): void => {
   if (doubt) clearTimeout(doubt);
   doubt = null;
@@ -221,6 +261,9 @@ function finish(): void {
   const { recording } = get();
   const mine = ++ask;
   set({ status: 'ended', from: recording?.narration.seconds ?? 0, since: null });
+  // What is started now needn't wait for the music to be gone.
+  lease?.release();
+  lease = null;
   fadeUnder(0, UNDER.ends, () => { if (mine === ask) letGo(); });
 }
 
@@ -232,6 +275,8 @@ async function play(from: number): Promise<void> {
   noDoubt();
   set({ status: 'playing', from, since: null });
   if (!lease?.isActive()) {
+    // A meditation holds the sound while it stands or goes out, and the reader has just asked for this.
+    if (getAudioSessionSnapshot().owner === 'meditation') makeWayForVoice();
     lease = acquireAudioSession({
       owner: 'narration',
       mode: {
@@ -245,6 +290,7 @@ async function play(from: number): Promise<void> {
       onInvalidated: () => stand(true),
     });
   }
+  watching ??= watchAudioSession(makeWay);
   away ??= AppState.addEventListener('change', () => {
     if (!outOfSight()) return;
     if (fading) endFade();
@@ -265,6 +311,12 @@ async function play(from: number): Promise<void> {
     voice.shouldCorrectPitch = true;
     voice.setPlaybackRate(get().rate, 'high');
     voice.setActiveForLockScreen(true, { title: recording.title, artist: 'Unfold' });
+    notLate();
+    late = setTimeout(() => {
+      if (mine !== ask || get().since !== null) return;
+      logger.warn('[Listening] the voice never came');
+      stand(true);
+    }, COMES_WITHIN);
     await whenLoaded(voice);
     if (mine !== ask || !voice) return;
     // Exactly there: a word lit before it is said is worse than a moment's wait.
@@ -291,6 +343,7 @@ function stand(taken: boolean): void {
   }
   if (state.status === 'paused' && !taken) return;
   noDoubt();
+  notLate();
   ask++;
   set({ status: 'paused', from: placeOf(state), since: null });
   // A voice that never began has nothing to say about stopping. One on its way to a sentence still says that it plays.
@@ -306,17 +359,49 @@ function stand(taken: boolean): void {
   });
 }
 
-/** Begins a reading. One that is already being heard goes on as it is, and one that was stopped stays so. */
-export function beginListening(recording: Recording): void {
+/** Whether something else has the sound that a reading may not take unasked, or nobody is here to hear it. */
+function isTaken(): boolean {
+  const { owner } = getAudioSessionSnapshot();
+  return outOfSight() || (owner !== null && outranks(owner, 'narration'));
+}
+
+/**
+ * Begins a reading. One that is already being heard goes on as it is, and one that was stopped stays so.
+ * One that its reader had to wait for (`waited`) comes by itself, so it stands and waits in turn when a call has the sound.
+ */
+export function beginListening(recording: Recording, waited = false): void {
   const state = get();
   if (state.recording?.id === recording.id && state.status !== 'idle') {
     if (state.status === 'ended') resumeListening();
     return;
   }
+  // The same day in another voice.
+  if (isSameDay(state.recording?.day, recording.day) && state.status !== 'idle') return changeVoice(recording);
+  const stands = waited && isTaken();
   leaveListening();
-  retryAudioAfterInterruption();
-  set({ ...NOTHING, recording, sentences: sentencesOf(recording.narration), rate: useListeningChoices.getState().pace });
-  void play(0);
+  if (!stands) retryAudioAfterInterruption();
+  if (recording.day) useListeningChoices.setState({ heardAt: Date.now() });
+  set({ ...NOTHING, recording, sentences: sentencesOf(recording.narration), rate: useListeningChoices.getState().pace, status: stands ? 'paused' : 'playing' });
+  if (!stands) void play(0);
+}
+
+/** Another voice takes over at the start of the same sentence, and stands if the last one stood. */
+function changeVoice(recording: Recording): void {
+  const state = get();
+  const sentences = sentencesOf(recording.narration);
+  const from = sentences[Math.min(sentences.length - 1, sentenceAt(state.sentences, placeOf(state)))]?.from ?? 0;
+  if (state.status === 'ended') {
+    // It was heard to the end, so this one waits until it is asked for.
+    letVoiceGo();
+    return set({ recording, sentences, from: recording.narration.seconds });
+  }
+  ask++;
+  letVoiceGo();
+  set({ recording, sentences, from, since: null });
+  if (state.status === 'playing') return void play(from);
+  // It may still have been on its way to letting go.
+  lease?.release();
+  lease = null;
 }
 
 export const pauseListening = (): void => stand(false);

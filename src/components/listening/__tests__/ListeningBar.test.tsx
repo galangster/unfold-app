@@ -1,14 +1,16 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { Recording } from '@/lib/listening/source';
 import { useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
-import { useFloatingFloor } from '@/lib/floating-floor';
+import { useFloatingFloor, useFootCovered } from '@/lib/floating-floor';
 import { useListening } from '@/lib/listening/player';
 import { ListeningBar } from '../ListeningBar';
 
 const mockPush = jest.fn();
 const mockToggle = jest.fn();
 const mockLeave = jest.fn();
+let mockTyping = false;
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockPush }) }));
+jest.mock('@/hooks/useAmbientSoundVisibility', () => ({ useAmbientSoundVisibility: () => ({ keyboardVisible: mockTyping }) }));
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual('react-native');
   const curve = () => (value: number) => value;
@@ -41,7 +43,7 @@ const { lampHeard } = jest.requireMock('@/lib/lamp-read') as { lampHeard: { valu
 const recording: Recording = { id: 'one', title: 'Mercy keeps its hours', sound: 1, narration: { seconds: 40, loudness: '', parts: [] } };
 const hears = (status: 'playing' | 'paused' | 'ended') => act(() => useListening.setState({ status, recording }));
 
-beforeEach(() => { jest.clearAllMocks(); act(() => useListening.setState({ status: 'idle', recording: null })); });
+beforeEach(() => { jest.clearAllMocks(); mockTyping = false; act(() => useListening.setState({ status: 'idle', recording: null })); });
 
 it('is there only while a reading is being heard', () => {
   const page = render(<ListeningBar />);
@@ -93,4 +95,28 @@ it('goes dark with the page once goodnight is said, and keeps its place', () => 
   expect(useFloatingFloor.getState().voice).toBe(56);
   act(() => useAmbientSoundChrome.getState().setAsleep(false));
   expect(page.getByTestId('listening-bar')).toBeTruthy();
+});
+
+it('makes way for the keyboard, and for what needs the whole page', () => {
+  hears('playing');
+  mockTyping = true;
+  const page = render(<ListeningBar />);
+  expect(page.queryByTestId('listening-bar')).toBeNull();
+  mockTyping = false;
+  page.rerender(<ListeningBar />);
+  act(() => useFootCovered.setState({ covered: false }));
+  expect(render(<ListeningBar />).getByTestId('listening-bar')).toBeTruthy();
+  act(() => useFootCovered.setState({ covered: true }));
+  expect(page.queryByTestId('listening-bar')).toBeNull();
+  act(() => useFootCovered.setState({ covered: false }));
+});
+
+it('keeps its place when one of two sets of tabs goes', () => {
+  hears('playing');
+  const page = render(<><ListeningBar key="under" /><ListeningBar key="over" /></>);
+  for (const bar of page.getAllByTestId('listening-bar')) fireEvent(bar, 'layout', { nativeEvent: { layout: { height: 56 } } });
+  page.rerender(<><ListeningBar key="under" /></>);
+  expect(useFloatingFloor.getState().voice).toBe(56);
+  page.unmount();
+  expect(useFloatingFloor.getState().voice).toBe(0);
 });

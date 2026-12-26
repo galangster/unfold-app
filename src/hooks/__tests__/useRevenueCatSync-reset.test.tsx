@@ -198,6 +198,7 @@ async function setupMountedHook() {
   jest.doMock('@/lib/bridge-service', () => ({ clearBridgeCache: jest.fn() }));
   jest.doMock('@/lib/examen-service', () => ({ clearExamenCache: jest.fn() }));
   jest.doMock('@/lib/scripture-explain-api', () => ({ clearScriptureExplainCache: jest.fn() }));
+  jest.doMock('@/lib/listening/recordings', () => ({ forgetRecordings: jest.fn() }));
   jest.doMock('@/lib/bible-api', () => ({ clearVerseCache: jest.fn() }));
   jest.doMock('@/lib/trial-notification', () => ({
     syncTrialEndingNotification: jest.fn(async () => undefined),
@@ -311,6 +312,7 @@ afterEach(() => {
   jest.dontMock('@/lib/bridge-service');
   jest.dontMock('@/lib/examen-service');
   jest.dontMock('@/lib/scripture-explain-api');
+  jest.dontMock('@/lib/listening/recordings');
   jest.dontMock('@/lib/bible-api');
   jest.dontMock('@/lib/trial-notification');
   jest.dontMock('@/lib/bug-logger');

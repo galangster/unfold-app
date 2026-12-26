@@ -9,6 +9,7 @@ import {
   parseRemoteConfig,
   readChapteredSeriesEnabled,
   readFirstDaysEnabled,
+  readListeningEnabled,
   readAutoTrialSwitchSnapshot,
   refreshRemoteConfig,
   resetRemoteConfigForTesting,
@@ -319,5 +320,14 @@ describe('firstDays switch (three free days, unreadable means off)', () => {
     await refreshRemoteConfig({ fetchImpl: jest.fn(async () => jsonResponse({ ...VALID_BODY, firstDays: { enabled: true } })), nowMs: 0 });
     expect(readFirstDaysEnabled(60 * 60_000)).toBe(true);
     expect(readFirstDaysEnabled(60 * 60_000 + 1)).toBe(false);
+  });
+
+  it('opens listening only on the server’s word, and tells no from nothing heard', async () => {
+    expect(readListeningEnabled()).toBeNull();
+    await refreshRemoteConfig({ fetchImpl: jest.fn(async () => jsonResponse(VALID_BODY)), nowMs: 0 });
+    expect(readListeningEnabled()).toBe(false);
+    resetRemoteConfigForTesting();
+    await refreshRemoteConfig({ fetchImpl: jest.fn(async () => jsonResponse({ ...VALID_BODY, listening: { enabled: true } })), nowMs: 0 });
+    expect(readListeningEnabled()).toBe(true);
   });
 });

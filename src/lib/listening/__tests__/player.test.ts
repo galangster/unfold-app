@@ -25,9 +25,18 @@ jest.mock('expo-audio', () => ({
 }));
 const mockLease = { isActive: () => true, configure: jest.fn(async () => true), release: jest.fn() };
 let mockTaken = () => {};
+let mockOwner: string | null = null;
+let mockComes: (owner: string) => void = () => {};
+const mockRetry = jest.fn();
+const mockMakeWay = jest.fn(() => { mockOwner = null; });
+jest.mock('@/lib/remote-config', () => ({ readListeningEnabled: () => null }));
+jest.mock('@/lib/meditation/player', () => ({ makeWayForVoice: () => mockMakeWay() }));
 jest.mock('@/lib/audio-session-registry', () => ({
   acquireAudioSession: jest.fn((asked: { onInvalidated: () => void }) => { mockTaken = asked.onInvalidated; return mockLease; }),
-  retryAudioAfterInterruption: jest.fn(),
+  retryAudioAfterInterruption: () => mockRetry(),
+  getAudioSessionSnapshot: () => ({ owner: mockOwner, revision: 0 }),
+  watchAudioSession: (heard: (owner: string) => void) => { mockComes = heard; return () => { mockComes = () => {}; }; },
+  outranks: (one: string) => ['meditation', 'voice-review', 'speech-recognition', 'voice-recording', 'system-interruption'].includes(one),
 }));
 jest.mock('@/lib/mmkv-storage', () => ({ mmkvStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } }));
 
@@ -57,6 +66,7 @@ beforeEach(() => {
   mockPlayers.length = 0;
   mockLoaded = true;
   mockApp.currentState = 'active';
+  mockOwner = null;
   jest.clearAllMocks();
   mockLease.configure.mockImplementation(async () => true);
   useListeningChoices.setState(LISTENING_DEFAULTS);
@@ -337,4 +347,141 @@ it('says nothing more once it has been left', async () => {
   await settle();
   expect(status()).toBe('idle');
   expect(mockPlayers).toHaveLength(0);
+});
+
+describe('beside every other sound', () => {
+  const ends = async () => { await begin(); says({ didJustFinish: true, playing: false }); };
+
+  it('takes the sound from a meditation that stands or is still going out', async () => {
+    mockOwner = 'meditation';
+    beginListening(recording);
+    await settle();
+    expect(mockMakeWay).toHaveBeenCalled();
+    expect(status()).toBe('playing');
+  });
+
+  it('gives the lock screen up to a voice recording while it stands, and has it again once it goes on', async () => {
+    await begin();
+    pauseListening();
+    stands();
+    jest.advanceTimersByTime(1000);
+    mockComes('ambient');
+    mockComes('system-interruption');
+    expect(voice().clearLockScreenControls).not.toHaveBeenCalled();
+    mockComes('voice-recording');
+    expect(voice().clearLockScreenControls).toHaveBeenCalled();
+    resumeListening();
+    await settle();
+    expect(voice().setActiveForLockScreen).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets music begin while its own is still going out', async () => {
+    await ends();
+    expect(mockLease.release).toHaveBeenCalled();
+    mockComes('ambient');
+    jest.advanceTimersByTime(1000);
+    expect(music()!.remove).toHaveBeenCalled();
+    expect(status()).toBe('ended');
+  });
+
+  it('is silent at once when a recording begins after the last word', async () => {
+    await ends();
+    mockComes('voice-recording');
+    expect(music()!.remove).toHaveBeenCalled();
+  });
+
+  it('lets all of it go after the last word when nothing else comes', async () => {
+    await ends();
+    mockComes('success-cue');
+    jest.advanceTimersByTime(7000);
+    expect(voice().remove).toHaveBeenCalled();
+  });
+});
+
+it('does not stay on a voice that never comes', async () => {
+  mockLoaded = false;
+  beginListening(recording);
+  await settle();
+  jest.advanceTimersByTime(9000);
+  expect(status()).toBe('playing');
+  jest.advanceTimersByTime(2000);
+  expect(status()).toBe('paused');
+});
+
+describe('in another voice', () => {
+  const day = { devotionalId: 'series', dayNumber: 2 };
+  const slower: Narration = { ...narration, seconds: 80, parts: [{ kind: 'title', sentences: [sentence(2, 6)] }, { kind: 'paragraph', sentences: [sentence(10, 24), sentence(26, 40)] }, { kind: 'paragraph', sentences: [sentence(44, 76)] }] };
+  const first = { ...recording, day };
+  const other = { id: 'two', title: 'One', narration: slower, sound: 'other', day };
+  const newest = () => mockPlayers.at(-1)!;
+
+  it('goes on from the start of the same sentence, with the music under it', async () => {
+    beginListening(first);
+    await settle();
+    speaks(14);
+    beginListening(other);
+    await settle();
+    expect(voice().remove).toHaveBeenCalled();
+    expect(newest().source).toBe('other');
+    expect(newest().seekTo).toHaveBeenCalledWith(26, 0, 0);
+    expect([status(), place()]).toEqual(['playing', 26]);
+    expect(music()!.remove).not.toHaveBeenCalled();
+  });
+
+  it('stands if the first one stood', async () => {
+    beginListening(first);
+    await settle();
+    speaks(14);
+    pauseListening();
+    beginListening(other);
+    await settle();
+    expect([status(), place()]).toEqual(['paused', 26]);
+    expect(newest().source).not.toBe('other');
+    expect(mockLease.release).toHaveBeenCalled();
+  });
+
+  it('remembers when a day was heard, but not the sample', async () => {
+    await begin();
+    expect(useListeningChoices.getState().heardAt).toBeNull();
+    beginListening(other);
+    expect(useListeningChoices.getState().heardAt).toEqual(expect.any(Number));
+  });
+
+  it('waits to be asked for again once the first was heard to the end', async () => {
+    beginListening(first);
+    await settle();
+    says({ didJustFinish: true, playing: false });
+    beginListening(other, true);
+    await settle();
+    expect([status(), place()]).toEqual(['ended', 80]);
+    resumeListening();
+    await settle();
+    expect(newest().source).toBe('other');
+    expect([status(), place()]).toEqual(['playing', 0]);
+  });
+});
+
+describe('one that its reader waited for', () => {
+  it.each([
+    ['in a call', () => { mockOwner = 'system-interruption'; }],
+    ['while a voice is recorded', () => { mockOwner = 'voice-recording'; }],
+    ['while the app is out of sight', () => { mockApp.currentState = 'background'; }],
+  ])('does not speak by itself %s', async (_when, happens) => {
+    happens();
+    beginListening(recording, true);
+    await settle();
+    expect([status(), place()]).toEqual(['paused', 0]);
+    expect(mockPlayers).toHaveLength(0);
+    expect(mockRetry).not.toHaveBeenCalled();
+    mockOwner = null;
+    resumeListening();
+    await settle();
+    expect(status()).toBe('playing');
+  });
+
+  it('begins at once when nothing is in its way', async () => {
+    beginListening(recording, true);
+    await settle();
+    expect(status()).toBe('playing');
+  });
 });

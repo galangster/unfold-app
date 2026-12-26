@@ -29,7 +29,7 @@ const QUIET = 1 - Veil.muted;
 export const CONTROLS_HEIGHT = Size.action + Size.touch + Spacing['8'];
 
 /** The lamp carries the voice: its ring fills as the reading is heard, and a touch stops it or lets it go on. */
-export function ListeningControls({ moment, quiet }: { moment: SharedValue<Moment>; /** Nobody has touched the page for a while. */ quiet: boolean }) {
+export function ListeningControls({ moment, quiet, note }: { moment: SharedValue<Moment>; /** Nobody has touched the page for a while. */ quiet: boolean; /** Said in place of the time that is left. */ note?: string }) {
   const { colors } = useTheme();
   const { light } = useLight();
   const status = useListening((voice) => voice.status);
@@ -39,7 +39,7 @@ export function ListeningControls({ moment, quiet }: { moment: SharedValue<Momen
   const ended = status === 'ended';
   const glow = useAnimatedStyle(() => ({ opacity: GLOW.rests + GLOW.speaks * moment.value.loud }));
   const seen = useAnimatedStyle(() => ({ opacity: withTiming(quiet ? QUIET : 1, quiet ? LightMove.pass : LightMove.gather) }), [quiet]);
-  const read = useAnimatedStyle(() => ({ opacity: withTiming(quiet ? 0 : 1, quiet ? LightMove.pass : LightMove.gather) }), [quiet]);
+  const read = useAnimatedStyle(() => ({ opacity: withTiming(quiet && !note ? 0 : 1, quiet && !note ? LightMove.pass : LightMove.gather) }), [note, quiet]);
   const hop = (by: 1 | -1) => () => { Touch.select(); hopSentence(by); };
   const Mark = playing ? PauseIcon : PlayIcon;
   return (
@@ -71,8 +71,8 @@ export function ListeningControls({ moment, quiet }: { moment: SharedValue<Momen
         </Animated.View>
       </View>
       <Animated.View style={read}>
-        <Text maxFontSizeMultiplier={TextCap.control} testID="listening-left" style={[styles.left, { color: colors.textMuted }]}>
-          {ended ? 'Listen again' : `${formatTrackDuration(Math.round(seconds - told))} left`}
+        <Text accessibilityLiveRegion={note ? 'polite' : 'none'} maxFontSizeMultiplier={TextCap.control} testID="listening-left" style={[styles.left, { color: colors.textMuted }]}>
+          {note ? note : ended ? 'Listen again' : `${formatTrackDuration(Math.round(seconds - told))} left`}
         </Text>
       </Animated.View>
     </View>

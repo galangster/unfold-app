@@ -20,9 +20,27 @@ export const PACES = [
 ] as const;
 export type Pace = (typeof PACES)[number]['rate'];
 
-interface Kept { way: Way; pace: Pace; music: boolean }
+/** The voices a reading can be heard in. The first is the one everybody starts with. */
+export const VOICES = [
+  { id: 'heart', name: 'Heart', line: 'A woman, American' },
+  { id: 'michael', name: 'Michael', line: 'A man, American' },
+  { id: 'emma', name: 'Emma', line: 'A woman, British' },
+  { id: 'george', name: 'George', line: 'A man, British' },
+] as const;
+export type VoiceId = (typeof VOICES)[number]['id'];
 
-export const LISTENING_DEFAULTS: Kept = { way: WAYS[0].id, pace: 1, music: true };
+interface Kept {
+  way: Way;
+  pace: Pace;
+  music: boolean;
+  voice: VoiceId;
+  /** When a day was last heard (ms). Whoever listens finds the next day ready. */
+  heardAt: number | null;
+  /** The server's last word on whether readings can be heard, for when the phone is offline. */
+  open: boolean;
+}
+
+export const LISTENING_DEFAULTS: Kept = { way: WAYS[0].id, pace: 1, music: true, voice: VOICES[0].id, heardAt: null, open: false };
 
 /** What was saved, without anything this version doesn't have. */
 export function readKept(saved: unknown): Kept {
@@ -31,6 +49,9 @@ export function readKept(saved: unknown): Kept {
     way: WAYS.find(({ id }) => id === from.way)?.id ?? LISTENING_DEFAULTS.way,
     pace: PACES.find(({ rate }) => rate === from.pace)?.rate ?? LISTENING_DEFAULTS.pace,
     music: typeof from.music === 'boolean' ? from.music : LISTENING_DEFAULTS.music,
+    voice: VOICES.find(({ id }) => id === from.voice)?.id ?? LISTENING_DEFAULTS.voice,
+    heardAt: typeof from.heardAt === 'number' ? from.heardAt : LISTENING_DEFAULTS.heardAt,
+    open: from.open === true,
   };
 }
 
