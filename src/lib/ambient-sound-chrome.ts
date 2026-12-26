@@ -25,7 +25,8 @@ type AmbientSoundChrome = {
 export function useAmbientPlayerScrollPadding(basePadding: number): number {
   const dockHeight = useAmbientSoundChrome((state) => state.playerDockHeight);
   const note = useFloatingFloor((floor) => floor.note);
-  return [dockHeight, note].reduce((sum, height) => sum + (height > 0 ? height + Spacing[4] : 0), basePadding);
+  const voice = useFloatingFloor((floor) => floor.voice);
+  return [dockHeight, note, voice].reduce((sum, height) => sum + (height > 0 ? height + Spacing[4] : 0), basePadding);
 }
 
 export const useAmbientSoundChrome = create<AmbientSoundChrome>((set) => ({

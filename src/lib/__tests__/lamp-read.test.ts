@@ -15,6 +15,10 @@ it('fills with the page in front, and empties as it is left', () => {
   const page = renderHook(({ reading }: { reading: boolean }) => useLampRead(progress, reading), { initialProps: { reading: true } });
   readTo(0.4012);
   expect(lampRead.value).toBeCloseTo(0.4);
+  // At the top the ring draws nothing (it begins at 0.002), and yet knows that a page is being read.
+  readTo(0);
+  expect(lampRead.value).toBeGreaterThan(0);
+  expect(lampRead.value).toBeLessThan(0.002);
   readTo(1);
   expect(lampRead.value).toBe(1);
   page.rerender({ reading: false });

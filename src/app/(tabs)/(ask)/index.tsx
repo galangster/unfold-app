@@ -85,6 +85,8 @@ import { signalCompanion } from '@/lib/companion-signal';
 import { CompanionTalkSheet, useCompanionLabel, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
 import { ScriptureTapSheet } from '@/components/ScriptureTapSheet';
 import { PremiumFeatureSheet } from '@/components/PremiumFeatureSheet';
+import { useFloatingPlace } from '@/hooks/useFloatingPlace';
+import { useFloatingFloor } from '@/lib/floating-floor';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Layer } from '@/constants/spacing';
 import { Type, Typography } from '@/constants/typography';
 import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';
@@ -329,8 +331,11 @@ export default function CompanionScreen() {
       : 'Hide chat history';
   const listRef = useRef<any>(null);
 
-  // Room for the lamp, including safe area (home indicator)
-  const tabBarHeight = useTabBarContentHeight() + insets.bottom;
+  // Room for the lamp, including safe area (home indicator), and for a reading that is being heard.
+  const heard = useFloatingFloor((floor) => floor.voice > 0);
+  const { bottom: overReading } = useFloatingPlace();
+  const lampHeight = useTabBarContentHeight() + insets.bottom;
+  const tabBarHeight = heard ? overReading : lampHeight;
   const sideRail = useSideRail();
 
   // Keep a fixed suggestion band so its appearance does not shift the list.

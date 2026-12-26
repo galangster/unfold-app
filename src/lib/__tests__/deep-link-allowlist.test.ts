@@ -208,6 +208,7 @@ describe('deep-link allowlist — rejections', () => {
     expectRejected('unfold://doors', 'blocked-route');
     expectRejected('unfold://pass-light?bookId=19&chapter=34&verses=18', 'blocked-route');
     expectRejected('unfold://qa-method-readings', 'unknown-route');
+    expectRejected('unfold://listen', 'blocked-route');
     expectRejected('unfold://series-reveal', 'unknown-route');
     expectRejected('unfold://keepsake', 'unknown-route');
     expectRejected('unfold:///series-reveal?intentId=abc', 'unknown-route');
