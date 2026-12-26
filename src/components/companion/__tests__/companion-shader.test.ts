@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { CanvasKit, CanvasKitInitOptions, Image, RuntimeEffect } from 'canvaskit-wasm';
 import { COMPANION_FORMS } from '@/lib/companion-forms';
-import { createCompanionLife, FORM, react, REACTION, stepCompanionLife, stillCompanionLife, type CompanionLife, type CompanionWish } from '@/lib/companion-life';
+import { createCompanionLife, FORM, MOOD, react, REACTION, stepCompanionLife, stillCompanionLife, type CompanionLife, type CompanionWish } from '@/lib/companion-life';
 
 jest.mock('@/lib/mmkv-storage', () => ({ mmkvStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } }));
 jest.mock('@shopify/react-native-skia', () => ({
@@ -19,6 +19,11 @@ beforeAll(async () => {
   kit = await (jest.requireActual('canvaskit-wasm/bin/full/canvaskit') as (options?: CanvasKitInitOptions) => Promise<CanvasKit>)();
   effect = kit.RuntimeEffect.Make(COMPANION_SHADER, (error) => { throw new Error(error); })!;
   shapes = kit.MakeImageFromEncoded(readFileSync('assets/companion/shapes.webp'))!;
+});
+
+afterAll(() => {
+  shapes.delete();
+  effect.delete();
 });
 
 const UNIT = 10;
@@ -39,10 +44,14 @@ function draw(life: CompanionLife, isPaper = false) {
   const surface = kit.MakeSurface(SIDE, SIDE)!;
   const paint = new kit.Paint();
   const picture = shapes.makeShaderOptions(kit.TileMode.Clamp, kit.TileMode.Clamp, kit.FilterMode.Linear, kit.MipmapMode.None);
-  paint.setShader(effect.makeShaderWithChildren(flat, [picture]));
+  const shader = effect.makeShaderWithChildren(flat, [picture]);
+  paint.setShader(shader);
   surface.getCanvas().clear(kit.TRANSPARENT);
   surface.getCanvas().drawPaint(paint);
   const pixels = surface.getCanvas().readPixels(0, 0, { width: SIDE, height: SIDE, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB })! as Uint8Array;
+  shader.delete();
+  paint.delete();
+  picture.delete();
   surface.delete();
   return (x: number, y: number) => {
     const at = (Math.round(SIDE / 2 - y * UNIT) * SIDE + Math.round(SIDE / 2 + x * UNIT)) * 4;
@@ -70,5 +79,24 @@ it('draws every moment of a change, of thinking and of a cheer', () => {
     if (frame % 15) continue;
     const at = draw(life);
     expect(Math.max(...[-0.6, 0, 0.6].flatMap((x) => [-0.5, 0].map((y) => at(x, y)[3])))).toBeGreaterThan(200);
+  }
+});
+
+it('keeps its light inside its canvas, however high it hops', () => {
+  for (const [reaction, mood] of [['cheer', 'gentle'], ['greet', 'startled'], ['spin', 'startled'], ['spin', 'surprised']] as const) {
+    const life = createCompanionLife(FORM.pearl, MOOD[mood], false, 7);
+    react(life, REACTION[reaction], 0.3);
+    for (let frame = 0; frame < 90; frame += 1) {
+      stepCompanionLife(life, wish({ mood: MOOD[mood] }), 1 / 60, null);
+      if (frame % 4) continue;
+      const at = draw(life);
+      const end = SIDE / 2 / UNIT;
+      for (let i = 1; i < SIDE; i += 1) {
+        const along = (i - SIDE / 2) / UNIT;
+        const rim = [at(along, end), at(along, -end + 1 / UNIT), at(end - 1 / UNIT, along), at(-end, along)].map((point) => point[3]);
+        // No more than a trace of its glow.
+        expect(Math.max(...rim)).toBeLessThan(10);
+      }
+    }
   }
 });

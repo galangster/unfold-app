@@ -78,6 +78,9 @@ const HAND_PLACES: Record<number, readonly (readonly [x: number, y: number, size
   [HANDS.peek]: [[-0.5, -0.58, 0.17], [0.5, -0.58, 0.17]],
 };
 const HALO_Y = 1.42;
+/** From this height above the middle of its canvas it rises ever slower, by this much at most. */
+const HALO_HIGH = 1.85;
+const HALO_SLOWS = 0.3;
 const HALO_WIDTH = 0.66;
 /** Seconds one shape takes to become another. */
 export const CHANGE_SECONDS = 1.15;
@@ -94,6 +97,8 @@ export type CompanionLife = {
   turnsBack: boolean;
   /** Out of its thoughts, the pearls close straight into its own shape. */
   closes: boolean;
+  /** How far apart the pearls were when it stopped thinking. */
+  wasApart: number;
   /** A pearl it only is because it thinks has no halo. How much of the pearl's halo there is. */
   isThought: boolean;
   pearlHalo: number;
@@ -234,7 +239,7 @@ export function createCompanionLife(form: number, mood: number, thinking: boolea
   const lookY = feels.look ? feels.look[1] : 0;
   return {
     time: 0, seed,
-    form: shape, from: shape, change: 1, changeSpeed: 0, turnsBack: false, closes: thinking, isThought: thinking, pearlHalo: thinking && form !== FORM.pearl ? 0 : 1, next: -1, flicker: shape === 1 ? 1 : 0, sway: 0, face: FACES[shape].slice(),
+    form: shape, from: shape, change: 1, changeSpeed: 0, turnsBack: false, closes: thinking, wasApart: thinking ? 1 : 0, isThought: thinking, pearlHalo: thinking && form !== FORM.pearl ? 0 : 1, next: -1, flicker: shape === 1 ? 1 : 0, sway: 0, face: FACES[shape].slice(),
     x: 0, y: 0, goesX: feels.lift[0], goesY: feels.lift[1], turn: feels.turn, scaleX: 1, scaleY: 1, stretchX: feels.stretch[0], stretchY: feels.stretch[1],
     squash: 0, squashSpeed: 0, push: 0, pushSpeed: 0, yaw: 0, pitch: 0, bowed: 0,
     halo: 0, haloY: HALO_Y, haloLift: feels.lift[1] + feels.halo[0], haloSpeed: 0, haloTurn: feels.halo[1] - feels.turn * 0.6, haloWidth: HALO_WIDTH,
@@ -288,10 +293,14 @@ function changeShape(life: CompanionLife, wanted: number, dt: number): void {
     life.next = -1;
   } else {
     life.next = wanted;
+    // A pearl it only is because it thinks is no place to go through, if where it came from is nearer.
+    if (life.isThought && life.form === FORM.pearl && life.change < 0.5) life.turnsBack = true;
   }
   const pace = (life.next >= 0 ? 1.7 : 1) * (life.turnsBack ? -1 : 1);
   life.changeSpeed = toward(life.changeSpeed, pace, 16, dt);
   life.change += (life.changeSpeed * dt) / CHANGE_SECONDS;
+  // It may still have speed the other way when it turns, but it doesn't arrive there.
+  if (life.turnsBack) life.change = Math.min(life.change, 0.9999);
   if (life.turnsBack ? life.change > 0 : life.change < 1) return;
   const became = life.turnsBack ? life.from : life.form;
   life.form = became;
@@ -389,9 +398,10 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
   }
   life.pearlHalo = toward(life.pearlHalo, life.isThought && wish.form !== FORM.pearl ? 0 : 1, 14, dt);
   if (!wish.thinking && life.closes) {
-    // Not into a pearl first.
-    if (life.turnsBack && life.form === FORM.pearl) life.change = Math.min(life.change, life.split);
-    else if (life.from === FORM.pearl) life.change = Math.max(life.change, 1 - life.split);
+    // Not into a pearl first. After only a moment's thought there are no pearls to close, and it takes its usual time.
+    const closed = life.wasApart > 0 ? ease((life.wasApart - 0.3) / 0.5) * (1 - life.split / life.wasApart) : 0;
+    if (life.turnsBack && life.form === FORM.pearl) life.change = Math.min(life.change, 1 - closed);
+    else if (life.from === FORM.pearl) life.change = Math.max(life.change, closed);
   }
   const isChanging = life.change < 1;
   const passed = ease(life.change);
@@ -675,6 +685,7 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
   // It draws in until it is one of three, and the other two come out of it.
   life.split = toward(life.split, wish.thinking ? 1 : 0, wish.thinking ? 6 : 8, dt);
   if (life.split < 0.001) life.split = 0;
+  if (wish.thinking) life.wasApart = life.split;
   const apart = ease(life.split);
   const size = 1 - (1 - PEARLS.size) * apart;
   life.size = size;
@@ -702,6 +713,9 @@ export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: 
   life.haloY = HALO_Y + life.haloLift + (life.scaleY / size - 1) * 1.1 + 0.012 * Math.sin(t * 1.6);
   life.haloTurn = toward(life.haloTurn, life.haloFelt[1] + haloTip - life.turn * 0.6 + 0.03 * Math.sin(t * 0.9) - life.headX * 0.05, 8, dt);
   life.haloWidth = HALO_WIDTH * life.haloFelt[2];
+  // On a hop it nears the edge of the canvas, which would cut it, so it slows down before that.
+  const high = life.y + life.haloY - HALO_HIGH;
+  if (high > 0) life.haloY = HALO_HIGH + HALO_SLOWS * (1 - Math.exp(-high / HALO_SLOWS)) - life.y;
   // Between two shapes that both have one, it stays on.
   const fromHas = HALOED[life.from] * (life.from === FORM.pearl ? life.pearlHalo : 1);
   const formHas = HALOED[life.form] * (life.form === FORM.pearl ? life.pearlHalo : 1);

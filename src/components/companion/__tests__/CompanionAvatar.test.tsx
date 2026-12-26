@@ -3,11 +3,12 @@ import { AppState } from 'react-native';
 import { CompanionAvatar } from '../CompanionAvatar';
 
 const mockSetActive = jest.fn();
+let mockOnFrame: (frame: object) => void = () => undefined;
 let mockReduced = false;
 let mockSaving = false;
 jest.mock('react-native-reanimated', () => ({
   useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
-  useFrameCallback: () => jest.requireActual('react').useRef({ setActive: mockSetActive }).current,
+  useFrameCallback: (callback: (frame: object) => void) => { mockOnFrame = callback; return jest.requireActual('react').useRef({ setActive: mockSetActive }).current; },
 }));
 jest.mock('@shopify/react-native-skia', () => ({
   Canvas: 'Canvas', Fill: 'Fill', Shader: 'Shader', ImageShader: 'ImageShader', FilterMode: {}, MipmapMode: {},
@@ -52,12 +53,30 @@ describe('when the companion moves', () => {
   });
 });
 
-describe('before the picture of its shapes is there', () => {
-  type Drawn = { type?: string; props?: { uniforms?: { value: { u_form: number[] } } }; children?: Drawn[] | null };
-  const find = (node: Drawn | Drawn[] | null): Drawn | undefined => (Array.isArray(node) ? node : node ? [node] : [])
-    .map((part) => (part.type === 'Shader' ? part : find((part.children ?? []).filter((child) => typeof child === 'object')))).find(Boolean);
-  const formOf = (screen: Awaited<ReturnType<typeof render>>) => find(screen.toJSON() as Drawn)?.props?.uniforms?.value.u_form[1];
+type Drawn = { type?: string; props?: { uniforms?: { value: { u_form: number[] } } }; children?: Drawn[] | null };
+const find = (node: Drawn | Drawn[] | null): Drawn | undefined => (Array.isArray(node) ? node : node ? [node] : [])
+  .map((part) => (part.type === 'Shader' ? part : find((part.children ?? []).filter((child) => typeof child === 'object')))).find(Boolean);
+const formOf = (screen: Awaited<ReturnType<typeof render>>) => find(screen.toJSON() as Drawn)?.props?.uniforms?.value.u_form[1];
+const shown = (screen: Awaited<ReturnType<typeof render>>) => find(screen.toJSON() as Drawn)?.props?.uniforms?.value;
 
+describe('when it may move again', () => {
+  const live = (frames: number) => { for (let frame = 0; frame < frames; frame += 1) mockOnFrame({ timeSincePreviousFrame: 34 }); };
+
+  it('goes on from the pose it stood in, not from what it did before', async () => {
+    const screen = await render(<CompanionAvatar size={120} form="flame" thinking />);
+    live(60);
+    expect(formOf(screen)).toBe(0);
+    mockReduced = true;
+    await screen.rerender(<CompanionAvatar size={120} form="star" />);
+    expect(formOf(screen)).toBe(3);
+    mockReduced = false;
+    await screen.rerender(<CompanionAvatar size={120} form="star" responds={false} />);
+    live(1);
+    expect(shown(screen)?.u_form).toEqual([3, 3, 1]);
+  });
+});
+
+describe('before the picture of its shapes is there', () => {
   it('waits a moment for its own shape, and is a pearl if that takes long', async () => {
     mockShapes = { shapes: null, isLate: false };
     const screen = await render(<CompanionAvatar size={64} form="star" animated={false} />);
@@ -68,6 +87,13 @@ describe('before the picture of its shapes is there', () => {
     mockShapes = { shapes: {}, isLate: true };
     await screen.rerender(<CompanionAvatar size={66} form="star" animated={false} />);
     expect(formOf(screen)).toBe(3);
+  });
+
+  it('stays when it was there as a pearl', async () => {
+    mockShapes = { shapes: null, isLate: false };
+    const screen = await render(<CompanionAvatar size={64} animated={false} />);
+    await screen.rerender(<CompanionAvatar size={64} form="star" animated={false} />);
+    expect(formOf(screen)).toBe(0);
   });
 
   it('is there at once as a pearl', async () => {

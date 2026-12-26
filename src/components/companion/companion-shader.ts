@@ -369,14 +369,16 @@ vec4 main(vec2 xy) {
   // ── Sparks that leave it when it is glad ──
   if (u_burst.x >= 0. && d > -.1) {
     float A = u_burst.x, B = 1. - A, far = 1. - B * B * B;
+    // They go out before the edge of the canvas would cut them.
+    float room = 1. - smoothstep(2.15, 2.5, max(abs(p.x), abs(p.y)));
     for (int i = 0; i < 12; i++) {
       float n = float(i), r = hash(n + u_burst.y), a = (n + r * .7) / 12. * 2. * PI;
       vec2 z = v - vec2(cos(a), sin(a) * .94) * (1.05 + far * (.55 + r * .75) * u_burst.z) + vec2(0., A * A * .22);
       if (dot(z, z) > .06) continue;
-      float s = (.035 + r * .05) * sin(PI * min(1., A * 1.1 + .1)), k = (1. - smoothstep(-.06, .02, star(z, s * 2.))) * B * B;
+      float s = (.035 + r * .05) * sin(PI * min(1., A * 1.1 + .1)), k = (1. - smoothstep(-.06, .02, star(z, s * 2.))) * B * B * room;
       vec3 spark = mix(u_mid, u_core, r);
       if (u_paper > .5) over(col, spark * .8, k); else col.rgb += spark * k;
-      add(col, u_glow, blob(z, max(s, .001) * 2.2) * .4 * B);
+      add(col, u_glow, blob(z, max(s, .001) * 2.2) * .4 * B * room);
     }
   }
 

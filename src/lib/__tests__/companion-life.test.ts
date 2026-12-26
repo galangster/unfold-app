@@ -86,6 +86,32 @@ describe('what it is asked while it leaves its thoughts', () => {
     expect(Math.max(...after(frames, FORM.flame, FORM.star, 0).map(({ halo }) => halo))).toBeLessThan(0.15);
   });
 
+  it('never jumps, shows the halo of a pearl or stops at one, however long it thought', () => {
+    for (const own of [FORM.pearl, FORM.flame]) {
+      for (const wanted of [FORM.flame, FORM.star]) {
+        for (let frames = 1; frames <= 130; frames += 1) {
+          const life = createCompanionLife(own, 0, false, 7);
+          for (let frame = 0; frame < frames; frame += 1) step(life, wish({ form: own, thinking: true }), 1 / 60);
+          const pearls = life.split;
+          const pearl = () => (life.from === FORM.pearl ? 1 - life.change : 0) + (life.form === FORM.pearl ? life.change : 0);
+          let was = pearl();
+          let most = 0;
+          const began = was;
+          for (let frame = 0; frame < 200; frame += 1) {
+            step(life, wish({ form: wanted }), 1 / 60);
+            // Only the pearls coming together hide a quick change.
+            expect(Math.abs(pearl() - was)).toBeLessThan(pearls > 0.5 ? 0.14 : 0.05);
+            was = pearl();
+            most = Math.max(most, was);
+            if (own !== FORM.pearl) expect(life.halo).toBeLessThan(0.15);
+          }
+          expect(life).toMatchObject({ form: wanted, change: 1 });
+          if (own === FORM.flame && began < 0.4) expect(most).toBeLessThan(0.6);
+        }
+      }
+    }
+  });
+
   it('keeps the halo it had when it thinks as a pearl', () => {
     const life = createCompanionLife(FORM.pearl, 0, false, 7);
     for (let frame = 0; frame < 120; frame += 1) step(life, wish({ thinking: true }), 1 / 60);

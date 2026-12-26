@@ -100,8 +100,10 @@ const ENERGY: Record<CompanionIdleStyle, number> = { calm: 0, joyful: 1, invitin
 
 export const CompanionAvatar = memo(function CompanionAvatar(props: CompanionAvatarProps) {
   const { shapes, isLate } = useShapesPicture();
-  // Its own shape comes a moment later rather than after a pearl it never was.
-  if (!shapes && !isLate && (props.form ?? 'pearl') !== 'pearl') return <View pointerEvents="none" style={{ width: props.size, height: props.size }} />;
+  const isPearl = (props.form ?? 'pearl') === 'pearl';
+  // Its own shape comes a moment later rather than after a pearl it never was. One already there stays.
+  const [waits] = useState(!shapes && !isPearl);
+  if (waits && !shapes && !isLate && !isPearl) return <View pointerEvents="none" style={{ width: props.size, height: props.size }} />;
   return <CompanionBody {...props} shapes={shapes} />;
 });
 
@@ -211,9 +213,14 @@ function CompanionBody({
   // Off screen it keeps the pose it had, unless it has become something else.
   const drawn = useRef<typeof still | null>(null);
   useEffect(() => {
-    if (!live && (drawn.current !== still || !mayAnimate)) uniforms.value = still();
+    if (!live && (drawn.current !== still || !mayAnimate)) {
+      uniforms.value = still();
+      // When it moves again it goes on from this pose, not from what it did before.
+      simulation.value = null;
+      heard.value = { count: 0, reaction: 0, fromX: 0 };
+    }
     drawn.current = still;
-  }, [live, mayAnimate, still, uniforms]);
+  }, [heard, live, mayAnimate, simulation, still, uniforms]);
 
   const say = useCallback((reaction: CompanionReaction, fromX = 0) => {
     heard.value = { count: heard.value.count + 1, reaction: REACTION[reaction], fromX };

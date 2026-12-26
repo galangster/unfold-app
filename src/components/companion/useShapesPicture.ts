@@ -6,12 +6,20 @@ import { logger } from '@/lib/logger';
 let ready: SkImage | null = null;
 let loading: Promise<void> | null = null;
 
+const ANSWERS_WITHIN_MS = 8_000;
+
 /** Opened once, for every companion on every screen. */
 function open(): Promise<void> {
-  loading ??= load().finally(() => {
-    // One that failed can be asked for again.
-    loading = null;
-  });
+  if (!loading) {
+    let gaveUp: ReturnType<typeof setTimeout> | undefined;
+    // A phone may never answer. Then it counts as failed too.
+    const tooLong = new Promise<void>((resolve) => { gaveUp = setTimeout(resolve, ANSWERS_WITHIN_MS); });
+    loading = Promise.race([load(), tooLong]).finally(() => {
+      clearTimeout(gaveUp);
+      // One that failed can be asked for again.
+      loading = null;
+    });
+  }
   return loading;
 }
 

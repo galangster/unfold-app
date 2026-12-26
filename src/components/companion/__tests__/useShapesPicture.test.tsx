@@ -33,6 +33,16 @@ it('opens the picture once for all of them', async () => {
   expect(mockDownload).toHaveBeenCalledTimes(1);
 });
 
+it('tries again when it never got an answer', async () => {
+  mockDownload.mockReturnValueOnce(new Promise(() => undefined)).mockResolvedValue({ localUri: 'file:///shapes.webp' });
+  const useShapesPicture = load();
+  const { result } = await renderHook(() => useShapesPicture());
+  await wait(500);
+  expect(result.current).toEqual({ shapes: null, isLate: true });
+  await wait(9_100);
+  expect(result.current.shapes).toEqual({ isPicture: true });
+});
+
 it('says when it is late, and tries again after it failed', async () => {
   mockDownload.mockImplementationOnce(() => { throw new Error('gone'); }).mockRejectedValueOnce(new Error('gone')).mockResolvedValue({ localUri: 'file:///shapes.webp' });
   const useShapesPicture = load();
