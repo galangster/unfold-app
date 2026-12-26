@@ -19,7 +19,7 @@ export function JournalLockRow() {
       label="Lock the journal"
       detail={cannotLock
         ? `Set a ${PASSCODE} on this ${DEVICE_WORD} first`
-        : `Locks when you leave the app, and asks for ${kind && kind !== 'nothing' ? kind : `your ${PASSCODE}`} to open it again. While it’s locked, the companion can’t look in your entries, prayers or notebook, only at highlights and Bible notes. What you wrote can still show elsewhere, such as in readings, the Bible and your chats.`}
+        : `Locks when you leave the app, and asks for ${kind && kind !== 'nothing' ? kind : `your ${PASSCODE}`} to open it again. While it’s locked, the companion can’t look in your entries, prayers or notebook. What you wrote can still show elsewhere, such as in readings, the Bible and your chats.`}
       hint="Asks who you are before the journal opens"
       disabled={cannotLock || asking}
       value={enabled}

@@ -222,7 +222,7 @@ export const SETTING_ACTIONS: CompanionActionDefinition[] = [
       if (!await setJournalLock(on)) return { state: 'dismissed', title, text: on ? 'I left it open.' : 'It stays locked.' };
       return {
         state: 'done', title, detail: on ? 'On' : 'Off',
-        text: on ? 'It locks when you leave the app, and then only you can open it. While it’s locked, I can’t look in your entries, prayers or notebook, only at highlights and Bible notes. What you wrote can still show elsewhere, such as in readings, the Bible and here with me.' : 'It opens without asking now.', wordsMatter: true,
+        text: on ? 'It locks when you leave the app, and then only you can open it. While it’s locked, I can’t look in your entries, prayers or notebook. What you wrote can still show elsewhere, such as in readings, the Bible and here with me.' : 'It opens without asking now.', wordsMatter: true,
         undo: { id: 'journal.lock', args: { on: before } },
       };
     },
