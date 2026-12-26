@@ -257,6 +257,7 @@ describe('performFullLocalReset', () => {
   it('covers the QA reset key set plus the sync/generation bookkeeping keys', () => {
     const required = [
       'unfold-storage',
+      'unfold-storage-changes',
       'unfold-companion-chat',
       '@unfold_companion_daily',
       '@unfold_exclusive_offer_seen',

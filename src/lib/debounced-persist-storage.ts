@@ -18,8 +18,8 @@
  * sync outbox independently.
  *
  * The wire format (`JSON.stringify({ state, version })` under the same key)
- * is byte-compatible with `createJSONStorage` — no migration needed in
- * either direction.
+ * is the one of `createJSONStorage`, so no migration is needed in either
+ * direction.
  *
  * A state with all the same parts as the one in storage needs no write: opening
  * the app, or changing only what isn't saved, writes nothing. Store updates
@@ -35,12 +35,15 @@
  *   - when there is no whole write to build on, or it is of another version.
  *
  * Each whole write carries an id, and the changes name the one they were made
- * for. Changes with another id are ignored, which makes every order of events
- * safe: a kill between the whole write and the removal of the changes leaves
+ * for. Changes with another id are ignored: a kill between the whole write and the removal of the changes leaves
  * changes that are already in it, and a whole write by an older app version,
  * which knows nothing of the changes and writes no id, makes them void. Void
  * changes are reported as lost too: what only they held is then asked for again.
  * The whole write keeps the old format, so an older version reads it as before.
+ *
+ * Accepted: an older version installed over this one after a crash doesn't see
+ * the changes since the last whole write. An edit there to a note whose newer
+ * text only the server and the changes hold goes on from the old text.
  */
 import type { StateStorage, PersistStorage, StorageValue } from 'zustand/middleware';
 import { applyChanges, findChanges, type Changes } from './saved-changes';
