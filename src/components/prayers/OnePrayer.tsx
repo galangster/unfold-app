@@ -29,7 +29,7 @@ const LONG = 70;
  * prays, and a stroke to the side goes on to the next. Answering has a button
  * of its own, so it is never done by accident.
  */
-export function OnePrayer({ prayer, dayTitle, now, sill, low, foot, fromWall, answering, alone, onHold, onPrayed, onStroke, onAnswered, onNotAnswered, onHow, onDay }: {
+export function OnePrayer({ prayer, dayTitle, now, sill, low, foot, after, answering, alone, onHold, onPrayed, onStroke, onAnswered, onNotAnswered, onHow, onDay }: {
   prayer: Prayer;
   /** The reading it was written with. */
   dayTitle?: string;
@@ -39,8 +39,8 @@ export function OnePrayer({ prayer, dayTitle, now, sill, low, foot, fromWall, an
   /** The page is a low one: smaller words, closer together. */
   low: boolean;
   foot: number;
-  /** The wall is going by. From lamp to lamp, and after writing, nothing does. */
-  fromWall: boolean;
+  /** The words wait this long for the wall to go by (ms). From lamp to lamp, and after writing, nothing does. */
+  after: number;
   /** The lamp is turning into its window. Everything else steps back. */
   answering: boolean;
   /** No other prayer waits. */
@@ -71,7 +71,7 @@ export function OnePrayer({ prayer, dayTitle, now, sill, low, foot, fromWall, an
   // The next lamp starts afresh, and a screen reader begins with its words.
   const heading = useRef<NativeText>(null);
   /** Coming from the wall, the words wait until it has gone by. */
-  const waitsFor = fromWall && !reducedMotion ? Lamps.words : 0;
+  const waitsFor = reducedMotion ? 0 : after;
   useEffect(() => {
     setAmen(false);
     // VoiceOver passes over what can't be seen yet.

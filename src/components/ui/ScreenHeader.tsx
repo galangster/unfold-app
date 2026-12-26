@@ -23,12 +23,26 @@ type ScreenHeaderProps = {
   children?: React.ReactNode;
   /** Set when the page below is wider than one page of words, such as two facing pages or a grid, so the header is as wide as it. */
   spansPages?: boolean;
+  /** Puts the title and the right side in a part of the page's own, such as one that fades, while the way back stays. */
+  within?: (rest: React.ReactNode) => React.ReactNode;
 };
 
 /** The back button and title at the top of every screen that opens from another one. */
-export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back', backTestID, children, spansPages = false }: ScreenHeaderProps) {
+export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back', backTestID, children, spansPages = false, within }: ScreenHeaderProps) {
   const { colors } = useTheme();
   const ink = color ?? colors.text;
+  const rest = (
+    <>
+      {children ? <View style={styles.space}>{children}</View> : title ? (
+        <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>
+          {title}
+        </Text>
+      ) : (
+        <View style={styles.space} />
+      )}
+      {right}
+    </>
+  );
   return (
     <View style={[spansPages ? null : PAGE_FRAME, styles.row]}>
       {onBack ? <PressScale
@@ -41,14 +55,7 @@ export function ScreenHeader({ title, onBack, right, color, backLabel = 'Go back
       >
         <CaretLeftIcon size={IconSize['2xl']} color={ink} weight={IconWeight.base} />
       </PressScale> : null}
-      {children ? <View style={styles.space}>{children}</View> : title ? (
-        <Text accessibilityRole="header" style={[styles.title, { color: ink }]}>
-          {title}
-        </Text>
-      ) : (
-        <View style={styles.space} />
-      )}
-      {right}
+      {within ? within(rest) : rest}
     </View>
   );
 }

@@ -1,10 +1,11 @@
 import { memo } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, type SharedValue } from 'react-native-reanimated';
-import { FADES, firstRow, NICHE, nearMiddle, NEAR_SILL, RAISED, type WallLayout } from '@/lib/prayer-wall';
+import { FADES, firstRow, NICHE, NEAR_SILL, type WallLayout } from '@/lib/prayer-wall';
 import { LightField } from './LightField';
 import { prayerWallEffect } from './prayer-wall-shader';
-import { between, calmly, share } from './sunrise';
+import { wallView } from './prayer-wall-view';
+import { calmly, share } from './sunrise';
 
 /** What the drawing is told. Everything but the lamps goes from 0 to 1. */
 export interface WallLight {
@@ -31,8 +32,6 @@ export interface WallLight {
   shown: SharedValue<number>;
 }
 
-/** Further apart than this the way is not walked: the light goes down here and comes up there. */
-const WALK = 3;
 /** The light in the wall, one lamp after another. */
 const APART = 0.05;
 /**
@@ -47,30 +46,15 @@ export const PrayerWallLight = memo(function PrayerWallLight({ layout, light, se
   /** How many niches the wall has. */
   cells: number;
 }) {
-  const { columns, rows, places, scale, near, top, middle, sideFades, width, height } = layout;
+  const { columns, rows, places, scale, top, sideFades, width, height } = layout;
   const cellHeight = layout.cell.height / scale;
   const allRows = Math.ceil(cells / columns);
 
   const uniforms = useDerivedValue(() => {
     const at = light.near.value;
     const cur = light.current.value;
-    const raised = light.raised.value;
     const turned = light.turned.value;
-    const rowOf = Math.floor(cur / columns);
-    const beforeRow = Math.floor(light.before.value / columns);
-    const far = Math.abs(rowOf - beforeRow) > WALK;
-    // Along the wall from one lamp to the next.
-    const on = far ? (turned < 0.5 ? 0 : 1) : turned;
-    const across = (index: number) => {
-      'worklet';
-      return (index - Math.floor(index / columns) * columns - (columns - 1) / 2) * NICHE.width;
-    };
-    const eyeX = between(across(light.before.value), across(cur), on);
-    const eyeY = between(beforeRow, rowOf, on) * cellHeight + NICHE.middle;
-    const zoom = Math.exp(between(Math.log(scale), Math.log(near * between(1, RAISED, raised)), at));
-    // It goes in a straight line from its place on the wall to where it stands when it is near.
-    const x = between(middle + eyeX * scale, middle, at);
-    const y = between(top + eyeY * scale - light.scroll.value, nearMiddle(layout, raised), at);
+    const { eyeX, eyeY, zoom, x, y, far } = wallView(layout, light);
     const first = firstRow(eyeY - (y - top * (1 - at)) / zoom, cellHeight, rows, allRows);
     const all = light.lamps.value;
     const mine = cur - first * columns;
