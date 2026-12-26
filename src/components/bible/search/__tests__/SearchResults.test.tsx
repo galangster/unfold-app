@@ -135,3 +135,16 @@ it('keeps the words when the search key is pressed, and goes to the place they n
   expect(onOpen).toHaveBeenCalledWith(19, 23, undefined);
   expect(recentSearches()).toEqual(['ps 23', 'hope']);
 });
+
+it('goes back to the top for other words, and stays where it is while the same ones load on', () => {
+  show(search());
+  const list = tree.root.findByProps({ testID: 'bible-search-results' });
+  expect(list.props.maintainVisibleContentPosition).toEqual({ disabled: true });
+  const toTop = jest.spyOn(jest.requireActual('react-native').FlatList.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+  const again = (given: BibleSearch) => act(() => tree.update(<SearchResults search={given} onOpen={onOpen} onOpenBook={onOpenBook} bottom={0} />));
+  again(search({ results: [loved, { ...loved, id: 2 }] }));
+  expect(toTop).not.toHaveBeenCalled();
+  again(search({ query: 'mercy' }));
+  expect(toTop).toHaveBeenCalledWith({ offset: 0, animated: false });
+  toTop.mockRestore();
+});

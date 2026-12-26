@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ChapterEnd } from '@/components/bible/ChapterEnd';
 import { ChapterOpening } from '@/components/bible/ChapterOpening';
+import { fitsMargin, threadPlace } from '@/components/bible/margin-number';
 import { ReaderBlock, type BlockPlace, type ReaderInks, type ReaderPageType, type VersePlace } from '@/components/bible/ReaderBlock';
 import { useVerseHold } from '@/components/bible/useVerseHold';
 import { MarginThread } from '@/components/light/MarginThread';
@@ -588,18 +589,22 @@ export const ChapterPage = React.memo(function ChapterPage({
   /** One mark for each place. Today's reading is a thread as tall as its verses, and nothing older is drawn on it. */
   const marks = useMemo(() => {
     const placed = Object.keys(topsRef.current).map(Number).sort((a, b) => a - b);
-    const drawn: { key: string; now: boolean; from: number; to: number; top: number; bottom: number }[] = [];
+    const drawn: { key: string; now: boolean; from: number; to: number; top: number; bottom: number; beside?: number }[] = [];
     for (const part of story ?? []) {
       // A note already has its own small dot after the verse's number.
       if (part.kind === 'note' || drawn.some(({ from, to }) => part.from <= to && part.to >= from)) continue;
       // The two translations don't have every verse alike, so a missing one gives way to its neighbor.
       const here = placed.filter((verse) => verse >= part.from && verse <= part.to);
       if (here.length === 0) continue;
-      drawn.push({ key: part.key, now: part.today, from: part.from, to: part.to, top: topsRef.current[here[0]], bottom: bottomsRef.current[here[here.length - 1]] });
+      // Only a psalm's numbers stand in the margin. The last one is the widest.
+      const numbered = showNumbers ? layout.findLast(({ kind, pieces: [first] }) => (
+        kind === 'line' && first.opens && first.verse >= part.from && first.verse <= part.to && fitsMargin({ side, verse: first.verse, fontSize, fontScale })
+      )) : undefined;
+      drawn.push({ key: part.key, beside: numbered?.pieces[0].verse, now: part.today, from: part.from, to: part.to, top: topsRef.current[here[0]], bottom: bottomsRef.current[here[here.length - 1]] });
     }
     return drawn;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the places are in refs; `markPlaces` says they moved
-  }, [markPlaces, story]);
+  }, [fontScale, fontSize, layout, markPlaces, showNumbers, side, story]);
 
   const listOf = (pieces: { verse: number }[], keep: (verse: number) => boolean) => [
     ...new Set(pieces.map((piece) => piece.verse)),
@@ -628,7 +633,7 @@ export const ChapterPage = React.memo(function ChapterPage({
         <Animated.View style={arriving}>
           <View ref={rootRef} collapsable={false} style={[frameStyle, { paddingHorizontal: side }]}>
             <VerseLight place={lightPlace} width={width} />
-            {marks.map(({ key, now, top, bottom }) => <MarginThread key={key} now={now} top={now ? top : top + lineHeight / 2} bottom={bottom - lineHeight / 3} left={side / 2} delay={beat(3)} />)}
+            {marks.map(({ key, now, beside, top, bottom }) => <MarginThread key={key} now={now} top={now ? top : top + lineHeight / 2} bottom={bottom - lineHeight / 3} left={beside === undefined ? side / 2 : threadPlace({ side, verse: beside, fontSize, fontScale })} delay={beat(3)} />)}
             <ChapterOpening
               key={`opening-${fontScale}`}
               bookName={citationBookName(bookName)}

@@ -414,7 +414,7 @@ export async function scheduleTrialEndingNotification(
       identifier,
       content: {
         title,
-        body: "Your devotionals, journal, and everything you've built is waiting. Don't lose your progress.",
+        body: 'Your devotionals, your journal and everything you’ve built are waiting. Don’t lose your progress.',
         sound: true,
         data: { type: 'trial-ending' },
       },
@@ -489,7 +489,7 @@ export async function debugFireTrialEndingNotification(
       identifier: `${TRIAL_NOTIFICATION_ID}-debug`,
       content: {
         title: getTrialNoticeTitle(trialDays === 3 ? 'tomorrow' : 'two_days', new Date().getDay()),
-        body: "Your devotionals, journal, and everything you've built is waiting. Don't lose your progress.",
+        body: 'Your devotionals, your journal and everything you’ve built are waiting. Don’t lose your progress.',
         sound: true,
         data: { type: 'trial-ending', debug: true },
       },

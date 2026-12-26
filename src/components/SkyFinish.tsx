@@ -46,6 +46,8 @@ export interface FinishSky {
 const HEADER = 62;
 /** The sky keeps to this much of the page, so the words always have a place. */
 const MOST_OF_PAGE = 0.62;
+/** What a line, what waits next and the two ways on take under the sky. */
+const WORDS_AND_WAYS = 340;
 const WORDS_ARRIVE = 1200;
 const ACTIONS_FROM = Daybreak.words + 1200;
 
@@ -104,7 +106,13 @@ export function SkyFinish({
   );
   // Today may have been scrolled when it was last measured.
   const top = seen ? Math.max(insets.top, Math.min(seen.y, insets.top + HEADER * 2)) : insets.top + HEADER;
-  const frame = { x: 0, y: top, width, height: sceneHeight };
+  // Where a rail takes one side, Today's sky stands over the words and not over the middle of
+  // the window. The scene does too, and is wide enough to still reach both edges.
+  const aside = insets.left - insets.right;
+  const frame = { x: Math.min(aside, 0), y: top, width: width + Math.abs(aside), height: sceneHeight };
+  const column = width - insets.left - insets.right;
+  // On a short page, such as the closed Duo or a small iPhone, the main button still has to come up whole.
+  const snug = height - top - sceneHeight < WORDS_AND_WAYS;
 
   useEffect(() => {
     if (!reducedMotion) cover.value = withTiming(1, { duration: Narrative.linger, easing: Ease.loop });
@@ -174,7 +182,7 @@ export function SkyFinish({
       <Animated.View style={[styles.page, coverStyle]} accessibilityViewIsModal onAccessibilityEscape={() => run(onDismiss)}>
         <ScrollView style={styles.page} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
           <PressFade surface activeOpacity={PressOpacity.none} testID="finish-page" accessible={false} style={styles.page} onPress={skip}>
-            <DayFinish frame={frame} figure={figure} land={land} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} touches={touches} />
+            <DayFinish frame={frame} column={column} figure={figure} land={land} kept={sky.kept} day={sky.day - 1} last={whole} clock={clock} hurried={skipped} settled={settled} touches={touches} />
             <View style={[styles.words, { paddingTop: frame.y + frame.height, paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter }]}>
               <Animated.View style={[styles.lane, wordsStyle]}>
                 <View ref={headline} collapsable={false} accessible accessibilityRole="header" accessibilityLabel={line}>
@@ -185,17 +193,17 @@ export function SkyFinish({
               </Animated.View>
               <Animated.View style={[styles.lane, nextStyle]}>
                 {whole ? (
-                  <View accessible style={styles.next}>
+                  <View accessible style={[styles.next, snug && styles.nextSnug]}>
                     <Text style={small}>{sky.kept.length === 1 ? 'Your day drew' : 'Your days drew'}</Text>
                     <Text style={[styles.nextTitle, { color: colors.text }]}>{`${figure.name}.`}</Text>
                     <Text style={small}>{figure.reference}</Text>
                   </View>
                 ) : nextStep?.title ? (
-                  <View style={styles.next}>
+                  <View style={[styles.next, snug && styles.nextSnug]}>
                     <Text style={[styles.nextTitle, { color: colors.text }]}>{nextStep.title}</Text>
                   </View>
                 ) : sky.ahead ? (
-                  <View accessible style={styles.next}>
+                  <View accessible style={[styles.next, snug && styles.nextSnug]}>
                     <Text style={small}>{sky.ahead.label}</Text>
                     <Text style={[styles.nextTitle, { color: colors.text }]}>{smartQuotes(sky.ahead.title)}</Text>
                   </View>
@@ -204,7 +212,7 @@ export function SkyFinish({
               </Animated.View>
             </View>
             {/* Once the scene is over the land answers a finger. Before that a tap goes to the end of it. It lies over the empty room above the words. */}
-            {settled && answersTouch(land) ? <View testID="finish-touch" style={[styles.touch, { height: frame.y + frame.height }]} {...listen} /> : null}
+            {settled && answersTouch(land) ? <View testID="finish-touch" style={[styles.touch, { left: frame.x, width: frame.width, height: frame.y + frame.height }]} {...listen} /> : null}
           </PressFade>
           {/* Until the buttons are there, a tap where they will be is still a tap on the page. */}
           <PressFade
@@ -214,7 +222,7 @@ export function SkyFinish({
             accessible={false}
             disabled={ready}
             onPress={skip}
-            style={[styles.actions, { paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter, paddingBottom: Math.max(insets.bottom, Spacing['6']) }]}
+            style={[styles.actions, snug && styles.actionsSnug, { paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter, paddingBottom: Math.max(insets.bottom, snug ? Spacing['3'] : Spacing['6']) }]}
           >
             <Animated.View pointerEvents={ready ? 'auto' : 'none'} style={[styles.lane, actionsStyle]}>
               {nextStep ? (
@@ -236,7 +244,7 @@ export function SkyFinish({
 const styles = StyleSheet.create({
   page: { flex: 1 },
   content: { flexGrow: 1 },
-  touch: { position: 'absolute', left: 0, right: 0, top: 0 },
+  touch: { position: 'absolute', top: 0 },
   words: { alignItems: 'center' },
   lane: { width: '100%', maxWidth: Measure.card, alignSelf: 'center' },
   // The same sizes Today keeps this line in, so it does not move when the reader is back there.
@@ -247,4 +255,6 @@ const styles = StyleSheet.create({
   nextTitle: { ...Type.block.title.lg, textAlign: 'center', marginTop: Spacing['1'] },
   summary: { ...Typography.bodyMd, textAlign: 'center', marginTop: Spacing['5'] },
   actions: { paddingTop: Spacing['8'] },
+  nextSnug: { marginTop: Spacing['3'] },
+  actionsSnug: { paddingTop: Spacing['3'] },
 });

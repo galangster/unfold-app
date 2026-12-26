@@ -151,7 +151,6 @@ export function InlineReflectionJournal({
   const [checkSignals, setCheckSignals] = useState<Map<number, { finishRevision: number | null; savedRevision: number | null }>>(new Map());
   const localResponsesRef = useRef<Map<number, string>>(localResponses);
   localResponsesRef.current = localResponses;
-  const hasPendingSaveRef = useRef(false);
   const pendingResponseRef = useRef<PendingResponse | null>(null);
   const failedResponsesRef = useRef<Map<number, PendingResponse>>(new Map());
   const latestRevisionsRef = useRef<Map<number, number>>(new Map());
@@ -216,7 +215,6 @@ export function InlineReflectionJournal({
     latestRevisionsRef.current.clear();
     pendingResponseRef.current = null;
     failedResponsesRef.current.clear();
-    hasPendingSaveRef.current = false;
     setCheckSignals(new Map());
     // A shorter list opens its first question when the open one is gone.
     setExpandedIndex((open) => (open !== null && open >= questions.length ? 0 : open));
@@ -402,7 +400,6 @@ export function InlineReflectionJournal({
       pending.revision,
     );
     pendingResponseRef.current = null;
-    hasPendingSaveRef.current = false;
   }, []);
   flushPendingResponseRef.current = flushPendingResponse;
 
@@ -415,7 +412,6 @@ export function InlineReflectionJournal({
       // Debounced save
       const revision = ++revisionCounterRef.current;
       latestRevisionsRef.current.set(index, revision);
-      hasPendingSaveRef.current = true;
       failedResponsesRef.current.delete(index);
       setSaveStatuses((current) => new Map(current).set(index, 'saving'));
       pendingResponseRef.current = {
@@ -642,16 +638,9 @@ export function InlineReflectionJournal({
       navFocusIndexRef.current = null;
       heldIndexRef.current = null;
       autoSaveControllerRef.current?.cancel();
-      // Flush all local responses on unmount if there's a pending debounced save.
-      // Uses refs to access the latest values (not stale closure from mount time).
-      // Saves empty responses too so deletions persist.
-      if (hasPendingSaveRef.current) {
-        localResponsesRef.current.forEach((response, index) => {
-          if (index < questions.length) {
-            void saveResponseRef.current(index, questions[index], response);
-          }
-        });
-      }
+      // Save what was typed in the last moment, emptied answers too, to the day it
+      // was typed on: this also runs when a swipe has already brought another day.
+      flushPendingResponseRef.current();
     };
   }, [questions]);
 

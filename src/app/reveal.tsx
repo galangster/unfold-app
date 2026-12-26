@@ -286,7 +286,7 @@ export default function RevealScreen() {
   const total = revealTarget?.totalDays ?? (totalDays ? parseInt(totalDays, 10) : 1);
   const words = {
     series: seriesTitle ?? 'Your series',
-    title: revealedDay?.title ?? dayTitle ?? "Today's reading",
+    title: revealedDay?.title ?? dayTitle ?? 'Today’s reading',
     fontSize,
   };
   const dayLabel = `Day ${dayNum} of ${total}`;

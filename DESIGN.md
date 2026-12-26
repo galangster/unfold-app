@@ -456,6 +456,7 @@ Source: `src/components/ui`.
 | `OptionRow` | One choice in a list inside a card or sheet, such as a timer length: accent words and a check. `OptionCard` is for a question that fills the page |
 | `FloatingSurface` | The one surface for everything that floats over a page: raised background, thin border, soft shadow and a line of light along its top edge. `shape` is `bar`, `menu` or `dialog`. `Toast`, `FloatingBar`, `Menu` and the dialog use it, and so do the music player and the lamp's menu on iPad |
 | `Toast` | A short word on what just happened. With an `action`, such as Undo, a line shows the time left; a screen reader hears it. `raised` puts it above another one that is still up |
+| `TopFade` | The soft edge under the clock on a page that scrolls beneath it. A drawing at the top of a page would otherwise be cut in a straight line. At rest there is none of it |
 | `FloatingBar` | Something that stays until it is closed, such as the way back to a verse. The music player keeps its own insides on the same surface |
 | `Tip` | A pointer at one thing on the page. The tour of Today has its own light instead. Card and pointer are one drawn outline, so it takes the surface's colors and shadow and not the part itself |
 | `LitWords` | The words of a search result with what was typed lit, inside a `Text` that sets the type |

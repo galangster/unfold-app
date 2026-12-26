@@ -89,4 +89,18 @@ describe('StoryProgressBar timers (Greptile A13)', () => {
     });
     expect(onSegmentComplete).toHaveBeenCalledTimes(1);
   });
+
+  it('completes a segment that was held in its last moment', () => {
+    const onSegmentComplete = jest.fn();
+    const bar = (paused: boolean) => <StoryProgressBar current={0} total={3} paused={paused} duration={1000} onSegmentComplete={onSegmentComplete} />;
+    let tree: renderer.ReactTestRenderer;
+    act(() => { tree = renderer.create(bar(false)); });
+    act(() => { jest.advanceTimersByTime(950); });
+    act(() => { tree!.update(bar(true)); });
+    act(() => { jest.advanceTimersByTime(3000); });
+    expect(onSegmentComplete).not.toHaveBeenCalled();
+    act(() => { tree!.update(bar(false)); });
+    act(() => { jest.advanceTimersByTime(60); });
+    expect(onSegmentComplete).toHaveBeenCalledTimes(1);
+  });
 });
