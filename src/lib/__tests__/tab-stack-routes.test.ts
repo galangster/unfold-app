@@ -1,4 +1,4 @@
-import { resolveStackRoute } from '../tab-stack-routes';
+import { resolveJournalRoute, resolveStackRoute } from '../tab-stack-routes';
 
 describe('resolveStackRoute', () => {
   it('keeps a shared screen inside the host tab that mounts it', () => {
@@ -26,4 +26,10 @@ describe('resolveStackRoute', () => {
     expect(resolveStackRoute(undefined, 'past-devotionals')).toBe('/(tabs)/(you)/past-devotionals');
     expect(resolveStackRoute(undefined, 'reading')).toBe('/(tabs)/(today)/reading');
   });
+});
+
+it('opens the prayers in the tab the reader is in, and otherwise in the Journal', () => {
+  expect(resolveJournalRoute(['(tabs)', '(journal)', 'entry'], undefined, 'prayers')).toBe('/(tabs)/(journal)/prayers');
+  expect(resolveJournalRoute(['(tabs)', '(today)', 'journal'], undefined, 'prayers')).toBe('/(tabs)/(today)/prayers');
+  expect(resolveJournalRoute(['(tabs)', '(study)', 'journal'], '(study)', 'prayers')).toBe('/(tabs)/(study)/prayers');
 });

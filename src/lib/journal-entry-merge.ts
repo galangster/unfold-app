@@ -103,9 +103,18 @@ export function answerDecidedAt(prayer: PrayerRequest): string | undefined {
   return prayer.answerChangedAt ?? (prayer.isAnswered ? prayer.answeredAt : undefined);
 }
 
+type How = Pick<PrayerRequest, 'how' | 'howChangedAt'>;
+
+/** The words on how it was answered that were written last. An emptied line is '', and stays empty. */
+function laterHow(older: PrayerRequest, newer: PrayerRequest): How {
+  const { how, howChangedAt } = (older.howChangedAt ?? '') > (newer.howChangedAt ?? '') || newer.how === undefined ? older : newer;
+  return { ...(how === undefined ? {} : { how }), ...(howChangedAt === undefined ? {} : { howChangedAt }) };
+}
+
 function mergePrayerRequests(
   existing: PrayerRequest[] | undefined,
   incoming: PrayerRequest[] | undefined,
+  howOf: (older: PrayerRequest, newer: PrayerRequest) => How = laterHow,
 ): PrayerRequest[] | undefined {
   if (!existing?.length) return incoming;
   if (!incoming?.length) return existing;
@@ -122,15 +131,20 @@ function mergePrayerRequests(
     if (!older) return newer;
     const olderDecidedAt = answerDecidedAt(older);
     const newerDecidedAt = answerDecidedAt(newer);
-    if (!olderDecidedAt || (newerDecidedAt && newerDecidedAt >= olderDecidedAt)) return newer;
-    if (older.isAnswered === newer.isAnswered
-      && older.answeredAt === newer.answeredAt
-      && older.answerChangedAt === newer.answerChangedAt) return newer;
+    const newerWins = !olderDecidedAt || (newerDecidedAt !== undefined && newerDecidedAt >= olderDecidedAt);
+    const decided = newerWins ? newer : older;
+    const told = howOf(older, newer);
+    if (newer.isAnswered === decided.isAnswered
+      && newer.answeredAt === decided.answeredAt
+      && newer.answerChangedAt === decided.answerChangedAt
+      && newer.how === told.how
+      && newer.howChangedAt === told.howChangedAt) return newer;
     return {
       ...newer,
-      isAnswered: older.isAnswered,
-      answeredAt: older.answeredAt,
-      answerChangedAt: older.answerChangedAt,
+      isAnswered: decided.isAnswered,
+      answeredAt: decided.answeredAt,
+      answerChangedAt: decided.answerChangedAt,
+      ...told,
     };
   };
   // The newer list already holds every older prayer: keep it, answers kept.
@@ -238,13 +252,20 @@ export function mergeJournalEntryThreeWay(
     response: mergeField(baseAnswers.get(question), olderAnswers.get(question), newerAnswers.get(question)),
   }));
 
+  const basePrayers = new Map((base?.prayerRequests ?? []).map((prayer) => [prayer.id, prayer]));
+  /** What only one side wrote is kept, and what both wrote stays from both. */
+  const howOf = (first: PrayerRequest, second: PrayerRequest): How => {
+    if (first.how === undefined || second.how === undefined) return laterHow(first, second);
+    return { ...laterHow(first, second), how: mergeField((basePrayers.get(second.id) ?? basePrayers.get(first.id))?.how, first.how, second.how) };
+  };
+
   return {
     ...remote,
     content: mergeField(base?.content, older.content, newer.content),
     journalMode: base && newer.journalMode === base.journalMode ? older.journalMode : newer.journalMode ?? older.journalMode,
     soapResponses,
     questionResponses,
-    prayerRequests: mergePrayerRequests(older.prayerRequests, newer.prayerRequests),
+    prayerRequests: mergePrayerRequests(older.prayerRequests, newer.prayerRequests, howOf),
     deeperQuestions: mergeStringList(older.deeperQuestions, newer.deeperQuestions),
     createdAt: [local.createdAt, remote.createdAt].filter(Boolean).sort()[0] ?? remote.createdAt,
     updatedAt: newer.updatedAt,

@@ -23,6 +23,7 @@ export default function StudyLayout() {
       <Stack.Screen name="reading" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true, gestureResponseDistance: { end: 24 } }} />
       <Stack.Screen name="journal" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
       <Stack.Screen name="journal-detail" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />
+      <Stack.Screen name="prayers" options={{ animation: 'ios_from_right', gestureEnabled: true, fullScreenGestureEnabled: false }} />
       <Stack.Screen
         name="day-menu"
         options={{
