@@ -867,10 +867,15 @@ function applyMainStoreChanges(
         }
         if (record.deleted) return { ...devotional, days: devotional.days.filter((item) => item.id !== record.id) };
         if (!day) return devotional;
-        // The act answer is local-only, so a newer server row never carries it.
+        // The act answer and the reveal are local-only, so a newer server row
+        // never carries them.
         const days = existing
           ? devotional.days.map((item) => (item.id === existing.id || item.dayNumber === day.dayNumber
-            ? { ...keepFinishedDay(day, item), actOutcome: item.actOutcome ?? day.actOutcome }
+            ? {
+                ...keepFinishedDay(day, item),
+                isRevealed: item.isRevealed || day.isRevealed,
+                actOutcome: item.actOutcome ?? day.actOutcome,
+              }
             : item))
           : [...devotional.days, day];
         return { ...devotional, days: days.sort((a, b) => a.dayNumber - b.dayNumber), updatedAt: record.updatedAt };

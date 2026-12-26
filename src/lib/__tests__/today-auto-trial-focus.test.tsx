@@ -132,9 +132,11 @@ jest.mock('@/hooks/useAdaptiveLayout', () => ({
 
 jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => false }));
 let mockDevotionalCardProps: Record<string, unknown> | null = null;
+let mockCardTypesDrawn: string[] = [];
 jest.mock('@/components/home/DevotionalCard', () => ({
   DevotionalCard: (props: Record<string, unknown>) => {
     mockDevotionalCardProps = props;
+    mockCardTypesDrawn.push((props.state as { type: string }).type);
     return null;
   },
 }));
@@ -148,7 +150,7 @@ jest.mock('@/components/home/TodayCardStack', () => ({
 }));
 jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
 jest.mock('@/components/home/useLookers', () => ({ useLookers: () => new Set() }));
-type MockBoxes = { resume: unknown; onResume: () => void; remembered: unknown; onRemembered: () => void };
+type MockBoxes = { resume: unknown; onResume: () => void; remembered: unknown; onRemembered: () => void; offersEvening: boolean };
 let mockBoxes: MockBoxes | null = null;
 jest.mock('@/components/home/TodayBoxes', () => ({
   TodayBoxes: (props: MockBoxes) => {
@@ -921,11 +923,22 @@ describe('Today app-kill recovery while the server cannot be reached', () => {
     expect(mockRouterReplace).toHaveBeenCalledWith({ pathname: '/generating' });
   });
 
+  it('never says a series is being written for a job the reader left for new answers', async () => {
+    mockMmkvItems.set(INFLIGHT_GENERATION_JOB_KEY, JSON.stringify({ ...record, superseded: true }));
+    mockCardTypesDrawn = [];
+    await renderToday();
+
+    expect(new Set(mockCardTypesDrawn)).toEqual(new Set(['empty']));
+    expect(mockPollJobStatus).not.toHaveBeenCalled();
+  });
+
   it('asks again when the reader returns while the first check is still out', async () => {
     mockPollJobStatus.mockImplementationOnce(() => new Promise(() => {}));
+    mockCardTypesDrawn = [];
     await renderToday();
     expect(mockPollJobStatus).toHaveBeenCalledTimes(1);
-    expect(cardProps().state.type).toBe('empty');
+    // A series is being written, so the page never offers to begin one.
+    expect(new Set(mockCardTypesDrawn)).toEqual(new Set(['preparing']));
 
     await foreground();
 
@@ -1249,6 +1262,25 @@ describe('Today midday check-in', () => {
 
     expect(submitCheckIn()).toBe(true);
     expect(mockTodayStoreState.addCheckIn).toHaveBeenCalledWith(expect.objectContaining({ devotionalId: 'today-series', dayNumber: 4, timeOfDay: 'midday' }));
+  });
+
+  it('offers the evening past its window, until midnight or until the day is handed over', async () => {
+    await openFromMiddayNotification(new Date(2026, 8, 28, 22, 0), new Date(2026, 8, 28, 8, 0));
+    expect(mockBoxes!.offersEvening).toBe(true);
+
+    moveClockTo(new Date(2026, 8, 28, 23, 45));
+    expect(mockBoxes!.offersEvening).toBe(true);
+    // The reading is yesterday's now, and the evening would ask for today's first.
+    moveClockTo(new Date(2026, 8, 29, 0, 1));
+    expect(mockBoxes!.offersEvening).toBe(false);
+  });
+
+  it('stops offering the evening once the day is handed over', async () => {
+    mockTodayStoreState.getCheckIn = (_series: string, day: number, time: string) => (
+      day === 3 && time === 'evening' ? { id: 'evening-3' } : undefined
+    );
+    await openFromMiddayNotification(new Date(2026, 8, 28, 22, 0), new Date(2026, 8, 28, 8, 0));
+    expect(mockBoxes!.offersEvening).toBe(false);
   });
 
   it('keeps the day it opened on when midnight passes with the sheet open', async () => {

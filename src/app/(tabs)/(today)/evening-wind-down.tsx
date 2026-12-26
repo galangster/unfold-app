@@ -65,6 +65,9 @@ import { Touch } from '@/lib/haptics';
 
 /** The last of the day's light, low behind the page. */
 const DUSK = { x: 0.5, y: 1.02 };
+/** The lamp stands on its own dark ground, which would cut that light in a straight line. Over the lamp it ends before, and reaches this far, less on a short page, where it would stand behind the words. */
+const DUSK_REACH = 200;
+const DUSK_SHARE = 0.22;
 
 // Single unified flow: prayer + scripture together (no pill toggle)
 
@@ -180,9 +183,10 @@ export default function EveningWindDownScreen() {
   const ambientPlayerPadding = useAmbientPlayerScrollPadding(100);
   const footOfPage = useFloatingPlace().bottom;
   const { bottom: insetBottom, left: insetLeft, right: insetRight } = useSafeAreaInsets();
+  const lampRoom = useTabBarContentHeight();
   /** The player, or a note set aside. The lamp is gone while the sky is there. */
-  const standing = footOfPage - insetBottom - Spacing[2] - useTabBarContentHeight();
-  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const standing = footOfPage - insetBottom - Spacing[2] - lampRoom;
+  const { width: windowWidth, height: windowHeight, fontScale } = useWindowDimensions();
   const [tooLong, setTooLong] = useState(false);
   const onTooLong = useCallback(() => setTooLong(true), []);
   const user = useUnfoldStore((s) => s.user);
@@ -361,9 +365,12 @@ export default function EveningWindDownScreen() {
     );
   }
 
+  const duskReach = Math.min(DUSK_REACH, windowHeight * DUSK_SHARE);
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <PageLight at={DUSK} rises />
+      {lampRoom > 0
+        ? <PageLight at={{ x: DUSK.x, y: (windowHeight - insetBottom - lampRoom / 2 - duskReach) / windowHeight }} reach={duskReach} rises />
+        : <PageLight at={DUSK} rises />}
       <SafeAreaView style={{ flex: 1 }} edges={PRIMARY_SAFE_AREA_EDGES}>
         {/* Header — minimal */}
         <View style={spread ? adaptivePanesFrameStyle(spread) : clusterFrameStyle}>
@@ -430,7 +437,7 @@ export default function EveningWindDownScreen() {
               {askToReadFirst
                 ? 'A moment of peace before rest'
                 : currentDay?.title
-                  ? `Reflecting on "${currentDay.title}"`
+                  ? `Reflecting on “${currentDay.title}”`
                   : 'A moment of peace before rest'}
             </Text>
           </Animated.View>

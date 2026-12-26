@@ -16,13 +16,27 @@ describe('getPerMonthEquivalent', () => {
     expect(getPerMonthEquivalent(60, '$60.00')).toBe('$5.00');
   });
 
-  it('extracts the locale currency symbol from the price string', () => {
-    expect(getPerMonthEquivalent(49.99, '49,99 €')).toBe('€4.16');
+  it('writes the amount as the store wrote the yearly price', () => {
+    expect(getPerMonthEquivalent(49.99, '49,99 €')).toBe('4,16 €');
+    expect(getPerMonthEquivalent(599.9, 'R$ 599,90')).toBe('R$ 49,99');
+    expect(getPerMonthEquivalent(1299, '1\u202f299,00\u00a0kr')).toBe('108,25\u00a0kr');
+    expect(getPerMonthEquivalent(24000, '₹24,000.00')).toBe('₹2,000.00');
     expect(getPerMonthEquivalent(59.99, '£59.99')).toBe('£4.99');
   });
 
-  it('falls back to $ when the price string carries no symbol', () => {
-    expect(getPerMonthEquivalent(59.99, '59.99')).toBe('$4.99');
+  it('prints no decimals in a currency without them', () => {
+    expect(getPerMonthEquivalent(9000, '¥9,000')).toBe('¥750');
+    expect(getPerMonthEquivalent(88000, '₩88,000')).toBe('₩7,333');
+    expect(getPerMonthEquivalent(899000, 'Rp 899.000')).toBe('Rp 74.916');
+  });
+
+  it('keeps three decimals where the currency has them', () => {
+    expect(getPerMonthEquivalent(18, 'KWD 18.000')).toBe('KWD 1.500');
+  });
+
+  it('makes up no symbol or digits', () => {
+    expect(getPerMonthEquivalent(59.99, '59.99')).toBe('4.99');
+    expect(getPerMonthEquivalent(59.99, '٥٩٫٩٩ د.إ')).toBe('');
   });
 
   it('returns empty when offerings are missing instead of fabricating $0.00/mo', () => {

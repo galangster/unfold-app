@@ -170,16 +170,26 @@ export function MoveFolderSheet({
     }
   }, [visible]);
 
+  /** Keeps a new order before this level of folders goes away. */
+  const keepOrder = useCallback(() => {
+    if (onReorder && orderedFolders.some((folder, index) => folder.id !== levelFolders[index]?.id)) {
+      onReorder(orderedFolders.map((f) => f.id));
+    }
+  }, [levelFolders, onReorder, orderedFolders]);
+
+  const goToLevel = (parentId: string | null) => {
+    keepOrder();
+    setSheetParentId(parentId);
+    Touch.tap();
+  };
+
   const dismissSheet = useCallback(() => {
     if (dismissing.current) return;
     dismissing.current = true;
     Touch.tap();
-    // Commit any reorder on dismiss
-    if (onReorder && orderedFolders.length > 0) {
-      onReorder(orderedFolders.map((f) => f.id));
-    }
+    keepOrder();
     slideOut(handleClosed);
-  }, [handleClosed, onReorder, orderedFolders, slideOut]);
+  }, [handleClosed, keepOrder, slideOut]);
 
   const panGesture = useSheetDrag(sheetMotion, dismissSheet);
 
@@ -189,13 +199,10 @@ export function MoveFolderSheet({
       dismissing.current = true;
       Touch.tap();
       onSelect(folderId);
-      // Commit any reorder on select
-      if (onReorder && orderedFolders.length > 0) {
-        onReorder(orderedFolders.map((f) => f.id));
-      }
+      keepOrder();
       slideOut(handleClosed);
     },
-    [onSelect, handleClosed, onReorder, orderedFolders, slideOut],
+    [onSelect, handleClosed, keepOrder, slideOut],
   );
 
   const handleSwapFolders = useCallback(
@@ -249,8 +256,7 @@ export function MoveFolderSheet({
                     const parentFolder = sheetBreadcrumbs.length > 1
                       ? sheetBreadcrumbs[sheetBreadcrumbs.length - 2]
                       : null;
-                    setSheetParentId(parentFolder?.id ?? null);
-                    Touch.tap();
+                    goToLevel(parentFolder?.id ?? null);
                   }}
                   hitSlop={{ top: Reach.close, bottom: Reach.close, left: Spacing['1'], right: Spacing['1'] }}
                   style={styles.backButton}
@@ -366,10 +372,7 @@ export function MoveFolderSheet({
                     hasChildren={folderHasChildren}
                     colors={colors}
                     onSelect={() => handleSelect(folder.id)}
-                    onDrillIn={folderHasChildren ? () => {
-                      setSheetParentId(folder.id);
-                      Touch.tap();
-                    } : undefined}
+                    onDrillIn={folderHasChildren ? () => goToLevel(folder.id) : undefined}
                     onSwap={handleSwapFolders}
                     canMoveUp={!!onReorder && folderIndex > 0}
                     canMoveDown={!!onReorder && folderIndex < displayFolders.length - 1}

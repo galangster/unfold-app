@@ -334,11 +334,15 @@ describe('crisis lines when a Companion reply fails on the device', () => {
     announce.mockRestore();
   });
 
-  it('retries the turn under the crisis reply once the connection is back', async () => {
+  it.each([
+    ['this version', (reply: string) => reply],
+    ['an older version, with straight apostrophes', (reply: string) => reply.replace(/’/g, "'")],
+  ])('retries the turn under a crisis reply from %s once the connection is back', async (_from, asSaved) => {
     mockFetch.mockRejectedValueOnce(new Error('Network request failed'));
     const hook = await renderHook();
     await send(hook, 'I feel suicidal tonight');
     const crisisReply = lastReply()!;
+    act(() => { useCompanionChatStore.getState().updateMessage(crisisReply.id, { content: asSaved(crisisReply.content) }); });
 
     mockFetch.mockResolvedValueOnce(streamingResponseFromChunks([
       'data: {"t":"I am here with you. Please call or text 988."}\n\n',
@@ -353,7 +357,7 @@ describe('crisis lines when a Companion reply fails on the device', () => {
     expect(outcome).toBe('sent');
     expect(lastReply()).toMatchObject({ id: crisisReply.id, status: 'complete', interrupted: false });
     const retryBody = (mockFetch.mock.calls.at(-1)?.[1] as { body: string }).body;
-    expect(retryBody).not.toContain("I couldn't send a reply just now");
+    expect(retryBody).not.toMatch(/I couldn[’']t send a reply just now/);
   });
 
   it('gives a reply that died while the app was suspended the crisis reply', async () => {

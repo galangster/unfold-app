@@ -117,6 +117,7 @@ import {
   type DisplayedScripture,
   type ReaderSection,
 } from '@/components/reading/DevotionalContent';
+import { RetryCountdown } from '@/components/reading/RetryCountdown';
 import { ReflectionQuestionNav, type ReflectionKeyboardToolbarState } from '@/components/reading/ReflectionQuestionNav';
 import { ReflectionFacingPage } from '@/components/reading/ReflectionFacingPage';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -439,7 +440,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const [autoRetryTick, setAutoRetryTick] = useState(0);
   const [, setAutoRetryAttempt] = useState(0);
   const [autoRetryNextAt, setAutoRetryNextAt] = useState<number | null>(null);
-  const [autoRetrySecondsLeft, setAutoRetrySecondsLeft] = useState<number | null>(null);
   const [isOnline, setIsOnline] = useState(true);
   const [isWaitingForConnection, setIsWaitingForConnection] = useState(false);
   // Highlight feedback with a one-tap Undo. The document is the source of
@@ -1134,23 +1134,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
     return () => unsubscribe();
   }, []);
 
-  // Countdown UI for scheduled auto-retry.
-  // Only tick when the countdown is actually visible to avoid re-rendering
-  // the full reading screen every second while user is actively reading.
-  useEffect(() => {
-    const countdownVisible = !currentDayData || (isCompleted && showIncompleteJourneyRetry);
-    if (!autoRetryNextAt || !countdownVisible) return;
-
-    const updateCountdown = () => {
-      const seconds = Math.max(0, Math.ceil((autoRetryNextAt - Date.now()) / 1000));
-      setAutoRetrySecondsLeft(seconds);
-    };
-
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
-  }, [autoRetryNextAt, currentDayData, isCompleted, showIncompleteJourneyRetry]);
-
   // Cleanup pending auto-retry timers when leaving screen
   useEffect(() => {
     return () => {
@@ -1819,7 +1802,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       autoRetryAttemptsRef.current[devotionalId] = 0;
       setAutoRetryAttempt(0);
       setAutoRetryNextAt(null);
-      setAutoRetrySecondsLeft(null);
       setIsWaitingForConnection(false);
       if (autoRetryTimersRef.current[devotionalId]) {
         clearTimeout(autoRetryTimersRef.current[devotionalId]);
@@ -1836,7 +1818,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       });
       setIsWaitingForConnection(true);
       setAutoRetryNextAt(null);
-      setAutoRetrySecondsLeft(null);
       return;
     }
 
@@ -1854,7 +1835,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         autoRetryAttemptsRef.current[devotionalId] = 0;
         setAutoRetryAttempt(0);
         setAutoRetryNextAt(null);
-        setAutoRetrySecondsLeft(null);
         setIsWaitingForConnection(false);
         return;
       }
@@ -1863,14 +1843,12 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         delete autoBackgroundKickoffRef.current[devotionalId];
         setIsWaitingForConnection(true);
         setAutoRetryNextAt(null);
-        setAutoRetrySecondsLeft(null);
         return;
       }
 
       if (!result.retriable) {
         // Keep the ref so the guard prevents re-entry on next effect cycle
         setAutoRetryNextAt(null);
-        setAutoRetrySecondsLeft(null);
         return;
       }
 
@@ -1887,7 +1865,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
           maxAttempts: AUTO_RETRY_MAX_ATTEMPTS,
         }, 'warn');
         setAutoRetryNextAt(null);
-        setAutoRetrySecondsLeft(null);
         return;
       }
 
@@ -1901,7 +1878,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
       setAutoRetryAttempt(attempts);
       setAutoRetryNextAt(Date.now() + delayMs);
-      setAutoRetrySecondsLeft(Math.ceil(delayMs / 1000));
 
       if (autoRetryTimersRef.current[devotionalId]) {
         clearTimeout(autoRetryTimersRef.current[devotionalId]);
@@ -1909,7 +1885,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
       autoRetryTimersRef.current[devotionalId] = setTimeout(() => {
         setAutoRetryNextAt(null);
-        setAutoRetrySecondsLeft(null);
         setAutoRetryTick((tick) => tick + 1);
       }, delayMs);
     })();
@@ -2399,6 +2374,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
             ) : null}
             <Button
               label="Go to Today"
+              variant={missingDevotionalPullFailed && effectiveDevotionalId ? 'ghost' : undefined}
               size="lg"
               style={{ minWidth: 200 }}
               onPress={() => {
@@ -2628,7 +2604,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               </Text>
             )}
 
-            {!usesDailyRecovery && !isWaitingForConnection && autoRetrySecondsLeft !== null && !isRetrying && (
+            {!usesDailyRecovery && !isWaitingForConnection && autoRetryNextAt !== null && !isRetrying && (
               <Text
                 style={{
                   ...Type.line.text.xs,
@@ -2637,7 +2613,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                   marginTop: Spacing['2.5'],
                 }}
               >
-                Trying again in {autoRetrySecondsLeft}s
+                <RetryCountdown at={autoRetryNextAt} />
               </Text>
             )}
 
@@ -3060,7 +3036,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                           ...Type.read.text.sm,
                           color: colors.textMuted,
                           textAlign: 'center',
-                          marginBottom: (isWaitingForConnection || autoRetrySecondsLeft !== null) ? Spacing['2'] : Spacing['5'],
+                          marginBottom: (isWaitingForConnection || autoRetryNextAt !== null) ? Spacing['2'] : Spacing['5'],
                         }}
                       >
                         The rest of this series is being prepared.
@@ -3077,7 +3053,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                           You’re offline. It starts when you’re back.
                         </Text>
                       )}
-                      {!isWaitingForConnection && autoRetrySecondsLeft !== null && !isGeneratingMore && (
+                      {!isWaitingForConnection && autoRetryNextAt !== null && !isGeneratingMore && (
                         <Text
                           style={{
                             ...Type.line.text.xs,
@@ -3086,7 +3062,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
                             marginBottom: Spacing['4'],
                           }}
                         >
-                          Trying again in {autoRetrySecondsLeft}s
+                          <RetryCountdown at={autoRetryNextAt} />
                         </Text>
                       )}
                       {isGeneratingMore ? (

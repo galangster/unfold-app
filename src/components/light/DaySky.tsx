@@ -90,7 +90,10 @@ function NextPlace({ star, color }: { star: SkyPlace; color: string }) {
 function LandLight({ after, ready, low = false, children }: { after: boolean; /** The land is there. */ ready: boolean; /** Lies along the horizon. */ low?: boolean; children: ReactNode }) {
   const up = useSharedValue(after ? 0 : 1);
   useEffect(() => {
-    if (after && !ready) return;
+    if (after && !ready) {
+      up.value = 0;
+      return;
+    }
     // A fade is not movement: skipped, it would let the light through again.
     up.value = withTiming(1, { ...LightMove.rise, reduceMotion: ReduceMotion.Never });
     return () => cancelAnimation(up);
@@ -101,6 +104,8 @@ function LandLight({ after, ready, low = false, children }: { after: boolean; /*
 
 interface DaySkyProps {
   width: number;
+  /** The width its stars and horizon are placed by, where the sky itself is drawn wider. */
+  column?: number;
   /** From the top of the sky to where the words begin. */
   height: number;
   /** Page above the sky that the light may still reach, such as a header. */
@@ -134,7 +139,7 @@ interface DaySkyProps {
  * star for each day of the series that has been read, joined into a picture
  * that is only whole on the last day.
  */
-export function DaySky({ width, height, above = 0, figure, kept, next = null, dawn, landing, whole, answer, still = false, open = false, children }: DaySkyProps) {
+export function DaySky({ width, column = width, height, above = 0, figure, kept, next = null, dawn, landing, whole, answer, still = false, open = false, children }: DaySkyProps) {
   const { colors, isDark } = useTheme();
   const { light, mode } = useLight();
   // In a column narrower than the window the light has to end before the column does.
@@ -143,7 +148,7 @@ export function DaySky({ width, height, above = 0, figure, kept, next = null, da
   const total = kept.length;
   const plan = useMemo(() => planSky(figure, total), [figure, total]);
   const tall = above + height;
-  const { horizon, place, scale } = skyGeometry(width, height, above);
+  const { horizon, place, scale } = skyGeometry(width, height, above, column);
   const stars = plan.stars.map(place);
   const lit = (day: number) => kept[day] === true && day !== landing?.day;
   // A long series has many stars, so each is a little smaller.

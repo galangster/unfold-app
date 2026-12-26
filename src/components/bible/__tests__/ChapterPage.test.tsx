@@ -7,8 +7,8 @@ import { useUnfoldStore } from '@/lib/store';
 
 const PSALM_117 = 478 + 117;
 const mockVerses = [
-  { id: 1, bookId: 19, chapter: 117, verse: 1, text: 'Praise the LORD, all you nations!', translation: 'BSB' },
-  { id: 2, bookId: 19, chapter: 117, verse: 2, text: 'For great is His loving devotion toward us.', translation: 'BSB' },
+  { id: 1, bookId: 19, chapter: 117, verse: 1, text: 'Praise the LORD, all you nations! Extol Him, all you peoples!', translation: 'BSB' },
+  { id: 2, bookId: 19, chapter: 117, verse: 2, text: 'For great is His loving devotion toward us, and the faithfulness of the LORD endures forever. Hallelujah!', translation: 'BSB' },
 ];
 
 jest.mock('@/lib/store', () => ({
@@ -178,6 +178,21 @@ describe('ChapterPage', () => {
     // The verses moved, as when a larger type arrives.
     place(520);
     expect(marks()[0].bottom).toBe(520 - 12);
+  });
+
+  it('moves the thread aside for a psalm’s numbers, and keeps it in the middle where the numbers stand in the words', () => {
+    const story = [{ kind: 'reading' as const, key: 'today', from: 1, to: 2, today: true, now: true, at: 0, devotionalId: 'd', series: '', dayNumber: 1, title: '', words: '' }];
+    const threadAt = (layout: Partial<React.ComponentProps<typeof ChapterPage>>) => {
+      draw({ story, showNumbers: true, side: 32, ...layout });
+      act(() => {
+        mockBlock.onPlace!(mockBlock.contentKey!, 'phone', [{ verse: 1, opens: true, top: 0, bottom: 400 }, { verse: 2, opens: true, top: 400, bottom: 460 }], STANDS);
+        jest.advanceTimersByTime(1_000);
+      });
+      return tree!.root.findAll((node) => typeof node.props.now === 'boolean' && typeof node.type !== 'string')[0].props.left;
+    };
+    expect(threadAt({ pageLayout: 'verses' })).toBe(16);
+    expect(threadAt({ pageLayout: 'paragraphs' })).toBeLessThan(16);
+    expect(threadAt({ pageLayout: 'paragraphs', showNumbers: false })).toBe(16);
   });
 
   it('marks a reading that begins or ends on a verse this translation leaves out by the verses that are here', () => {

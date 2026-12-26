@@ -1,4 +1,4 @@
-import { ABUSE_LINE, ASSAULT_LINE, CRISIS_REPLY, CRISIS_REPLY_OPENING, conversationCrisis, crisisFailure, crisisMentions, NO_CRISIS, withCrisisLines } from '@/lib/crisis-words';
+import { ABUSE_LINE, ASSAULT_LINE, CRISIS_REPLY, conversationCrisis, crisisFailure, crisisMentions, isCrisisReply, NO_CRISIS, withCrisisLines } from '@/lib/crisis-words';
 import { useCompanionChatStore } from '@/lib/companion-chat-store';
 
 describe('crisisMentions', () => {
@@ -2210,7 +2210,7 @@ describe('crisisFailure', () => {
     expect(kind).toBe('reply');
     expect(patch.content).toContain(ASSAULT_LINE);
     expect(patch.content!.indexOf('800-656-4673')).toBeLessThan(patch.content!.indexOf('988'));
-    expect(patch.content!.startsWith(CRISIS_REPLY_OPENING)).toBe(true);
+    expect(isCrisisReply(patch.content!)).toBe(true);
     expect(spoken).toBe(patch.content);
   });
 

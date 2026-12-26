@@ -133,6 +133,7 @@ import { computeDevotionalState, inReadingOrder } from '@/components/home/comput
 import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
 import { DevotionalCard } from '@/components/home/DevotionalCard';
 import { GreetingRow } from '@/components/home/GreetingRow';
+import { TopFade } from '@/components/ui/TopFade';
 import { PageLight } from '@/components/light/PageLight';
 import { dayLight } from '@/lib/day-light';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
@@ -508,6 +509,12 @@ export default function HomeScreen() {
   // Today offers to continue the wait and asks again on foreground. Without
   // it a new reader sat on an empty Today until something else changed.
   const [keptInflightJob, setKeptInflightJob] = useState<InflightGenerationJob | null>(null);
+  // Set while the server is asked about a record, so a phone without a series
+  // says one is being written instead of offering to begin one. The stored
+  // record answers for the first draw, and the effect below from there.
+  const [isCheckingInflightJob, setIsCheckingInflightJob] = useState(() => (
+    resolveTodayInflightAction(readInflightGenerationJob(), generationSessionStatus).action !== 'none'
+  ));
   const [inflightRecheckKey, setInflightRecheckKey] = useState(0);
   const inflightCheckPendingRef = useRef(false);
   const [autoIntent, setAutoIntent] = useState<AutoTrialIntentV1 | null>(readAutoTrialIntent);
@@ -545,6 +552,7 @@ export default function HomeScreen() {
       setInflightSeries(null);
       setPendingInitialResume('none');
       setKeptInflightJob(null);
+      setIsCheckingInflightJob(false);
       if (focus.navigation) {
         router.push(focus.navigation);
       }
@@ -553,6 +561,7 @@ export default function HomeScreen() {
     const decision = focus.inflightDecision;
     if (decision.action !== 'resume-on-generating') {
       setKeptInflightJob(null);
+      setIsCheckingInflightJob(false);
       if (decision.action === 'none') {
         const store = useUnfoldStore.getState();
         const pendingResume = resolvePendingInitialArcResume({
@@ -588,6 +597,7 @@ export default function HomeScreen() {
     const { jobId, devotionalId } = decision.job;
     // A re-check of the kept job keeps its card up until the server answers.
     setKeptInflightJob((prev) => (prev?.jobId === jobId ? prev : null));
+    setIsCheckingInflightJob(true);
     inflightCheckPendingRef.current = true;
     let cancelled = false;
     const session = captureSyncSession();
@@ -611,7 +621,10 @@ export default function HomeScreen() {
         if (resume !== 'keep') return null;
         return prev?.jobId === jobId ? prev : decision.job;
       });
-      if (resume === 'keep') return;
+      if (resume === 'keep') {
+        setIsCheckingInflightJob(false);
+        return;
+      }
       // One poll with no history classifies the server's answer the way the
       // watch would.
       const step = classifyInitialArcPoll(poll, {
@@ -635,6 +648,7 @@ export default function HomeScreen() {
         router.replace(resumeGeneratingRoute(jobId, readAutoTrialIntent()));
         return;
       }
+      setIsCheckingInflightJob(false);
       // The landed job, or the server's verdict (its failed status, or "no
       // such job"), settles as the watch would. Both are always settled —
       // the check narrows the type.
@@ -892,6 +906,12 @@ export default function HomeScreen() {
   const keptInflightResume = keptInflightJob != null && !isInflightSeriesFailed && !keptSeriesLanded
     ? { onResume: handleResumeKeptInflight }
     : null;
+
+  const isAskingForFirstSeries = isCheckingInflightJob
+    && !currentDevotional
+    && keptInflightResume == null
+    && !isInflightSeriesFailed
+    && premiumPolicy !== 'denied';
 
   const qaContextSlot = useMemo<QaContextSlotPreview | null>(() => {
     if (!isQaToolsEnabled()) return null;
@@ -1664,7 +1684,7 @@ export default function HomeScreen() {
           onOpenReadingOptions: handleOpenReadingOptions,
         }
       : null,
-    preparingInflightSeries: isPreparingInflightSeries
+    preparingInflightSeries: isPreparingInflightSeries || isAskingForFirstSeries
       ? { seriesTitle: resolvePreparingFirstSeriesTitle(generationSessionTitle) }
       : null,
     inflightSeriesFailed: isInflightSeriesFailed
@@ -1829,7 +1849,7 @@ export default function HomeScreen() {
               remembered={remembered}
               onRemembered={handleSavedEchoPress}
               hasEvening={hasEvening}
-              offersEvening={isPremium && !todayEveningCheckIn}
+              offersEvening={hasEvening && !todayEveningCheckIn}
               onEvening={handleEveningWindDown}
               onNewSeries={OFFERS_NEW_SERIES.has(devotionalState.type) ? handleCreateNew : undefined}
               music={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() && !sideRail ? <AmbientMusicEntry /> : null}
@@ -1841,6 +1861,8 @@ export default function HomeScreen() {
           </View>
 
         </Animated.ScrollView>
+        {/* The sky goes under the clock softly. Without one, the page has its own light there, and a fade would darken it. */}
+        {hasDaySky ? <TopFade scrollY={scrollY} top={insets.top} /> : null}
       </SafeAreaView>
 
       {/* Drawn with or without a current series: an open check-in stays on

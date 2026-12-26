@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { VerseRow } from '@/components/bible/VerseRow';
 import { ArrowBendUpRightIcon, BookBookmarkIcon, MagnifyingGlassIcon, WarningCircleIcon } from '@/components/icons';
 import { AppText as Text } from '@/components/ui/AppText';
@@ -28,6 +28,8 @@ interface SearchResultsProps {
   bottom: number;
 }
 
+const HOLDS_NOTHING = { disabled: true };
+
 function WayIn({ label, icon: Icon, onPress }: { label: string; icon: typeof BookBookmarkIcon; onPress: () => void }) {
   const { colors } = useTheme();
   return (
@@ -52,6 +54,9 @@ export function SearchResults({ search, onOpen, onOpenBook, bottom }: SearchResu
   const { query, reference, books, results, counts, isSearching, isError, isIncomplete } = search;
   const { colors } = useTheme();
   const words = query.trim();
+  const list = useRef<FlashListRef<FoundVerse>>(null);
+  // Other words have other verses, and the place they name stands over the first one.
+  useEffect(() => list.current?.scrollToOffset({ offset: 0, animated: false }), [words]);
 
   const openVerse = useCallback((verse: FoundVerse) => {
     Touch.tap();
@@ -97,7 +102,10 @@ export function SearchResults({ search, onOpen, onOpenBook, bottom }: SearchResu
       <FlashList
         // Another place or order starts at its first verse.
         key={`${search.place}-${search.order}`}
+        ref={list}
         testID="bible-search-results"
+        // It would hold on to a verse that two searches share, wherever that one now stands.
+        maintainVisibleContentPosition={HOLDS_NOTHING}
         data={results}
         keyExtractor={(verse) => String(verse.id)}
         renderItem={({ item }) => (

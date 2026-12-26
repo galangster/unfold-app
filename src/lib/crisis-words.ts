@@ -665,8 +665,10 @@ export const CRISIS_LINKS = {
   textChildHotline: textLink('18004224453', 'GO'),
 } as const;
 
-/** How every crisis reply made on the device begins. */
-export const CRISIS_REPLY_OPENING = "I couldn't send a reply just now, and I don't want to leave you without help.";
+const CRISIS_REPLY_OPENING = 'I couldn’t send a reply just now, and I don’t want to leave you without help.';
+
+/** Whether a reply was written on the device. Chats from older versions keep it with straight apostrophes. */
+export const isCrisisReply = (reply: string) => reply.replace(/'/g, '’').startsWith(CRISIS_REPLY_OPENING);
 
 /**
  * The reply a crisis conversation gets when no reply reaches the device. It

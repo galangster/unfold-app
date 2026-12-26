@@ -20,7 +20,7 @@ export const PATH_FOOT = Size.action + Size.touch + Spacing[3] + Spacing[4];
  * When its words change, the new ones come up over the old, which stay until
  * they are covered, so the gold never dims.
  */
-export function PathFoot({ label, onPress, disabled, over, under, away = false, lane: given }: {
+export function PathFoot({ label, onPress, disabled, over, under, away = false, lane: given, onHeight }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
@@ -30,6 +30,8 @@ export function PathFoot({ label, onPress, disabled, over, under, away = false, 
   away?: boolean;
   /** Where it stands when the picture leaves it a side of the page. */
   lane?: ReturnType<typeof usePathFootLane>;
+  /** How far up the page it reaches now: large text wraps the quieter ways onto two lines. */
+  onHeight?: (height: number) => void;
 }) {
   const insets = useSafeAreaInsets();
   const middle = usePathFootLane();
@@ -37,7 +39,7 @@ export function PathFoot({ label, onPress, disabled, over, under, away = false, 
   const { entering, exiting } = useAccessibleAnimation();
   return (
     <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }} style={styles.sticks} pointerEvents="box-none">
-      <Animated.View entering={entering(Arrive.linger(Narrative.reveal))} exiting={exiting(Leave.quick())} pointerEvents="box-none" style={[styles.foot, lane, { paddingBottom: insets.bottom + Spacing[4] }]}>
+      <Animated.View onLayout={onHeight && (({ nativeEvent }) => onHeight(nativeEvent.layout.height))} entering={entering(Arrive.linger(Narrative.reveal))} exiting={exiting(Leave.quick())} pointerEvents="box-none" style={[styles.foot, lane, { paddingBottom: insets.bottom + Spacing[4] }]}>
         {over}
         <View style={styles.main}>
           {away ? null : (
