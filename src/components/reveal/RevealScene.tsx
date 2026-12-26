@@ -66,9 +66,10 @@ export function RevealScene({ name, width, height, state, flow, place, setting, 
       u_has: [wordsPicture && words ? 1 : 0, pagePicture ? 1 : 0],
       u_title: [(left + right) / 2, (top + foot) / 2, Math.max(0, (right - left) / 2 - 10), Math.max(0, (foot - top) / 2 - 8)],
       u_name: [...(words?.title ?? NOWHERE)],
+      u_lands: [...rise],
       ...(name === 'unfold' ? { u_sheet: SHEET.map((share) => share * height) } : null),
     };
-  }, [colors.text, height, name, pagePicture, words, wordsPicture]);
+  }, [colors.text, height, name, pagePicture, rise, words, wordsPicture]);
   const seconds = useDerivedValue(() => FLOW_FROM + flow.value);
   const uniforms = useDerivedValue(() => {
     const s = state.value;

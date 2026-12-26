@@ -1,4 +1,4 @@
-import { NICHE } from '@/lib/prayer-wall';
+import { GIVES_WAY, NICHE } from '@/lib/prayer-wall';
 import { FIELD_KIT, lineEffect } from './light-lines';
 
 /** A number of the wall, as a shader writes it. */
@@ -169,9 +169,11 @@ void niche(float2 l, float d0, float4 c, float mine, inout float3 lit) {
 }
 
 half4 main(float2 p) {
-  float edge = smoothstep(u_edge.x, u_edge.y, p.y) * (1.0 - smoothstep(u_edge.z, u_edge.w, p.y));
+  // Near a lamp the light may reach the head of the page, and what stands under the sill leaves room for the words.
+  float head = mix(smoothstep(u_edge.x, u_edge.y, p.y), 1.0, smoothstep(${GIVES_WAY}, 1.0, u_near));
+  float foot = mix(1.0 - smoothstep(u_edge.z, u_edge.w, p.y), 1.0 - smoothstep(u_foot.x, u_foot.y, p.y), smoothstep(0.0, ${GIVES_WAY}, u_near));
   float side = smoothstep(u_side.x, u_side.y, p.x) * (1.0 - smoothstep(u_side.z, u_side.w, p.x));
-  float shown = u_wall * mix(edge, 1.0 - smoothstep(u_foot.x, u_foot.y, p.y), u_near) * side;
+  float shown = u_wall * head * foot * side;
   if (shown < 0.002) { return layLit(p, float3(0.0)); }
   float2 q = (p - u_at) / u_zoom + u_eye;
   float2 id = floor((q - u_org) / u_cell);

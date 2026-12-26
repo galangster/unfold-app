@@ -369,3 +369,13 @@ it('says what the wall is for before there is a prayer, and offers a place only 
   expect(says('No prayers yet')).toBe(true);
   expect(labelled('Write a prayer')).toBeUndefined();
 });
+
+it('takes the page’s title and its plus away while one prayer is near, and brings them back', () => {
+  open();
+  const rest = () => tree.root.findAll((node) => typeof node.type === 'string' && node.props.accessibilityElementsHidden !== undefined && node.findAll((part) => part.props.children === 'Prayers').length > 0)[0].props;
+  expect(rest().accessibilityElementsHidden).toBe(false);
+  act(() => { pressable((props) => props.testID === 'prayer-niche').props.onPress({}); });
+  expect(rest()).toMatchObject({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', pointerEvents: 'none' });
+  press('All prayers');
+  expect(rest()).toMatchObject({ accessibilityElementsHidden: false, pointerEvents: 'auto' });
+});
