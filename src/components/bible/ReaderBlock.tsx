@@ -11,7 +11,8 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { alpha } from '@/components/ui';
 import { Move } from '@/constants/animations';
 import { strokeFitFor } from '@/constants/bible-highlight-colors';
-import { FontFamily, FontSize, Tracking } from '@/constants/fonts';
+import { FontFamily, Tracking } from '@/constants/fonts';
+import { fitsMargin, NUMBER_GAP, numberRoom, numberSize } from './margin-number';
 import { PressOpacity, Spacing, Stroke } from '@/constants/spacing';
 import { Veil } from '@/constants/tint';
 import type { BibleBlock } from '@/lib/bible-layout';
@@ -24,9 +25,6 @@ const TAP_MAX_DISTANCE = 8;
 const RESTING_INK = 0.46;
 /** A line of poetry that wraps is set closer than two lines, so it reads as one. */
 const POETRY_LEADING = 1.45;
-/** The most of the page's margin that a psalm's verse numbers take. */
-const NUMBER_MARGIN = Spacing['7'];
-const NUMBER_GAP = Spacing['1.5'];
 /** The name of a passage is a point larger than its words. */
 const NAME_STEP = 1;
 /** How far the second line of a couplet is set in, as a share of the text size. */
@@ -136,7 +134,6 @@ function withName(text: string, fontSize: number, fontFamily: string) {
   ));
 }
 
-const numberSize = (fontSize: number) => Math.max(FontSize.micro, Math.round(fontSize * 0.55));
 const numberType = (fontSize: number) => ({ fontSize: numberSize(fontSize), fontFamily: FontFamily.uiMedium });
 
 type Ink = { key: string; seed: number; line: number; order: number; color: BibleHighlightColor; fresh: boolean; before: BibleRun[] | null; through: BibleRun[] | null };
@@ -208,9 +205,7 @@ export const ReaderBlock = React.memo(function ReaderBlock({
 
   // A psalm's numbers stand in the margin, so its lines start at one edge. Larger
   // text sizes don't leave them room there.
-  const numberRoom = Math.min(NUMBER_MARGIN, side);
-  const marginFits = `${first.verse}`.length * numberSize(fontSize) * fontScale * 0.64 < numberRoom - Spacing['1'];
-  const numberInMargin = poetry && marginFits;
+  const numberInMargin = poetry && fitsMargin({ side, verse: first.verse, fontSize, fontScale });
   const runs = useMemo(() => blockRuns(block, { noted: notedVerses, numberInMargin, showNumbers }), [block, notedVerses, numberInMargin, showNumbers]);
 
   const leading = poetry ? Math.min(lineHeight, Math.round(fontSize * POETRY_LEADING)) : lineHeight;
@@ -372,7 +367,7 @@ export const ReaderBlock = React.memo(function ReaderBlock({
             <Text
               key={`number-${fontScale}`}
               maxFontSizeMultiplier={0}
-              style={[styles.marginNumber, { left: -numberRoom - (block.inset ? Math.round(fontSize * INSET) : 0), width: numberRoom - NUMBER_GAP }, numberType(fontSize), { lineHeight: leading, color: numberColorOf(first.verse) }]}
+              style={[styles.marginNumber, { left: -numberRoom(side) - (block.inset ? Math.round(fontSize * INSET) : 0), width: numberRoom(side) - NUMBER_GAP }, numberType(fontSize), { lineHeight: leading, color: numberColorOf(first.verse) }]}
             >
               {first.verse}
             </Text>

@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressScale } from '@/components/ui/PressScale';
 import { LightField } from '@/components/light/LightField';
@@ -17,6 +18,8 @@ import { librarySkyEffect } from './library-sky-shader';
 
 /** Pictures drawn on each side of the ones in view. */
 const NEAR = 3;
+/** Over how much of a side the river fades, where the window goes on past the sky, as beside the rail of a closed iPhone Duo. */
+const ENDS = Spacing['16'];
 
 const Picture = memo(function Picture({ item, x, y, wide, still, across, near, told, moved, onOpen, onOptions }: {
   item: LibrarySeries;
@@ -78,13 +81,14 @@ export function LibrarySky({ items, width, room, away = false, onOpen, onOptions
 }) {
   const { reducedMotion } = useAccessibleAnimation();
   const sky = useMemo(() => librarySkyGeometry(width, room), [room, width]);
+  const { left, right } = useSafeAreaInsets();
   const seconds = useFlow(reducedMotion || away);
   const moved = useSharedValue(0);
   const told = useSharedValue(reducedMotion ? 1 : 0);
   useEffect(() => {
     told.value = reducedMotion ? 1 : withTiming(1, River.comes);
   }, [reducedMotion, told]);
-  const uniforms = useDerivedValue(() => ({ u_x: reducedMotion ? 0 : moved.value, u_told: told.value }));
+  const uniforms = useDerivedValue(() => ({ u_x: reducedMotion ? 0 : moved.value, u_told: told.value, u_ends: [left > 0 ? ENDS : 0, right > 0 ? ENDS : 0] }));
   const onScroll = useAnimatedScrollHandler((event) => { moved.value = event.contentOffset.x; });
   const { step } = sky;
   const [first, setFirst] = useState(0);

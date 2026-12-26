@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
+import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookOpenIcon, MagnifyingGlassIcon } from '@/components/icons';
 import { LibrarySky } from '@/components/library/LibrarySky';
@@ -14,6 +15,7 @@ import { PressFade } from '@/components/ui/PressFade';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { Spinner } from '@/components/ui/Spinner';
+import { TopFade } from '@/components/ui/TopFade';
 import { IconSize, Measure, Page, Size, Spacing } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
@@ -40,6 +42,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
   const { colors } = useTheme();
   const room = useWindowDimensions().height - insets.top - insets.bottom;
   const width = useAdaptiveLayout().availableWidth;
+  const scrollY = useSharedValue(0);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const [filter, setFilter] = useState<ShelfFilter>('all');
@@ -127,6 +130,7 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
           />
         </View>
       ) : (
+        <View style={styles.screen}>
         <FlashList
           data={listed}
           keyExtractor={({ series }) => series.id}
@@ -140,12 +144,17 @@ export function PastSeriesLibraryScreen({ hostTab }: { hostTab?: TabGroup } = {}
               onAction={() => { closeSearch(); setFilter('all'); }}
             />
           )}
-          onScroll={({ nativeEvent }) => setAway(nativeEvent.contentOffset.y > librarySkyGeometry(width, room).height)}
-          scrollEventThrottle={100}
+          onScroll={({ nativeEvent: { contentOffset } }) => {
+            scrollY.value = contentOffset.y;
+            setAway(contentOffset.y > librarySkyGeometry(width, room).height);
+          }}
+          scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom }}
           showsVerticalScrollIndicator={false}
         />
+        <TopFade scrollY={scrollY} />
+        </View>
       )}
       {exportingId ? <View style={styles.making}><Spinner accessibilityLabel="Making your book" /></View> : null}
       {sheets}

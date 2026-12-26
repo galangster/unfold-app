@@ -9,6 +9,7 @@ const SOURCE = `${FIELD_KIT}
 ${DUST_KIT}
 uniform float u_x;        // how far the sky has been moved
 uniform float u_told;     // how far the light has come: 0 to 1
+uniform float2 u_ends;    // over how much of each side it fades, where the page goes on past it
 
 float river(float x) { return 0.50 + 0.105 * sin(x * 0.0061 + 0.8) + 0.045 * sin(x * 0.0139 + 2.1); }
 
@@ -37,7 +38,8 @@ half4 main(float2 p) {
   float head = smoothstep(0.0, 30.0, p.y);
   // It comes from the left, with a brighter stretch in front.
   float x01 = p.x / u_size.x;
-  float come = reached(x01, u_told) * foot * head;
+  float sides = smoothstep(-1.0, u_ends.x, p.x) * smoothstep(-1.0, u_ends.y, u_size.x - p.x);
+  float come = reached(x01, u_told) * foot * head * sides;
   float crest = (x01 - u_told * 1.9 + 0.35) / 0.2;
   float bright = 1.0 + 1.3 * exp(-crest * crest) * (1.0 - u_told);
   return lay(p, glow * come * bright * mix(1.0, 1.7, u_paper), line * come * bright);

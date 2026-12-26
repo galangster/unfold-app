@@ -57,8 +57,10 @@ const MULTI_WORD_BOOKS = [
 const SINGLE_WORD_BOOKS = [
   'Ecclesiastes',
   'Lamentations',
+  'Jeremiah',
   'Deuteronomy',
   'Philippians',
+  'Philemon',
   'Revelation',
   'Colossians',
   'Habakkuk',
@@ -96,6 +98,7 @@ const SINGLE_WORD_BOOKS = [
   'Acts',
   'Ezra',
   'Joel',
+  'Job',
   'John',
   'Jude',
   'Luke',
@@ -143,7 +146,7 @@ function buildScriptureRegex(): RegExp {
   // Match: BookName chapter[:verse[-verse][, verse[-verse]]* | -chapter]
   // Also matches references without a verse (just chapter), e.g. "Psalm 23"
   const pattern =
-    `(?:${bookPattern})` +               // Book name
+    `\\b(?:${bookPattern})` +            // Book name
     `\\s+` +                              // Required space
     `\\d{1,3}` +                          // Chapter number
     `(?:` +                               // Optional verse or chapter-range
@@ -158,6 +161,12 @@ function buildScriptureRegex(): RegExp {
 
   return new RegExp(pattern, 'gi');
 }
+
+/**
+ * Books whose names are everyday words too. Written small and without a verse,
+ * as in "he lost his job 3 years ago", they are only words.
+ */
+const EVERYDAY_WORD = /^(?:job|mark|acts|numbers|judges)\s+\d+(?![\d:])/;
 
 // Pre-compile the regex once at module load time
 const SCRIPTURE_REGEX = buildScriptureRegex();
@@ -187,6 +196,7 @@ export function parseScriptureReferences(text: string): ScriptureRef[] {
   let match: RegExpExecArray | null;
 
   while ((match = SCRIPTURE_REGEX.exec(text)) !== null) {
+    if (EVERYDAY_WORD.test(match[0])) continue;
     results.push({
       reference: match[0],
       startIndex: match.index,

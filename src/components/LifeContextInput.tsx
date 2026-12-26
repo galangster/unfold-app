@@ -99,7 +99,7 @@ export function LifeContextInput({ value, onChangeText, colors, isDark, compact 
           companion
           existingText={value}
           maxLength={LIFE_CONTEXT_MAX_LENGTH}
-          prompt="Talk about your life, your questions, or what you're learning. You can review the text before adding it."
+          prompt="Talk about your life, your questions, or what you’re learning. You can review the text before adding it."
           acceptHint="Adds the reviewed text to your life update"
           onClose={() => changeRecording(false)}
           onAccept={(text) => {

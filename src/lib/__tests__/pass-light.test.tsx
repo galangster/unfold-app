@@ -7,6 +7,7 @@ const mockReplace = jest.fn();
 const mockPlay = { begin: jest.fn(), lift: jest.fn(), gone: jest.fn(), leave: jest.fn() };
 let mockVerses: { verse: number; text: string }[] | undefined;
 let mockParams: Record<string, string> = {};
+let mockInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
@@ -40,7 +41,7 @@ jest.mock('@/lib/dialog', () => ({ showDialog: jest.fn() }));
 jest.mock('@/lib/pass-sound', () => ({ passSound: { begin: () => mockPlay.begin(), lift: () => mockPlay.lift(), gone: () => mockPlay.gone(), leave: (rings: boolean) => mockPlay.leave(rings) } }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, canDismiss: () => false }), useLocalSearchParams: () => mockParams }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets }));
 jest.mock('@/lib/mmkv-storage', () => ({ mmkvStorage: { getItem: (k: string) => mockStore.get(k) ?? null, setItem: (k: string, v: string) => { mockStore.set(k, v); } } }));
 jest.mock('@/hooks/useBibleChapter', () => ({ useBibleChapter: () => ({ data: mockVerses, isError: false }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ ...jest.requireActual('@/hooks/useAccessibility'), useAccessibleAnimation: () => ({ reducedMotion: true }) }));
@@ -63,12 +64,21 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockStore.clear();
+  mockInsets = { top: 0, right: 0, bottom: 0, left: 0 };
   mockVerses = [{ verse: 17, text: 'The righteous cry out.' }, { verse: 18, text: 'The LORD is near to the brokenhearted.' }];
   mockParams = { bookId: '19', chapter: '34', verses: '18', text: 'The LORD is nigh.', translation: 'KJV' };
 });
 afterEach(() => jest.useRealTimers());
 
 describe('sending a verse as a light', () => {
+  const held = () => StyleSheet.flatten(screen.getByTestId('pass-light-hold').props.style);
+
+  it('keeps clear of the strip that a closed iPhone Duo has at its side', () => {
+    mockInsets = { top: 30, right: 84, bottom: 20, left: 0 };
+    render(<PassLightScreen />);
+    expect(held()).toMatchObject({ left: 0, right: 84 });
+  });
+
   it('sends only the link to the verse, signed with the first name', async () => {
     share.mockResolvedValue({ action: Share.sharedAction, activityType: 'com.apple.UIKit.activity.Message' });
     render(<PassLightScreen />);

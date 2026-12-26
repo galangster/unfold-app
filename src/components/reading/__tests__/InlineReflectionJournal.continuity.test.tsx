@@ -197,6 +197,27 @@ describe('InlineReflectionJournal across a remount', () => {
     act(() => handoff.unmount());
   });
 
+  it('keeps words typed just before a swipe on the day they were typed', async () => {
+    const journal = (dayNumber: number, questions: string[]) => (
+      <InlineReflectionJournal questions={questions} devotionalId="devotional" dayNumber={dayNumber} onOpenFullJournal={jest.fn()} />
+    );
+    let tree: Tree & { update: (element: React.ReactElement) => void };
+    act(() => {
+      tree = renderer.create(journal(5, QUESTIONS));
+    });
+    typeText(tree!, 'The light on the wall');
+    // The swipe comes before the save's pause is over, to a day that asks other things.
+    await act(async () => {
+      tree!.update(journal(6, ['What was hard?', 'Who was there?']));
+    });
+
+    const answers = (dayNumber: number) =>
+      (mockEntries.find((entry) => entry.dayNumber === dayNumber)?.questionResponses ?? []).filter(({ response }) => response);
+    expect(answers(5)).toEqual([{ question: QUESTIONS[0], response: 'The light on the wall' }]);
+    expect(answers(6)).toEqual([]);
+    act(() => tree!.unmount());
+  });
+
   it('keeps a failed save failed after a remount, and retries the same words', async () => {
     mockFlushUnfoldStorePersistAsync.mockImplementationOnce(() => Promise.resolve(false));
     const first = mount(2);
