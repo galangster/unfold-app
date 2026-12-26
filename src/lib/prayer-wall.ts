@@ -12,8 +12,8 @@ const WORDS = { above: 8, below: 12 } as const;
 export const PLACES = { phone: 15, wide: 24 } as const;
 /** From here on a page is a wide one. */
 export const WIDE = 600;
-/** Where the light goes out (points): below the header, and above the page's foot, where the words go a little sooner. From the top, and from the bottom. */
-export const FADES = { light: { head: [-24, 8], foot: [150, 70] }, words: { head: [0, 28], foot: [150, 96] } } as const;
+/** Where the light goes out (points): below the header, and above the page's foot, where the words go a little sooner. From the top, and from the bottom. And this far before what stays clear at a side. */
+export const FADES = { light: { head: [-24, 8], foot: [150, 70], side: 44 }, words: { head: [0, 28], foot: [150, 96] } } as const;
 /** How large the wall would like to be. */
 const LIKES = { phone: 1.1, wide: 1.5 } as const;
 /** Smaller than this share of it is too small. */
@@ -23,7 +23,7 @@ const NEAR = { tall: 0.296, wide: 0.62, low: 0.24 } as const;
 /** Where its middle stands, as a share of the page's height. */
 const STANDS = { tall: 0.335, low: 0.285 } as const;
 /** A page this low gives the lamp less room, so the words under it have enough. */
-const LOW = 640;
+const LOW = 700;
 
 export interface WallLayout {
   /** Wide enough for more lamps and larger words. */
@@ -41,6 +41,10 @@ export interface WallLayout {
   low: boolean;
   /** One cell, in points. */
   cell: { width: number; height: number };
+  /** The middle of the room it has: beside the menu, where that stands at the page's side. */
+  middle: number;
+  /** Where the light comes in at the left (from, to) and goes out at the right (from, to). Beyond the page where nothing has to stay clear. */
+  sideFades: [number, number, number, number];
   /** Where the first column begins, and where the wall begins under the header. */
   left: number;
   top: number;
@@ -50,16 +54,19 @@ export interface WallLayout {
   height: number;
 }
 
-export function wallLayout({ width, height, top, lineHeight, gutter }: {
+export function wallLayout({ width, height, sides, top, lineHeight, gutter }: {
   width: number;
   height: number;
+  /** What has to stay clear at the page's sides, such as the menu on a closed iPhone Duo. */
+  sides: { left: number; right: number };
   /** Where the header ends. */
   top: number;
   /** Of the words under a niche, as large as the reader has them. */
   lineHeight: number;
   gutter: number;
 }): WallLayout {
-  const wide = width >= WIDE;
+  const room = width - sides.left - sides.right;
+  const wide = room >= WIDE;
   const places = wide ? PLACES.wide : PLACES.phone;
   const likes = wide ? LIKES.wide : LIKES.phone;
   const cellHeight = (scale: number) => Math.round(NICHE.sill * scale + WORDS.above + lineHeight * 2 + WORDS.below);
@@ -68,7 +75,7 @@ export function wallLayout({ width, height, top, lineHeight, gutter }: {
   const options = Array.from({ length: most - 1 }, (_, i) => {
     const columns = i + 2;
     const rows = Math.floor(places / columns);
-    const scale = Math.min(likes, (width - gutter * 2) / (columns * NICHE.width));
+    const scale = Math.min(likes, (room - gutter * 2) / (columns * NICHE.width));
     // One row more than the page is tall, since the top one may be half gone.
     return { columns, rows, scale, lit: (rows - 1) * cellHeight(scale) >= height - top - FADES.words.foot[1] };
   });
@@ -78,12 +85,18 @@ export function wallLayout({ width, height, top, lineHeight, gutter }: {
   const { columns, rows, scale } = large[large.length - 1] ?? lit[0] ?? options[0];
   const cell = { width: NICHE.width * scale, height: cellHeight(scale) };
   const low = height < LOW;
+  const middle = sides.left + room / 2;
   return {
     wide, columns, rows, places, scale, low,
     stands: height * (low ? STANDS.low : STANDS.tall),
-    near: Math.min((height * (low ? NEAR.low : NEAR.tall)) / NICHE.tall, (width * NEAR.wide) / NICHE.wide),
+    near: Math.min((height * (low ? NEAR.low : NEAR.tall)) / NICHE.tall, (room * NEAR.wide) / NICHE.wide),
     cell,
-    left: (width - cell.width * columns) / 2,
+    middle,
+    sideFades: [
+      sides.left ? sides.left : -2, sides.left ? sides.left + FADES.light.side : -1,
+      sides.right ? width - sides.right - FADES.light.side : width + 1, sides.right ? width - sides.right : width + 2,
+    ],
+    left: middle - (cell.width * columns) / 2,
     top,
     words: NICHE.sill * scale + WORDS.above,
     width, height,
