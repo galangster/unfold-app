@@ -36,16 +36,16 @@ const TRANSLATION_OPTIONS: { value: BibleTranslation; label: string; description
 ];
 
 const FAITH_OPTIONS: { value: FaithBackground; label: string; description: string }[] = [
-  { value: 'new', label: "I'm exploring", description: 'New to faith or rediscovering it' },
-  { value: 'growing', label: "I'm growing", description: 'Familiar with faith, deepening understanding' },
-  { value: 'mature', label: "I'm grounded", description: 'Well-versed and seeking deeper study' },
+  { value: 'new', label: 'I’m exploring', description: 'New to faith or rediscovering it' },
+  { value: 'growing', label: 'I’m growing', description: 'Familiar with faith, deepening understanding' },
+  { value: 'mature', label: 'I’m grounded', description: 'Well-versed and seeking deeper study' },
 ];
 
 const LIFE_STAGE_OPTIONS: { value: LifeStage; label: string; description: string }[] = [
-  { value: 'student', label: "I'm a student", description: 'Figuring things out and finding my footing' },
-  { value: 'building', label: "I'm building my life", description: 'Career, relationships, and big decisions' },
-  { value: 'midlife', label: "I'm in the thick of it", description: 'Family, work, and a thousand responsibilities' },
-  { value: 'reflective', label: "I'm in a reflective season", description: 'Looking back, looking forward, finding meaning' },
+  { value: 'student', label: 'I’m a student', description: 'Figuring things out and finding my footing' },
+  { value: 'building', label: 'I’m building my life', description: 'Career, relationships, and big decisions' },
+  { value: 'midlife', label: 'I’m in the thick of it', description: 'Family, work, and a thousand responsibilities' },
+  { value: 'reflective', label: 'I’m in a reflective season', description: 'Looking back, looking forward, finding meaning' },
 ];
 
 type Preference = 'length' | 'translation' | 'tone' | 'depth' | 'faith' | 'lifeStage';

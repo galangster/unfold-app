@@ -76,6 +76,8 @@ export type UnfoldEditorViewProps = Omit<ViewProps, 'onFocus' | 'onBlur'> & {
   colorScheme?: UnfoldEditorColorScheme;
   onChangeHtml?: (event: UnfoldEditorChangeHtmlEvent) => void;
   onScriptureRefs?: (event: UnfoldEditorScriptureRefsEvent) => void;
+  /** A tap on one of the references above the note. */
+  onScripturePress?: (event: { nativeEvent: { rawText: string } }) => void;
   onEditorFocus?: (event: UnfoldEditorFocusEvent) => void;
   onEditorBlur?: (event: UnfoldEditorFocusEvent) => void;
   onEditorSelectionChange?: (event: UnfoldEditorSelectionChangeEvent) => void;

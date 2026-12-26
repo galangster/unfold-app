@@ -26,6 +26,7 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
   /// Called after each text edit (same debounce window). Passes the list of
   /// currently-detected scripture references.
   var onScriptureRefs: (([ScriptureRef]) -> Void)?
+  var onScripturePress: ((ScriptureRef) -> Void)?
 
   var onFocus: (() -> Void)?
   var onBlur: (() -> Void)?
@@ -112,10 +113,8 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     rootView.translatesAutoresizingMaskIntoConstraints = false
 
     chipStrip.translatesAutoresizingMaskIntoConstraints = false
-    chipStrip.onChipTap = { [weak self] _ in
-      // Chip tap is swallowed at the controller level for now — the host
-      // could surface this via another event if it ever needs navigation.
-      _ = self
+    chipStrip.onChipTap = { [weak self] ref in
+      self?.onScripturePress?(ref)
     }
     rootView.addSubview(chipStrip)
 
@@ -1373,9 +1372,10 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
 
   /// Line range containing the current selection. Narrower than
   /// `currentParagraphRange` — used for per-line toggles like checklist.
+  /// A line break inside a paragraph (U+2028) doesn't end the line.
   private func currentLineRange() -> NSRange {
     let text = editor.attributedText.string as NSString
-    return text.lineRange(for: editor.selectedRange)
+    return text.paragraphRange(for: editor.selectedRange)
   }
 
   /// Loads a UIImage from a file URI or bare path. Returns nil if the path
@@ -1541,7 +1541,7 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
     let charIndex = textInput.offset(from: textInput.beginningOfDocument, to: position)
     let text = editor.attributedText.string as NSString
     guard charIndex >= 0, charIndex < text.length else { return nil }
-    let lineRange = text.lineRange(for: NSRange(location: charIndex, length: 0))
+    let lineRange = text.paragraphRange(for: NSRange(location: charIndex, length: 0))
     guard lineRange.length > 0 else { return nil }
     let attr = editor.attributedText.attribute(.listItem, at: lineRange.location, effectiveRange: nil)
     return (attr is ChecklistItem) ? charIndex : nil
@@ -1560,7 +1560,7 @@ final class UnfoldEditorController: NSObject, EditorViewDelegate, UIGestureRecog
   private func toggleChecklist(at charIndex: Int) {
     let text = editor.attributedText.string as NSString
     let safeIndex = min(max(0, charIndex), max(0, text.length - 1))
-    let lineRange = text.lineRange(for: NSRange(location: safeIndex, length: 0))
+    let lineRange = text.paragraphRange(for: NSRange(location: safeIndex, length: 0))
     guard lineRange.length > 0 else { return }
     let rawAttr = editor.attributedText.attribute(
       .listItem,

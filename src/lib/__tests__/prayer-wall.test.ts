@@ -1,4 +1,4 @@
-import { FADES, firstRow, lampSeed, NICHE, nearMiddle, nearSill, scrollTo, wallHeight, wallLayout } from '@/lib/prayer-wall';
+import { FADES, firstRow, lampSeed, NICHE, nearMiddle, nearSill, passesWords, scrollTo, wallHeight, wallLayout } from '@/lib/prayer-wall';
 
 const lay = (width: number, height: number, lineHeight = width >= 600 ? 24 : 20, sides = { left: 0, right: 0 }) => wallLayout({ width, height, sides, top: 104, lineHeight, gutter: 20 });
 const PAGES = [[320, 568], [375, 667], [402, 874], [440, 956], [669, 750], [750, 669], [1024, 1366], [1366, 1024]] as const;
@@ -82,4 +82,12 @@ it('tells lamps written one after another apart, always the same way', () => {
   expect(new Set(seeds.map(Math.floor)).size).toBeGreaterThan(1);
   expect(seeds.every((seed) => seed >= 1 && seed < 31)).toBe(true);
   expect(lampSeed('p1')).toBe(seeds[0]);
+});
+
+it('lets the words wait for a lamp that comes up from below them', () => {
+  const wall = lay(402, 874);
+  expect(passesWords(0, 0, wall, 0)).toBe(false);
+  expect(passesWords(wall.columns * 3, 0, wall, 0)).toBe(true);
+  // Scrolled up to the top of the page, the same lamp has no way to go.
+  expect(passesWords(wall.columns * 3, wall.cell.height * 3, wall, 0)).toBe(false);
 });

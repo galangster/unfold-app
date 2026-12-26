@@ -218,10 +218,10 @@ export function touchSky(figure: SkyFigure, shown: boolean[], whole: boolean, pl
 }
 
 /** Where everything stands in a sky of this size. Today and the finish share it, so the sun lands where Today keeps its star. */
-export function skyGeometry(width: number, height: number, above = 0) {
-  const horizon = above + height - GROUND - horizonDrop(width);
+export function skyGeometry(width: number, height: number, above = 0, column = width) {
+  const horizon = above + height - GROUND - horizonDrop(column);
   const room = horizon - above;
-  const figureWidth = Math.min(width * FIGURE_WIDTH, WIDEST_FIGURE, (room * 0.62 * FIGURE.width) / FIGURE.height);
+  const figureWidth = Math.min(column * FIGURE_WIDTH, WIDEST_FIGURE, (room * 0.62 * FIGURE.width) / FIGURE.height);
   const scale = figureWidth / FIGURE.width;
   const left = (width - figureWidth) / 2;
   const top = above + (room - FIGURE.height * scale) * 0.4;

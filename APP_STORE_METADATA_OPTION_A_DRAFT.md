@@ -48,7 +48,7 @@ PRAYER JOURNALING
 • Build a record of growth, gratitude, and answered prayer
 
 QUIET-TIME HABITS
-• Use reminders and streaks to stay consistent
+• Use reminders to come back each day
 • Return each day to your devotional, journal, and reading flow
 • Create a calmer, more intentional spiritual routine
 

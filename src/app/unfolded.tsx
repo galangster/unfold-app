@@ -54,7 +54,6 @@ import { recapClosingMessage, recapLongRhythmDays } from '@/lib/series-length-co
 import { Breathing } from '@/components/light/Breathing';
 import { DaysOfLight, FarDays } from '@/components/light/DaysOfLight';
 import { LightPool } from '@/components/light/LightPool';
-import { StreakSky } from '@/components/light/StreakSky';
 import { useLightSeen } from '@/components/light/useLightSeen';
 import { DarkColors } from '@/constants/colors';
 import { alpha } from '@/components/ui/utils/alpha';
@@ -73,7 +72,7 @@ const SHARED_PICTURE = 260;
 const MOOD_COLUMN = 10;
 const GLOW = { width: 420, height: 300 };
 /** The pages whose own drawing is the reader's days. */
-const DRAWN_PAGES: ReadonlySet<number> = new Set([RECAP_PAGE.days, RECAP_PAGE.streak, RECAP_PAGE.closing]);
+const DRAWN_PAGES: ReadonlySet<number> = new Set([RECAP_PAGE.days, RECAP_PAGE.closing]);
 
 // ─── Animated Counter ─────────────────────────────────────────
 interface CountUpProps {
@@ -156,8 +155,7 @@ const CARD_DURATIONS = [
   9000,  // 3 Scripture
   8000,  // 4 Heart
   8000,  // 5 Journal
-  8000,  // 6 Streak
-  0,     // 7 Closing: stays until user dismisses (has share button)
+  0,     // 6 Closing: stays until user dismisses (has share button)
 ];
 
 // ─── The reader's days, behind every page ─────────────────────
@@ -570,7 +568,7 @@ function HeartCard({ data }: { data: RecapData }) {
     const firstWord = moodWord(first.avg);
     const lastWord = moodWord(last.avg);
     if (firstWord === lastWord) return null;
-    return `From "${firstWord}" to "${lastWord}."`;
+    return `From “${firstWord}” to “${lastWord}.”`;
   };
 
   const arcNarrative = getArcNarrative();
@@ -696,49 +694,7 @@ function JournalCard({ data }: { data: RecapData }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  CARD 7: STREAK — The Ring
-// ═══════════════════════════════════════════════════════════════
-function StreakCard({ data }: { data: RecapData }) {
-  const accent = useTheme().colors.accent;
-
-  return (
-    <View style={s.fullCard}>
-      <StreakSky days={data.longestStreak} />
-
-      <ScaleReveal delay={beat(1)}>
-        <CountUp
-          to={data.longestStreak}
-          style={s.heroNumber}
-          duration={Narrative.hold}
-          delay={0}
-        />
-      </ScaleReveal>
-
-      <Reveal delay={beat(3)}>
-        <Text style={s.heroUnit}>
-          days in a row, your longest
-        </Text>
-      </Reveal>
-
-      {data.currentStreak > 0 && (
-        <Reveal delay={beat(4)}>
-          <Text style={[s.streakNow, { color: accent }]}>
-            {data.currentStreak} {data.currentStreak === 1 ? 'day' : 'days'} now
-          </Text>
-        </Reveal>
-      )}
-
-      <Reveal delay={beat(5)}>
-        <Text style={s.quote}>
-          Consistency is not perfection.{'\n'}It is returning.
-        </Text>
-      </Reveal>
-    </View>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  CARD 8: THE CLOSING — Keep Unfolding
+//  CARD 7: THE CLOSING — Keep Unfolding
 // ═══════════════════════════════════════════════════════════════
 function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; userName: string; longRhythmDays: number }) {
   const picture = usePictureSize();
@@ -830,7 +786,7 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
       <View style={s.shareCardOffscreen} pointerEvents="none">
         <View ref={shareCardRef} style={s.shareCard} collapsable={false}>
           <LinearGradient
-            colors={CARD_BACKGROUNDS[7].colors}
+            colors={CARD_BACKGROUNDS[RECAP_PAGE.closing].colors}
             locations={[0, 0.35, 0.7, 1]}
             style={StyleSheet.absoluteFill}
           />
@@ -845,12 +801,6 @@ function ClosingCard({ data, userName, longRhythmDays }: { data: RecapData; user
                 {data.totalDaysRead === 1 ? 'day' : 'days'}
               </Text>
             </View>
-            {data.longestStreak > 0 && (
-              <View style={s.shareCardStat}>
-                <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatNum}>{data.longestStreak}</Text>
-                <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatLabel}>streak</Text>
-              </View>
-            )}
             {data.uniqueScriptures > 0 && (
               <View style={s.shareCardStat}>
                 <Text maxFontSizeMultiplier={TextCap.fixed} style={s.shareCardStatNum}>{data.uniqueScriptures}</Text>
@@ -895,8 +845,6 @@ function Recap() {
   const longRhythmDays = useMemo(() => recapLongRhythmDays(devotionals), [devotionals]);
   const journalEntries = useUnfoldStore((s) => s.journalEntries);
   const checkIns = useUnfoldStore((s) => s.checkIns);
-  const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
-  const streakLongest = useUnfoldStore((s) => s.streakLongest);
   const userName = useUnfoldStore((s) => s.user?.name ?? 'Friend');
 
   const data = useMemo(
@@ -905,10 +853,8 @@ function Recap() {
         devotionals,
         journalEntries,
         checkIns,
-        streakCurrent,
-        streakLongest,
       }),
-    [devotionals, journalEntries, checkIns, streakCurrent, streakLongest],
+    [devotionals, journalEntries, checkIns],
   );
   const pages = useMemo(() => recapPages(data), [data]);
   const page = pages[currentCard] ?? RECAP_PAGE.closing;
@@ -1032,8 +978,6 @@ function Recap() {
       case 5:
         return <CardContent visible key="journal"><JournalCard data={data} /></CardContent>;
       case 6:
-        return <CardContent visible key="streak"><StreakCard data={data} /></CardContent>;
-      case 7:
         return <CardContent visible key="closing"><ClosingCard data={data} userName={userName} longRhythmDays={longRhythmDays} /></CardContent>;
       default:
         return null;
@@ -1432,10 +1376,7 @@ const s = StyleSheet.create({
     paddingHorizontal: Spacing['2'],
   },
 
-  // ─── Streak Card (7) ───
-  streakNow: { ...Type.line.medium.subhead, textAlign: 'center' },
-
-  // ─── Closing Card (8) ───
+  // ─── Closing Card (7) ───
   closingContainer: {
     flexGrow: 1,
     alignItems: 'center',

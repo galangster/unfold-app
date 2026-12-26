@@ -44,10 +44,6 @@ export const AnalyticsEvents = {
   BOOKMARK_ADDED: 'bookmark_added',
   BOOKMARK_REMOVED: 'bookmark_removed',
   
-  // Streaks
-  STREAK_FREEZE_USED: 'streak_freeze_used',
-  STREAK_WEEKEND_AMNESTY_USED: 'streak_weekend_amnesty_used',
-  
   // Paywall & Monetization
   PAYWALL_SHOWN: 'paywall_shown',
   PAYWALL_TRIAL_TAPPED: 'paywall_trial_tapped',
@@ -80,7 +76,6 @@ export const UserProperties = {
   DEVOTIONAL_LENGTH: 'devotional_length', // '3', '7', '14', '30'
   THEME_MODE: 'theme_mode', // 'light', 'dark', 'system'
   FONT_SIZE: 'font_size', // 'small' to 'xxlarge'
-  STREAK_COUNT: 'streak_count', // number as string
   TOTAL_DEVOTIONALS_COMPLETED: 'total_devotionals_completed',
   TOTAL_JOURNAL_ENTRIES: 'total_journal_entries',
   ONBOARDING_TYPE: 'onboarding_type', // 'quick', 'personalized'

@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Keyboard, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter, useSegments, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { runOnJS, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { HandsPrayingIcon, PlusIcon } from '@/components/icons';
 import { PrayerWallLight } from '@/components/light/PrayerWallLight';
 import { useFlow } from '@/components/light/useFlow';
-import { share } from '@/components/light/sunrise';
+import { wallStays, wordsView } from '@/components/light/prayer-wall-view';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PressScale } from '@/components/ui/PressScale';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -29,7 +29,7 @@ import { isLockedNow } from '@/lib/journal-lock';
 import { todayInJournal } from '@/lib/journal-today';
 import { markPrayed, prayerDay } from '@/lib/prayed-today';
 import { prayerSound, type PrayerSound } from '@/lib/prayer-sounds';
-import { lampSeed, nearSill, scrollTo, wallHeight, wallLayout, WIDE } from '@/lib/prayer-wall';
+import { lampSeed, nearSill, passesWords, scrollTo, wallHeight, wallLayout, WIDE } from '@/lib/prayer-wall';
 import { gatherPrayers, howAnswered, keepPlaces, nextPrayer, type Prayer } from '@/lib/prayers';
 import { useUnfoldStore } from '@/lib/store';
 import { captureSyncSession, isSyncSessionCurrent } from '@/lib/sync-session-fence';
@@ -116,7 +116,8 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
   const open = openKey === null ? undefined : prayers.find(({ key }) => key === openKey);
   const at = doing === 'new' ? prayers.length : open ? prayers.indexOf(open) : -1;
   const near = doing !== 'wall';
-  const [fromWall, setFromWall] = useState(true);
+  /** How long the words wait for the wall to go by (ms). */
+  const [after, setAfter] = useState<number>(Lamps.words);
 
   const top = insets.top + Size.action;
   // On a closed iPhone Duo the menu stands at the side, and everything here stands beside it.
@@ -167,7 +168,12 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
     { row, cells: cells.slice(row * layout.columns, (row + 1) * layout.columns) }
   )), [cells, layout.columns]);
   const rows = allRows.slice(Math.max(0, first - 1), Math.max(0, first - 1) + Math.ceil(height / rowHeight) + 2);
-  const wallWords = useAnimatedStyle(() => ({ opacity: 1 - share(light.near.value, 0, 0.35), transform: [{ translateY: -scroll.value }] }));
+  const view = useDerivedValue(() => wordsView(layout, light));
+  const wallWords = useAnimatedStyle(() => ({
+    opacity: wallStays(light),
+    transform: [{ translateX: view.value.x }, { translateY: view.value.y }, { scale: view.value.grown }],
+  }));
+  const wallTitle = useAnimatedStyle(() => ({ opacity: wallStays(light) }));
   const bringIntoView = useCallback((index: number) => {
     const y = scrollTo(index, scroll.value, cells.length, layout, foot);
     scroll.value = y;
@@ -249,20 +255,21 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
     if (index < 0) return;
     Touch.opens();
     setOpenKey(key);
-    setFromWall(true);
+    setAfter(passesWords(index, scroll.value, layout, 0) ? Lamps.passes : Lamps.words);
     setDoing('one');
     goTo(index, { isAnswered: prayers[index].isAnswered });
     sound().play('near');
-  }, [goTo, prayers, sound]);
+  }, [goTo, layout, prayers, scroll, sound]);
 
   const beginNew = useCallback(() => {
     if (!place || !mayWrite()) return;
     writing.current = { field: 'prayer:wall', ...place, base: '', text: '' };
     setWords('');
     setOpenKey(null);
+    setAfter(passesWords(prayers.length, scroll.value, layout, 1) ? Lamps.passes : Lamps.words);
     setDoing('new');
     goTo(prayers.length, { unlit: true, low: true });
-  }, [goTo, mayWrite, place, prayers.length]);
+  }, [goTo, layout, mayWrite, place, prayers.length, scroll]);
 
   /** From the wall itself, whose niche and plus play no touch of their own. */
   const lightNew = useCallback(() => {
@@ -293,7 +300,7 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
     Touch.lit();
     sound().play('lit');
     setLit(key);
-    setFromWall(false);
+    setAfter(0);
     setOpenKey(key);
     setDoing('one');
     raise(false);
@@ -316,7 +323,7 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
       sound().play('kept');
       settle();
     } else letGo();
-    setFromWall(false);
+    setAfter(0);
     Keyboard.dismiss();
     setDoing('one');
     raise(false);
@@ -361,7 +368,7 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
     if (!next) return;
     Touch.select();
     turnTo(prayers.indexOf(next));
-    setFromWall(false);
+    setAfter(0);
     setOpenKey(next.key);
     sound().play('near');
   }, [open, prayers, sound, turnTo]);
@@ -427,9 +434,12 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
         </View>
       ) : (
         <View style={StyleSheet.absoluteFill} pointerEvents={near ? 'none' : 'auto'} accessibilityElementsHidden={near} importantForAccessibility={near ? 'no-hide-descendants' : 'auto'}>
-          <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.words, { top }, wallWords]}>
-            {rows.map((row) => <RowWords key={row.row} row={row.row} cells={row.cells} layout={layout} scroll={scroll} />)}
-          </Animated.View>
+          {/* On their way with the wall the names never reach the menu at a side. */}
+          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, sides, styles.clear]}>
+            <Animated.View style={[styles.words, { top, left: -clearLeft, width }, wallWords]}>
+              {rows.map((row) => <RowWords key={row.row} row={row.row} cells={row.cells} layout={layout} view={view} />)}
+            </Animated.View>
+          </View>
           <Animated.ScrollView
             ref={scroller}
             testID="prayer-wall"
@@ -454,7 +464,7 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
             sill={nearSill(layout, 0)}
             low={layout.low}
             foot={footNear}
-            fromWall={fromWall}
+            after={after}
             answering={doing === 'answering'}
             alone={nextPrayer(prayers, open.key) === null}
             onHold={onHold}
@@ -497,7 +507,7 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
               toWall();
             }}
             mayKeep={Boolean(words.trim())}
-            after={Lamps.words}
+            after={after}
             sill={nearSill(layout, 1)}
             foot={footNear}
           />
@@ -506,10 +516,20 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
       <View pointerEvents="box-none" style={[styles.header, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <ScreenHeader
           spansPages={layout.wide}
-          title={near ? undefined : 'Prayers'}
+          title="Prayers"
+          within={(rest) => (
+            <Animated.View
+              pointerEvents={near ? 'none' : 'auto'}
+              accessibilityElementsHidden={near}
+              importantForAccessibility={near ? 'no-hide-descendants' : 'auto'}
+              style={[styles.title, wallTitle]}
+            >
+              {rest}
+            </Animated.View>
+          )}
           backLabel={near && !straightHere ? 'All prayers' : 'Back'}
           onBack={back}
-          right={!near && place && prayers.length > 0 ? (
+          right={place && prayers.length > 0 ? (
             <PressScale onPress={lightNew} accessibilityRole="button" accessibilityLabel="Write a prayer" style={styles.add} testID="add-prayer">
               <PlusIcon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
             </PressScale>
@@ -524,7 +544,9 @@ function Wall({ width, height, hostTab }: { width: number; height: number; hostT
 const styles = StyleSheet.create({
   page: { flex: 1, overflow: 'hidden' },
   nothing: { ...StyleSheet.absoluteFill, justifyContent: 'center', paddingHorizontal: Spacing['4'] },
-  words: { position: 'absolute', left: 0, right: 0 },
+  clear: { overflow: 'hidden' },
+  words: { position: 'absolute' },
+  title: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   header: { position: 'absolute', left: 0, right: 0, top: 0 },
   add: { width: Size.touch, height: Size.touch, alignItems: 'center', justifyContent: 'center' },
 });

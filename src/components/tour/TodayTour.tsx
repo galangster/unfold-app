@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   spot: { position: 'absolute' },
   words: { position: 'absolute', alignItems: 'center' },
   onward: { alignSelf: 'stretch' },
-  said: { alignItems: 'center', gap: Spacing['3'] },
+  said: { alignSelf: 'stretch', alignItems: 'center', gap: Spacing['3'] },
   title: { ...Type.block.title.headline, letterSpacing: Tracking.snug, textAlign: 'center' },
   body: { ...Typography.bodyMd, textAlign: 'center' },
   ways: { alignSelf: 'stretch', alignItems: 'center', marginTop: Spacing['3'] },

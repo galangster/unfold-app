@@ -237,6 +237,7 @@ describe('mounted mirror-back and diagnostic callbacks', () => {
   it('applies mirror-back after the user advances in the same mounted session', async () => {
     let resolveMirror!: (value: { content: { reflection: string; workingRead?: string } }) => void;
     const writes: unknown[] = [];
+    const asked: string[] = [];
     const effect = extractEffect('generateMirrorBackText(');
     const compiled = ts.transpileModule(effect.getText(
       ts.createSourceFile('onboarding.tsx', onboardingSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX),
@@ -246,6 +247,7 @@ describe('mounted mirror-back and diagnostic callbacks', () => {
       const [currentStepId, setStep] = React.useState('mirrorBack');
       const [aiMirrorBack, setAiMirrorBack] = React.useState<unknown>(null);
       const [isLoadingMirrorBack, setIsLoadingMirrorBack] = React.useState(false);
+      const mirroredAnswers = React.useRef<string | null>(null);
       const [data, setData] = React.useState({
         selectedThemes: [],
         selectedType: undefined,
@@ -260,16 +262,18 @@ describe('mounted mirror-back and diagnostic callbacks', () => {
         mirrorWorkingRead: undefined as string | undefined,
       });
       (Workflow as { navigate?: (step: string) => void }).navigate = setStep;
+      (Workflow as { answer?: (currentSituation: string) => void }).answer = (currentSituation) => setData((prev) => ({ ...prev, currentSituation }));
       vm.runInNewContext(compiled, {
         useEffect: React.useEffect,
         currentStepId,
-        aiMirrorBack,
-        isLoadingMirrorBack,
+        mirroredAnswers,
         data,
         captureSyncSession,
         ownsOnboardingWork: (session: number) => isSyncSessionCurrent(session),
         setIsLoadingMirrorBack,
-        generateMirrorBackText: () => new Promise((resolve) => {
+        setMirrorCorrectionDraft: () => {},
+        generateMirrorBackText: ({ currentSituation }: { currentSituation: string }) => new Promise((resolve) => {
+          asked.push(currentSituation);
           resolveMirror = resolve;
         }),
         setAiMirrorBack: (value: unknown) => {
@@ -314,6 +318,19 @@ describe('mounted mirror-back and diagnostic callbacks', () => {
     });
     expect(tree.toJSON()?.props.loading).toBe(false);
     expect(writes).toContainEqual(['data', 'Working read']);
+
+    // The same answers keep the words. Changed answers get new ones.
+    const { navigate, answer } = Workflow as unknown as { navigate: (step: string) => void; answer: (words: string) => void };
+    await act(async () => { navigate('mirrorBack'); });
+    expect(asked).toEqual(['Synthetic situation']);
+    await act(async () => { navigate('aspiration'); });
+    await act(async () => { answer('Another situation'); });
+    await act(async () => { navigate('mirrorBack'); });
+    expect(asked).toEqual(['Synthetic situation', 'Another situation']);
+    expect(tree.toJSON()?.props).toMatchObject({ content: null, loading: true });
+    expect(writes.at(-1)).toEqual(['data', undefined]);
+    await act(async () => { resolveMirror({ content: { reflection: 'New mirror' } }); });
+    expect(tree.toJSON()?.props).toMatchObject({ content: { reflection: 'New mirror' }, loading: false });
     await act(async () => {
       tree.unmount();
     });
@@ -333,6 +350,7 @@ describe('mounted mirror-back and diagnostic callbacks', () => {
       const [currentStepId] = React.useState('mirrorBack');
       const [aiMirrorBack, setAiMirrorBack] = React.useState<unknown>(null);
       const [isLoadingMirrorBack, setIsLoadingMirrorBack] = React.useState(false);
+      const mirroredAnswers = React.useRef<string | null>(null);
       const data = {
         selectedThemes: [],
         currentSituation: 'Synthetic situation',
@@ -346,8 +364,7 @@ describe('mounted mirror-back and diagnostic callbacks', () => {
       vm.runInNewContext(compiled, {
         useEffect: React.useEffect,
         currentStepId,
-        aiMirrorBack,
-        isLoadingMirrorBack,
+        mirroredAnswers,
         data,
         captureSyncSession,
         ownsOnboardingWork: (session: number) => mounted.current && isSyncSessionCurrent(session),

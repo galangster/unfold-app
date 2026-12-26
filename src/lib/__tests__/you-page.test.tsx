@@ -17,7 +17,6 @@ jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: jest.requireActual(
 let mockWidth = 393;
 jest.mock('@/hooks/useAdaptiveLayout', () => ({ useAdaptiveLayout: () => jest.requireActual('@/lib/adaptive-layout').resolveAdaptiveLayout({ width: mockWidth, height: 852, fontScale: 1 }) }));
 jest.mock('@/hooks/useCrossTabBack', () => ({ FROM_TO_ROUTE: { journal: '/(tabs)/(journal)' } }));
-jest.mock('@/components/StreakDisplay', () => ({ StreakDisplay: () => null }));
 jest.mock('@/components/ProfileAvatar', () => ({ ProfileAvatar: () => null }));
 jest.mock('@/components/ui/WritingField', () => ({ WritingField: () => null }));
 jest.mock('@/components/ui/GesturePressFade', () => ({ GesturePressFade: jest.requireActual('react-native').Pressable }));

@@ -7,7 +7,6 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, type RenderResult } from '@testing-library/react-native';
 
-jest.mock('@/components/FeelingDoor', () => ({ FeelingDoor: () => 'FeelingDoor' }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
   const chain: Record<string, unknown> = {};
@@ -150,7 +149,7 @@ describe('Space held for a reading that is not open yet', () => {
 describe('The day under the title (rows 8-12)', () => {
   it('frames an unread day by its week', () => {
     const screen = render(<DevotionalCard state={unread()} />);
-    expect(screen.getByText('Week 2 · Day 3 of 7')).toBeTruthy();
+    expect(screen.getByText('Week 2 · Day 3 of 7 · Psalm 1:1')).toBeTruthy();
     expect(screen.queryByText(/Day 10 of 28/)).toBeNull();
   });
 
@@ -213,7 +212,7 @@ describe('The sky and VoiceOver (rows 14 and 15)', () => {
 
   it('reads the button as "Week 2, day 3 of 7"', () => {
     const screen = render(<DevotionalCard state={unread()} />);
-    expect(screen.getByLabelText(`Read day 3. ${SERIES}, Week 2, day 3 of 7.`)).toBeTruthy();
+    expect(screen.getByLabelText(`Begin today’s reading. ${SERIES}, Week 2, day 3 of 7.`)).toBeTruthy();
   });
 
   it('never shows reader-facing "chapter" (R3)', () => {
@@ -224,8 +223,8 @@ describe('The sky and VoiceOver (rows 14 and 15)', () => {
 
   it('names the day plainly in a series without weeks (R6)', () => {
     const screen = render(<DevotionalCard state={unread(null)} />);
-    expect(screen.getByText('Day 10 of 28')).toBeTruthy();
-    expect(screen.getByLabelText(`Read day 10. ${SERIES}, day 10 of 28.`)).toBeTruthy();
+    expect(screen.getByText('Day 10 of 28 · Psalm 1:1')).toBeTruthy();
+    expect(screen.getByLabelText(`Begin today’s reading. ${SERIES}, day 10 of 28.`)).toBeTruthy();
   });
 });
 

@@ -243,6 +243,30 @@ describe('companion hydration corrections', () => {
   });
 });
 
+describe('cards for what the app no longer does', () => {
+  it('goes from a saved chat, and leaves the words and every other card', () => {
+    const reply = (id: string, action?: { id: string; title: string }): CompanionMessage => ({
+      id, role: 'companion', content: `Words of ${id}`, timestamp: 1, status: 'complete', ...(action ? { action: { ...action, state: 'done' } } : {}),
+    });
+    const saved = {
+      conversations: [{
+        id: 'chat', title: null, createdAt: 1, lastMessageAt: 1, topicTags: [], archived: false,
+        messages: [
+          reply('shown', { id: 'streak.open', title: 'My streak' }),
+          reply('weekends', { id: 'streak.weekends', title: 'Weekend rest' }),
+          reply('sky', { id: 'sky.open', title: 'My sky' }),
+        ],
+      }],
+      activeConversationId: 'chat',
+    };
+    const opened = useCompanionChatStore.persist.getOptions().merge!(saved, useCompanionChatStore.getState());
+
+    expect(opened.conversations[0].messages.map(({ content, action }) => [content, action?.id])).toEqual([
+      ['Words of shown', undefined], ['Words of weekends', undefined], ['Words of sky', 'sky.open'],
+    ]);
+  });
+});
+
 describe('companion conversation sync contract', () => {
   it('writes startedAt from createdAt and pinned as a boolean', () => {
     const data = companionConversationSyncData(conversation('c1', [], {

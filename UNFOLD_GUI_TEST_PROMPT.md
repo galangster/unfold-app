@@ -175,9 +175,11 @@ One light at the foot of the page leads to 5 places: **Today**, **Devotional**, 
 - [ ] Tap it — verify paywall opens
 - [ ] Dismiss paywall — verify return
 
-### Bento Grid
-- [ ] Verify BentoGrid layout renders
-- [ ] Tap each grid item — verify navigation
+### Boxes under the reading
+- [ ] Verify the picture boxes show under the reading, in the dark and the light theme
+- [ ] Tap each box and each line of "Everything you can do here" — verify navigation
+- [ ] Tap "Show me another" — verify the big box changes
+- [ ] Come back the next day — verify another order and other pictures
 
 ### Tour of Today
 - [ ] On first use, verify a light goes from the lamp to the reading, the stars and your picture

@@ -8,6 +8,7 @@ import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import { GreetingRow } from '../GreetingRow';
 import { todayGreeting } from '@/constants/daily-copy';
+import { TextCap } from '@/constants/typography';
 import { dayIndexFor } from '@/lib/variation-bag';
 
 jest.mock('react-native-reanimated', () => {
@@ -25,15 +26,14 @@ jest.mock('react-native-reanimated', () => {
 });
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { text: '#111111', textMuted: '#666666' } }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ entering: (value: unknown) => value }) }));
-jest.mock('@/components/StreakDisplay', () => ({ StreakDisplay: 'StreakDisplay' }));
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: 'ProfileEntryButton' }));
 jest.mock('@/lib/mmkv-storage', () => ({ getDeviceId: () => 'install-a' }));
 
 type Tree = ReactTestRenderer;
 
-/** The one line the row renders. The name stands at the other end, on the way to You. */
+/** The line under the date. The name stands at the other end, on the way to You. */
 function greetingOf(tree: Tree): string {
-  return tree.root.findAllByType(Text)[0].props.children;
+  return tree.root.findAllByType(Text)[1].props.children;
 }
 
 it('draws a new greeting when Today passes a later hour, and again on the next local day', () => {
@@ -54,31 +54,14 @@ it('draws a new greeting when Today passes a later hour, and again on the next l
   expect(new Set(shown).size).toBe(3);
 });
 
-it('leaves the streak out when Today has no series, so the invitation leads', () => {
-  const streaks = (quiet: boolean) => {
-    let tree!: Tree;
-    act(() => { tree = renderer.create(<GreetingRow quiet={quiet} now={new Date(2026, 9, 16, 7, 30)} />); });
-    const count = tree.root.findAll((node) => String(node.type) === 'StreakDisplay').length;
-    act(() => tree.unmount());
-    return count;
-  };
-  expect(streaks(false)).toBe(1);
-  expect(streaks(true)).toBe(0);
-});
-
-it('gives a long greeting a second line at large text, and keeps the row from growing past the sky', () => {
-  const window = jest.spyOn(jest.requireActual('react-native/Libraries/Utilities/useWindowDimensions'), 'default');
-  const greetingAt = (fontScale: number) => {
-    window.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
-    let tree!: Tree;
-    act(() => { tree = renderer.create(<GreetingRow now={new Date(2026, 9, 16, 7, 30)} />); });
-    const { numberOfLines, maxFontSizeMultiplier } = tree.root.findAllByType(Text)[0].props;
-    act(() => tree.unmount());
-    return { numberOfLines, maxFontSizeMultiplier };
-  };
-  expect(greetingAt(1)).toEqual({ numberOfLines: 1, maxFontSizeMultiplier: 1.8 });
-  expect(greetingAt(2)).toEqual({ numberOfLines: 2, maxFontSizeMultiplier: 1.8 });
-  window.mockRestore();
+it('names the day over the greeting, and neither line can grow past the sky under the row', () => {
+  let tree!: Tree;
+  act(() => { tree = renderer.create(<GreetingRow now={new Date(2026, 9, 16, 7, 30)} />); });
+  const [date, greeting] = tree.root.findAllByType(Text).map(({ props }) => props);
+  expect(date).toMatchObject({ children: 'Friday, October 16', numberOfLines: 1, maxFontSizeMultiplier: TextCap.label });
+  expect(greeting).toMatchObject({ numberOfLines: 1, maxFontSizeMultiplier: TextCap.display });
+  expect(JSON.stringify(tree.toJSON())).toContain('"marginVertical":-12');
+  act(() => tree.unmount());
 });
 
 it('leads to You from the reader’s name, with the ring once today is read', () => {
@@ -88,15 +71,11 @@ it('leads to You from the reader’s name, with the ring once today is read', ()
   act(() => tree.unmount());
 });
 
-it('says what is still theirs under the greeting, on the day a reader comes back', () => {
+it('says what is still theirs in place of the date, on the day a reader comes back', () => {
   let tree!: Tree;
   act(() => { tree = renderer.create(<GreetingRow now={new Date(2026, 9, 16, 7, 30)} kept="31 days read, all still yours" />); });
-  const line = tree.root.findAllByType(Text)[1];
-  expect(line.props.children).toBe('31 days read, all still yours');
-  // One line that reaches into the row's own padding, so the sky under the row stays where it is.
-  expect(line.props.numberOfLines).toBe(1);
-  expect(JSON.stringify(tree.toJSON())).toContain('"marginVertical":-12');
+  expect(tree.root.findAllByType(Text).map(({ props }) => props.children)[0]).toBe('31 days read, all still yours');
   act(() => tree.update(<GreetingRow now={new Date(2026, 9, 16, 7, 30)} />));
-  expect(tree.root.findAllByType(Text)).toHaveLength(1);
+  expect(tree.root.findAllByType(Text)[0].props.children).toBe('Friday, October 16');
   act(() => tree.unmount());
 });

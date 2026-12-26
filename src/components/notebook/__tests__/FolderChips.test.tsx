@@ -1,5 +1,6 @@
 /** The row of folders above the notes. */
 import renderer, { act } from 'react-test-renderer';
+import { Touch } from '@/lib/haptics';
 import { FolderChips } from '../FolderChips';
 
 jest.mock('expo-haptics', () => ({
@@ -110,5 +111,16 @@ it('offers the favorite notes once there are some, and lights one chip at a time
   expect(byLabel(tree, 'Filter by All').props.accessibilityState).toEqual({ selected: false });
   act(() => byLabel(tree, 'Filter by Favorites').props.onPress());
   expect(onPress).toHaveBeenCalled();
+  act(() => tree.unmount());
+});
+
+it('gives one touch for a folder, not two', () => {
+  const tap = jest.spyOn(Touch, 'tap').mockImplementation(() => {});
+  const onSelectFolder = jest.fn();
+  const tree = show({ onSelectFolder });
+  act(() => byLabel(tree, 'Filter by All').props.onPress());
+  expect(onSelectFolder).toHaveBeenCalledWith(null);
+  expect(tap).toHaveBeenCalledTimes(1);
+  tap.mockRestore();
   act(() => tree.unmount());
 });

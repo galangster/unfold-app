@@ -60,7 +60,8 @@ describe('paywall plan selector semantics (RT-PAYWALL-3/4/6)', () => {
   it('yearly chip label carries the real annual price only after plans resolve', () => {
     expect(src).toContain('const yearlyPlanAccessibilityLabel = offeringsReady');
     expect(src).toContain('Yearly plan loading');
-    expect(src).toContain('`Yearly plan, ${yearlyPrice} per year, equal to ${perMonthFromYearly} per month');
+    expect(src).toContain('Monthly plan loading');
+    expect(src).toContain("`Yearly plan, ${yearlyPrice} per year${perMonthFromYearly ? `, equal to ${perMonthFromYearly} per month` : ''}");
   });
 
   it('disables purchase CTA and exposes retry while prices are unavailable', () => {

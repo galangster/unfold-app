@@ -54,7 +54,6 @@ const SCREENS: Record<string, string | null> = {
   year: 'year.open',
   onboarding: 'series.new',
   paywall: 'premium.open',
-  'streak-settings': 'streak.open',
   stay: 'stay.open',
   unfolded: 'story.open',
   // Reached only from what they are about: a verse to share, a series just written.

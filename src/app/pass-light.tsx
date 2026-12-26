@@ -47,7 +47,7 @@ export default function PassLightScreen() {
 }
 
 /** The verse at one size, unseen until the page finds that it fits. */
-function WordsAtOneSize({ top, fits, children }: { top: number; fits: (tall: number) => boolean; children: ReactNode }) {
+function WordsAtOneSize({ beside, top, fits, children }: { beside: { left: number; right: number }; top: number; fits: (tall: number) => boolean; children: ReactNode }) {
   const shown = useSharedValue(0);
   const showing = useAnimatedStyle(() => ({ opacity: shown.value }));
   return (
@@ -56,7 +56,7 @@ function WordsAtOneSize({ top, fits, children }: { top: number; fits: (tall: num
       onLayout={({ nativeEvent: { layout } }) => {
         if (fits(layout.height)) shown.value = withTiming(1, { duration: PassLight.comes / 2, easing: Ease.glide });
       }}
-      style={[styles.words, { top }, showing]}
+      style={[styles.words, beside, { top }, showing]}
       testID="pass-light-words"
     >
       {children}
@@ -229,7 +229,10 @@ function PassLightPage() {
 
   const quieter = useAnimatedStyle(() => ({ opacity: 1 - calmly(share(taken.value, 0, PassLight.hushed)) }));
   const wordsTop = Math.max(insets.top + Size.action + Spacing['6'], height * PassLight.words);
-  const wordsWidth = Math.min(Measure.page, width - Page.gutter * 2);
+  // A closed iPhone Duo keeps a strip at its side for the clock. Everything stands in the middle of the rest.
+  const beside = { left: insets.left, right: insets.right };
+  const room = width - insets.left - insets.right;
+  const wordsWidth = Math.min(Measure.page, room - Page.gutter * 2);
   const count = text.split(/\s+/).length;
   const firstSize = sizeFor(count);
   const fitsIn = `${whole} ${count} ${page} ${Math.round(rest)} ${footHeight > 0} ${tight}`;
@@ -251,10 +254,10 @@ function PassLightPage() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} testID="pass-light">
-      <HeldLight width={width} height={height} y={light} strength={strength} still={reducedMotion} />
+      <HeldLight width={width} height={height} x={insets.left + room / 2} y={light} strength={strength} still={reducedMotion} />
 
       {sent ? (
-        <View style={[styles.sent, { paddingTop: height * PassLight.lifted, paddingBottom: insets.bottom + Spacing['4'] }]}>
+        <View style={[styles.sent, { paddingTop: height * PassLight.lifted, paddingBottom: insets.bottom + Spacing['4'], paddingLeft: insets.left + Page.gutter, paddingRight: insets.right + Page.gutter }]}>
           <View>
             <LightWords header delay={PassLight.follows} text={stage === 'copied' ? COPIED : SENT} style={styles.sentWords} />
             <Animated.View entering={reducedMotion ? undefined : Arrive.soft(PassLight.leaves)}>
@@ -268,7 +271,7 @@ function PassLightPage() {
       ) : (
         <>
           {/* Every size is laid out anew, since a phone reports no layout that comes out as tall as the last. */}
-          <WordsAtOneSize key={`${fitsIn} ${size}`} top={wordsTop} fits={fits}>
+          <WordsAtOneSize key={`${fitsIn} ${size}`} beside={beside} top={wordsTop} fits={fits}>
             <LiftedWords text={whole ? text : ''} size={size} taken={taken} light={light} top={wordsTop} width={wordsWidth} still={reducedMotion} />
             <Animated.View style={quieter}>
               <Text maxFontSizeMultiplier={tight ? TextCap.fixed : TextCap.app} style={[styles.reference, { color: colors.textMuted }]}>{whole ? `${reference} BSB` : ''}</Text>
@@ -283,7 +286,7 @@ function PassLightPage() {
               accessibilityHint="Opens the share sheet with a link to this verse"
               accessibilityState={{ disabled: !ready }}
               onAccessibilityTap={() => { if (ready) lift(); }}
-              style={[styles.reach, { top: rest - PassLight.reach, height: PassLight.reach * 2 }]}
+              style={[styles.reach, beside, { top: rest - PassLight.reach, height: PassLight.reach * 2 }]}
               testID="pass-light-hold"
             />
           </GestureDetector>
@@ -293,7 +296,7 @@ function PassLightPage() {
             entering={reducedMotion ? undefined : Arrive.soft(PassLight.comes / 2)}
             onLayout={({ nativeEvent: { layout } }) => setFootHeight(layout.height)}
             testID="pass-light-foot"
-            style={[styles.foot, { paddingBottom: insets.bottom + Spacing['2'] }]}
+            style={[styles.foot, beside, { paddingBottom: insets.bottom + Spacing['2'] }]}
           >
             <Animated.View pointerEvents="box-none" style={quieter}>
               <Text pointerEvents="none" maxFontSizeMultiplier={tight ? TextCap.fixed : TextCap.control} style={[styles.hint, { color: colors.text }]}>Lift the light to send this verse</Text>
@@ -317,14 +320,14 @@ function PassLightPage() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  words: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  words: { position: 'absolute', alignItems: 'center' },
   reference: { ...Typography.uiMd, textAlign: 'center', marginTop: Spacing['4'] },
-  reach: { position: 'absolute', left: 0, right: 0 },
-  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', paddingHorizontal: Page.gutter },
+  reach: { position: 'absolute' },
+  foot: { position: 'absolute', bottom: 0, alignItems: 'center', paddingHorizontal: Page.gutter },
   hint: { ...Typography.bodyMd, textAlign: 'center' },
   note: { ...Typography.uiMd, textAlign: 'center', marginTop: Spacing['1'] },
   choices: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: Spacing['2'] },
-  sent: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Page.gutter },
+  sent: { flex: 1, alignItems: 'center', justifyContent: 'space-between' },
   sentWords: { ...Typography.displayLg, textAlign: 'center' },
   done: { width: '100%', maxWidth: Measure.action },
   close: { position: 'absolute' },

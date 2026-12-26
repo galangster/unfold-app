@@ -26,3 +26,4 @@ export { LitWords } from './LitWords';
 export { Menu } from './Menu';
 export { Tip } from './Tip';
 export { Toast } from './Toast';
+export { TopFade } from './TopFade';

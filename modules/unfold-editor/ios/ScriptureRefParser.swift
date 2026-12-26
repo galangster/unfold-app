@@ -19,9 +19,6 @@ enum ScriptureRefParser {
     "Joshua", "Josh", "Jos",
     "Judges", "Judg", "Jdg",
     "Ruth",
-    "Samuel", "Sam",
-    "Kings", "Kgs",
-    "Chronicles", "Chr",
     "Ezra",
     "Nehemiah", "Neh",
     "Esther", "Est",
@@ -29,8 +26,9 @@ enum ScriptureRefParser {
     "Psalms", "Psalm", "Ps",
     "Proverbs", "Prov", "Pr",
     "Ecclesiastes", "Eccl", "Ecc",
-    "Song of Songs", "Song", "Sos",
-    "Isaiah", "Isa", "Is",
+    "Song of Songs", "Song of Solomon", "Song", "Sos",
+    // No "Is": "he is 5" would be Isaiah 5.
+    "Isaiah", "Isa",
     "Jeremiah", "Jer",
     "Lamentations", "Lam",
     "Ezekiel", "Ezek", "Ez",
@@ -54,35 +52,46 @@ enum ScriptureRefParser {
     "John", "Jn",
     "Acts",
     "Romans", "Rom",
-    "Corinthians", "Cor",
     "Galatians", "Gal",
     "Ephesians", "Eph",
     "Philippians", "Phil", "Php",
     "Colossians", "Col",
-    "Thessalonians", "Thess", "Thes",
-    "Timothy", "Tim",
     "Titus", "Tit",
     "Philemon", "Phlm",
     "Hebrews", "Heb",
     "James", "Jas",
-    "Peter", "Pet",
     "Jude",
     "Revelation", "Rev",
   ]
 
+  /// Books that are only books with their number, as in "1 Samuel 3".
+  private static let numberedBooks: [String] = [
+    "Samuel", "Sam", "Kings", "Kgs", "Chronicles", "Chr",
+    "Corinthians", "Cor", "Thessalonians", "Thess", "Thes",
+    "Timothy", "Tim", "Peter", "Pet",
+  ]
+
+  /// Books whose names are everyday words too. Written small and without a
+  /// verse, as in "my job 3 years ago", they are only words.
+  private static let everydayWord = try! NSRegularExpression(
+    pattern: #"^(?:job|mark|acts|numbers|num|judges|song|ex|est|col|hag)\s+\d+$"#)
+
   private static let pattern: NSRegularExpression = {
     // Order books by length descending so longer names match before shorter abbreviations
-    let sorted = books.sorted { $0.count > $1.count }
-    let escaped = sorted.map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
-    // Optional leading digit prefix ("1 ", "2 ", "3 ") for numbered books
-    // then book name, whitespace, chapter, optional :verse or :verse-verse.
+    func names(_ list: [String]) -> String {
+      list.sorted { $0.count > $1.count }
+        .map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
+    }
+    // A leading digit ("1 ", "2 ", "3 ") where the book has one, then its name,
+    // whitespace, chapter, optional :verse or :verse-verse.
     //
     // Trailing anchor is a negative lookahead instead of `\b` so that refs
     // followed by stray garbage characters still extract the full verse.
     // `\b` treats digit→letter as non-boundary (both word chars), which would
     // cut `John 3:16Z` down to `John 3`. `(?![:\d])` says "next char is not
     // colon or digit" — any letter/space/punct is fine and the verse stays.
-    let source = #"\b(?:[123]\s+)?(?:"# + escaped + #")\s+\d+(?::\d+(?:-\d+)?)?(?![:\d])"#
+    let numbered = names(numberedBooks + ["John", "Jn"])
+    let source = #"\b(?:[123]\s+(?:\#(numbered))|(?:\#(names(books))))\s+\d+(?::\d+(?:-\d+)?)?(?![:\d])"#
     return try! NSRegularExpression(pattern: source, options: [.caseInsensitive])
   }()
 
@@ -90,11 +99,11 @@ enum ScriptureRefParser {
     let nsText = text as NSString
     let range = NSRange(location: 0, length: nsText.length)
     let matches = pattern.matches(in: text, options: [], range: range)
-    return matches.map { match in
-      ScriptureRef(
-        rawText: nsText.substring(with: match.range),
-        range: match.range
-      )
+    return matches.compactMap { match in
+      let rawText = nsText.substring(with: match.range)
+      let whole = NSRange(location: 0, length: match.range.length)
+      guard everydayWord.firstMatch(in: rawText, range: whole) == nil else { return nil }
+      return ScriptureRef(rawText: rawText, range: match.range)
     }
   }
 }

@@ -17,7 +17,7 @@ jest.mock('react-native-reanimated', () => ({
   default: { View: jest.requireActual('react-native').View },
   cancelAnimation: () => {},
   runOnJS: (call: unknown) => call,
-  useAnimatedStyle: () => ({}),
+  useAnimatedStyle: (style: () => object) => style(),
   useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
   withDelay: (_wait: number, value: unknown) => value,
   withSequence: (...values: unknown[]) => values[values.length - 1],
@@ -74,6 +74,17 @@ describe('ChapterPager', () => {
     draw(501);
     flick(60, 900);
     expect(onTurn).toHaveBeenLastCalledWith(500, 501);
+  });
+
+  it('places the chapters beside it by their own width, so none is on the page after the phone unfolds', () => {
+    draw(500);
+    const moved = tree.root.findAll((node) => typeof node.type === 'string')
+      .flatMap(({ props }) => [props.style].flat(3))
+      .flatMap((style) => style?.transform ?? [])
+      .map(({ translateX }: { translateX?: unknown }) => translateX);
+    expect(moved.length).toBeGreaterThan(0);
+    for (const x of moved) expect(x).toMatch(/^-?[\d.]+%$/);
+    expect(moved).toContain('0%');
   });
 
   it('goes on from the chapter it is turning to when flicks come faster than the page is drawn', () => {
