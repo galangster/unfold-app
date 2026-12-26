@@ -109,7 +109,7 @@ function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOf
       accessibilityRole="header"
       accessibilityLabel={text.replace(/\n/g, ' ')}
       onLayout={(event) => { if (event.nativeEvent.layout.height > tallest) onTooTall(); }}
-      style={containerStyle}
+      style={[flat.textAlign === 'center' && styles.across, containerStyle]}
     >
       {lines.map((words, line) => (
         <View key={line} style={[styles.line, flat.textAlign === 'center' && styles.centered, { columnGap: space }]}>
@@ -135,6 +135,8 @@ function Arriving({ text, style, containerStyle, maxFontSizeMultiplier, numberOf
 const SPACE_WIDTH = 0.21;
 
 const styles = StyleSheet.create({
+  // A row only as wide as its words can break in two after it was measured as one line, and what follows is drawn over the second.
+  across: { alignSelf: 'stretch' },
   line: { flexDirection: 'row', flexWrap: 'wrap' },
   centered: { justifyContent: 'center' },
 });
