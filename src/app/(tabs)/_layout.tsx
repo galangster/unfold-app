@@ -1,39 +1,24 @@
-import { Arrive, Leave } from '@/lib/arrive';
-import { useCallback, useEffect } from 'react';
-import { Tabs, useRouter, useSegments } from 'expo-router';
+import { useCallback } from 'react';
+import { Tabs, useSegments } from 'expo-router';
 import { useIsFocused } from 'expo-router/react-navigation';
-import { StyleSheet, View } from 'react-native';
-import { AppText as Text } from '@/components/ui/AppText';
+import { View } from 'react-native';
 import { adaptiveFloatLane } from '@/lib/adaptive-layout';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useOneSetOfTabs } from '@/hooks/useOneSetOfTabs';
-import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
+import { useSideRail } from '@/hooks/useSideRail';
 import { SideRailTabs } from '@/components/SideRailTabs';
 import { Lamp } from '@/components/navigation/Lamp';
+import { NoteDraftDock } from '@/components/navigation/NoteDraftDock';
 import { WelcomeBack } from '@/components/welcome/WelcomeBack';
 import { TodayTour } from '@/components/tour/TodayTour';
 import { useLampLeads, type Leads } from '@/lib/lamp-leads';
-import { useLampRoom, useLampStand } from '@/hooks/useLampStand';
+import { useLampStand } from '@/hooks/useLampStand';
 import { foldsSideRail } from '@/lib/side-rail';
-import { BookOpenIcon } from '@/components/icons';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
-import { alpha } from '@/components/ui';
-import { FloatingSurface } from '@/components/ui/FloatingSurface';
-import { PressScale } from '@/components/ui/PressScale';
-import { Move } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Measure, Size, Layer } from '@/constants/spacing';
 import { useUIState } from '@/lib/ui-state';
-import { isJournalLocked, useJournalLock } from '@/lib/journal-lock';
-import { useStandsAtFoot } from '@/lib/floating-floor';
-import { getNoteDraftDockOffset, useNoteDraftDock } from '@/lib/note-draft-dock';
 import { atItsStart, titleForVisibleTab } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
-import { Radius } from '@/constants/radius';
-import { Tint } from '@/constants/tint';
-import { Type } from '@/constants/typography';
 // Expo Router owns its tab navigator types in SDK 56+. Use structural typing
 // here so the lamp and the side rail stay decoupled from router internals.
 type TabBarProps = {
@@ -41,86 +26,6 @@ type TabBarProps = {
   descriptors: Record<string, { options: Record<string, any> }>;
   navigation: { emit: (event: any) => any; navigate: (...args: any[]) => void };
 };
-
-function NoteDraftDock() {
-  const router = useRouter();
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const adaptiveLayout = useAdaptiveLayout();
-  const reducedMotion = useReducedMotion();
-  const draft = useNoteDraftDock((s) => s.draft);
-  const clearDraft = useNoteDraftDock((s) => s.clearDraft);
-  const locked = useJournalLock(isJournalLocked);
-  const dockOffset = getNoteDraftDockOffset({
-    tabBarContentHeight: useTabBarContentHeight(),
-    safeAreaBottom: insets.bottom,
-    lampRoom: useLampRoom(),
-  });
-  const onDockLayout = useStandsAtFoot('note', draft !== null);
-  const dockTranslateY = useSharedValue(dockOffset.translateY);
-
-  useEffect(() => {
-    dockTranslateY.value = reducedMotion
-      ? dockOffset.translateY
-      : withTiming(dockOffset.translateY, Move.leave);
-  }, [dockOffset.translateY, dockTranslateY, reducedMotion]);
-
-  const dockAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: dockTranslateY.value }],
-  }));
-
-  if (!draft) return null;
-
-  // The dock spans the safe area. On an open folding phone it moves into the
-  // second page, so the whole-row button never crosses the fold.
-  const lane = adaptiveFloatLane(adaptiveLayout, { margin: Spacing['4'], maxWidth: Measure.dock });
-
-  const handleRestore = () => {
-    const noteId = draft.noteId;
-    clearDraft();
-    router.push({
-      pathname: '/(tabs)/(journal)/note-detail',
-      params: { noteId, startEditing: 'true' },
-    });
-  };
-
-  return (
-    <Animated.View
-      entering={reducedMotion ? undefined : Arrive.rise()}
-      exiting={reducedMotion ? undefined : Leave.drop()}
-      pointerEvents="box-none"
-      onLayout={onDockLayout}
-      style={[
-        styles.draftDockWrap,
-        { bottom: dockOffset.bottom, ...lane },
-        dockAnimatedStyle,
-      ]}
-    >
-      <PressScale
-        onPress={handleRestore}
-        activeOpacity={PressOpacity.soft}
-        accessibilityRole="button"
-        accessibilityLabel="Restore minimized note"
-        accessibilityHint="Opens the minimized note in edit mode"
-      >
-        <FloatingSurface style={styles.draftDock}>
-          <View style={[styles.draftDockIcon, { backgroundColor: alpha(colors.accent, Tint.fill) }]}>
-            <BookOpenIcon size={IconSize.lg} color={colors.accent} weight={IconWeight.base} />
-          </View>
-          <View style={styles.draftDockCopy}>
-            <Text style={[styles.draftDockTitle, { color: colors.text }]} numberOfLines={1}>
-              {locked ? 'Your note' : draft.title}
-            </Text>
-            <Text style={[styles.draftDockPreview, { color: colors.textMuted }]} numberOfLines={1}>
-              {locked ? 'The journal is locked' : draft.preview}
-            </Text>
-          </View>
-          <Text style={[styles.draftDockAction, { color: colors.accent }]}>Restore</Text>
-        </FloatingSurface>
-      </PressScale>
-    </Animated.View>
-  );
-}
 
 /** The app's places: the lamp at the foot of the page, or the side rail on a closed iPhone Duo. */
 function CustomTabBar({ state, descriptors, navigation, front }: TabBarProps & { front: boolean }) {
@@ -305,39 +210,3 @@ export default function TabLayout() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  draftDockWrap: {
-    position: 'absolute',
-    zIndex: Layer.tabs,
-  },
-  draftDock: {
-    minHeight: Size.action,
-    paddingHorizontal: Spacing['4'],
-    paddingVertical: Spacing['3'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing['3'],
-  },
-  draftDockIcon: {
-    width: Size.compact,
-    height: Size.compact,
-    borderRadius: Radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  draftDockCopy: {
-    flex: 1,
-    minWidth: 0,
-  },
-  draftDockTitle: {
-    ...Type.line.strong.sm,
-  },
-  draftDockPreview: {
-    ...Type.line.text.xs,
-    marginTop: Spacing['0.5'],
-  },
-  draftDockAction: {
-    ...Type.line.strong.footnote,
-  },
-});

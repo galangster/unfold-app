@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  The drawing behind the widget "By heart": a low sun with seven rings of light
+  round it, one for each step of knowing a verse. draw-heart.mjs opens this page
+  and calls picture(size, look, step).
+-->
+<script src="light.js"></script>
+<script>
+const SCENE = `uniform vec2 u_mid; uniform float u_step,u_gap,u_first; uniform vec2 u_text;
+void main(){
+  vec2 p=vec2(gl_FragCoord.x*u_px,u_size.y-gl_FragCoord.y*u_px);
+  vec2 v=p-u_mid;float r=length(v);float an=atan(v.x,-v.y);float glow=0.,line=0.,core=0.;
+  float reach=u_first+u_gap*(u_step-1.);
+  glow+=exp(-r*r/(reach*reach*.9+300.))*.46+exp(-r/(reach*.55+10.))*.28;
+  core+=exp(-r*r/(u_first*u_first*.05))*.95;
+  for(int j=0;j<7;j++){float m=float(j);float R=u_first+u_gap*m;float d=abs(r-R);float on=step(m+.5,u_step);
+    float run=comet(an/6.2831853*(mod(m,2.)<1.?1.:-1.)+m*.381+.2,3.);
+    line+=ink(d,1.)*mix(.10,.42+run*.6,on)+exp(-d*d/5.)*on*(.06+run*.16);}
+  // Room for the words beside it.
+  float room=u_text.y>0.?smoothstep(u_text.x,u_text.y,p.x):1.;
+  gl_FragColor=lay(glow*mix(.3,1.,room),core,line*mix(.12,1.,room));
+}`;
+
+const GOLD = [0.8, 0.62, 0.3];
+/** Where the sun stands, how far out its first ring is, and how far apart the rings are. */
+const PLACES = {
+  s: (w, h) => ({ mid: [w * 0.5, h * 1.08], gap: h * 0.062, first: h * 0.13 }),
+  m: (w, h) => ({ mid: [w * 0.9, h * 0.96], gap: h * 0.115, first: h * 0.16, words: [w * 0.4, w * 0.68] }),
+  l: (w, h) => ({ mid: [w * 0.5, h * 0.705], gap: 13, first: 20 }),
+  x: (w, h) => ({ mid: [w * 0.5, h * 0.66], gap: 21, first: 30 }),
+};
+const paint = painter(SCENE);
+
+function picture(size, look, step) {
+  const [w, h] = SIZES[size];
+  const { mid, gap, first, words = [0, 0] } = PLACES[size](w, h);
+  return paint(size, look, { u_tone: GOLD, u_k: [1], u_mid: mid, u_step: [step], u_gap: [gap], u_first: [first], u_text: words });
+}
+</script>

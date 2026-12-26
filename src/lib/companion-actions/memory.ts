@@ -1,6 +1,7 @@
 import { companionMemory, forgetEverything, forgetNotes, rememberNotes, restoreNote, setReadsNotes, setRemembering } from '@/lib/companion-memory';
 import { certainNote, findNotes } from '@/lib/companion-notes';
 import { DEVICE_WORD } from '@/lib/device-word';
+import { isLockedNow } from '@/lib/journal-lock';
 import type { AskedAction } from './asked';
 import type { ActionOutcome, CompanionActionDefinition } from './types';
 
@@ -51,7 +52,7 @@ export const MEMORY_ACTIONS: CompanionActionDefinition[] = [
       setReadsNotes(on);
       return {
         state: 'done', title: 'Your Bible highlights and notes', detail: on ? 'I can look them up' : 'Kept from me',
-        text: on ? 'You can ask me about anything you’ve marked or written.' : `I won’t look in your Bible highlights, Bible notes or notebook from this ${DEVICE_WORD}. I still see your journal and what you mark in readings.`,
+        text: on ? (isLockedNow() ? 'You can ask me about anything you’ve marked in your Bible, and about your notebook once you open your journal.' : 'You can ask me about anything you’ve marked or written.') : `I won’t look in your Bible highlights, Bible notes or notebook from this ${DEVICE_WORD}. I still see what you mark in readings, and your journal unless it’s locked.`,
         undo: { id: 'memory.notes', args: { on: before } }, reaction: 'nod',
       };
     },
