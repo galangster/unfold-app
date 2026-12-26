@@ -23,6 +23,8 @@ interface ReaderAppearanceControlsProps {
   onResetBrightness?: () => void;
 
   fontSizeKind?: FontSize;
+  /** What a wide page adds to the size (`widePageExtra`), so the number is the one on the page. */
+  bodyExtra?: number;
   onFontSizeKindChange?: (value: FontSize) => void;
 
   bibleFontSize?: number;
@@ -49,6 +51,7 @@ export function ReaderAppearanceControls({
   onBrightnessChange,
   onResetBrightness,
   fontSizeKind,
+  bodyExtra = 0,
   onFontSizeKindChange,
   bibleFontSize,
   onBibleFontSizeChange,
@@ -76,9 +79,9 @@ export function ReaderAppearanceControls({
       {fontSizeKind && onFontSizeKindChange
         ? textSizeRow(
             <TextSizeStepper
-              sizes={READING_BODY_SIZES}
-              value={FONT_SIZE_VALUES[fontSizeKind].body}
-              onChange={(body) => onFontSizeKindChange(fontSizeForBody(body))}
+              sizes={READING_BODY_SIZES.map((body) => body + bodyExtra)}
+              value={FONT_SIZE_VALUES[fontSizeKind].body + bodyExtra}
+              onChange={(body) => onFontSizeKindChange(fontSizeForBody(body - bodyExtra))}
             />,
           )
         : null}

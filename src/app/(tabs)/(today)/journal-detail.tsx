@@ -2,11 +2,10 @@ import { JournalGate } from '@/components/journal/JournalGate';
 import { Arrive } from '@/lib/arrive';
 import { useCallback, useRef } from 'react';
 import { ScrollView, StyleSheet, View, type TextProps } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useSegments, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { CaretRightIcon, CheckCircleIcon } from '@/components/icons';
-import { Radius } from '@/constants/radius';
+import { CaretRightIcon } from '@/components/icons';
 import { Spacing, IconSize, PressOpacity, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, PRIMARY_SAFE_AREA_EDGES } from '@/lib/adaptive-layout';
@@ -16,7 +15,11 @@ import { useTheme } from '@/lib/theme';
 import { useGuardedBack } from '@/hooks/useGuardedBack';
 import { useUnfoldStore } from '@/lib/store';
 import { followSetupReading } from '@/lib/followed-reading';
-import { resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
+import { PrayerRow } from '@/components/prayers/PrayerRow';
+import { useCalendarNow } from '@/hooks/useCalendarNow';
+import { usePrayedOn } from '@/hooks/usePrayedOn';
+import { prayerKey } from '@/lib/prayers';
+import { resolveJournalRoute, resolveStackRoute, type TabGroup } from '@/lib/tab-stack-routes';
 import { normalizeSoapResponses } from '@/lib/journal-entry-state';
 import { format } from 'date-fns';
 import { Type, Typography } from '@/constants/typography';
@@ -73,6 +76,10 @@ function WrittenPage({ hostTab }: { hostTab?: TabGroup }) {
   const clusterFrameStyle = adaptiveFrameStyle(adaptiveLayout.clusterMaxWidth);
   const readableFrameStyle = adaptiveFrameStyle(adaptiveLayout.readableMaxWidth);
   const params = useLocalSearchParams<{ entryId: string }>();
+
+  const segments = useSegments();
+  const now = useCalendarNow();
+  const prayedToday = usePrayedOn(now);
 
   const entryId = params.entryId ?? '';
 
@@ -204,60 +211,16 @@ function WrittenPage({ hostTab }: { hostTab?: TabGroup }) {
             {entry.prayerRequests && entry.prayerRequests.length > 0 && (
               <View style={{ marginTop: Spacing['8'] }}>
                 {entry.prayerRequests.map((prayer) => (
-                  <View
+                  <PrayerRow
                     key={prayer.id}
-                    accessible
-                    accessibilityRole="text"
-                    accessibilityLabel={
-                      prayer.isAnswered && prayer.answeredAt
-                        ? `${prayer.text}. Answered ${format(new Date(prayer.answeredAt), 'MMM d, yyyy')}`
-                        : prayer.text
-                    }
-                    accessibilityState={{ checked: prayer.isAnswered }}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'flex-start',
-                      gap: Spacing['2.5'],
-                      marginBottom: Spacing['3.5'],
-                      paddingLeft: Spacing['1'],
+                    prayer={prayer}
+                    prayed={prayedToday.includes(prayer.id)}
+                    now={now}
+                    onPress={() => {
+                      Touch.tap();
+                      router.push({ pathname: resolveJournalRoute(segments, hostTab, 'prayers'), params: { prayer: prayerKey(entry, prayer.id) } } as Href);
                     }}
-                  >
-                    {prayer.isAnswered ? (
-                      <CheckCircleIcon size={IconSize.md} color={colors.accent} weight={IconWeight.on} style={{ marginTop: Spacing[1] }} />
-                    ) : (
-                      <View
-                        style={{
-                          width: 16,
-                          height: 16,
-                          borderRadius: Radius.full,
-                          borderWidth: Stroke.strong,
-                          borderColor: colors.textHint,
-                          marginTop: Spacing[1],
-                        }}
-                      />
-                    )}
-                    <View style={{ flex: 1 }}>
-                      <JournalText
-                        style={{
-                          ...Type.read.text.subhead,
-                          color: colors.text,
-                        }}
-                      >
-                        {prayer.text}
-                      </JournalText>
-                      {prayer.isAnswered && prayer.answeredAt && (
-                        <JournalText
-                          style={{
-                            ...Typography.cardMeta,
-                            color: colors.accent,
-                            marginTop: Spacing['1'],
-                          }}
-                        >
-                          {`Answered ${format(new Date(prayer.answeredAt), 'MMM d, yyyy')}`}
-                        </JournalText>
-                      )}
-                    </View>
-                  </View>
+                  />
                 ))}
               </View>
             )}

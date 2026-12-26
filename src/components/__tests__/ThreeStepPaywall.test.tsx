@@ -7,6 +7,7 @@
  */
 
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import type { ColorTheme } from '@/constants/colors';
 import {
   MOCKUP_BOTTOM_CLEARANCE,
@@ -670,6 +671,15 @@ describe('ThreeStepPaywall for a reader with three free days', () => {
     act(() => findByLabel(tree, 'Start with my three days')[0].props.onPress());
     expect(props.onDecideLater).toHaveBeenCalledTimes(1);
     expect(mockPurchasePackage).not.toHaveBeenCalled();
+  });
+
+  it('darkens the field to both edges of the window, and scrolls there so nothing cuts it off', async () => {
+    const tree = await render(baseProps({ keepsFirstDays: true }));
+    const { width } = Dimensions.get('window');
+    const styleOf = (testID: string, prop = 'style') => StyleSheet.flatten(tree.root.findAll((node: { props?: { testID?: string } }) => node.props?.testID === testID)[0].props[prop]);
+    expect(styleOf('kept-page-ground')).toMatchObject({ position: 'absolute', left: -width, right: -width });
+    expect(styleOf('paywall-pricing-content')).toMatchObject({ marginHorizontal: -width });
+    expect(styleOf('paywall-pricing-content', 'contentContainerStyle')).toMatchObject({ paddingHorizontal: width });
   });
 
   it('starts the free trial from its first page', async () => {

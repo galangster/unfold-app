@@ -10,7 +10,7 @@ jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: {}, isDark: true })
 jest.mock('@/components/light/SheetLight', () => ({ SheetLight: () => null }));
 jest.mock('../SheetScrim', () => ({ SheetScrim: () => null }));
 
-const motion = { scrimStyle: {}, sheetMotionStyle: {}, onSheetLayout: jest.fn() } as any;
+const motion = { scrimStyle: {}, sheetMotionStyle: {}, onSheetLayout: jest.fn(), onShow: jest.fn() } as any;
 
 it('hides an open sheet while its page is under the journal lock, and brings it back after', () => {
   const page = (covered: boolean) => (
@@ -24,5 +24,7 @@ it('hides an open sheet while its page is under the journal lock, and brings it 
   expect(shown()).toBe(false);
   act(() => tree.update(page(false)));
   expect(shown()).toBe(true);
+  act(() => tree.root.findByType(Modal).props.onShow());
+  expect(motion.onShow).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });

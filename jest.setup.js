@@ -94,7 +94,7 @@ jest.mock('@/components/ui/PressScale', () => {
 // uses, so the light is left out here. Its own tests in components/light load
 // the real pieces with jest.requireActual.
 for (const piece of [
-  'Breathing', 'Caught', 'ChatThread', 'FirstDaysRoad', 'FirstLight', 'Flood', 'FocusLight', 'HeldLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'TimeLeft', 'ReadingStar', 'LightOver', 'LightPass',
+  'Breathing', 'Caught', 'ChatThread', 'FirstDaysRoad', 'FirstLight', 'Flood', 'FocusLight', 'HeldLight', 'DaySky', 'DayFinish', 'DayLand', 'DayRoad', 'Kindled', 'NightSky', 'PrayerMark', 'PrayerWallLight', 'TimeLeft', 'ReadingStar', 'LightOver', 'LightPass',
   'HourSky', 'LitProgress', 'LitRing', 'LitRule', 'MarginThread', 'RisingSun', 'MarkGlow', 'PageLight', 'RimLight', 'Sheen', 'SeriesPicture', 'SeriesPlate', 'SheetLight', 'SkyPicture', 'SoundBars', 'SoundRings', 'StarTouch', 'StreakSky', 'SunMark', 'TimeRing', 'TravelingLine', 'Unfolding', 'VerseLights', 'WeekThread',
 ]) {
   jest.doMock(`@/components/light/${piece}`, () => ({ [piece]: () => null }));
@@ -120,8 +120,8 @@ for (const [piece, isOn, testID] of [
     [piece]: (props) => (isOn(props) ? require('react').createElement(require('react-native').View, { testID }) : null),
   }));
 }
-// How far a page has been read, for the ring of the lamp.
-jest.doMock('@/lib/lamp-read', () => ({ lampRead: { value: 0 }, useLampRead: () => {} }));
+// How far a page has been read or a reading heard, for the ring of the lamp.
+jest.doMock('@/lib/lamp-read', () => ({ lampRead: { value: 0 }, lampHeard: { value: 0 }, useLampRead: () => {}, useLampHeard: () => {} }));
 // There is no graphics chip here to make a land for.
 jest.doMock('@/components/light/land-shaders', () => ({ landEffect: jest.fn(() => ({})) }));
 // The land a new series is made in, with the light always where it was asked to be.

@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  The drawing behind the widget "Your sky": faint stars over the edge of the
+  earth, and light behind it once the day is read. The layout draws the series'
+  own stars over it. draw-sky.mjs opens this page and calls picture(size, look, read).
+-->
+<script src="light.js"></script>
+<script>
+const SCENE = `uniform float u_hor,u_drop,u_lit,u_cx; uniform vec2 u_text;
+void main(){
+  vec2 p=vec2(gl_FragCoord.x*u_px,u_size.y-gl_FragCoord.y*u_px);
+  float x=(p.x-u_cx)/(u_size.x*.5);float u=u_hor+u_drop*x*x-p.y;
+  float glow=0.,line=0.;float mid=exp(-x*x*1.5);
+  if(u>0.){glow+=exp(-u/(46.*u_k))*.50*mid*(.55+u_lit*.9)+exp(-u/(120.*u_k))*.16*mid*(.5+u_lit);
+    line+=stars(p,17.*mix(u_k,1.,.5),.62)*.55*smoothstep(0.,40.*u_k,u);}
+  line+=ink(abs(u),1.)*(.30+.7*mid)*(.6+u_lit*.4);
+  glow+=exp(-abs(u)/2.4)*.30*mid;
+  if(u<0.)glow+=exp(u/(26.*u_k))*.10*mid*(.5+u_lit);
+  if(u_lit>0.&&u>0.){vec2 v=vec2(p.x-u_cx,p.y-u_hor);float r=length(v);float an=atan(v.x,-v.y);
+    float q=an/6.2831853*62.;float id=floor(q);float f=abs(fract(q)-.5);float wd=.8/max(r,1.)*9.87;
+    line+=smoothstep(wd,0.,f)*exp(-r/(70.*u_k*mix(.5,1.6,h1(vec2(id,4.)))))*smoothstep(8.,26.,r)*h1(vec2(id,9.))*.6*u_lit;}
+  // Room for the words beside it.
+  float room=u_text.y>0.?smoothstep(u_text.x,u_text.y,p.x):1.;
+  gl_FragColor=lay(glow*mix(.3,1.,room),0.,line*mix(.06,1.,room));
+}`;
+
+const GOLD = [0.8, 0.62, 0.3];
+/** The height of the ground in its middle (hor), how far it falls to the sides (drop), and the size of its light (k). */
+const PLACES = {
+  s: (w, h) => ({ hor: h * 0.66, drop: 12, k: 0.55 }),
+  m: (w, h) => ({ hor: h * 0.8, drop: 20, k: 0.72, middle: w * 0.74, words: [w * 0.4, w * 0.6] }),
+  l: (w, h) => ({ hor: h * 0.55, drop: 26, k: 1 }),
+  x: (w, h) => ({ hor: h * 0.42, drop: 26, k: 1.1 }),
+};
+const paint = painter(SCENE);
+
+function picture(size, look, read) {
+  const [w, h] = SIZES[size];
+  const { hor, drop, k, middle = w / 2, words = [0, 0] } = PLACES[size](w, h);
+  return paint(size, look, { u_tone: GOLD, u_k: [k], u_hor: [hor], u_drop: [drop], u_lit: [read], u_cx: [middle], u_text: words });
+}
+</script>

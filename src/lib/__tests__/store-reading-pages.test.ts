@@ -61,3 +61,23 @@ describe('the reader’s choice of pages', () => {
     expect(useUnfoldStore.getState().readingPages).toEqual(DEFAULT_READING_PAGES);
   });
 });
+
+describe('the reader’s margins in a devotional', () => {
+  beforeEach(() => useUnfoldStore.getState().reset());
+
+  it('are kept apart from the Bible’s, and are there the next time the app opens', async () => {
+    const bible = useUnfoldStore.getState().bibleReaderSettings;
+    useUnfoldStore.getState().setReadingMargin('wide');
+    expect(useUnfoldStore.getState().bibleReaderSettings).toBe(bible);
+    await openOn(saved());
+    expect(useUnfoldStore.getState().readingMargin).toBe('wide');
+  });
+
+  it('start in the middle in a library saved before there was a choice', async () => {
+    useUnfoldStore.getState().setReadingMargin('wide');
+    const library = saved();
+    delete library.state.readingMargin;
+    await openOn(library);
+    expect(useUnfoldStore.getState().readingMargin).toBe('medium');
+  });
+});

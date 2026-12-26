@@ -43,9 +43,11 @@ const WIDGET_NAMES: Record<string, { token: keyof ColorTheme; faded?: true }> = 
   text: { token: 'text' },
   textMuted: { token: 'textMuted' },
   accent: { token: 'accent' },
-  glyphIdle: { token: 'text', faded: true },
   accentSoft: { token: 'accent', faded: true },
-  accentFill: { token: 'accent', faded: true },
+  accentLine: { token: 'accent', faded: true },
+  accentGlow: { token: 'accent', faded: true },
+  accentHalo: { token: 'accent', faded: true },
+  accentGone: { token: 'accent', faded: true },
 };
 
 function widgetPalette(block: string, theme: ColorTheme): string {
@@ -114,7 +116,7 @@ export function syncDesignDoc(source: string, { dark, light, accents }: TokenCol
 }
 
 export const TOKEN_COPIES: readonly { file: string; sync: (source: string, colors: TokenColors) => string }[] = [
-  ...['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard'].map((name) => ({ file: `src/widgets/ios/${name}.tsx`, sync: syncWidget })),
+  ...['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard', 'UnfoldVerse', 'UnfoldPrayers'].map((name) => ({ file: `src/widgets/ios/${name}.tsx`, sync: syncWidget })),
   { file: 'modules/unfold-editor/ios/UnfoldColors.swift', sync: syncSwift },
   { file: 'app.json', sync: syncAppJson },
   { file: 'DESIGN.md', sync: syncDesignDoc },

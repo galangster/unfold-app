@@ -257,9 +257,8 @@ export function reconcileStreakState(
 
 /**
  * Calendar-day key for the unified streak engine's last-read timestamp.
- * toDateString() matches the day arithmetic used by decideStreakContinuation
- * and by widget-bridge's hasReadToday, so all "did I read today" definitions
- * derived from the engine agree.
+ * toDateString() matches the day arithmetic used by decideStreakContinuation,
+ * so all "did I read today" definitions derived from the engine agree.
  */
 export function getStreakDayKey(streakLastReadDate: string | null): string | null {
   return streakLastReadDate ? new Date(streakLastReadDate).toDateString() : null;

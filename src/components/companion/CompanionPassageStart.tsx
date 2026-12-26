@@ -13,8 +13,9 @@ import { alpha } from '@/components/ui';
 import { CaretLeftIcon } from '@/components/icons';
 import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
-import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke, Page } from '@/constants/spacing';
+import { IconSize, PressOpacity, Spacing, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
+import { CHAT_GUTTER } from '@/lib/companion-layout';
 import { useReadingFont } from '@/lib/useReadingFont';
 import {
   forgetPassageAskedAbout,
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: {
     flexGrow: 1,
-    paddingHorizontal: Page.gutter,
+    paddingHorizontal: CHAT_GUTTER,
     paddingBottom: Spacing['6'],
   },
   back: {

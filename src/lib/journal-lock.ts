@@ -25,7 +25,13 @@ interface JournalLockState {
   timesLeft: number;
 }
 
-export const useJournalLock = create<JournalLockState>(() => ({ enabled: mmkvStorage.getItem(JOURNAL_LOCK_KEY) === 'true', opened: false, timesLeft: 0 }));
+/** Off only when nothing was ever stored, or `false` was. A damaged value keeps the journal shut. */
+function storedLock(): boolean {
+  const stored = mmkvStorage.getItem(JOURNAL_LOCK_KEY);
+  return stored != null && stored !== 'false';
+}
+
+export const useJournalLock = create<JournalLockState>(() => ({ enabled: storedLock(), opened: false, timesLeft: 0 }));
 
 export const isJournalLocked = ({ enabled, opened }: JournalLockState) => enabled && !opened;
 

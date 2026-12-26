@@ -5,8 +5,8 @@
  * native updateTimeline call per widget. A state change must fire again.
  *
  * The inputs that drive the fingerprint are:
- *   streakCurrent, streakLastReadDate (→ hasReadToday),
- *   current day id/title/scripture, weeklyProgress (from allDevotionals).
+ *   current day id/title/scripture, the day read today, the reading length,
+ *   the translation and the stars. "The lamp" and "By heart" have their own.
  */
 
 // ── Mock native widget modules — jest.fn() inside factory avoids hoisting ──
@@ -19,9 +19,27 @@ jest.mock('@/widgets/ios/UnfoldToday', () => ({
   __esModule: true,
   default: { updateTimeline: jest.fn() },
 }));
+// "By heart" is sent only its verses, and only when it has others. As here, it mostly has them.
 jest.mock('@/widgets/ios/UnfoldDashboard', () => ({
   __esModule: true,
-  default: { updateTimeline: jest.fn() },
+  default: {
+    updateTimeline: jest.fn(),
+    getTimeline: jest.fn(async () => [{ date: new Date(), props: mockHeart() }]),
+  },
+}));
+const mockHeart = jest.fn((): object => jest.requireActual('@/lib/widget-heart').heartProps('BSB', undefined));
+jest.mock('@/widgets/ios/UnfoldPrayers', () => ({
+  __esModule: true,
+  default: { updateTimeline: jest.fn(), getTimeline: jest.fn(async () => []) },
+}));
+const mockLock = { enabled: false };
+jest.mock('@/lib/journal-lock', () => ({ useJournalLock: { getState: () => mockLock } }));
+const mockPrayed: Record<string, string[]> = {};
+jest.mock('@/lib/prayed-today', () => ({
+  prayerDay: jest.requireActual('@/lib/prayed-today').prayerDay,
+  forgetPrayed: () => Object.keys(mockPrayed).forEach((day) => delete mockPrayed[day]),
+  prayedOn: (day: string) => mockPrayed[day] ?? [],
+  markPrayed: (id: string, day: string) => { mockPrayed[day] = [...new Set([...(mockPrayed[day] ?? []), id])]; },
 }));
 jest.mock('@/widgets/ios/UnfoldVerse', () => ({
   __esModule: true,
@@ -44,10 +62,9 @@ jest.mock('@/lib/logger', () => ({
 // ── Zustand store stub — mutable object shared across tests ───────────────────
 const mockStoreState = {
   bibleReaderSettings: { translation: 'BSB' },
-  streakCurrent: 3,
-  streakLongest: 10,
-  streakLastReadDate: null as string | null,
-  user: null as null | { readingDuration: number },
+  user: null as null | { readingDuration: number; hasCompletedOnboarding?: boolean },
+  bibleReadingHistory: [] as { bookId: number; chapter: number; verse?: number }[],
+  getLastBiblePosition: () => mockStoreState.bibleReadingHistory[0] ?? null,
   devotionals: [] as {
     id?: string;
     days?: { dayNumber?: number; title?: string; readAt?: string }[];
@@ -69,21 +86,21 @@ jest.mock('@/lib/store', () => ({
 }));
 
 // ── Imports AFTER all mocks ───────────────────────────────────────────────────
-import { syncWidgets, clearWidgets, resetWidgetSyncFingerprintForTesting } from '@/lib/widget-bridge';
+import { syncPrayerLights, syncWidgets, clearWidgets, resetWidgetSyncFingerprintForTesting } from '@/lib/widget-bridge';
 import { setDayWords } from '@/lib/day-words';
+import { heartProps } from '@/lib/widget-heart';
 import { loadDayWords } from '@/lib/load-day-words';
 import { WIDGET_DAY_READY_LINES } from '@/lib/widget-timeline';
 import UnfoldStreakDefault from '@/widgets/ios/UnfoldStreak';
 import UnfoldTodayDefault from '@/widgets/ios/UnfoldToday';
 import UnfoldDashboardDefault from '@/widgets/ios/UnfoldDashboard';
 import UnfoldVerseDefault from '@/widgets/ios/UnfoldVerse';
+import UnfoldPrayersDefault from '@/widgets/ios/UnfoldPrayers';
 
 // Access mock functions from the already-mocked modules
 function updateTimelineMocks(): jest.Mock[] {
   return [
-    (UnfoldStreakDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline,
     (UnfoldTodayDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline,
-    (UnfoldDashboardDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline,
     (UnfoldVerseDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline,
   ];
 }
@@ -96,9 +113,7 @@ beforeEach(() => {
   updateTimelineMocks().forEach((fn) => fn.mockClear());
   resetWidgetSyncFingerprintForTesting();
   // Reset store state to baseline
-  mockStoreState.streakCurrent = 3;
-  mockStoreState.streakLongest = 10;
-  mockStoreState.streakLastReadDate = null;
+  mockStoreState.bibleReadingHistory = [];
   mockStoreState.user = null;
   mockStoreState.devotionals = [];
   mockStoreState.getCurrentDevotional = () => null;
@@ -106,30 +121,25 @@ beforeEach(() => {
 
 describe('clearWidgets (P3-4 full reset)', () => {
   it('pushes an empty timeline to every widget regardless of store state and resets the fingerprint', () => {
-    mockStoreState.streakCurrent = 5;
     mockStoreState.getCurrentDevotional = () => ({ id: 'd1', currentDay: 2, days: [{ dayNumber: 2, title: 'Day 2' }] });
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    expect(totalUpdateTimelineCalls()).toBe(2);
 
     clearWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(4);
 
     const { buildWidgetTimelineEntries } = jest.requireMock('@/lib/widget-timeline') as {
       buildWidgetTimelineEntries: jest.Mock;
     };
     const calls = buildWidgetTimelineEntries.mock.calls;
     expect(calls[calls.length - 1][0]).toEqual({
-      streakCurrent: 0,
-      streakLongest: 0,
-      streakLastReadDate: null,
       readingDuration: 5,
       currentDevotional: null,
-      allDevotionals: [],
     });
 
     // Fingerprint was reset: an unchanged store still re-syncs afterwards.
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(12);
+    expect(totalUpdateTimelineCalls()).toBe(6);
   });
 
   it('is non-fatal when a widget module throws', () => {
@@ -150,11 +160,11 @@ describe('the Bible’s own words', () => {
       return true;
     });
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    expect(totalUpdateTimelineCalls()).toBe(2);
     await Promise.resolve();
     await Promise.resolve();
     expect(jest.mocked(loadDayWords)).toHaveBeenLastCalledWith(['Psalm 23:1', 'Psalm 23:1'], 'BSB');
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(4);
     setDayWords({ translation: 'BSB', words: new Map() });
   });
 });
@@ -164,25 +174,8 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     syncWidgets();
     syncWidgets();
 
-    // 4 widgets × 1 call each = 4 total (not 8)
-    expect(totalUpdateTimelineCalls()).toBe(4);
-  });
-
-  it('state change (streakCurrent) → second sync fires updateTimeline again', () => {
-    syncWidgets();
-    mockStoreState.streakCurrent = 4;
-    syncWidgets();
-
-    // 4 widgets × 2 calls each = 8
-    expect(totalUpdateTimelineCalls()).toBe(8);
-  });
-
-  it('state change (streakLastReadDate) → second sync fires updateTimeline again', () => {
-    syncWidgets();
-    mockStoreState.streakLastReadDate = '2026-06-10';
-    syncWidgets();
-
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    // 2 widgets × 1 call each = 2 total (not 4)
+    expect(totalUpdateTimelineCalls()).toBe(2);
   });
 
   it('state change (current day title) → second sync fires updateTimeline again', () => {
@@ -196,7 +189,61 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     });
     syncWidgets();
 
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(4);
+  });
+
+  it('another translation → fires again, and only The hours gets its verses', () => {
+    syncWidgets();
+    mockStoreState.bibleReaderSettings.translation = 'KJV';
+    syncWidgets();
+    mockStoreState.bibleReaderSettings.translation = 'BSB';
+    const sent = (widget: unknown) =>
+      (widget as { updateTimeline: jest.Mock }).updateTimeline.mock.calls.map(([entries]) => entries[0].props.hours);
+    const [bsb, kjv] = sent(UnfoldVerseDefault);
+    expect(bsb).toHaveLength(42);
+    expect(bsb[0]).toEqual(['Psalm 63:6', 'When I remember You on my bed, I think of You through the watches of the night.']);
+    expect(kjv[0]).toEqual(['Psalm 63:6', 'When I remember thee upon my bed, and meditate on thee in the night watches.']);
+    expect(sent(UnfoldTodayDefault)).toEqual([undefined, undefined]);
+  });
+
+  it('sends no null, which iOS cannot store', () => {
+    syncWidgets();
+    clearWidgets();
+    for (const push of updateTimelineMocks()) {
+      expect(push).toHaveBeenCalledTimes(2);
+      for (const [entries] of push.mock.calls) expect(JSON.stringify(entries)).not.toContain('null');
+    }
+  });
+
+  it('a day read → only Your sky gets the stars', () => {
+    const series = (isRead: boolean) => ({
+      id: 'd1',
+      currentDay: 1,
+      totalDays: 3,
+      createdAt: '2026-12-01T08:00:00.000Z',
+      days: [{ dayNumber: 1, title: 'Day 1', isRead }],
+    });
+    for (const isRead of [false, true]) {
+      mockStoreState.devotionals = [series(isRead)];
+      mockStoreState.getCurrentDevotional = () => series(isRead);
+      syncWidgets();
+    }
+    const sent = (widget: unknown) =>
+      (widget as { updateTimeline: jest.Mock }).updateTimeline.mock.calls.map(([entries]) => entries[0].props.sky);
+    expect(sent(UnfoldTodayDefault).map((sky) => sky.kept)).toEqual([[false, false, false], [true, false, false]]);
+    expect(sent(UnfoldVerseDefault)).toEqual([undefined, undefined]);
+  });
+
+  it('a finished series removed → fires again, as its picture leaves the sky', () => {
+    const now = { id: 'd1', currentDay: 1, totalDays: 3, createdAt: '2026-12-01T08:00:00.000Z', days: [{ dayNumber: 1, title: 'Day 1' }] };
+    // Read long ago, so nothing else that the widgets show changes with it.
+    const old = { ...now, id: 'd0', totalDays: 1, days: [{ dayNumber: 1, title: 'Day 1', isRead: true, readAt: '2026-01-01T08:00:00.000Z' }] };
+    mockStoreState.getCurrentDevotional = () => now;
+    mockStoreState.devotionals = [now, old];
+    syncWidgets();
+    mockStoreState.devotionals = [now];
+    syncWidgets();
+    expect(totalUpdateTimelineCalls()).toBe(4);
   });
 
   it('state change (current day scripture) → second sync fires updateTimeline again (UnfoldVerse)', () => {
@@ -215,7 +262,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
       days: [{ ...day, scriptureText: 'The LORD is the everlasting God.' }],
     });
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(4);
 
     mockStoreState.getCurrentDevotional = () => ({
       id: 'd1',
@@ -229,13 +276,13 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
       ],
     });
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(12);
+    expect(totalUpdateTimelineCalls()).toBe(6);
   });
 
-  it('finishing the last day after reading another series that day → fires again (UnfoldVerse ring)', () => {
+  it('finishing the last day after reading another series that day → fires again (days read in this series)', () => {
     jest.useFakeTimers({ now: new Date(2026, 5, 10, 14, 0) });
     try {
-      // Series b was read this morning, so the streak and the week already show today.
+      // Series b was read this morning, which this series does not show.
       const readThisMorning = new Date(2026, 5, 10, 9, 0).toISOString();
       const other = { id: 'b', currentDay: 2, totalDays: 7, days: [{ dayNumber: 1, isRead: true, readAt: readThisMorning }] };
       const series = (lastDayRead: boolean) => ({
@@ -251,31 +298,19 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
           readAt: i < 6 ? new Date(2026, 5, 3 + i, 9, 0).toISOString() : lastDayRead ? new Date(2026, 5, 10, 13, 0).toISOString() : undefined,
         })),
       });
-      mockStoreState.streakLastReadDate = readThisMorning;
       mockStoreState.devotionals = [other, series(false)];
       mockStoreState.getCurrentDevotional = () => series(false);
       syncWidgets();
-      expect(totalUpdateTimelineCalls()).toBe(4);
+      expect(totalUpdateTimelineCalls()).toBe(2);
 
-      // Day 7 read: currentDay cannot advance past the last day, and the
-      // streak (already read today) and the week do not change.
+      // Day 7 read: currentDay cannot advance past the last day.
       mockStoreState.devotionals = [other, series(true)];
       mockStoreState.getCurrentDevotional = () => series(true);
       syncWidgets();
-      expect(totalUpdateTimelineCalls()).toBe(8);
+      expect(totalUpdateTimelineCalls()).toBe(4);
     } finally {
       jest.useRealTimers();
     }
-  });
-
-  it('state change (weeklyProgress via devotionals readAt) → second sync fires updateTimeline again', () => {
-    syncWidgets();
-    mockStoreState.devotionals = [
-      { id: 'd1', days: [{ readAt: new Date().toISOString() }] },
-    ];
-    syncWidgets();
-
-    expect(totalUpdateTimelineCalls()).toBe(8);
   });
 
   it('state change (readingDuration / readingMinutes) → second sync fires updateTimeline again (FAP-LIB-4)', () => {
@@ -288,8 +323,8 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     mockStoreState.user = { readingDuration: 15 };
     syncWidgets();
 
-    // 4 widgets × 2 calls = 8
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    // 2 widgets × 2 calls = 4
+    expect(totalUpdateTimelineCalls()).toBe(4);
   });
 
   it('same readingDuration repeated → second sync does not fire updateTimeline again', () => {
@@ -297,7 +332,7 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     syncWidgets();
     syncWidgets(); // identical state
 
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    expect(totalUpdateTimelineCalls()).toBe(2);
   });
 
   it('three syncs: first fires, second and third (same state) skip', () => {
@@ -305,8 +340,8 @@ describe('syncWidgets fingerprint guard (RS10-1)', () => {
     syncWidgets();
     syncWidgets();
 
-    // Only the first fires: 4 widgets × 1 call = 4
-    expect(totalUpdateTimelineCalls()).toBe(4);
+    // Only the first fires: 2 widgets × 1 call = 2
+    expect(totalUpdateTimelineCalls()).toBe(2);
   });
 });
 
@@ -333,7 +368,6 @@ describe('syncWidgets follows the day Today shows', () => {
     ],
   });
   function showSeries(devotional: ReturnType<typeof series>) {
-    mockStoreState.streakLastReadDate = readThisMorning;
     mockStoreState.devotionals = [devotional];
     mockStoreState.getCurrentDevotional = () => devotional;
   }
@@ -405,6 +439,196 @@ describe('syncWidgets follows the day Today shows', () => {
 
     showSeries(series({ day5Title: 'Title 5, as the server wrote it' }));
     syncWidgets();
-    expect(totalUpdateTimelineCalls()).toBe(8);
+    expect(totalUpdateTimelineCalls()).toBe(4);
+  });
+});
+
+describe('The lamp', () => {
+  const lamp = (UnfoldStreakDefault as unknown as { updateTimeline: jest.Mock }).updateTimeline;
+  const sent = () => lamp.mock.calls.map(([entries]) => entries[0].props);
+  beforeEach(() => lamp.mockClear());
+
+  it('follows the place in the Bible, and leaves the other widgets alone', () => {
+    mockStoreState.user = { readingDuration: 5, hasCompletedOnboarding: true };
+    mockStoreState.bibleReadingHistory = [{ bookId: 19, chapter: 23, verse: 4 }];
+    syncWidgets();
+    syncWidgets();
+    expect(sent()).toHaveLength(1);
+    mockStoreState.bibleReadingHistory = [{ bookId: 45, chapter: 8 }];
+    syncWidgets();
+    expect(sent().map((props) => props.leftOff.verse)).toEqual(['Psalm 23:4', 'Romans 8:1']);
+    expect(sent().map((props) => props.canOpen)).toEqual([true, true]);
+    expect(totalUpdateTimelineCalls()).toBe(2);
+  });
+
+  it('is sent again on a new day', () => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 7, 14, 0) });
+    try {
+      syncWidgets();
+      jest.setSystemTime(new Date(2026, 9, 8, 9, 0));
+      syncWidgets();
+      expect(sent()).toHaveLength(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('gets an entry for midnight, at which the light goes back to Today', () => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 7, 14, 0) });
+    const { buildWidgetTimelineEntries } = jest.requireMock('@/lib/widget-timeline') as { buildWidgetTimelineEntries: jest.Mock };
+    buildWidgetTimelineEntries.mockImplementationOnce(() => []).mockImplementationOnce(jest.requireActual('@/lib/widget-timeline').buildWidgetTimelineEntries);
+    try {
+      const readAt = new Date(2026, 9, 7, 8, 0).toISOString();
+      const days = [{ dayNumber: 1, title: 'Title 1', isRead: true, readAt }, { dayNumber: 2, title: 'Title 2', scriptureReference: 'Psalm 2:1' }];
+      mockStoreState.getCurrentDevotional = () => ({ id: 'd1', currentDay: 2, totalDays: 7, days });
+      syncWidgets();
+      const [[entries]] = lamp.mock.calls;
+      expect(entries).toMatchObject([
+        { props: { title: 'Title 1', note: 'Read today', isReadingOpen: false } },
+        { date: new Date(2026, 9, 8), props: { title: 'Title 2', note: 'Today’s reading', isReadingOpen: true } },
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('is cleared at a full reset, also when another widget fails', () => {
+    updateTimelineMocks()[0].mockImplementationOnce(() => { throw new Error('no widget extension'); });
+    clearWidgets();
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('forgets the place and the way in at a full reset, and sends no null', () => {
+    mockStoreState.user = { readingDuration: 5, hasCompletedOnboarding: true };
+    mockStoreState.bibleReadingHistory = [{ bookId: 19, chapter: 23 }];
+    clearWidgets();
+    expect(sent()[0]).toMatchObject({ canOpen: false });
+    expect(sent()[0]).not.toHaveProperty('leftOff');
+    expect(JSON.stringify(lamp.mock.calls)).not.toContain('null');
+    syncWidgets();
+    expect(sent()[1]).toMatchObject({ canOpen: true, leftOff: { chapter: 'Psalm 23' } });
+  });
+});
+
+describe('Prayer lights', () => {
+  const widget = UnfoldPrayersDefault as unknown as { updateTimeline: jest.Mock; getTimeline: jest.Mock };
+  const sent = () => widget.updateTimeline.mock.calls.map(([entries]) => entries[0].props);
+  const entries = [{ id: 'e1', devotionalId: 'd1', dayNumber: 1, prayerRequests: [
+    { id: 'p1', text: 'Mom', isAnswered: false, createdAt: '2026-10-02T10:00:00Z' },
+    { id: 'p2', text: 'Work', isAnswered: false, createdAt: '2026-10-01T10:00:00Z' },
+  ] }];
+  const stored = (props: object) => widget.getTimeline.mockResolvedValue([{ props }]);
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 7, 14, 0) });
+    Object.assign(mockStoreState, { journalEntries: entries, user: { readingDuration: 5, hasCompletedOnboarding: true } });
+    Object.keys(mockPrayed).forEach((day) => delete mockPrayed[day]);
+    mockLock.enabled = false;
+    widget.updateTimeline.mockReset();
+    widget.getTimeline.mockResolvedValue([]);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    Object.assign(mockStoreState, { journalEntries: undefined });
+  });
+
+  it('hands a touched lamp to the app, on the day it was touched, and leaves the widget alone', async () => {
+    await syncPrayerLights();
+    const [first] = sent();
+    stored({ prayed: ['p1'], prayedOn: '2026-10-07', lights: first.lights, canOpen: true });
+    await syncPrayerLights();
+    expect(mockPrayed).toEqual({ '2026-10-07': ['p1'] });
+    expect(sent()).toHaveLength(1);
+    stored({ ...first, prayed: ['p2'], prayedOn: '2026-10-06' });
+    await syncPrayerLights();
+    expect(mockPrayed['2026-10-06']).toEqual(['p2']);
+    expect(sent()[1].prayed).toEqual(['p1']);
+  });
+
+  it('brightens a lamp that was prayed for in the app, and keeps the one touched on the widget', async () => {
+    mockPrayed['2026-10-07'] = ['p2'];
+    stored({ lights: [], canOpen: true, prayed: ['p1'], prayedOn: '2026-10-07' });
+    await syncPrayerLights();
+    expect(sent()[0]).toMatchObject({ prayedOn: '2026-10-07', prayed: ['p2', 'p1'] });
+  });
+
+  it('takes the words off the widget when the journal gets a lock', async () => {
+    await syncPrayerLights();
+    stored(sent()[0]);
+    mockLock.enabled = true;
+    await syncPrayerLights();
+    expect(sent()[1].lights.map(({ words }: { words: string }) => words)).toEqual(['', '']);
+    expect(JSON.stringify(sent()[1])).not.toContain('Mom');
+  });
+
+  it('is emptied at a full reset, also when another widget fails, and sends no null', async () => {
+    updateTimelineMocks()[0].mockImplementationOnce(() => { throw new Error('no widget extension'); });
+    clearWidgets();
+    expect(sent()).toEqual([{ lights: [], canOpen: false }]);
+    await syncPrayerLights();
+    expect(JSON.stringify(widget.updateTimeline.mock.calls)).not.toContain('null');
+  });
+
+  it('leaves nothing of what was touched on it after a full reset', async () => {
+    stored({ lights: [], canOpen: true, prayed: ['p1'], prayedOn: '2026-10-07' });
+    await syncPrayerLights();
+    clearWidgets();
+    expect(mockPrayed).toEqual({});
+  });
+
+  it('takes the words away behind a lock even when it cannot be read', async () => {
+    mockLock.enabled = true;
+    widget.getTimeline.mockRejectedValueOnce(new Error('no app group'));
+    await syncPrayerLights();
+    expect(sent()).toHaveLength(1);
+    expect(JSON.stringify(sent())).not.toContain('Mom');
+  });
+
+  it('is non-fatal when the widget cannot be read', async () => {
+    widget.getTimeline.mockRejectedValueOnce(new Error('no app group'));
+    await expect(syncPrayerLights()).resolves.toBeUndefined();
+    expect(sent()).toEqual([]);
+  });
+});
+
+describe('By heart', () => {
+  const heart = UnfoldDashboardDefault as unknown as { updateTimeline: jest.Mock; getTimeline: jest.Mock };
+  const sent = async () => {
+    syncWidgets();
+    await new Promise(setImmediate);
+    return heart.updateTimeline.mock.calls.map(([entries]) => entries);
+  };
+  beforeEach(() => heart.updateTimeline.mockClear());
+  afterEach(() => { mockStoreState.bibleReaderSettings.translation = 'BSB'; });
+
+  it('is left alone while it has the right verses, since a push would only cost', async () => {
+    mockHeart.mockReturnValueOnce({ ...heartProps('BSB', undefined), place: 3, step: 5 });
+    expect(await sent()).toEqual([]);
+  });
+
+  it('keeps the place its reader tapped to when the translation changes', async () => {
+    mockHeart.mockReturnValueOnce({ ...heartProps('BSB', undefined), place: 3, step: 5, shownOn: '2026-12-25' });
+    mockStoreState.bibleReaderSettings.translation = 'KJV';
+    const [[entry], ...more] = await sent();
+    expect(more).toEqual([]);
+    expect(entry.props).toEqual({ ...heartProps('KJV', undefined), place: 3, step: 5, shownOn: '2026-12-25' });
+  });
+
+  it('gets its verses at the first sync, also over what the widget before it had stored', async () => {
+    mockHeart.mockReturnValueOnce({ dayTitle: 'Mercy', weeklyProgress: '1,0' });
+    const [[entry]] = await sent();
+    expect(entry.props).toEqual(heartProps('BSB', undefined));
+    heart.updateTimeline.mockClear();
+    heart.getTimeline.mockResolvedValueOnce([]);
+    expect((await sent())[0][0].props).toEqual(heartProps('BSB', undefined));
+  });
+
+  it('starts over at a full reset', () => {
+    clearWidgets();
+    expect(heart.updateTimeline.mock.calls[0][0][0].props).toEqual(heartProps('BSB', undefined));
+  });
+
+  it('is non-fatal when the widget cannot be read', async () => {
+    heart.getTimeline.mockRejectedValueOnce(new Error('no app group'));
+    expect(await sent()).toEqual([]);
   });
 });

@@ -163,6 +163,8 @@ describe('redirectSystemPath', () => {
     'unfold://onboarding',
     'unfold://onboarding?startAt=themeType',
     'com.unfoldapp.ios://onboarding?flow=newSeries',
+    'unfold://doors',
+    'unfold://pass-light?bookId=19&chapter=34&verses=18',
   ])('lands the outside link %s on the root anchor', (path) => {
     expect(redirectSystemPath({ path, initial: false })).toBe('/');
     expect(redirectSystemPath({ path, initial: true })).toBe('/');

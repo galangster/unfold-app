@@ -35,7 +35,7 @@ import type { useSheetMotion } from './useSheetMotion';
 
 interface SheetFrameProps {
   visible: boolean;
-  motion: Pick<ReturnType<typeof useSheetMotion>, 'scrimStyle' | 'sheetMotionStyle' | 'onSheetLayout'>;
+  motion: Pick<ReturnType<typeof useSheetMotion>, 'scrimStyle' | 'sheetMotionStyle' | 'onSheetLayout' | 'onShow'>;
   /** Slides the sheet away. Runs for the Android back button and the VoiceOver escape gesture. */
   onDismiss: () => void;
   /** A tap above the sheet. Same as `onDismiss` unless given; null when a stray tap must not close it. */
@@ -79,7 +79,7 @@ export function SheetFrame({
   const covered = useIsCovered();
 
   return (
-    <Modal visible={visible && !covered} transparent animationType="none" statusBarTranslucent onRequestClose={onDismiss}>
+    <Modal visible={visible && !covered} transparent animationType="none" statusBarTranslucent onShow={motion.onShow} onRequestClose={onDismiss}>
       <GestureHandlerRootView style={styles.fill}>
         {dimsPage ? <SheetScrim motion={motion} /> : null}
         <KeyboardAvoidingView
@@ -117,7 +117,7 @@ export function SheetFrame({
                 motion.sheetMotionStyle,
               ]}
             >
-              {dimsPage ? <SheetLight /> : null}
+              {dimsPage ? <SheetLight width={placement.width} /> : null}
               {children}
             </Animated.View>
           </View>

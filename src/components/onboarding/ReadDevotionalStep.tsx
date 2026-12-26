@@ -19,11 +19,13 @@ import { Spacing, Page, Measure } from '@/constants/spacing';
 import { DevotionalContent } from '@/components/reading/DevotionalContent';
 import { persistOnboardingFirstReading } from '@/lib/onboarding-first-reading';
 import { requeueHeldDayRead } from '@/lib/devotional-read-sync';
+import { widePageExtra } from '@/lib/reading-size';
 import { useUnfoldStore } from '@/lib/store';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
 import type { ColorTheme } from '@/constants/colors';
 import { Button } from '@/components/ui/Button';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { Arrive } from '@/lib/arrive';
 import { beat } from '@/constants/animations';
 import { Touch } from '@/lib/haptics';
@@ -47,6 +49,7 @@ export function ReadDevotionalStep({
 }: Props) {
   const insets = useSafeAreaInsets();
   const { reducedMotion } = useAccessibleAnimation();
+  const layout = useAdaptiveLayout();
   const markDayAsRead = useUnfoldStore((s) => s.markDayAsRead);
   const [showRecovery, setShowRecovery] = useState(false);
 
@@ -125,6 +128,7 @@ export function ReadDevotionalStep({
           <DevotionalContent
             day={devotionalDay}
             fontSize="medium"
+            bodyExtra={widePageExtra(layout.availableWidth)}
             devotionalId={devotionalId}
           />
         </View>

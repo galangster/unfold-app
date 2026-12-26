@@ -1,5 +1,4 @@
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Glowing } from '@/constants/light';
 import { Corner } from '@/constants/radius';
 import { LightPool } from './LightPool';
@@ -8,21 +7,14 @@ import { useLight } from './useLight';
 
 const FALL = 150;
 
-/** Light along the top edge of a sheet, as if the page above were lit. */
-export function SheetLight() {
+/** Light along the top edge of a sheet, as if the page above were lit. It is told its width, so it is there from the first frame. */
+export function SheetLight({ width }: { width: number }) {
   const { light, mode } = useLight();
-  const [width, setWidth] = useState(0);
   return (
-    <View
-      pointerEvents="none"
-      onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}
-      style={styles.edge}
-    >
-      {width > 0 ? (
-        <View style={styles.pool}>
-          <LightPool width={width} height={FALL} color={light} strength={Glowing.behindWords[mode]} />
-        </View>
-      ) : null}
+    <View pointerEvents="none" style={styles.edge}>
+      <View style={styles.pool}>
+        <LightPool width={width} height={FALL} color={light} strength={Glowing.behindWords[mode]} />
+      </View>
       <RimLight />
     </View>
   );

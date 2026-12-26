@@ -50,13 +50,13 @@ describe('a copy of the journal', () => {
       content: 'My own words.\nOn two lines.',
       soapResponses: { scripture: 'Ruth 2', observation: '', application: 'Glean', prayer: 'Help me' },
       questionResponses: [{ question: 'What did you leave?', response: 'Fear' }, { question: 'Skipped?', response: '' }],
-      prayerRequests: [{ id: 'p', text: 'For Ana', isAnswered: true, createdAt: '' }, { id: 'q', text: 'For rain', isAnswered: false, createdAt: '' }],
+      prayerRequests: [{ id: 'p', text: 'For Ana', isAnswered: true, how: 'She slept.', createdAt: '' }, { id: 'q', text: 'For rain', isAnswered: false, how: 'Taken back', createdAt: '' }],
     } as Partial<JournalEntry>)], [], series);
     expect(journalMarkdown(pages)).toContain([
       'My own words.', 'On two lines.', '#### Scripture', 'Ruth 2', '#### Application', 'Glean', '#### Prayer', 'Help me',
-      '#### What did you leave?', 'Fear', '#### Prayer requests', '- For Ana *(answered)*\n- For rain',
+      '#### What did you leave?', 'Fear', '#### Prayer requests', '- For Ana *(answered: She slept.)*\n- For rain',
     ].join('\n\n'));
-    expect(journalMarkdown(pages)).not.toMatch(/Skipped|Observation/);
+    expect(journalMarkdown(pages)).not.toMatch(/Skipped|Observation|Taken back/);
   });
 
   it('leaves out no note that holds something', () => {
