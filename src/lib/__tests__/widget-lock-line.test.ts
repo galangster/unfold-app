@@ -3,7 +3,7 @@ import { deriveLockLine } from '@/lib/widget-lock-line';
 /** A one-sentence string of exactly `length` characters, ending in a period. */
 const sentenceOf = (length: number) => `${'a'.repeat(length - 1)}.`;
 
-describe('deriveLockLine (UnfoldVerse lock-screen line)', () => {
+describe('deriveLockLine', () => {
   it('returns the first sentence when it is 28 to 84 characters long', () => {
     expect(
       deriveLockLine(

@@ -521,6 +521,8 @@ function ProgressIndicator({ currentStepIndex, totalSteps, stepType }: {
 
 /** Where the page's light starts, as a share of its height: clear of the bar at the foot, which would cut it off. */
 const LIGHT_STARTS = 0.62;
+/** The same light as on the app's other Premium page. Nothing moves behind a price. */
+const PLANS_LIGHT = 0.02;
 
 const shareOfSteps = (index: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, index / total)) : 0);
 
@@ -552,7 +554,9 @@ function OnboardingFlow() {
   const insets = useSafeAreaInsets();
   const continueBarInset = Math.max(insets.bottom, Spacing['4']);
   // Where the welcome to Premium has its words and its button, on the whole page.
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  /** The lights fill the window, so what darkens them under a button reaches past the page's own column to both edges. */
+  const toBothEdges = { position: 'absolute', left: -windowWidth, right: -windowWidth } as const;
   const iconMap = useMemo(() => getIconMap(colors.accent), [colors.accent]);
 
   const existingUser = useUnfoldStore((s) => s.user);
@@ -3525,7 +3529,9 @@ function OnboardingFlow() {
           </View>
           {/* Over the plans, not in their place: a purchase still waiting on the store finishes there. */}
           {askingForReminder && (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+            <View style={StyleSheet.absoluteFill}>
+              {/* Up to the top as well: the plans' light stands behind the bar with the way back. */}
+              <View testID="reminder-ground" pointerEvents="none" style={[toBothEdges, { top: -windowHeight, bottom: 0, backgroundColor: colors.background }]} />
               <ReminderBeforeLeaving
                 colors={colors}
                 initialTime={data.reminderTime}
@@ -3556,17 +3562,18 @@ function OnboardingFlow() {
       pointerEvents="box-none"
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
     >
-      <LinearGradient
-        colors={[alpha(colors.background, 0), colors.background]}
-        style={{ height: MIRROR_BACK_FADE_HEIGHT }}
-        pointerEvents="none"
-      />
+      <View pointerEvents="none" style={{ height: MIRROR_BACK_FADE_HEIGHT }}>
+        <LinearGradient
+          colors={[alpha(colors.background, 0), colors.background]}
+          style={[toBothEdges, { top: 0, bottom: 0 }]}
+        />
+      </View>
       <View style={{
-        backgroundColor: colors.background,
         paddingHorizontal: Page.gutter,
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
+        <View pointerEvents="none" style={[toBothEdges, { top: 0, bottom: 0, backgroundColor: colors.background }]} />
         {/* The question sits with the two answers to it, not at the end of the text. */}
         <Text style={{ ...Type.block.text.lg, color: colors.text, textAlign: 'center', marginBottom: Spacing['2'] }}>
           Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
@@ -3684,8 +3691,8 @@ function OnboardingFlow() {
       <DimsAway>
         {scene ? null : (
           <PageLight
-            at={{ x: 0.5, y: LIGHT_STARTS * (1 - answered) }}
-            strength={PROGRESS_HIDDEN_STEP_TYPES.has(step.type) ? 0 : 0.5 + answered / 2}
+            at={{ x: 0.5, y: plansAlone ? PLANS_LIGHT : LIGHT_STARTS * (1 - answered) }}
+            strength={plansAlone ? 1 : PROGRESS_HIDDEN_STEP_TYPES.has(step.type) ? 0 : 0.5 + answered / 2}
             rises={isFirstRun}
           />
         )}
@@ -3897,15 +3904,15 @@ function OnboardingFlow() {
                   paddingTop: Spacing['3'],
                   paddingBottom: continueBarInset,
                   paddingHorizontal: Page.gutter,
-                  backgroundColor: colors.background,
                 }}
               >
+                <View testID="continue-bar-ground" pointerEvents="none" style={[toBothEdges, { top: 0, bottom: 0, backgroundColor: colors.background }]} />
                 {/* A question taller than the screen fades out here, so it reads as
                     "there is more below" and not as a card cut in half. */}
                 <LinearGradient
                   pointerEvents="none"
                   colors={[alpha(colors.background, 0), colors.background]}
-                  style={{ position: 'absolute', left: 0, right: 0, top: -Spacing['4'], height: Spacing['4'] }}
+                  style={[toBothEdges, { top: -Spacing['4'], height: Spacing['4'] }]}
                 />
                 {/* In view from the start, in gray until the question has an answer. */}
                 <Button

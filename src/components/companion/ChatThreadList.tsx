@@ -7,7 +7,7 @@ import { Spacing } from '@/constants/spacing';
 import { TextCap } from '@/constants/typography';
 import { planChatThread, threadPiecesNear, type ThreadItem, type ThreadRow } from '@/lib/chat-thread';
 import { useTheme } from '@/lib/theme';
-import { MessageListTopFade } from './MessageListTopFade';
+import { MessageListFade } from './MessageListFade';
 
 /** Without it a FlatList wraps renderItem anew on every render and draws all rows again. React Native's types leave it out. */
 const KEEP_ROWS = { strictMode: true };
@@ -78,7 +78,7 @@ export function ChatThreadList({ items, currentId, lit, glides, touch, renderRow
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="none"
       />
-      <MessageListTopFade />
+      <MessageListFade edge="top" />
       <LinearGradient pointerEvents="none" colors={[alpha(colors.background, 0), colors.background]} style={styles.foot} />
     </View>
   );

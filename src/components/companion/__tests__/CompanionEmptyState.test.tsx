@@ -5,6 +5,7 @@
 import React from 'react';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { ScrollView, Text, View } from 'react-native';
+import { useJournalLock } from '@/lib/journal-lock';
 import { CompanionEmptyState } from '../CompanionEmptyState';
 import { companionGreeting } from '@/constants/daily-copy';
 import { dayIndexFor } from '@/lib/variation-bag';
@@ -33,10 +34,11 @@ jest.mock('@/components/icons', () => new Proxy({}, {
   get: (_target, name) => (name === '__esModule' ? true : () => null),
 }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: new Proxy({}, { get: () => '#888888' }) }) }));
+let mockEntries: unknown[] = [];
 jest.mock('@/lib/store', () => ({
-  useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { name: 'Sam' }, devotionals: [] }),
+  useUnfoldStore: (selector: (state: unknown) => unknown) => selector({ user: { name: 'Sam' }, devotionals: [], journalEntries: mockEntries }),
 }));
-jest.mock('@/lib/mmkv-storage', () => ({ getDeviceId: () => 'install-a' }));
+jest.mock('@/lib/mmkv-storage', () => ({ getDeviceId: () => 'install-a', mmkvStorage: { getItem: () => null, setItem: () => undefined } }));
 let mockWayBack: object | null = null;
 jest.mock('@/hooks/useWayBack', () => ({ useWayBack: () => mockWayBack }));
 jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => { const { View } = jest.requireActual('react-native'); return <View testID="way-back-row" />; } }));
@@ -110,4 +112,19 @@ it('puts a reading that waits above the starters, in the place of one of them', 
   expect(show()).toEqual({ rows: 1, starters: usual.starters - 1 });
   mockWayBack = null;
   expect(usual.rows).toBe(0);
+});
+
+it('offers to look back at prayers only while the journal is open', () => {
+  mockEntries = [{ prayerRequests: [{ id: 'p', text: 'For my sister', isAnswered: false, createdAt: '2026-10-16' }] }];
+  let tree!: Tree;
+  act(() => { tree = renderer.create(<CompanionEmptyState onSelectStarter={jest.fn()} />); });
+  const offers = () => tree.root.findAllByType(Text).map((node) => spaced(String(node.props.children))).join();
+  expect(offers()).toContain('Look back at my prayers');
+  act(() => useJournalLock.setState({ enabled: true, opened: false }));
+  expect(offers()).not.toContain('Look back at my prayers');
+  act(() => useJournalLock.setState({ opened: true }));
+  expect(offers()).toContain('Look back at my prayers');
+  act(() => tree.unmount());
+  useJournalLock.setState({ enabled: false, opened: false });
+  mockEntries = [];
 });

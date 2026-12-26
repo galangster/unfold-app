@@ -16,6 +16,7 @@ const mockAppearanceState = {
   updateUser: jest.fn(),
   currentDevotionalId: null as string | null,
   devotionals: [] as unknown[],
+  readingPages: { upright: 'one', sideways: 'reading-first' },
   premium: 'granted' as 'granted' | 'denied',
   window: { width: 402, height: 874, scale: 3, fontScale: 1 },
 };
@@ -72,6 +73,7 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@/lib/useReadingFont', () => ({ useReadingFont: () => ({ body: 'SourceSerifPro_400Regular' }) }));
 jest.mock('@/hooks/useReaderScripture', () => ({ useReaderScripture: (_reference: string, text: string) => ({ text }) }));
 

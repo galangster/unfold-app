@@ -110,6 +110,9 @@ const reminderTime: Rule[2] = (_match, whole): ActionArgs => {
   const time = readTime(whole);
   return time ? { time } : {};
 };
+/** "In the morning" and "at night" name a time of day. "Every morning" doesn't, as above. */
+const reminderAsked: Rule[2] = (match, whole) =>
+  (/\b(?:in the (?:morning|evening)|at night)\b/i.test(whole) ? reminderTime : reminderAtTime)(match, whole);
 
 /** The groups of Settings, by the words people use for them. */
 const SETTINGS_GROUPS: Record<string, string> = {
@@ -146,7 +149,7 @@ const RULES: Rule[] = [
   [re(`${OFF} ${MY}(?:daily |morning |all |all my )?(?:reminders?|notifications?|alerts?|notifying me|reminding me)`), 'reminder.daily', flag(false)],
   [re(`(?:${ON}) ${MY}(?:daily |morning )?(?:reminders?|notifications?)(?: (?:at|for) .+)?`), 'reminder.daily', timed],
   [re(`(?:${SET}|remind me) ${MY}(?:daily |morning |devotional |reading )?(?:reminders?|reminder time|notifications?|notification time)(?: (?:to|at|for)\\b.*)?`), 'reminder.daily', reminderTime],
-  [re("remind me (?:(?:every ?day|daily|each day|every morning|each morning|every night|to read|to pray|to do my devotional|to open unfold|about my (?:reading|devotional)|in the (?:morning|evening)|at|to|read|my|every|day|morning|for|around|about|noon|midnight|night|[ap]\\.?m\\.?|\\d{1,2}(?:[:.]\\d{2})?|[ap]m)[\\s,]*)+"), 'reminder.daily', reminderTime],
+  [re("remind me (?:(?:every ?day|daily|each day|every morning|each morning|every night|to read|to pray|to do my devotional|to open unfold|about my (?:reading|devotional)|in the (?:morning|evening)|at|to|read|my|every|day|morning|for|around|about|noon|midnight|night|[ap]\\.?m\\.?|\\d{1,2}(?:[:.]\\d{2})?|[ap]m)[\\s,]*)+"), 'reminder.daily', reminderAsked],
 
   // Prayer
   [re(`${MAKE} ${MY}(?:new )?prayer requests?${ABOUT}(.+)`), 'prayer.add', after('text')],
@@ -155,7 +158,7 @@ const RULES: Rule[] = [
   [re(`${MAKE} ${MY}prayer(?:${ABOUT}(.+))? (?:to|in|on) my (?:prayers|prayer list|prayer requests|journal|list)`), 'prayer.add', after('text')],
   [re(`(?:add|put|save) (.+) (?:to|on|in) my (?:prayers|prayer list|prayer requests|list of prayers)`), 'prayer.add', after('text')],
   [re('(?:(?:god|he|the lord) (?:has )?answered (?:my|our|a) prayers?|(?:my|our|a) prayers? (?:was|were|got|has been|have been|is|are) (?:finally )?answered|mark (?:a|my|that|this|the) prayer(?: request)?(?: as)? answered)'), 'prayer.answered'],
-  [re(`${OPEN} ${MY}(?:prayers|prayer requests|prayer list)`), 'journal.open'],
+  [re(`${OPEN} ${MY}(?:(?:answered|open|past|old) )?(?:prayers|prayer requests|prayer list)|${OPEN} (?:the |my )?wall of (?:prayers?|lamps)`), 'prayer.open'],
 
   // Journal and notes
   [re(`${MAKE} (?:this |that |down )?(?:to |in |into |on )?(?:my |today['’]?s |the |a )?(?:journal|diary)(?: entry)?${SAYING}(.+)`), 'journal.add', after('text')],
@@ -231,6 +234,7 @@ const RULES: Rule[] = [
   [re('(?:make|set|increase|enlarge|bump up) (?:the |my )?(?:text|font|words|letters|font size|text size|type)(?: size)?(?: a (?:bit|little))?(?: much)? ?(?:bigger|larger|up)?|(?:bigger|larger) (?:text|font|words|letters)|i can[\'’]?t (?:read|see) (?:this|the text|the words)(?: well)?'), 'look.size', (_m, whole): ActionArgs => (/bigger|larger|increase|enlarge|up\b|can/i.test(whole) ? { step: 1 } : {})],
   [re('(?:make|decrease|reduce|shrink) (?:the |my )?(?:text|font|words|letters|font size|text size|type)(?: size)?(?: a (?:bit|little))? ?(?:smaller|down)?|smaller (?:text|font|words|letters)'), 'look.size', () => ({ step: -1 })],
   [re(`(?:${SET}) (?:the |my )?(?:text|font) size`), 'look.size'],
+  [re(`(?:(?:${SET}) (?:the |my )?|(?:increase|decrease|reduce|shrink|widen|narrow) (?:the |my (?=page|reading|side|devotional))?)(?:page |reading |side |devotional )?margins(?: (?:in|of) (?:my |the )?(?:readings?|devotionals?))?(?: to)?(?: (?:a (?:bit|little)|much))?(?: (?:bigger|larger|wider|wide|smaller|narrower|narrow|medium))?(?: (?:in|of) (?:my |the )?(?:readings?|devotionals?))?|(?:bigger|larger|wider|wide|smaller|narrower|narrow) margins`), 'look.margins', (_m, whole): ActionArgs => (/bigger|larger|wide|increase/i.test(whole) ? { value: 'wide' } : /small|narrow|decrease|reduce|shrink/i.test(whole) ? { value: 'narrow' } : /medium/i.test(whole) ? { value: 'medium' } : {})],
   [re(`(?:${OFF}) (?:the |all |app )?(?:sounds?|sound effects|audio|noises?)|be quiet`), 'look.sound', flag(false)],
   [re(`(?:${ON}) (?:the |app )?(?:sounds?|sound effects|audio)`), 'look.sound', flag(true)],
   [re(`(?:${OFF}) (?:the |all |app )?(?:vibrations?|vibrating|haptics?|haptic feedback)|(?:do not|don[\'’]?t|stop) vibrat(?:e|ing)`), 'look.touch', flag(false)],
@@ -318,7 +322,8 @@ const RULES: Rule[] = [
   [re(`(?:more )?(practical|direct|poetic|warmer|friendlier|personal) (?:devotionals|readings)`), 'reading.tone', (match): ActionArgs => ({ value: /direct|practical/i.test(match[1]) ? 'direct' : /poetic/i.test(match[1]) ? 'poetic' : 'warm' })],
   [re('(?:sit|be still) with (?:the |today[\'’]?s )?passage'), 'stay.open', () => ({ focus: 'passage' })],
   [re(`(?:log|note) in my (?:journal|diary) (?:that )?(i .+)|journal that (.+)|dear (?:diary|journal)\\s*[,:]\\s*(.+)`), 'journal.add', (match): ActionArgs => ({ text: (match[1] ?? match[2] ?? match[3]).trim() })],
-  [re('read my (?:old |past )?(?:journal|diary|journal entries|prayer list|prayer requests|prayers)|my prayer list|what (?:did|have) i (?:write|written) in my (?:journal|diary)'), 'journal.open'],
+  [re('read my (?:old |past )?(?:prayer list|prayer requests|prayers)|my prayer list'), 'prayer.open'],
+  [re('read my (?:old |past )?(?:journal|diary|journal entries)|what (?:did|have) i (?:write|written) in my (?:journal|diary)'), 'journal.open'],
   [re(`(?:i )?have a prayer request|(?:add|new) (?:a )?prayer`), 'prayer.add'],
   [re('(?:write down|add) a prayer for (.+)'), 'prayer.add', after('text')],
   [re('(?:one of my prayers|(?:my|a|our) prayer requests?) (?:was|got|has been|is) (?:finally )?answered'), 'prayer.answered'],
@@ -384,6 +389,7 @@ const WISH_NEEDS: Record<string, RegExp> = {
   'series.resume': APP_WORDS, 'premium.cancel': /\b(?:free|premium|subscription|membership)\b/i,
   'evening.open': /\bwind\b/i, 'stay.open': /\bpray|\bpassage\b/i,
   'look.theme': /\b(?:mode|theme|app|screen|phone|ipad)\b/i, 'look.accent': /\b(?:accent|app)\b/i,
+  'look.margins': /\b(?:pages?|readings?|side|devotionals?|bigger|larger|wide[rn]?|smaller|narrow(?:er)?|medium)\b/i,
   'bible.open': /\d|\bbible\b/i,
   'companion.turn': /\byou\b/i, 'companion.shape': /\byour?\b/i, 'companion.tone': /\byour?\b/i, 'companion.manner': /\byour?\b/i, 'companion.rename': /\byour?\b/i,
 };

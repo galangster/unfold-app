@@ -5,6 +5,7 @@ export type AudioSessionOwner =
   | "lamp"
   | "success-cue"
   | "ambient"
+  | "narration"
   | "meditation"
   | "voice-review"
   | "speech-recognition"
@@ -35,6 +36,8 @@ const PRIORITY: Record<AudioSessionOwner, number> = {
   lamp: 5,
   "success-cue": 10,
   ambient: 20,
+  // A reading read aloud takes the place of music.
+  narration: 30,
   meditation: 40,
   "voice-review": 60,
   "speech-recognition": 70,

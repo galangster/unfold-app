@@ -34,7 +34,7 @@ import { COPIED_MESSAGE, copyText } from '@/hooks/useCopyConfirmation';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
 import { escapeHtml, isScripturePassage, renderDevotionalInline } from './devotional-text-html';
 import { Delay, EASE_OUT_CSS, Narrative, Duration } from '@/constants/animations';
-import { Spacing } from '@/constants/spacing';
+import { Page, Spacing } from '@/constants/spacing';
 import { Corner, Radius } from '@/constants/radius';
 import { TAP_MAX_MS, TAP_SLOP_PX } from './useSelectionBarOutsideTap';
 import { Tint, Veil } from '@/constants/tint';
@@ -86,6 +86,10 @@ export interface DevotionalWebViewCommands {
 interface DevotionalWebViewProps {
   day: DevotionalDay;
   fontSize: FontSize;
+  /** What a wide page adds to the chosen text size (`widePageExtra`). */
+  bodyExtra?: number;
+  /** The space beside the page, which the document may use up to `CONTENT_PADDING` of. */
+  pageSide?: number;
   onHighlightsChanged?: (event: HighlightsChangedEvent) => void;
   /** The selection could not be turned into a highlight (nothing stored). */
   onHighlightFailed?: () => void;
@@ -115,7 +119,8 @@ interface DevotionalWebViewProps {
   viewportRef?: RefObject<View | null>;
 }
 
-const CONTENT_PADDING = 24;
+/** The room the document has on each side of its words, for the selection bar and what hangs out of the text. */
+const CONTENT_PADDING = Page.gutter;
 
 /** Android keeps its native selection menu; iOS draws the selection bar in the page. */
 const IS_ANDROID = Platform.OS === 'android';
@@ -1310,13 +1315,14 @@ interface ThemeVars {
   json: string;
 }
 
-function buildThemeVars(fontSize: FontSize, accentColor: string, isDark: boolean, fontScale: number): ThemeVars {
-  const bodyFontSize = Math.round(FONT_SIZE_VALUES[fontSize].body * clampSystemFontScale(fontScale));
+function buildThemeVars(bodySize: number, padding: number, accentColor: string, isDark: boolean, fontScale: number): ThemeVars {
+  const bodyFontSize = Math.round(bodySize * clampSystemFontScale(fontScale));
   const lineHeight = bodyFontSize * 1.75;
   const theme = isDark ? DarkColors : LightColors;
   const vars: Record<string, string> = {
     '--body-font-size': `${bodyFontSize}px`,
     '--body-line-height': `${lineHeight}px`,
+    '--page-padding': `${padding}px`,
     '--text': theme.text,
     '--muted': theme.textMuted,
     '--accent': accentColor,
@@ -1415,6 +1421,8 @@ let nextDocumentId = 0;
 export function DevotionalWebView({
   day,
   fontSize,
+  bodyExtra = 0,
+  pageSide = CONTENT_PADDING,
   onHighlightsChanged,
   onHighlightFailed,
   onHighlightsLost,
@@ -1461,9 +1469,11 @@ export function DevotionalWebView({
     return () => subscription.remove();
   }, []);
 
+  const bodySize = FONT_SIZE_VALUES[fontSize].body + bodyExtra;
+  const pagePadding = Math.min(CONTENT_PADDING, pageSide);
   const themeVars = useMemo(
-    () => buildThemeVars(fontSize, colors.accent, isDark, fontScale),
-    [fontSize, colors, isDark, fontScale],
+    () => buildThemeVars(bodySize, pagePadding, colors.accent, isDark, fontScale),
+    [bodySize, pagePadding, colors, isDark, fontScale],
   );
 
   const resolvedDayNumber = dayNumber ?? day.dayNumber;
@@ -2012,7 +2022,7 @@ export function DevotionalWebView({
       line-height: var(--body-line-height);
       color: var(--text);
       background: transparent;
-      padding: 0 ${CONTENT_PADDING}px ${Spacing['6']}px;
+      padding: 0 var(--page-padding) ${Spacing['6']}px;
       max-width: 100%;
       -webkit-user-select: text;
       user-select: text;
@@ -2900,12 +2910,13 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
   // This avoids a Georgia-to-custom-font reflow that would invalidate Rangy
   // offsets and the reader's initial height measurement.
   if (!devotionalWebFont) {
-    return <View style={[styles.container, { height: webViewHeight }]} />;
+    return <View style={{ marginHorizontal: -pagePadding, height: webViewHeight }} />;
   }
 
   return (
+    // Expands around the body's padding while following the parent's measure.
     // The selection bar needs this view's window frame.
-    <View ref={containerRef} collapsable={false} style={styles.container}>
+    <View ref={containerRef} collapsable={false} style={{ marginHorizontal: -pagePadding }}>
       <WebView
         key={webViewTargetKey}
         testID={webViewTargetKey}
@@ -2929,10 +2940,6 @@ ${READING_STAGGER.map((n) => `      p:nth-of-type(${n}) { animation-delay: ${n *
 }
 
 const styles = StyleSheet.create({
-  container: {
-    // Expand around the HTML body's padding while following the parent measure.
-    marginHorizontal: -CONTENT_PADDING,
-  },
   webview: {
     width: '100%',
     backgroundColor: 'transparent',

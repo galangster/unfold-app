@@ -12,54 +12,28 @@
 import type { Devotional, DevotionalDay } from '@/lib/store';
 import { hasNothingLeftToAnnounce } from './daily-reminder-content';
 import { getServerOwnedSeriesTotalDays } from './devotional-series-boundary';
-import { getDaysReadToday, getTodayDay, getTodayDayNumber, hasReadTodayGlobal } from './home-devotional-state';
-import { countReadDaysWithinBoundary } from './series-path';
+import { getDaysReadToday, getTodayDay, getTodayDayNumber } from './home-devotional-state';
 import { copyVariationAt, drawCopy } from './variation-bag';
 import { dayScripture } from './day-words';
-import { deriveLockLine } from './widget-lock-line';
 
 export type WidgetSharedProps = {
-  streakCount: number;
-  streakLongest: number;
-  hasReadToday: boolean;
   devotionalTitle: string;
   dayTitle: string;
-  /**
-   * The midnight entry's line for a day that is not on the device yet, and
-   * '' otherwise. dayTitle carries it for Today and Dashboard; UnfoldVerse
-   * shows it in place of its empty text.
-   */
-  dayReadyLine: string;
   dayNumber: number;
   totalDays: number;
   scriptureReference: string;
   scriptureText: string;
-  /**
-   * UnfoldVerse (Lock Screen) fields. They follow the day the reader is on
-   * today, so a finished reading keeps its verse and day until midnight.
-   */
-  lockLine: string;
-  lockReference: string;
-  lockDayNumber: number;
-  /** Days of the series the reader has finished: the fill of the Lock Screen ring. */
-  lockDaysRead: number;
-  /** A day of THIS series was read today (hasReadToday counts any series). */
-  lockReadToday: boolean;
-  quotableLine: string;
+  /** A day of this series was read today. */
+  seriesReadToday: boolean;
   readingMinutes: number;
-  weeklyProgress: string;
-  /** 0 = Monday … 6 = Sunday, the slot in weeklyProgress that is `forDate`. */
-  weekTodayIndex: number;
   nextDayTitle: string;
+  /** The series was finished on an earlier date, also when days in it were skipped. */
+  isSeriesDone: boolean;
 };
 
 export type WidgetStateSlice = {
-  streakCurrent: number;
-  streakLongest: number;
-  streakLastReadDate: string | null;
   readingDuration: number;
   currentDevotional: Devotional | null | undefined;
-  allDevotionals: Devotional[];
 };
 
 /** 00:00:00.000 of the next local calendar day. */
@@ -91,9 +65,9 @@ function timelineEntries(now: Date): { date: Date; entry: WidgetTimelineEntry }[
  * day the reader is on, named as the day ahead instead of as missing. No line
  * promises that the day is ready or comes when the app opens, because for
  * some readers it does not (a lapsed subscription, a paused series). Each
- * line also reads cleanly inside the widget labels: UnfoldToday reads
- * "Today's reading: <line>." and UnfoldDashboard reads "Unfold dashboard.
- * <line>. Day N of M." Each midnight draws one line from a seeded bag.
+ * line also reads cleanly inside the widget labels: UnfoldVerse reads
+ * "Today's reading: <line>.", and UnfoldToday starts with it. Each midnight
+ * draws one line from a seeded bag.
  */
 export const WIDGET_DAY_READY_LINES: readonly ((dayNumber: number) => string)[] = [
   (day) => `Time for Day ${day}`,
@@ -137,70 +111,29 @@ function dayReadyLine(devotional: Devotional, dayNumber: number, forDate: Date):
   return drawCopy(WIDGET_DAY_READY_LINES, copyVariationAt(devotional.id, forDate), 'widget-day-ready')(dayNumber);
 }
 
-/**
- * Build a comma-separated "1"/"0" string for M-Su of forDate's week.
- * Scans ALL devotionals (RT-WIDGETS-6): a day counts as read if any series
- * has a readAt on that calendar date.
- */
-export function getWeeklyProgress(devotionals: Devotional[], forDate: Date): string {
-  const dayOfWeek = forDate.getDay(); // 0=Sun, 1=Mon...
-  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-
-  const bits: string[] = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(forDate);
-    d.setDate(d.getDate() + mondayOffset + i);
-    const dateStr = d.toDateString();
-
-    const wasRead = devotionals.some((devotional) =>
-      (devotional.days ?? []).some(
-        (dayItem) => dayItem.readAt && new Date(dayItem.readAt).toDateString() === dateStr
-      )
-    );
-    bits.push(wasRead ? '1' : '0');
-  }
-
-  return bits.join(',');
-}
-
-type LockScreenProps = Pick<
-  WidgetSharedProps,
-  'lockLine' | 'lockReference' | 'lockDayNumber' | 'lockDaysRead' | 'lockReadToday'
->;
-
-/**
- * The UnfoldVerse (Lock Screen) fields. The timeline and the sync fingerprint
- * both use this, so a change the widget shows always triggers a push.
- */
-export function getLockScreenProps(
-  devotional: Devotional | null | undefined,
-  forDate: Date
-): LockScreenProps {
-  const { day: todayDay, dayNumber } = getWidgetDay(devotional, forDate);
-  const scripture = dayScripture(todayDay);
-  return {
-    lockLine: deriveLockLine(scripture.text),
-    lockReference: scripture.reference,
-    lockDayNumber: dayNumber,
-    lockDaysRead: devotional ? countReadDaysWithinBoundary(devotional) : 0,
-    lockReadToday: getDaysReadToday(devotional, forDate).length > 0,
-  };
+/** A finished reading counts for its day until midnight. */
+function hasReadSeriesToday(devotional: Devotional | null | undefined, forDate: Date): boolean {
+  return getDaysReadToday(devotional, forDate).length > 0;
 }
 
 type TodayReadingProps = Pick<
   WidgetSharedProps,
   | 'dayTitle'
-  | 'dayReadyLine'
   | 'dayNumber'
   | 'scriptureReference'
   | 'scriptureText'
-  | 'quotableLine'
   | 'nextDayTitle'
->;
+  | 'isSeriesDone'
+> & {
+  /**
+   * The midnight entry's line for a day that is not on the device yet, and
+   * '' otherwise. dayTitle carries it to every widget that names a day.
+   */
+  dayReadyLine: string;
+};
 
 /**
- * The UnfoldToday and UnfoldDashboard reading fields. Like the Lock Screen,
- * they name the day Today shows: finishing a reading calls `advanceDay`, so
+ * The reading fields. They name the day Today shows: finishing a reading calls `advanceDay`, so
  * `currentDay` alone is tomorrow's locked day. A day whose content is not on
  * the device yet is named by its number: the midnight entry names it as the
  * day ahead, and the entry for now says it is not here yet. A series finished
@@ -228,16 +161,16 @@ export function getTodayReadingProps(
     dayNumber,
     scriptureReference: scripture.reference,
     scriptureText: scripture.text,
-    quotableLine: todayDay?.quotableLine ?? '',
     nextDayTitle: nextDay?.title ?? '',
+    isSeriesDone: isDone,
   };
 }
 
 /**
  * The series fields the widgets show, built as the timeline builds them: the
- * reading of both entries (the day Today shows, its verse and quote, the next
- * day, and whether the midnight line for a day not on the device shows), the
- * day total, the weekly checks and the Lock Screen fields. The sync
+ * reading of both entries (the day Today shows, its verse, the next day, and
+ * whether the midnight line for a day not on the device shows), the day total,
+ * and whether a day of the series was read today. The sync
  * fingerprint and Today's sync key both compare these, so a change the
  * widget shows triggers a push. Writing on a day does not change them.
  *
@@ -249,7 +182,6 @@ export function getTodayReadingProps(
  */
 export function getWidgetSeriesFields(
   devotional: Devotional | null | undefined,
-  devotionals: Devotional[],
   now: Date
 ) {
   return {
@@ -260,8 +192,7 @@ export function getWidgetSeriesFields(
       return { ...rest, dayTitle: readyLineShows ? '' : props.dayTitle, readyLineShows };
     }),
     totalDays: getServerOwnedSeriesTotalDays(devotional),
-    weeklyProgress: getWeeklyProgress(devotionals, now),
-    lock: getLockScreenProps(devotional, now),
+    seriesReadToday: hasReadSeriesToday(devotional, now),
   };
 }
 
@@ -273,37 +204,25 @@ export function buildWidgetSharedProps(
 ): WidgetSharedProps {
   const devotional = slice.currentDevotional;
 
-  const hasReadToday = hasReadTodayGlobal({
-    streakLastReadDate: slice.streakLastReadDate,
-    now: forDate,
-  });
-
   const reading = getTodayReadingProps(devotional, forDate, entry);
   return {
-    streakCount: slice.streakCurrent,
-    streakLongest: slice.streakLongest,
-    hasReadToday,
     devotionalTitle: devotional?.title ?? 'Unfold',
     dayTitle: reading.dayTitle,
-    dayReadyLine: reading.dayReadyLine,
     dayNumber: reading.dayNumber,
     totalDays: getServerOwnedSeriesTotalDays(devotional),
     scriptureReference: reading.scriptureReference,
     scriptureText: reading.scriptureText,
-    ...getLockScreenProps(devotional, forDate),
-    quotableLine: reading.quotableLine,
+    seriesReadToday: hasReadSeriesToday(devotional, forDate),
     readingMinutes: slice.readingDuration,
-    weeklyProgress: getWeeklyProgress(slice.allDevotionals, forDate),
-    weekTodayIndex: (forDate.getDay() + 6) % 7,
     nextDayTitle: reading.nextDayTitle,
+    isSeriesDone: reading.isSeriesDone,
   };
 }
 
 /**
  * Two-entry timeline: current state now + recomputed state at next midnight,
  * so WidgetKit flips "read today" off at 00:00 without the app running
- * (RT-WIDGETS-5). Streak count intentionally stays as-last-synced; streak
- * reconciliation is app-side.
+ * (RT-WIDGETS-5).
  */
 export function buildWidgetTimelineEntries(
   slice: WidgetStateSlice,

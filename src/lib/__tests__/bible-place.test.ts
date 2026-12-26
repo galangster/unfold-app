@@ -15,6 +15,8 @@ describe('where the Bible reader opens', () => {
     expect(followRoute(NOWHERE, route).target?.found).not.toBe(true);
     const once = followRoute(NOWHERE, { ...route, arrived: '100' });
     expect(once).toMatchObject({ arrived: '100', target: { verse: 1, found: true } });
+    expect(once.target?.sent).toBe(true);
+    expect(goToVerse(once, 16).target?.sent).toBeUndefined();
     // Touching the light again goes there again, and turning a page doesn't.
     const again = followRoute(once, { ...route, arrived: '200' });
     expect(again.target?.key).not.toBe(once.target?.key);

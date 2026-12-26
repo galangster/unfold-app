@@ -7,16 +7,15 @@ import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useSideRail } from '@/hooks/useSideRail';
 import {
   adaptiveFrameStyle,
-  READER_PAGE_PADDING,
   readerHeaderHeight,
   readerPageTop,
-  readingMeasure,
   stacksReaderHeader,
 } from '@/lib/adaptive-layout';
 import { findBookmarkByIdentity } from '@/lib/bookmark-identity';
+import { DEVOTIONAL_MARGINS, readingMeasure, readingPaneWidth } from '@/lib/reading-margins';
 import { resolveReadingPanes } from '@/lib/reading-pages';
 import { useUnfoldStore, type DevotionalDay } from '@/lib/store';
-import type { FontSize } from '@/lib/reading-size';
+import { widePageExtra, type FontSize } from '@/lib/reading-size';
 import { useTheme } from '@/lib/theme';
 
 const nothing = () => undefined;
@@ -42,6 +41,8 @@ export const PageToCome = memo(function PageToCome({ ref, day, devotionalId, fon
   const sideRail = useSideRail() !== null;
   const pages = useUnfoldStore((state) => state.readingPages);
   const panes = resolveReadingPanes(layout, pages, { stacked: Boolean(day.reflectionQuestions?.length) });
+  const margin = useUnfoldStore((state) => state.readingMargin);
+  const pageSide = DEVOTIONAL_MARGINS[margin].side;
   const isBookmarked = useUnfoldStore((state) => Boolean(findBookmarkByIdentity(state.bookmarks, {
     devotionalId, dayNumber: day.dayNumber, kind: 'scripture', key: day.scriptureReference,
   })));
@@ -69,13 +70,15 @@ export const PageToCome = memo(function PageToCome({ ref, day, devotionalId, fon
         <FacingPanes
           panes={panes}
           first={(
-            <View style={[styles.words, { paddingTop: readerHeaderHeight(stacksReaderHeader(layout, panes), sideRail) + readerPageTop(sideRail) }]}>
-              <View ref={words} collapsable={false} onLayout={place} style={adaptiveFrameStyle(readingMeasure(layout, panes))}>
+            <View style={[styles.words, { paddingHorizontal: pageSide, paddingTop: readerHeaderHeight(stacksReaderHeader(layout, panes), sideRail) + readerPageTop(sideRail) }]}>
+              <View ref={words} collapsable={false} onLayout={place} style={adaptiveFrameStyle(readingMeasure(layout, panes, margin))}>
                 <DevotionalContent
                   day={day}
                   devotionalId={devotionalId}
                   dayNumber={day.dayNumber}
                   fontSize={fontSize}
+                  bodyExtra={widePageExtra(readingPaneWidth(layout, panes))}
+                  pageSide={pageSide}
                   onToggleBookmark={nothing}
                   onStayWithPassage={nothing}
                   onContentReady={ready}
@@ -97,5 +100,5 @@ export const PageToCome = memo(function PageToCome({ ref, day, devotionalId, fon
 const styles = StyleSheet.create({
   page: { overflow: 'hidden' },
   fill: { flex: 1 },
-  words: { flex: 1, paddingHorizontal: READER_PAGE_PADDING },
+  words: { flex: 1 },
 });

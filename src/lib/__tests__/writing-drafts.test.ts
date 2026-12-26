@@ -243,3 +243,26 @@ it('leaves nothing in Recently Deleted for a note that never held anything', () 
   useUnfoldStore.getState().deleteNote(NOTE.id);
   expect(useUnfoldStore.getState().deletedNotes.map(({ note }) => note.id)).toEqual([NOTE.id]);
 });
+
+it('puts back a prayer begun on the wall, beside one begun on the page, and the rest of a line on how one was answered', async () => {
+  const about = { id: 'p1', text: 'Healing', isAnswered: true, answeredAt: AT, createdAt: AT, how: 'She slept.' };
+  onDisk({ journalEntries: [{ ...ENTRY, prayerRequests: [about] }] });
+  keepJournalDraft({ ...DAY, field: 'prayer', base: '', text: 'Rain' });
+  keepJournalDraft({ ...DAY, field: 'prayer:wall', base: '', text: 'Anna' });
+  keepJournalDraft({ ...DAY, field: 'how:p1', base: 'She slept.', text: 'She slept. And then she sa' });
+  await relaunch();
+  expect(entry()?.prayerRequests).toEqual([
+    expect.objectContaining({ id: 'p1', isAnswered: true, how: 'She slept. And then she sa' }),
+    expect.objectContaining({ text: 'Rain' }),
+    expect.objectContaining({ text: 'Anna' }),
+  ]);
+  nothingKept();
+});
+
+it('keeps a line on how on the page when its prayer is gone', async () => {
+  onDisk();
+  keepJournalDraft({ ...DAY, field: 'how:gone', base: '', text: 'She slept.' });
+  await relaunch();
+  expect(entry()?.content).toBe('Saved words.\n\nShe slept.');
+  nothingKept();
+});

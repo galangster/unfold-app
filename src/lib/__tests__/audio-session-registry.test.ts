@@ -133,6 +133,17 @@ describe("audio session registry", () => {
     expect(setMode).toHaveBeenCalledWith({ label: "three" });
   });
 
+  it("lets a reading aloud take the sound from music, and give it back", async () => {
+    const registry = createAudioSessionRegistry(async () => undefined);
+    const stopped = jest.fn();
+    registry.acquire({ owner: "ambient", mode: 1, onInvalidated: stopped });
+    const reading = registry.acquire({ owner: "narration", mode: 2 });
+    expect(stopped).toHaveBeenCalledTimes(1);
+    expect(registry.acquire({ owner: "ambient", mode: 1 })).toBeNull();
+    reading!.release();
+    expect(registry.acquire({ owner: "ambient", mode: 1 })).not.toBeNull();
+  });
+
   it("rejects lower priority ownership while audio is active", () => {
     const registry = createAudioSessionRegistry(
       jest.fn().mockResolvedValue(undefined),

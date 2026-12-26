@@ -26,6 +26,7 @@ const SCREENS: Record<string, string | null> = {
   '(tabs)/(journal)/entry': 'journal.write',
   '(tabs)/(journal)/journal-detail': 'journal.open',
   '(tabs)/(journal)/note-detail': 'note.add',
+  '(tabs)/(journal)/prayers': 'prayer.open',
   '(tabs)/(journal)/recently-deleted': 'notes.deleted',
   '(tabs)/(today)/index': 'today.open',
   '(tabs)/(today)/evening-wind-down': 'evening.open',
@@ -33,6 +34,7 @@ const SCREENS: Record<string, string | null> = {
   '(tabs)/(today)/reading': 'reading.open',
   '(tabs)/(today)/day-menu': 'reading.day',
   '(tabs)/(today)/journal-detail': 'journal.open',
+  '(tabs)/(today)/prayers': 'prayer.open',
   '(tabs)/(today)/past-devotionals': 'series.library',
   '(tabs)/(today)/series-detail': 'series.library',
   '(tabs)/(today)/your-sky': 'sky.open',
@@ -67,6 +69,7 @@ const SCREENS: Record<string, string | null> = {
   reveal: null,
   // Not open to readers yet.
   meditate: null,
+  listen: null,
   // The way in, before there is anything to ask about.
   index: null,
 };

@@ -17,7 +17,7 @@ const rgb = (hex: string) => {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255].join(',');
 };
 
-const WIDGETS = ['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard'];
+const WIDGETS = ['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard', 'UnfoldVerse', 'UnfoldPrayers'];
 
 describe('bun run sync:tokens', () => {
   const now = { dark: DarkColors, light: LightColors, accents: ACCENT_THEMES };
@@ -82,7 +82,7 @@ describe('widget copies of the design tokens', () => {
     expect(tints.filter((value) => !grays.includes(value))).toEqual([]);
   });
 
-  it.each([...WIDGETS, 'UnfoldVerse'])('%s only sets type in the sizes and families of the app', (name) => {
+  it.each(WIDGETS)('%s only sets type in the sizes and families of the app', (name) => {
     const source = read(`src/widgets/ios/${name}.tsx`);
     const sizes = [...source.matchAll(/font\(\{ family: F\.\w+, size: ([\d.]+)/g)].map((m) => Number(m[1]));
     expect(sizes.length).toBeGreaterThan(0);

@@ -6,11 +6,11 @@ import { InlineReflectionJournal } from './InlineReflectionJournal';
 import type { ReflectionKeyboardToolbarState } from './ReflectionQuestionNav';
 import { Spacing } from '@/constants/spacing';
 import { Typography } from '@/constants/typography';
-import { ADAPTIVE_READABLE_MEASURE, READER_PAGE_PADDING, adaptiveFrameStyle } from '@/lib/adaptive-layout';
-import type { FontSize } from '@/lib/store';
+import { adaptiveFrameStyle } from '@/lib/adaptive-layout';
+import { DEVOTIONAL_MARGINS } from '@/lib/reading-margins';
+import { useUnfoldStore, type FontSize } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 
-export { READER_PAGE_PADDING };
 /** Room kept above a focused answer so its question stays in view. */
 const FOCUS_TOP_INSET = Spacing['16'];
 
@@ -59,6 +59,7 @@ export function ReflectionFacingPage({
 }: ReflectionFacingPageProps) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
+  const { side, measure } = DEVOTIONAL_MARGINS[useUnfoldStore((s) => s.readingMargin)];
   const contentRef = useRef<View | null>(null);
 
   const handleFocusInput = useCallback((contentY: number) => {
@@ -70,12 +71,12 @@ export function ReflectionFacingPage({
       ref={scrollViewRef}
       testID="reflection-facing-page"
       style={styles.fill}
-      contentContainerStyle={[styles.content, { paddingBottom: bottomInset + Spacing['16'] }]}
+      contentContainerStyle={[styles.content, { paddingHorizontal: side, paddingBottom: bottomInset + Spacing['16'] }]}
       showsVerticalScrollIndicator={false}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
     >
-      <View ref={contentRef} collapsable={false} style={adaptiveFrameStyle(ADAPTIVE_READABLE_MEASURE)}>
+      <View ref={contentRef} collapsable={false} style={adaptiveFrameStyle(measure - side * 2)}>
         {dayTitle ? (
           <Text
             accessibilityRole="header"
@@ -111,7 +112,7 @@ export function ReflectionFacingPage({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { paddingHorizontal: READER_PAGE_PADDING, paddingTop: Spacing['10'] },
+  content: { paddingTop: Spacing['10'] },
   runningHead: { ...Typography.cardMeta, marginBottom: Spacing['6'] },
   epigraph: { ...Typography.displayMd },
 });

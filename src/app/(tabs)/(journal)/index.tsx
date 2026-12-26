@@ -29,6 +29,8 @@ import Animated, {
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Gesture, GestureDetector, Directions } from 'react-native-gesture-handler';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { PrayersCard } from '@/components/prayers/PrayersCard';
+import { gatherPrayers } from '@/lib/prayers';
 import {
   PencilSimpleIcon,
   CalendarIcon,
@@ -688,6 +690,7 @@ export default function JournalHubScreen() {
     useMemo(() => lastSevenDays(journalEntries, notes, now), [journalEntries, notes, now]),
     focused,
   );
+  const prayers = useMemo(() => gatherPrayers(journalEntries), [journalEntries]);
   const lookBack = useMemo(() => pickLookBack(journalEntries, notes, now), [journalEntries, notes, now]);
 
   // Writing that waited for a connection goes out, and what another phone wrote comes in.
@@ -1364,6 +1367,7 @@ export default function JournalHubScreen() {
               <WrittenWeek days={writtenDays} onOpen={handleOpenDay} />
               <View style={mainStyles.underPage}>
                 <WayBackRow />
+                <PrayersCard prayers={prayers} onPress={() => { Touch.tap(); router.push('/(tabs)/(journal)/prayers'); }} />
                 {lookBack ? (
                   <LookBackCard
                     page={lookBack}
