@@ -1,4 +1,5 @@
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AUTO_TRIAL_INTENT_KEY } from '@/lib/auto-trial-intent';
 import { STORE_KEY, saveOnboardingDraft } from '@/lib/onboarding-draft-store';
@@ -205,6 +206,7 @@ jest.mock('@/components/onboarding/WelcomeBackStep', () => ({ WelcomeBackStep: (
 
 import OnboardingScreen from '@/app/onboarding';
 import { readAutoTrialIntent } from '@/lib/auto-trial-intent';
+import { PageLight } from '@/components/light/PageLight';
 
 const INTENT_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 
@@ -484,6 +486,10 @@ describe('going on without Premium', () => {
     await decideLater(tree);
     // A purchase waiting on the store lives in the plans, so they must stay mounted.
     expect(paywall(tree)).toHaveLength(1);
+    // The question covers the plans' light as well, up to the window's top and out to both its edges.
+    const { height, width } = Dimensions.get('window');
+    const [ground] = tree.root.findAll((node: { props?: { testID?: string } }) => node.props?.testID === 'reminder-ground');
+    expect(StyleSheet.flatten(ground.props.style)).toMatchObject({ top: -height, bottom: 0, left: -width, right: -width, backgroundColor: '#111111' });
     await press(tree, 'Go back');
     expect(paywall(tree)).toHaveLength(1);
     expect(findByLabel(tree, 'Remind me')).toHaveLength(0);
@@ -644,6 +650,37 @@ describe('what the reader tapped', () => {
     await settleReminderCommit();
 
     expect(mockSubmitGenerationJob.mock.calls[0][0].userContext.seeking).toBe('Less anxiety, Trusting more');
+    await unmount();
+  });
+});
+
+describe('the light behind the pages', () => {
+  const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
+
+  beforeEach(() => {
+    mockMmkvStore.clear();
+    mockStoreState.user = null;
+  });
+
+  it('is darkened under the button to both edges of the window, past any safe area beside the page', async () => {
+    mockOnboardingSearchParams = { startAt: 'lifeStage' };
+    const { tree, unmount } = await renderOnboarding();
+    const [ground] = tree.root.findAll((node: { props?: { testID?: string } }) => node.props?.testID === 'continue-bar-ground');
+    const { width } = Dimensions.get('window');
+    expect(flat(ground)).toMatchObject({ position: 'absolute', left: -width, right: -width, top: 0, bottom: 0, backgroundColor: '#111111' });
+    // The bar itself keeps to the page and adds no ground of its own, which would end at the safe area.
+    expect(flat(ground.parent.parent).backgroundColor).toBeUndefined();
+    const fades = ground.parent.parent.findAll((node: { type?: unknown }) => node.type === 'LinearGradient');
+    expect(flat(fades[0])).toMatchObject({ left: -width, right: -width });
+    await unmount();
+  });
+
+  it('fills the window behind the plans, and the plans add no ground that would cut it off', async () => {
+    mockOnboardingSearchParams = { startAt: 'threeStepPaywall' };
+    const { tree, unmount } = await renderOnboarding();
+    expect(tree.root.findAll((node: { type?: unknown }) => node.type === 'Paywall')).toHaveLength(1);
+    const [light] = tree.root.findAll((node: { type?: unknown }) => node.type === PageLight);
+    expect(light.props).toMatchObject({ at: { x: 0.5, y: 0.02 }, strength: 1 });
     await unmount();
   });
 });
