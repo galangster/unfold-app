@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs';
+import type { CanvasKit, CanvasKitInitOptions, Image, RuntimeEffect } from 'canvaskit-wasm';
+import { COMPANION_FORMS } from '@/lib/companion-forms';
+import { createCompanionLife, FORM, react, REACTION, stepCompanionLife, stillCompanionLife, type CompanionLife, type CompanionWish } from '@/lib/companion-life';
+
+jest.mock('@/lib/mmkv-storage', () => ({ mmkvStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined } }));
+jest.mock('@shopify/react-native-skia', () => ({
+  Skia: { Color: (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).concat(1) },
+}));
+const { COMPANION_REACH, COMPANION_SHADER, companionUniforms, SHAPES_PICTURE } = jest.requireActual<typeof import('../companion-shader')>('../companion-shader');
+
+jest.setTimeout(60_000);
+
+/** The same drawing code the phone runs. */
+let kit: CanvasKit;
+let effect: RuntimeEffect;
+let shapes: Image;
+beforeAll(async () => {
+  kit = await (jest.requireActual('canvaskit-wasm/bin/full/canvaskit') as (options?: CanvasKitInitOptions) => Promise<CanvasKit>)();
+  effect = kit.RuntimeEffect.Make(COMPANION_SHADER, (error) => { throw new Error(error); })!;
+  shapes = kit.MakeImageFromEncoded(readFileSync('assets/companion/shapes.webp'))!;
+});
+
+const UNIT = 10;
+const SIDE = Math.ceil(UNIT * COMPANION_REACH * 2);
+const wish = (over: Partial<CompanionWish> = {}): CompanionWish => ({ form: 0, mood: 0, thinking: false, talking: false, energy: 0, gazeX: 0, gazeY: 0, voice: 0, ...over });
+
+/** One picture of it on nothing, as red, green, blue and cover for each point. */
+function draw(life: CompanionLife, isPaper = false) {
+  const values = companionUniforms(life, { x: SIDE / 2, y: SIDE / 2, unit: UNIT, dots: UNIT, isPaper, tone: 0, halo: 0 }) as Record<string, number | readonly number[]>;
+  const names = [...Array(effect.getUniformCount())].map((_, index) => effect.getUniformName(index));
+  expect(Object.keys(values).sort()).toEqual([...names].sort());
+  const flat = names.flatMap((name, index) => {
+    const { columns, rows } = effect.getUniform(index);
+    const given = [values[name]].flat() as number[];
+    expect([name, given.length]).toEqual([name, columns * rows]);
+    return given;
+  });
+  const surface = kit.MakeSurface(SIDE, SIDE)!;
+  const paint = new kit.Paint();
+  const picture = shapes.makeShaderOptions(kit.TileMode.Clamp, kit.TileMode.Clamp, kit.FilterMode.Linear, kit.MipmapMode.None);
+  paint.setShader(effect.makeShaderWithChildren(flat, [picture]));
+  surface.getCanvas().clear(kit.TRANSPARENT);
+  surface.getCanvas().drawPaint(paint);
+  const pixels = surface.getCanvas().readPixels(0, 0, { width: SIDE, height: SIDE, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB })! as Uint8Array;
+  surface.delete();
+  return (x: number, y: number) => {
+    const at = (Math.round(SIDE / 2 - y * UNIT) * SIDE + Math.round(SIDE / 2 + x * UNIT)) * 4;
+    return pixels.slice(at, at + 4);
+  };
+}
+
+it('has the picture it reads, in its size', () => {
+  expect({ width: shapes.width(), height: shapes.height() }).toEqual(SHAPES_PICTURE);
+});
+
+it.each(COMPANION_FORMS.map((form) => ({ form })))('draws the $form, bright inside and gone at the rim of its canvas', ({ form }) => {
+  for (const isPaper of [false, true]) {
+    const at = draw(stillCompanionLife(wish({ form: FORM[form] })), isPaper);
+    expect(at(0, -0.45)[3]).toBeGreaterThan(250);
+    expect(at(-2.5, 2.5)[3]).toBeLessThan(4);
+  }
+});
+
+it('draws every moment of a change, of thinking and of a cheer', () => {
+  const life = createCompanionLife(FORM.flame, 0, false, 7);
+  react(life, REACTION.cheer, 0);
+  for (let frame = 0; frame < 150; frame += 1) {
+    stepCompanionLife(life, wish({ form: FORM.boat, thinking: frame > 100 }), 1 / 60, null);
+    if (frame % 15) continue;
+    const at = draw(life);
+    expect(Math.max(...[-0.6, 0, 0.6].flatMap((x) => [-0.5, 0].map((y) => at(x, y)[3])))).toBeGreaterThan(200);
+  }
+});

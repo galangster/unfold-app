@@ -61,6 +61,39 @@ describe('the life of the companion', () => {
   });
 });
 
+describe('what it is asked while it leaves its thoughts', () => {
+  const after = (frames: number, own: number, wanted: number, wait: number) => {
+    const life = createCompanionLife(own, 0, false, 7);
+    for (let frame = 0; frame < frames; frame += 1) step(life, wish({ form: own, thinking: true }), 1 / 60);
+    for (let frame = 0; frame < wait; frame += 1) step(life, wish({ form: own }), 1 / 60);
+    const seen = [];
+    for (let frame = 0; frame < 200; frame += 1) {
+      const was = life.form === wanted ? life.change : 0;
+      step(life, wish({ form: wanted }), 1 / 60);
+      seen.push({ halo: life.halo, jump: life.form === wanted && frame > 0 ? life.change - was : 0, first: life.change });
+    }
+    expect(life).toMatchObject({ form: wanted, change: 1, closes: false, isThought: false });
+    return seen;
+  };
+
+  it.each([1, 6, 18, 40])('takes its time over another shape %s frames later', (wait) => {
+    const seen = after(120, FORM.pearl, FORM.star, wait);
+    expect(seen[0].first).toBeLessThan(0.05);
+    expect(Math.max(...seen.map(({ jump }) => jump))).toBeLessThan(0.05);
+  });
+
+  it.each([12, 20, 30])('shows no halo of the pearl on its way from flame to star after %s frames of thinking', (frames) => {
+    expect(Math.max(...after(frames, FORM.flame, FORM.star, 0).map(({ halo }) => halo))).toBeLessThan(0.15);
+  });
+
+  it('keeps the halo it had when it thinks as a pearl', () => {
+    const life = createCompanionLife(FORM.pearl, 0, false, 7);
+    for (let frame = 0; frame < 120; frame += 1) step(life, wish({ thinking: true }), 1 / 60);
+    for (let frame = 0; frame < 120; frame += 1) step(life, wish(), 1 / 60);
+    expect(life.halo).toBeGreaterThan(0.5);
+  });
+});
+
 describe('its shape', () => {
   const became = (life: CompanionLife, form: number, frames = 120) => { for (let frame = 0; frame < frames; frame += 1) step(life, wish({ form }), 1 / 60); };
   /** Where it is on its way, whichever of the two it is measured from. */

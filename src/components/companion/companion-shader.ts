@@ -129,7 +129,7 @@ void add(inout vec4 a, vec3 c, float k) {
 }
 float star(vec2 p, float s) {
   vec2 b = abs(p) + 1e-4;
-  return pow(b.x, .6) + pow(b.y, .6) - pow(s, .6);
+  return pow(b.x, .6) + pow(b.y, .6) - pow(max(s, 0.), .6);
 }
 
 // ── Eyes ─────────────────────────────────────────────────────────────────

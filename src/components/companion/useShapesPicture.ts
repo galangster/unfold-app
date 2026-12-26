@@ -7,15 +7,20 @@ let ready: SkImage | null = null;
 let loading: Promise<void> | null = null;
 
 /** Opened once, for every companion on every screen. */
+function open(): Promise<void> {
+  loading ??= load().finally(() => {
+    // One that failed can be asked for again.
+    loading = null;
+  });
+  return loading;
+}
+
 async function load(): Promise<void> {
   try {
     const { localUri } = await Asset.fromModule(require('../../../assets/companion/shapes.webp')).downloadAsync();
     if (localUri) ready = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(localUri));
   } catch (error) {
     logger.warn('[Companion] shapes did not load', error);
-  } finally {
-    // It is asked for again by whoever needs it next.
-    if (!ready) loading = null;
   }
 }
 
@@ -26,19 +31,36 @@ export function noShapes(): SkImage | null {
   return blank;
 }
 
-/** The picture every shape but the pearl is drawn from, or null until it is there. */
-export function useShapesPicture(): SkImage | null {
-  const [picture, setPicture] = useState(ready);
+/** Long enough for the picture to open, too short to be missed. */
+const PATIENCE_MS = 400;
+/** When it is tried again, each time after the one before failed. */
+const AGAIN_MS = [1_000, 5_000, 30_000, 120_000];
+
+/** The picture every shape but the pearl is drawn from. `isLate` once it is worth being a pearl until it comes. */
+export function useShapesPicture(): { shapes: SkImage | null; isLate: boolean } {
+  const [shapes, setShapes] = useState(ready);
+  const [isLate, setIsLate] = useState(false);
   useEffect(() => {
-    if (picture) return;
+    if (shapes) return;
     let isHere = true;
-    loading ??= load();
-    void loading.then(() => {
-      if (isHere) setPicture(ready);
-    });
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const ask = (tries: number) => {
+      void open().then(() => {
+        if (!isHere) return;
+        if (ready) setShapes(ready);
+        else {
+          setIsLate(true);
+          if (tries < AGAIN_MS.length) again = setTimeout(() => ask(tries + 1), AGAIN_MS[tries]);
+        }
+      });
+    };
+    ask(0);
+    const patience = setTimeout(() => setIsLate(true), PATIENCE_MS);
     return () => {
       isHere = false;
+      clearTimeout(patience);
+      clearTimeout(again);
     };
-  }, [picture]);
-  return picture;
+  }, [shapes]);
+  return { shapes, isLate };
 }

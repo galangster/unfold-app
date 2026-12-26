@@ -8,7 +8,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, type AppStateStatus, PixelRatio, View } from 'react-native';
 import { useFrameCallback, useSharedValue, type FrameInfo, type SharedValue } from 'react-native-reanimated';
-import { Canvas, Fill, FilterMode, ImageShader, MipmapMode, Shader, Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
+import { Canvas, Fill, FilterMode, ImageShader, MipmapMode, Shader, Skia, type SkImage, type SkRuntimeEffect } from '@shopify/react-native-skia';
 import { useLowPowerMode } from '@/hooks/useLowPowerMode';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { companionLayout, HEAD, type CompanionExpression } from '@/lib/companion-avatar-model';
@@ -60,6 +60,8 @@ export interface CompanionAvatarProps {
   /**
    * Two shapes with a finger between them, set each frame, for choosing one.
    * Set to null it goes on into `form`, from where it is and at the speed it had.
+   * Where it may not move (Reduce Motion, Low Power Mode, `animated={false}`) it
+   * takes no notice of the finger, and stands in the new `form` once that is given.
    */
   between?: SharedValue<{ from: CompanionForm; to: CompanionForm; k: number } | null>;
   /** For choosing a look. Otherwise it wears the reader's own. */
@@ -96,7 +98,15 @@ const companionEffect = () => (effect ??= Skia.RuntimeEffect.Make(COMPANION_SHAD
 
 const ENERGY: Record<CompanionIdleStyle, number> = { calm: 0, joyful: 1, inviting: 1, listening: 0, off: -1 };
 
-export const CompanionAvatar = memo(function CompanionAvatar({
+export const CompanionAvatar = memo(function CompanionAvatar(props: CompanionAvatarProps) {
+  const { shapes, isLate } = useShapesPicture();
+  // Its own shape comes a moment later rather than after a pearl it never was.
+  if (!shapes && !isLate && (props.form ?? 'pearl') !== 'pearl') return <View pointerEvents="none" style={{ width: props.size, height: props.size }} />;
+  return <CompanionBody {...props} shapes={shapes} />;
+});
+
+function CompanionBody({
+  shapes,
   size,
   mood,
   expression = 'gentle',
@@ -113,7 +123,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   between,
   tone,
   halo,
-}: CompanionAvatarProps) {
+}: CompanionAvatarProps & { shapes: SkImage | null }) {
   const { reducedMotion } = useAccessibleAnimation();
   const isAppActive = useIsAppActive();
   // Light that never stops moving rests while the phone saves power.
@@ -123,7 +133,6 @@ export const CompanionAvatar = memo(function CompanionAvatar({
 
   const own = useCompanionLook();
   const { isDark } = useTheme();
-  const shapes = useShapesPicture();
   // The body stands where it always has in its frame. Its light reaches past it.
   const { unit, side, left, top, middleX, middleY } = useMemo(() => {
     const { viewScale, stageLeft, headCenterX, headCenterY } = companionLayout(size);
@@ -140,7 +149,8 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   const momentTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(momentTimer.current), []);
 
-  const wishedForm = moment?.form ?? form;
+  // Without the picture of the shapes there is only the pearl.
+  const wishedForm = shapes ? moment?.form ?? form : 'pearl';
   const wishedMood = moment?.mood ?? mood ?? (idleStyle === 'listening' ? 'listening' : expression);
   const voice = Number.isFinite(listeningLevel) ? Math.max(0, Math.min(1, listeningLevel)) : 0;
   const gazeX = gaze?.x ?? null;
@@ -167,6 +177,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   useEffect(() => { drawnOn.value = canvas; }, [canvas, drawnOn]);
 
   const isSmall = size <= SMALL;
+  const hasShapes = shapes !== null;
   const onFrame = useCallback((frame: FrameInfo) => {
     'worklet';
     const now = wished.value;
@@ -174,7 +185,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
       simulation.value = { life: createCompanionLife(now.form, now.mood, now.thinking, seed), waited: 0, heard: 0 };
     }
     const running = simulation.value;
-    const finger = between?.value ?? null;
+    const finger = hasShapes ? between?.value ?? null : null;
     const isNew = heard.value.count !== running.heard;
     running.waited += (frame.timeSincePreviousFrame ?? 16) / 1000;
     const isSlow = isSmall || (finger === null && !isNew && isCompanionResting(running.life, now));
@@ -189,7 +200,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
     const held: CompanionBetween | null = finger === null ? null : { from: FORM[finger.from], to: FORM[finger.to], k: finger.k };
     stepCompanionLife(running.life, now, dt, held);
     uniforms.value = companionUniforms(running.life, drawnOn.value);
-  }, [between, drawnOn, heard, isSmall, seed, simulation, uniforms, wished]);
+  }, [between, drawnOn, hasShapes, heard, isSmall, seed, simulation, uniforms, wished]);
   const frames = useFrameCallback(onFrame, false);
 
   useEffect(() => {
@@ -226,8 +237,9 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   const source = companionEffect();
   return (
     <View pointerEvents="none" style={{ width: size, height: size, overflow: 'visible' }}>
-      {source && picture && (shapes || wish.form === FORM.pearl) ? (
-        <Canvas style={{ position: 'absolute', left, top, width: side, height: side }}>
+      {source && picture ? (
+        // In plain sRGB, or the phone would convert the shapes' picture, which holds distances and not colors.
+        <Canvas colorSpace="srgb" style={{ position: 'absolute', left, top, width: side, height: side }}>
           <Fill>
             <Shader source={source} uniforms={uniforms}>
               <ImageShader image={picture} fit="none" rect={PICTURE} sampling={SAMPLING} />
@@ -237,4 +249,4 @@ export const CompanionAvatar = memo(function CompanionAvatar({
       ) : null}
     </View>
   );
-});
+}
