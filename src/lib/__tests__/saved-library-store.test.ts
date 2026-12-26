@@ -116,6 +116,17 @@ describe('the library on disk', () => {
     expect(boot().useUnfoldStore.getState().notes.map(({ title }) => title)).toContain('From another phone');
   });
 
+  it('lets the rest of the app hear that it was left while the disk is full, and saves the words later', () => {
+    const app = begun();
+    addNote(app, 'Written on a full disk');
+    mockDiskIsFull = true;
+    expect(() => app.goTo('inactive')).not.toThrow();
+    expect(() => app.goTo('background')).not.toThrow();
+    mockDiskIsFull = false;
+    app.goTo('inactive');
+    expect(boot().useUnfoldStore.getState().notes.map(({ title }) => title)).toContain('Written on a full disk');
+  });
+
   it('changes and writes nothing for a pull that brought nothing new', async () => {
     const app = begun();
     const created = '2026-12-01T00:00:00.000Z';

@@ -1097,6 +1097,10 @@ function partializeUnfoldState(state: UnfoldState): PersistedUnfoldState {
 // The `instrumentPersistRead` wrapper is DEV-only measurement (payload size +
 // read/parse/migrate cost on cold start) and is the identity function in
 // production — persistence structure is unchanged.
+const reportFailedSave = (error: unknown) => {
+  logger.error('[store] The library could not be saved:', error);
+  void logBugError('store-save', error, { timestamp: new Date().toISOString() });
+};
 const unfoldPersistStorage = createDebouncedJSONStorage<PersistedUnfoldState>(
   instrumentPersistRead(mmkvStorage),
   {
@@ -1107,6 +1111,7 @@ const unfoldPersistStorage = createDebouncedJSONStorage<PersistedUnfoldState>(
       // The sync position can be past rows that only the changes had.
       askForEverythingOnNextSync();
     },
+    onSaveFailed: reportFailedSave,
   },
 );
 // A failed recovery write stays pending even if rehydration sees repaired memory.
@@ -2934,8 +2939,14 @@ export const useUnfoldStore = create<UnfoldState>()(
 AppState.addEventListener('change', (status) => {
   // Whole while nobody is looking, so an older version of the app would find
   // everything too, and the changes start small again.
-  if (status === 'background') unfoldPersistStorage.writeWhole();
-  else if (shouldFlushAutosaveOnAppState(status)) unfoldPersistStorage.flushPendingWrites();
+  // A full disk must not keep the listeners after this one, such as the privacy
+  // cover, from hearing that the app was left. The words wait for the next save.
+  try {
+    if (status === 'background') unfoldPersistStorage.writeWhole();
+    else if (shouldFlushAutosaveOnAppState(status)) unfoldPersistStorage.flushPendingWrites();
+  } catch (error) {
+    reportFailedSave(error);
+  }
 });
 
 /** Test/maintenance hook: force any pending coalesced persist write to disk. */

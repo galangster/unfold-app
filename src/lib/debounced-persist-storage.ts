@@ -120,6 +120,7 @@ export function createDebouncedJSONStorage<S>(
     maxWaitMs = STORE_PERSIST_MAX_WAIT_MS,
     changesKey,
     onChangesLost,
+    onSaveFailed,
   }: {
     debounceMs?: number;
     maxWaitMs?: number;
@@ -127,9 +128,13 @@ export function createDebouncedJSONStorage<S>(
     changesKey?: string;
     /** There were changes that could not be laid over the state that was read. */
     onChangesLost?: (error: unknown) => void;
+    /** A save that nobody waits for failed. What it had stays pending. */
+    onSaveFailed?: (error: unknown) => void;
   } = {},
 ): WholeWritingStorage<S> {
   let pending: { name: string; value: StorageValue<S> } | null = null;
+  // The last value to save, pending or not. An older one is never saved again.
+  let newest: { name: string; value: StorageValue<S> } | null = null;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
   let inFlightOperation: Promise<void> | null = null;
@@ -165,11 +170,16 @@ export function createDebouncedJSONStorage<S>(
 
   /** A save that failed, such as on a full disk, waits for the next flush or the background. */
   const keepIfFailed = <T>(write: { name: string; value: StorageValue<S> }, save: () => T): T => {
-    try {
-      return save();
-    } catch (error) {
-      pending ??= write;
+    const keep = (error: unknown): never => {
+      if (newest === write) pending = write;
       throw error;
+    };
+    try {
+      const result = save();
+      const waits = typeof (result as PromiseLike<unknown> | undefined)?.then === 'function';
+      return waits ? (Promise.resolve(result).catch(keep) as T) : result;
+    } catch (error) {
+      return keep(error);
     }
   };
 
@@ -263,6 +273,15 @@ export function createDebouncedJSONStorage<S>(
     return true;
   };
 
+  const saveUnasked = () => {
+    try {
+      writeNow();
+    } catch (error) {
+      if (!onSaveFailed) throw error;
+      onSaveFailed(error);
+    }
+  };
+
   const writeNowAsync = async (): Promise<boolean> => {
     const write = takePendingWrite();
     if (write) {
@@ -322,12 +341,13 @@ export function createDebouncedJSONStorage<S>(
 
     setItem: (name, value) => {
       pending = { name, value };
+      newest = pending;
 
       if (!maxWaitTimer) {
-        maxWaitTimer = schedule(writeNow, maxWaitMs);
+        maxWaitTimer = schedule(saveUnasked, maxWaitMs);
       }
       if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = schedule(writeNow, debounceMs);
+      debounceTimer = schedule(saveUnasked, debounceMs);
     },
 
     removeItem: (name) => {
@@ -335,6 +355,7 @@ export function createDebouncedJSONStorage<S>(
         pending = null;
         clearTimers();
       }
+      newest = null;
       startOperation(() => {
         stored = null;
         whole = null;
@@ -351,6 +372,7 @@ export function createDebouncedJSONStorage<S>(
       if (!latest) return;
       const hasChanges = changesKey !== undefined && inner.contains?.(changesKey);
       if (!hasChanges && stored && hasSameParts(stored.value, latest.value)) return;
+      newest = latest;
       writeAll(latest);
     },
     hasPendingWrites: () => pending !== null,
