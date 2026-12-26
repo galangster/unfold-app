@@ -134,14 +134,12 @@ function ProgressFill({
       cancelAnimation(width);
     } else {
       // Resume
-      const remaining = duration - elapsedRef.current;
-      if (remaining > 100) {
-        width.value = withTiming(100, { duration: remaining, easing: Easing.linear });
-        startTimeRef.current = Date.now();
-        timerRef.current = setTimeout(() => {
-          onComplete();
-        }, remaining);
-      }
+      const remaining = Math.max(0, duration - elapsedRef.current);
+      width.value = withTiming(100, { duration: remaining, easing: Easing.linear });
+      startTimeRef.current = Date.now();
+      timerRef.current = setTimeout(() => {
+        onComplete();
+      }, remaining);
     }
 
     return clearTimer;

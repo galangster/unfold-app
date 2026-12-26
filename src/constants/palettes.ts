@@ -109,9 +109,7 @@ export const CARD_BACKGROUNDS = [
   { colors: ['#0D0608', '#1E0A10', '#180812', '#0A0608'], locations: [0, 0.4, 0.75, 1] },
   // 5 Journal: deep forest : contemplative
   { colors: ['#060D08', '#0A1E10', '#081A0E', '#060A08'], locations: [0, 0.4, 0.75, 1] },
-  // 6 Streak: fire orange : intensity
-  { colors: ['#0D0806', '#1E1208', '#1A0E06', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
-  // 7 Closing: return to gold : full circle
+  // 6 Closing: return to gold : full circle
   { colors: ['#0E0B05', '#201808', '#1A1306', '#0A0806'], locations: [0, 0.35, 0.7, 1] },
 ] as const;
 

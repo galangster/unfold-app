@@ -65,7 +65,6 @@ A personalized devotional app that generates spiritually tailored daily reflecti
   - **Wallpaper Share Styles**: 6 wallpaper styles (Midnight free; Parchment, Ocean, Forest, Dusk, Clay premium) for sharing quotes with unique color palettes and typography
   - **Extended Journal Prompts**: AI-powered "Go Deeper" button in journal that generates 3 personalized follow-up reflection questions based on what you wrote and the devotional context
   - **Bookmarks / Saved Passages**: Bookmark any devotional day while reading to save the scripture passage; browse all saved passages from the home screen with a dedicated Saved Passages screen
-  - **Streak Tracking & Stats**: Dedicated stats screen showing reading streak, days completed, scriptures read, journeys finished, themes explored, journal entries, with motivational scripture quotes
 - **App Store Review**: Rate app button in settings opens App Store review page
 
 ## Architecture
@@ -86,7 +85,6 @@ src/
 │       ├── wallpaper.tsx  # Quote wallpaper generator
 │       ├── past-devotionals.tsx
 │       ├── journal-detail.tsx # Individual journal entry view
-│       ├── stats.tsx         # Streak tracking & stats (premium)
 │       └── settings.tsx
 ├── components/
 │   ├── GlassMenu.tsx      # iOS liquid glass bottom sheet

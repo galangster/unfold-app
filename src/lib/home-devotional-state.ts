@@ -15,14 +15,9 @@ export function localDayKeyFromIso(value: string | null | undefined): string | n
   return localDayKey(date);
 }
 
-export function hasReadTodayGlobal({
-  streakLastReadDate,
-  now = new Date(),
-}: {
-  streakLastReadDate: string | null | undefined;
-  now?: Date;
-}): boolean {
-  return localDayKeyFromIso(streakLastReadDate) === localDayKey(now);
+/** Every day read, of every series, in a row or not. */
+export function countDaysRead(devotionals: readonly Pick<Devotional, 'days'>[]): number {
+  return devotionals.reduce((sum, { days }) => sum + (days ?? []).filter((day) => day.isRead).length, 0);
 }
 
 export function getCurrentDevotional(
@@ -112,28 +107,6 @@ export function hasReadDevotionalToday({
     && day.readAt
     && localDayKeyFromIso(day.readAt) === today
   ));
-}
-
-export interface ReadingWeekDay {
-  key: string;
-  date: Date;
-  read: boolean;
-  isToday: boolean;
-}
-
-/** The last seven local days, today last, and whether a reading was finished on each. */
-export function getReadingWeek(devotionals: readonly Devotional[], now = new Date()): ReadingWeekDay[] {
-  const readDays = new Set(
-    devotionals.flatMap((devotional) => devotional.days)
-      .filter((day) => day.isRead && day.readAt)
-      .map((day) => localDayKeyFromIso(day.readAt!)),
-  );
-  return Array.from({ length: 7 }, (_, index) => {
-    // Noon keeps the date right on the days the clocks change.
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index), 12);
-    const key = localDayKey(date);
-    return { key, date, read: readDays.has(key), isToday: index === 6 };
-  });
 }
 
 export function shouldPrepareCurrentDevotionalDay(

@@ -308,8 +308,6 @@ describe('SG-10 reading auto trial', () => {
   it('keeps the premium nudge free of price on the keepsake path (OI-37)', () => {
     const nudge = evaluateNudges({
       isPremium: false,
-      streakCurrent: 3,
-      streakJustReset: false,
       seriesJustCompleted: 'Trial Series',
     }, NUDGE_INITIAL_STATE);
     expect(nudge?.type).toBe('journey_completion');

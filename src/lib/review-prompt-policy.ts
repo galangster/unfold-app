@@ -11,7 +11,6 @@ export interface ReviewPromptHistory {
 
 export interface ReviewCompletion {
   totalDaysCompleted: number;
-  currentStreak: number;
   justCompletedSeries: boolean;
 }
 
@@ -40,6 +39,5 @@ export function shouldRequestReview(
   if (now.getTime() - latest < REVIEW_COOLDOWN_DAYS * DAY_MS) return false;
   return dates.length === 0
     || completion.justCompletedSeries
-    || [7, 14, 30].includes(completion.currentStreak)
     || completion.totalDaysCompleted - history.reviewPromptDaysAtLast >= 7;
 }

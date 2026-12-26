@@ -2,7 +2,7 @@
  * useCompanionChat — main hook for the AI companion chat.
  *
  * Phase 3: Real SSE streaming via /api/companion/chat.
- * Phase 4: Context-aware system prompt (devotional progress, streak,
+ * Phase 4: Context-aware system prompt (devotional progress,
  *           time of day, mood history, conversation memory).
  * Phase 5: Non-streaming retry after an explicit pre-provider rejection.
  */
@@ -28,7 +28,7 @@ import { pickRegenerateTarget } from './companion-regenerate';
 import { buildCompanionRequestMessages } from './companion-chat-request';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
-import { conversationCrisis, CRISIS_REPLY_OPENING, crisisFailure, namesCrisis, type CrisisFailure } from '@/lib/crisis-words';
+import { conversationCrisis, crisisFailure, isCrisisReply, namesCrisis, type CrisisFailure } from '@/lib/crisis-words';
 import { resolveCompanionPersonality, type CompanionPersonality } from '@/lib/companion-personality';
 import { copySeed } from '@/lib/copy-variation';
 import { getTodayDayNumber } from '@/lib/home-devotional-state';
@@ -137,7 +137,6 @@ function buildCompanionContext(
   userName: string | null,
   companionName: string | null,
   devotional: Devotional | null,
-  streakDays: number,
   companionPersonality: CompanionPersonality,
   regenerate?: RegenerateTurn
 ) {
@@ -153,7 +152,6 @@ function buildCompanionContext(
     devotionalTitle: devotional?.title ?? undefined,
     devotionalDay: getTodayDayNumber(devotional),
     devotionalTotal: devotional?.totalDays ?? undefined,
-    streakDays: streakDays ?? 0,
     timeOfDay: getTimeOfDay(),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles',
   };
@@ -459,7 +457,6 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
   const currentDevotionalId = useUnfoldStore((s) => s.currentDevotionalId);
   const companionPersonality = useUnfoldStore((s) => resolveCompanionPersonality(s.user?.companionPersonality));
   const devotionals = useUnfoldStore((s) => s.devotionals);
-  const streakDays = useUnfoldStore((s) => s.streakCurrent);
 
   const currentDevotional = currentDevotionalId
     ? devotionals.find((d) => d.id === currentDevotionalId) ?? null
@@ -734,7 +731,6 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
                 userName,
                 companionName,
                 currentDevotional,
-                streakDays ?? 0,
                 companionPersonality,
                 regenerate
               ),
@@ -1013,7 +1009,6 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
       companionName,
       companionPersonality,
       currentDevotional,
-      streakDays,
       bumpStreamVersion,
       canDo,
       isPremium,
@@ -1080,7 +1075,7 @@ export function useCompanionChat({ canDo, isPremium }: { canDo?: readonly string
       // too; only real reply text is worth quoting back.
       const previousReply =
         (companionMessage.status === 'complete' || companionMessage.interrupted)
-          && !companionMessage.content.startsWith(CRISIS_REPLY_OPENING)
+          && !isCrisisReply(companionMessage.content)
           ? companionMessage.content
           : '';
       return runTurnToTheEnd(target.userMessage.content, {

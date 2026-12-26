@@ -73,6 +73,8 @@ describe('debug seed routes', () => {
     expect(seriesOptionsSource).toContain("import { usePremiumAccessPolicy } from '@/hooks/usePremiumAccessPolicy';");
     expect(seriesOptionsSource).toContain('const premiumPolicy = usePremiumAccessPolicy();');
     expect(seriesOptionsSource).toContain("if (premiumPolicy !== 'granted')");
+    // Before the plan has loaded, a paying reader is told to wait instead of being sold a plan.
+    expect(seriesOptionsSource).toContain("if (premiumPolicy === 'unknown') { showDialog(");
     expect(seriesOptionsSource).not.toContain('user?.isPremium');
   });
 });

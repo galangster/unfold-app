@@ -32,7 +32,6 @@ import { registerCheckInBackgroundTopup } from '@/lib/check-in-background-task';
 import { useDailyReminderSync } from '@/hooks/useDailyReminderSync';
 import { useWidgetSync } from '@/hooks/useWidgetSync';
 import { useActReminderSync } from '@/hooks/useActReminderSync';
-import { useStreakReconcile } from '@/hooks/useStreakReconcile';
 import { useUserProfileSync } from '@/hooks/useUserProfileSync';
 import { useFullSyncPull } from '@/hooks/useFullSyncPull';
 import { useSyncOutboxDrain } from '@/hooks/useSyncOutboxDrain';
@@ -172,10 +171,6 @@ function RootLayoutNav() {
   // One-shot reminder for the day's act at the moment the act names.
   useActReminderSync();
 
-  // Reconcile streak state on hydration + foreground so stale persisted values
-  // don't survive missed days until the next reading completion.
-  useStreakReconcile();
-
   // Keep backend sync_users profile/preferences current so Day 2+ generation
   // uses Settings edits such as writing style and faith background.
   useUserProfileSync();
@@ -311,13 +306,6 @@ function RootLayoutNav() {
           options={{
             presentation: 'fullScreenModal',
             animation: 'fade',
-          }}
-        />
-        <Stack.Screen
-          name="streak-settings"
-          options={{
-            animation: 'slide_from_right',
-            gestureEnabled: true,
           }}
         />
         <Stack.Screen

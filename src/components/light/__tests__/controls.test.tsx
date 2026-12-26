@@ -185,14 +185,3 @@ describe('TimeLeft', () => {
     expect(draw(<TimeLeft duration={4000} color="#fff" />).tree.toJSON()).toBeNull();
   });
 });
-
-describe('RollingNumber', () => {
-  const { RollingNumber } = real<typeof import('../RollingNumber')>('RollingNumber');
-
-  it('shows the number it leaves while the new one comes in', () => {
-    const { tree, show } = draw(<RollingNumber value={2} />);
-    expect(tree.root.findAllByType(Text)).toHaveLength(1);
-    show(<RollingNumber value={3} />);
-    expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual([3, 2]);
-  });
-});

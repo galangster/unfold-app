@@ -30,8 +30,7 @@ describe('reduce-motion loop coverage', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('gates the breath of the streak sun and settles it when the streak resets', () => {
-    expect(readSource('components/StreakDisplay.tsx')).toContain('<SunMark');
+  it('gates the breath of the sun and settles it when it goes out', () => {
     const src = readSource('components/light/SunMark.tsx');
     expect(src).toContain('if (!breathes || !lit || !seen || reducedMotion) return;');
     expect(src).toContain('cancelAnimation(breath);');

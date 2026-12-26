@@ -100,6 +100,14 @@ it('keeps a day’s star in the same place on Today and in the finish', () => {
   expect(finish.y).toBeCloseTo(today.y + 60);
 });
 
+it('keeps a day’s star over Today’s place beside a rail, though the finish reaches both edges', () => {
+  // The closed Duo: 466 points, 84 of them the rail's, so the finish starts 84 points out on the left.
+  const today = skyGeometry(382, 400).place({ x: 30, y: 20 });
+  const finish = skyGeometry(550, 400, 60, 382).place({ x: 30, y: 20 });
+  expect(finish.x - 84).toBeCloseTo(today.x);
+  expect(finish.y - 60).toBeCloseTo(today.y);
+});
+
 it('calls the picture whole only when every day of the series was read', () => {
   expect(isPictureWhole(3, [3, 1, 2])).toBe(true);
   expect(isPictureWhole(3, [1, 3])).toBe(false);

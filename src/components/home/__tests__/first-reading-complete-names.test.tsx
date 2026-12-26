@@ -270,12 +270,10 @@ describe('the first devotional on Today', () => {
 
     expect(after).toEqual(before);
     expect(before).toContain(SERVER_SERIES_TITLE);
-    // The first reading does not count toward the streak, and the rhythm card
-    // says the streak starts tomorrow, so this sentence makes no streak claim.
     expect(before).toContain(
       `${DAY_TITLE} is complete. Unlock your next study whenever you’re ready.`,
     );
-    expect(before.join(' ')).not.toContain('Your streak continues');
+    expect(before.join(' ')).not.toMatch(/streak/i);
   });
 
   // One source for the name: every state uses it, not only the finished one.
@@ -292,7 +290,7 @@ describe('the first devotional on Today', () => {
     expect(before).toContain('Read day 1');
   });
 
-  it('keeps the streak line for a finished series that is not the first reading', () => {
+  it('writes the finished sentence for a series that is not the first reading', () => {
     const series = {
       id: 'synthetic-series',
       title: 'Synthetic Series',

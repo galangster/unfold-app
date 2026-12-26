@@ -150,4 +150,22 @@ describe('MoveFolderSheet (WR-08)', () => {
     act(() => tree!.unmount());
     jest.useRealTimers();
   });
+
+  it('keeps a new order when the reader looks into a subfolder', () => {
+    const onReorder = jest.fn();
+    const folders = [...FOLDERS, { id: 'second', name: 'Prayers', sortOrder: 1, createdAt: '2026-01-01', updatedAt: '2026-01-01' }] as never[];
+    let tree: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <MoveFolderSheet visible onClose={jest.fn()} folders={folders} onSelect={jest.fn()} onReorder={onReorder} />,
+      );
+    });
+    const row = tree!.root.findAllByProps({ accessibilityLabel: 'Move to Sermons' })[0];
+    const down = row.props.accessibilityActions.find((a: { label: string }) => /down/i.test(a.label));
+    act(() => row.props.onAccessibilityAction({ nativeEvent: { actionName: down.name } }));
+    expect(onReorder).not.toHaveBeenCalled();
+    act(() => tree!.root.findAllByProps({ accessibilityLabel: 'View subfolders of Sermons' })[0].props.onPress());
+    expect(onReorder).toHaveBeenCalledWith(['second', 'parent']);
+    act(() => tree!.unmount());
+  });
 });

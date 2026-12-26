@@ -87,7 +87,7 @@ function SkyName({ place, box, onEnter }: { place: SkyPlace; box: Box; onEnter: 
       style={[styles.sky, { left, top, width, height, borderColor: colors.border }]}
       testID={`meditate-sky-${place.id}`}
     >
-      <Text maxFontSizeMultiplier={TextCap.control} style={[styles.skyName, { color: colors.text }]}>{place.name}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={TextCap.control} style={[styles.skyName, { color: colors.text }]}>{place.name}</Text>
     </PressFade>
   );
 }
