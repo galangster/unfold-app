@@ -15,6 +15,7 @@ jest.mock('react-native-mmkv', () => ({
         return true;
       }),
       delete: jest.fn((key: string) => mockMmkvStore.delete(key)),
+      contains: jest.fn((key: string) => mockMmkvStore.has(key)),
     };
   }),
 }));
