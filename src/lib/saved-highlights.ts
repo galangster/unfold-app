@@ -86,10 +86,12 @@ export function toBibleSavedItem(h: BibleHighlight): SavedItem | null {
   };
 }
 
-function sortNewestFirst(a: SavedItem, b: SavedItem): number {
-  const ta = new Date(a.updatedAt ?? a.createdAt).getTime();
-  const tb = new Date(b.updatedAt ?? b.createdAt).getTime();
-  return tb - ta;
+/** Each date is read once: a sort asks for it a dozen times. */
+export function newestFirst<T extends { createdAt: string; updatedAt?: string }>(items: readonly T[]): T[] {
+  return items
+    .map((item) => ({ item, at: new Date(item.updatedAt ?? item.createdAt).getTime() }))
+    .sort((a, b) => b.at - a.at)
+    .map(({ item }) => item);
 }
 
 function isHighlightItem(item: SavedItem): boolean {
@@ -100,12 +102,11 @@ export function buildSavedHighlights(
   highlights: Highlight[],
   bibleHighlights: BibleHighlight[],
 ): SavedHighlightsResult {
-  const devotional = highlights.map(toDevotionalSavedItem).sort(sortNewestFirst);
-  const bible = bibleHighlights
+  const devotional = newestFirst(highlights.map(toDevotionalSavedItem));
+  const bible = newestFirst(bibleHighlights
     .map(toBibleSavedItem)
-    .filter((item): item is SavedItem => item !== null)
-    .sort(sortNewestFirst);
-  const all = [...devotional, ...bible].sort(sortNewestFirst);
+    .filter((item): item is SavedItem => item !== null));
+  const all = newestFirst([...devotional, ...bible]);
   const notes = all.filter((item) => item.kind === 'note');
   const highlightItems = all.filter(isHighlightItem);
 

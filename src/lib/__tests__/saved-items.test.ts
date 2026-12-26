@@ -150,6 +150,21 @@ describe('saved-items', () => {
       .toBe('Rest is a gift.');
   });
 
+  it('keeps the order of the same date, and of a date that cannot be read', () => {
+    const saved = (id: string, createdAt: string) => ({ ...highlight, id, createdAt, updatedAt: undefined });
+    const [same, later] = ['2026-01-02T00:00:00.000Z', '2026-01-03T00:00:00.000Z'];
+    const ids = (dates: [string, string][]) => buildSavedEntries(dates.map(([id, date]) => saved(id, date)), [], [], []).map(({ id }) => id);
+    expect(ids([['a', same], ['b', same], ['c', later], ['d', same]])).toEqual(['c', 'a', 'b', 'd']);
+    expect(ids([['a', 'no date'], ['b', 'no date']])).toEqual(['a', 'b']);
+  });
+
+  it('finds the new words of a highlight that was changed', () => {
+    const found = (text: string, query: string) => filterSavedEntries(
+      buildSavedEntries([{ ...highlight, highlightedText: text }], [], [], []), { source: 'all', type: 'all', query },
+    ).length;
+    expect([found('Old well', 'old'), found('New well', 'old'), found('New well', 'new')]).toEqual([1, 0, 1]);
+  });
+
   it('filters on both axes and by search text', () => {
     expect(filterSavedEntries(entries, { source: 'bible', type: 'all' }).map((e) => e.id)).toEqual(['b2', 'b1']);
     expect(filterSavedEntries(entries, { source: 'all', type: 'bookmarks' }).map((e) => e.id)).toEqual(['bm1']);

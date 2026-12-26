@@ -1,12 +1,12 @@
-import { foldWords, holdsWords, litParts, wordsAround } from '../word-search';
+import { findsWords, foldWords, litParts, wordsAround } from '../word-search';
 
 const lit = (text: string, query: string) => litParts(text, query).filter((part) => part.lit).map((part) => part.text);
 
 it('finds words in any order, whatever their accents, case or quotes', () => {
   const text = foldWords('He didn’t restore my Soul at the CAFÉ.');
-  for (const query of ['soul restore', 'cafe', 'CAFÉ', "didn't", 'didn’t', '  my   soul ']) expect(holdsWords(text, query)).toBe(true);
-  expect(holdsWords(text, 'soul harvest')).toBe(false);
-  expect(holdsWords(foldWords('cafe\u0301 λόγος Łukasz ışık'), 'café λογος lukasz isik')).toBe(true);
+  for (const query of ['soul restore', 'cafe', 'CAFÉ', "didn't", 'didn’t', '  my   soul ']) expect(findsWords(query)(text)).toBe(true);
+  expect(findsWords('soul harvest')(text)).toBe(false);
+  expect(findsWords('café λογος lukasz isik')(foldWords('cafe\u0301 λόγος Łukasz ışık'))).toBe(true);
 });
 
 it('keeps the length of the text, so what is lit is what was found', () => {

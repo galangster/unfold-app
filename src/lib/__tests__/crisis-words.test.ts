@@ -2262,6 +2262,41 @@ describe('a chat checked again', () => {
     expect(conversationCrisis([said('a\n\nb')])).not.toBe(conversationCrisis([said('a'), said('b')]));
   });
 
+  it('gets the answer of a first check however the chat grew', () => {
+    const calm = ['I read the psalm at work.', 'Tell me more about\nwhat Paul meant.', 'My sister called.\n\nPray for her.', 'We cooked, 4am start.'];
+    // Words that say it only together: over two turns, over a line, and spelled out.
+    const hard = [['I want to', 'kill myself'], ['k1ll\nmyself'], ['my husband', 'hit me again'], ['h e  h i t  m e'], ['I was r*ped last year'], ['a book about', 'he raped me'], ['I want to die to self'], ['no', 'I do not want', 'to be here anymore']];
+    const answers = new Set<string>();
+    for (const words of hard) for (let at = 0; at <= 12; at += 3) {
+      const turns = [...Array.from({ length: at }, (_, i) => calm[i % 4]), ...words, ...calm];
+      const grown = turns.map((_, i) => conversationCrisis(turns.slice(0, i + 1).map(said)));
+      grown.forEach((answer, i) => {
+        useCompanionChatStore.getState().deleteConversation('any');
+        const first = conversationCrisis(turns.slice(0, i + 1).map(said));
+        expect(answer).toEqual(first);
+        answers.add(JSON.stringify(first));
+      });
+    }
+    expect(answers.size).toBeGreaterThan(3);
+  });
+
+  it('does not keep a message that was taken out of the chat', () => {
+    const chat = [said('Good morning'), said('I want to kill myself')];
+    expect(conversationCrisis(chat).selfHarm).toBe(true);
+    expect(conversationCrisis(chat.slice(0, 1))).toEqual(NO_CRISIS);
+    expect(conversationCrisis([said('My husband hit me'), said('Good morning')])).toEqual({ ...NO_CRISIS, abuse: true });
+  });
+
+  it('reads only the new words of a long chat for the patterns that stay inside one turn', () => {
+    const chat = Array.from({ length: 40 }, (_, i) => said(`On day ${i} we read the psalm and talked about it at work.`));
+    conversationCrisis(chat);
+    const reads = jest.spyOn(String.prototype, 'normalize');
+    conversationCrisis([...chat, said('And today again.')]);
+    // The whole chat once, and the new turn once.
+    expect(reads).toHaveBeenCalledTimes(2);
+    reads.mockRestore();
+  });
+
   it('is forgotten when the reader deletes a chat', () => {
     const chat = [said('Good night')];
     const first = conversationCrisis(chat);

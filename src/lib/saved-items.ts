@@ -7,12 +7,12 @@ import {
 } from '@/lib/personal-data-sync-records';
 import { enqueueSyncChanges, removeSyncChangesForRecords } from '@/lib/sync-outbox';
 import { stripOuterQuotes } from '@/lib/cn';
-import { buildSavedHighlights, type SavedItem } from '@/lib/saved-highlights';
+import { buildSavedHighlights, newestFirst, type SavedItem } from '@/lib/saved-highlights';
 import type { SyncPushChange } from '@/lib/sync-types';
 import { bookmarkKind, EXCERPT_BOOKMARK_LABEL } from '@/lib/bookmark-identity';
 import { unwrapQuotes } from '@/lib/selection-share';
 import { labelReference } from '@/lib/bible-translations';
-import { foldWords, holdsWords } from '@/lib/word-search';
+import { findsWords, foldWords } from '@/lib/word-search';
 
 /**
  * Journal › Saved: one list over devotional highlights, Bible highlights,
@@ -64,10 +64,6 @@ export function toBookmarkSavedItem(bookmark: Bookmark, devotional?: Devotional)
   };
 }
 
-function sortNewestFirst(a: SavedEntry, b: SavedEntry): number {
-  return new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime();
-}
-
 export function buildSavedEntries(
   highlights: Highlight[],
   bibleHighlights: BibleHighlight[],
@@ -76,7 +72,7 @@ export function buildSavedEntries(
 ): SavedEntry[] {
   const devotionalById = new Map(devotionals.map((d) => [d.id, d]));
   const bookmarkItems = bookmarks.map((b) => toBookmarkSavedItem(b, devotionalById.get(b.devotionalId)));
-  return [...buildSavedHighlights(highlights, bibleHighlights).all, ...bookmarkItems].sort(sortNewestFirst);
+  return newestFirst([...buildSavedHighlights(highlights, bibleHighlights).all, ...bookmarkItems]);
 }
 
 export function savedEntryType(entry: SavedEntry): Exclude<SavedTypeFilter, 'all'> {
@@ -89,12 +85,19 @@ export function savedEntryKey(entry: SavedEntry): string {
   return `${entry.source}:${entry.kind}:${entry.id}`;
 }
 
-function savedEntryMatches(entry: SavedEntry, query: string): boolean {
+/** The list makes new entries when something in it changes, so each is folded once. */
+const folded = new WeakMap<SavedEntry, string>();
+
+function savedEntryText(entry: SavedEntry): string {
+  const known = folded.get(entry);
+  if (known !== undefined) return known;
   const haystack =
     entry.kind === 'bookmark'
       ? [entry.label, entry.reference, entry.quote, entry.raw.devotionalTitle]
       : [entry.text, entry.note, entry.contextLabel];
-  return holdsWords(foldWords(haystack.filter(Boolean).join(' ')), query);
+  const text = foldWords(haystack.filter(Boolean).join(' '));
+  folded.set(entry, text);
+  return text;
 }
 
 export interface SavedFilter {
@@ -105,11 +108,12 @@ export interface SavedFilter {
 
 export function filterSavedEntries(entries: SavedEntry[], filter: SavedFilter): SavedEntry[] {
   const query = filter.query?.trim() ?? '';
+  const matches = findsWords(query);
   return entries.filter(
     (entry) =>
       (filter.source === 'all' || entry.source === filter.source) &&
       (filter.type === 'all' || savedEntryType(entry) === filter.type) &&
-      (query.length === 0 || savedEntryMatches(entry, query)),
+      (query.length === 0 || matches(savedEntryText(entry))),
   );
 }
 

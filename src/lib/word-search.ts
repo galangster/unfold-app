@@ -15,9 +15,10 @@ export const foldWords = (text: string) => (
 
 const typed = (query: string) => foldWords(query).trim().replace(/\s+/g, ' ');
 
-/** Whether every word that was typed is in the text, in any order. The text comes folded. */
-export function holdsWords(folded: string, query: string): boolean {
-  return typed(query).split(' ').every((word) => folded.includes(word));
+/** Whether every word that was typed is in a text, in any order. For many texts: the query is folded once, and each text comes folded. */
+export function findsWords(query: string): (folded: string) => boolean {
+  const words = typed(query).split(' ');
+  return (folded) => words.every((word) => folded.includes(word));
 }
 
 /** Whether any word that was typed is in the text. The text comes folded. */

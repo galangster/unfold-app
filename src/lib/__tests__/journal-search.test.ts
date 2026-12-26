@@ -29,3 +29,20 @@ it('sees a note as it is now', () => {
   expect(search('barley')).toEqual([]);
   expect(search('barley', [{ ...note, content: '<p>Barley</p>' }])).toEqual(['n']);
 });
+
+it('knows a reading by its new name', () => {
+  const search = (series: Devotional) => searchJournal({ pages: writtenLatestFirst([entry], []), saved: [], devotionals: [series] }, 'spring').length;
+  expect(search(devotionals[0])).toBe(0);
+  expect(search({ ...devotionals[0], title: 'Spring' })).toBe(1);
+  expect(search({ ...devotionals[0], days: [{ ...devotionals[0].days[0], title: 'A spring' }] })).toBe(1);
+  expect(search(devotionals[0])).toBe(0);
+});
+
+it('looks up a reading once for all the keys of a word', () => {
+  const find = jest.fn(Array.prototype.find);
+  const days = Object.assign([...devotionals[0].days], { find });
+  const series = { ...devotionals[0], days };
+  const pages = writtenLatestFirst([entry], []);
+  for (const query of ['d', 'de', 'des', 'zz']) searchJournal({ pages, saved: [], devotionals: [series] }, query);
+  expect(find).toHaveBeenCalledTimes(1);
+});

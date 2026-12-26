@@ -3,7 +3,7 @@ import { pageWords, type WrittenPage } from '@/lib/journal-days';
 import { entryTexts, entryWords } from '@/lib/journal-words';
 import { filterSavedEntries, type SavedEntry } from '@/lib/saved-items';
 import type { Devotional, JournalEntry, Note } from '@/lib/store';
-import { foldWords, holdsWords } from '@/lib/word-search';
+import { findsWords, foldWords } from '@/lib/word-search';
 
 export type JournalMatch = WrittenPage | { kind: 'saved'; saved: SavedEntry };
 
@@ -19,6 +19,22 @@ function pageText(page: WrittenPage): string {
     : [page.note.title, pageWords(page), ...page.note.tags, ...page.note.scriptureRefs.map(({ reference }) => reference)]
   ).join(' '));
   folded.set(source, text);
+  return text;
+}
+
+/** A series is replaced when it or one of its days changes. */
+const readings = new WeakMap<Devotional, Map<number, string>>();
+
+/** The names of the day and the series an entry was written in. */
+function readingText(devotional: Devotional | undefined, dayNumber: number): string {
+  if (!devotional) return '  ';
+  const days = readings.get(devotional) ?? new Map<number, string>();
+  readings.set(devotional, days);
+  const known = days.get(dayNumber);
+  if (known !== undefined) return known;
+  const day = devotional.days.find((item) => item.dayNumber === dayNumber);
+  const text = foldWords(` ${day?.title ?? ''} ${devotional.title ?? ''}`);
+  days.set(dayNumber, text);
   return text;
 }
 
@@ -40,14 +56,12 @@ export function searchJournal({ pages, saved, devotionals }: {
 }, query: string): readonly JournalMatch[] {
   if (!query.trim()) return pages;
   const series = new Map(devotionals.map((devotional) => [devotional.id, devotional]));
-  const reading = (page: WrittenPage) => {
-    if (page.kind === 'note') return '';
-    const devotional = series.get(page.entry.devotionalId);
-    const day = devotional?.days.find(({ dayNumber }) => dayNumber === page.entry.dayNumber);
-    return foldWords(` ${day?.title ?? ''} ${devotional?.title ?? ''}`);
-  };
+  const reading = (page: WrittenPage) => (
+    page.kind === 'note' ? '' : readingText(series.get(page.entry.devotionalId), page.entry.dayNumber)
+  );
+  const matches = findsWords(query);
   return [
-    ...pages.filter((page) => holdsWords(pageText(page) + reading(page), query)),
+    ...pages.filter((page) => matches(pageText(page) + reading(page))),
     ...filterSavedEntries(saved, { source: 'all', type: 'all', query }).map((item): JournalMatch => ({ kind: 'saved', saved: item })),
   ];
 }
