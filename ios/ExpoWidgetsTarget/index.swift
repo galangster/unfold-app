@@ -9,6 +9,7 @@ struct ExportWidgets0: WidgetBundle {
     UnfoldToday()
     UnfoldDashboard()
     UnfoldVerse()
+    UnfoldPrayers()
     WidgetLiveActivity()
   }
 }
