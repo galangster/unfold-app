@@ -2,10 +2,14 @@
 import type { AppStateStatus } from 'react-native';
 
 const mockDisk = new Map<string, string>();
+let mockDiskIsFull = false;
 jest.mock('../mmkv-storage', () => ({
   mmkvStorage: {
     getItem: (key: string) => mockDisk.get(key) ?? null,
-    setItem: (key: string, value: string) => { mockDisk.set(key, value); },
+    setItem: (key: string, value: string) => {
+      if (mockDiskIsFull) throw new Error('No space left');
+      mockDisk.set(key, value);
+    },
     removeItem: (key: string) => { mockDisk.delete(key); },
     contains: (key: string) => mockDisk.has(key),
   },
@@ -57,6 +61,7 @@ describe('the library on disk', () => {
   beforeEach(() => {
     mockDisk.clear();
     mockPull.mockReset();
+    mockDiskIsFull = false;
   });
 
   it('keeps a note through a crash without writing the library again', () => {
@@ -92,6 +97,23 @@ describe('the library on disk', () => {
     await app.pullAllUserData();
     expect(mockDisk.get(POSITION)).toBe(at);
     expect(titles(mockDisk.get(WHOLE))).toContain('From another phone');
+  });
+
+  it('does not move the position past pulled rows that a full disk refused, when they come again', async () => {
+    const app = begun();
+    const at = '2099-01-01T00:00:00.000Z';
+    mockPull.mockReturnValue({ timestamp: at, changes: { notes: [{
+      id: 'pulled', updatedAt: at, deleted: false,
+      data: { title: 'From another phone', content: '<p>Words</p>', category: 'general', createdAt: at, clientUpdatedAt: at },
+    }] } });
+    mockDiskIsFull = true;
+    await expect(app.pullAllUserData()).rejects.toThrow('No space left');
+    mockDiskIsFull = false;
+    expect(mockDisk.has(POSITION)).toBe(false);
+    // The rows are in memory now, so this pull changes nothing.
+    await app.pullAllUserData();
+    expect(mockDisk.get(POSITION)).toBe(at);
+    expect(boot().useUnfoldStore.getState().notes.map(({ title }) => title)).toContain('From another phone');
   });
 
   it('changes and writes nothing for a pull that brought nothing new', async () => {
