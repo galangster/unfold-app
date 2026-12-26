@@ -19,7 +19,7 @@ import { landReplacementFoundByPull } from './initial-arc-result';
 import { mmkvStorage } from './mmkv-storage';
 import { logger } from './logger';
 import { rememberPulledProfile } from './reader-profile-restore';
-import { flushUnfoldStorePersist, flushUnfoldStorePersistAsync, recoverHeldDrafts, useUnfoldStore } from './store';
+import { flushUnfoldStorePersist, flushUnfoldStorePersistAsync, recoverHeldDrafts, saveUnfoldStoreWhole, useUnfoldStore } from './store';
 import { drainSyncOutbox, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { areFirstDaysPending, readFirstDays } from './first-days-record';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
@@ -1301,6 +1301,11 @@ export function applyServerConflictRecords(results: SyncPushResult[]): void {
   }
 }
 
+/** Whether any part of the state was replaced. Most pulls bring back only what this phone just sent. */
+function hasOtherParts(before: object, after: object): boolean {
+  return Object.entries(after).some(([key, part]) => !Object.is(part, (before as Record<string, unknown>)[key]));
+}
+
 export async function pullAllUserData(options: PullAllUserDataOptions = {}): Promise<SyncPullResponse> {
   const session = captureSyncSession();
   assertSyncSessionCurrent(session, 'sync pull');
@@ -1336,6 +1341,7 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
 
     const payload = await response.json() as SyncPullResponse;
     assertSyncSessionCurrent(session, 'sync pull');
+    const before = useUnfoldStore.getState();
     applyPulledUserData(payload);
     finishConfirmedResume();
     // The cursor moves only once the pulled rows are on disk, in both stores
@@ -1346,6 +1352,9 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
     landReplacementFoundByPull();
     // Last, so a choice made on this phone settles before another device's is followed.
     followNewestSeries();
+    // Rows behind the cursor are never asked for again, so an older version of
+    // the app, which reads only the whole library, has to find them there.
+    if (hasOtherParts(before, useUnfoldStore.getState())) saveUnfoldStoreWhole();
     await Promise.all([flushUnfoldStorePersistAsync(), flushCompanionChatPersistAsync()]);
     assertSyncSessionCurrent(session, 'sync pull');
     mmkvStorage.setItem(LAST_PULLED_AT_KEY, payload.timestamp);

@@ -17,7 +17,7 @@ import { getRecentReviewRequests } from './review-prompt-policy';
 import { DEFAULT_READING_PAGES, type ReadingPages, type ReadingPagesChoice, type WindowHold } from './reading-pages';
 import { applyUndoActionsWithSync } from './journal-undo';
 import { mmkvStorage } from './mmkv-storage';
-import { askForEverythingOnNextSync, hasLostSyncedSlice, setDamagedLibraryAside } from './damaged-library';
+import { askForEverythingOnNextSync, hasLostSyncedSlice, LIBRARY_CHANGES_KEY, setDamagedLibraryAside } from './damaged-library';
 import { createDebouncedJSONStorage } from './debounced-persist-storage';
 import { instrumentMigrate, instrumentPersistRead, logColdStartHydrationCost } from './store-hydration-metrics';
 import { shouldFlushAutosaveOnAppState } from './autosave-controller';
@@ -1099,6 +1099,15 @@ function partializeUnfoldState(state: UnfoldState): PersistedUnfoldState {
 // production — persistence structure is unchanged.
 const unfoldPersistStorage = createDebouncedJSONStorage<PersistedUnfoldState>(
   instrumentPersistRead(mmkvStorage),
+  {
+    changesKey: LIBRARY_CHANGES_KEY,
+    onChangesLost: (error) => {
+      logger.error('[store] The latest changes could not be read:', error);
+      void logBugError('store-changes', error, { timestamp: new Date().toISOString() });
+      // The sync position can be past rows that only the changes had.
+      askForEverythingOnNextSync();
+    },
+  },
 );
 // A failed recovery write stays pending even if rehydration sees repaired memory.
 let journalRecoveryNeedsCheckpoint = false;
@@ -2923,13 +2932,20 @@ export const useUnfoldStore = create<UnfoldState>()(
 // window — land it before iOS suspends the app. Covers the app switcher on
 // the way to a force-kill; only a hard crash can lose the window.
 AppState.addEventListener('change', (status) => {
-  if (shouldFlushAutosaveOnAppState(status)) {
-    unfoldPersistStorage.flushPendingWrites();
-  }
+  // Whole while nobody is looking, so an older version of the app would find
+  // everything too, and the changes start small again.
+  if (status === 'background') unfoldPersistStorage.writeWhole();
+  else if (shouldFlushAutosaveOnAppState(status)) unfoldPersistStorage.flushPendingWrites();
 });
 
 /** Test/maintenance hook: force any pending coalesced persist write to disk. */
 export const flushUnfoldStorePersist = () => unfoldPersistStorage.flushPendingWrites();
+
+/**
+ * Puts everything under the library's own key now, where an older version of
+ * the app reads it too. For what could not be had again if it were missed there.
+ */
+export const saveUnfoldStoreWhole = () => unfoldPersistStorage.writeWhole();
 
 /** Await the concrete storage write before presenting a durable-save confirmation. */
 export const flushUnfoldStorePersistAsync = () => unfoldPersistStorage.flushPendingWritesAsync();

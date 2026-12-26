@@ -25,11 +25,32 @@
  * the app, or changing only what isn't saved, writes nothing. Store updates
  * replace what they change, so the same objects mean the same library. A saved
  * list changed in place would go unsaved; development builds and tests throw on it.
+ *
+ * With `changesKey`, a save writes only what differs from the last whole write,
+ * under a key of its own. One sentence in a long library is then a few hundred
+ * bytes instead of megabytes. The whole state is written instead
+ *   - when the app goes to the background (`writeWhole`),
+ *   - when the changes grow past a fraction of the library,
+ *   - when there is no whole write to build on, or it is of another version.
+ *
+ * Each whole write carries an id, and the changes name the one they were made
+ * for. Changes with another id are ignored, which makes every order of events
+ * safe: a kill between the whole write and the removal of the changes leaves
+ * changes that are already in it, and a whole write by an older app version,
+ * which knows nothing of the changes and writes no id, makes them void. The
+ * whole write keeps the old format, so an older version reads it as before.
  */
 import type { StateStorage, PersistStorage, StorageValue } from 'zustand/middleware';
+import { applyChanges, findChanges, type Changes } from './saved-changes';
 
 export const STORE_PERSIST_DEBOUNCE_MS = 1000;
 export const STORE_PERSIST_MAX_WAIT_MS = 3000;
+
+/** Changes larger than this part of the whole state are not worth keeping apart. */
+const LARGEST_CHANGES = 1 / 16;
+
+/** Storage that can also say, without reading a value, whether it has one. */
+export type CheckedStateStorage = StateStorage & { contains?: (name: string) => boolean };
 
 export type DebouncedPersistStorage<S> = PersistStorage<S> & {
   /** Save any pending value immediately. Returns true if there was one and storage now holds it. */
@@ -39,9 +60,21 @@ export type DebouncedPersistStorage<S> = PersistStorage<S> & {
   hasPendingWrites: () => boolean;
 };
 
+export type WholeWritingStorage<S> = DebouncedPersistStorage<S> & {
+  /** Saves any pending value, and leaves the whole state under its own key. */
+  writeWhole: () => void;
+};
+
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
 const CHANGED_IN_PLACE = 'Saved state was changed in place, so the change would not be saved. Replace the object instead.';
+
+/** The last whole write. */
+type Whole<S> = { id: string; name: string; value: StorageValue<S>; size: number; text?: string };
+type WholeText<S> = StorageValue<S> & { savedAs?: string };
+type ChangesText = { for: string; changes: Changes };
+
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
 /** What storage holds. `texts`, in development only, has the JSON of each part as it was then. */
 type Stored<S> = { name: string; value: StorageValue<S>; texts?: Record<string, string | undefined> };
@@ -61,13 +94,34 @@ function hasSameParts<S>(a: StorageValue<S>, b: StorageValue<S>): boolean {
   return Object.keys({ ...before, ...after }).every((key) => Object.is(saved(before[key]), saved(after[key])));
 }
 
+const NO_CHANGES: Changes = [1, [], []];
+
+const asSaved = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
+
+/** In development, the whole write and its changes have to add up to the state they stand for. */
+function assertSameState<S>(whole: Whole<S>, text: string, value: StorageValue<S>): void {
+  const base = whole.text ?? '';
+  const { changes } = JSON.parse(text) as ChangesText;
+  const rebuilt = applyChanges((JSON.parse(base) as StorageValue<S>).state, changes);
+  if (findChanges(rebuilt, asSaved(value.state)) !== null) throw new Error(CHANGED_IN_PLACE);
+}
+
 export function createDebouncedJSONStorage<S>(
-  inner: StateStorage,
+  inner: CheckedStateStorage,
   {
     debounceMs = STORE_PERSIST_DEBOUNCE_MS,
     maxWaitMs = STORE_PERSIST_MAX_WAIT_MS,
-  }: { debounceMs?: number; maxWaitMs?: number } = {},
-): DebouncedPersistStorage<S> {
+    changesKey,
+    onChangesLost,
+  }: {
+    debounceMs?: number;
+    maxWaitMs?: number;
+    /** Saves only what changed, under this key. Takes a storage that is synchronous and has `contains`. */
+    changesKey?: string;
+    /** The changes were made for the state that was read, and could not be read themselves. */
+    onChangesLost?: (error: unknown) => void;
+  } = {},
+): WholeWritingStorage<S> {
   let pending: { name: string; value: StorageValue<S> } | null = null;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
@@ -75,6 +129,8 @@ export function createDebouncedJSONStorage<S>(
   // Unknown until a read or a write has succeeded. A key removed behind this
   // adapter's back goes unseen until the state changes.
   let stored: Stored<S> | null = null;
+  // The last whole write, while storage has it. `stored` is that and the changes since.
+  let whole: Whole<S> | null = null;
 
   // A pending persist window must not hold a Node process (Jest) open. On
   // React Native timers are plain numbers, so unref doesn't exist and this
@@ -129,6 +185,18 @@ export function createDebouncedJSONStorage<S>(
     return null;
   };
 
+  /** The changes since the last whole write, as they are saved. Null when all has to be written. */
+  const textOfChanges = (write: { name: string; value: StorageValue<S> }): string | null => {
+    if (!whole || whole.name !== write.name || whole.value.version !== write.value.version) return null;
+    // A reset removes keys behind this adapter's back. Changes alone would be worth nothing.
+    if (!inner.contains?.(write.name)) return null;
+    // Back to how it was is a change from what the last changes say.
+    const changes = findChanges(whole.value.state, write.value.state) ?? NO_CHANGES;
+    const text = JSON.stringify({ for: whole.id, changes } satisfies ChangesText);
+    if (__DEV__) assertSameState(whole, text, write.value);
+    return text.length > whole.size * LARGEST_CHANGES ? null : text;
+  };
+
   const startWrite = (write: { name: string; value: StorageValue<S> }): Promise<void> | null => {
     // An operation in flight may still change what storage holds.
     if (!inFlightOperation && stored?.name === write.name && hasSameParts(stored.value, write.value)) {
@@ -138,15 +206,35 @@ export function createDebouncedJSONStorage<S>(
       }
       return null;
     }
-    const serialized = JSON.stringify(write.value);
+    if (changesKey && !inFlightOperation) {
+      const text = textOfChanges(write);
+      if (text !== null) {
+        stored = null;
+        inner.setItem(changesKey, text);
+        stored = asStored(write.name, write.value);
+        return null;
+      }
+    }
+    return writeAll(write);
+  };
+
+  const writeAll = (write: { name: string; value: StorageValue<S> }): Promise<void> | null => {
     const written = asStored(write.name, write.value);
+    const id = changesKey && inner.contains ? newId() : null;
+    const serialized = JSON.stringify(id ? { ...write.value, savedAs: id } : write.value);
     return startOperation(() => {
       stored = null;
+      whole = null;
       const result = inner.setItem(write.name, serialized);
       if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
         return Promise.resolve(result).then(() => { stored = written; });
       }
       stored = written;
+      if (changesKey && id) {
+        whole = { id, name: write.name, value: write.value, size: serialized.length, ...(__DEV__ && { text: serialized }) };
+        // They are in the whole write now, and made for the one before it.
+        if (inner.contains?.(changesKey)) inner.removeItem(changesKey);
+      }
       return result;
     });
   };
@@ -169,6 +257,22 @@ export function createDebouncedJSONStorage<S>(
     return true;
   };
 
+  /** The state that was read, with the changes saved since. */
+  const withChanges = (name: string, { savedAs: id, ...value }: WholeText<S>, raw: string): StorageValue<S> => {
+    if (!changesKey || !inner.contains || !id) return value;
+    // A copy, as in `parse`.
+    whole = { id, name, value: { ...value, state: { ...value.state } }, size: raw.length, ...(__DEV__ && { text: raw }) };
+    const text = inner.getItem(changesKey);
+    if (typeof text !== 'string') return value;
+    try {
+      const saved = JSON.parse(text) as ChangesText;
+      return saved.for === id ? { ...value, state: applyChanges(value.state, saved.changes) as S } : value;
+    } catch (error) {
+      onChangesLost?.(error);
+      return value;
+    }
+  };
+
   return {
     getItem: (name) => {
       // Serve a not-yet-written value so a rehydrate inside the debounce
@@ -177,8 +281,10 @@ export function createDebouncedJSONStorage<S>(
 
       const parse = (raw: string | null): StorageValue<S> | null => {
         stored = null;
+        whole = null;
         if (raw == null) return null;
-        const value = JSON.parse(raw) as StorageValue<S>;
+        const parsed = JSON.parse(raw) as WholeText<S>;
+        const value = isObject(parsed) && isObject(parsed.state) && parsed.savedAs ? withChanges(name, parsed, raw) : parsed;
         // A copy: loading may put repaired parts into the state it is given.
         stored = value && isObject(value.state) ? asStored(name, { ...value, state: { ...value.state } }) : null;
         return value;
@@ -208,12 +314,22 @@ export function createDebouncedJSONStorage<S>(
       }
       startOperation(() => {
         stored = null;
-        return inner.removeItem(name);
+        whole = null;
+        const result = inner.removeItem(name);
+        if (changesKey) inner.removeItem(changesKey);
+        return result;
       });
     },
 
     flushPendingWrites: writeNow,
     flushPendingWritesAsync: writeNowAsync,
+    writeWhole: () => {
+      const latest = takePendingWrite() ?? stored;
+      if (!latest) return;
+      const hasChanges = changesKey !== undefined && inner.contains?.(changesKey);
+      if (!hasChanges && stored && hasSameParts(stored.value, latest.value)) return;
+      writeAll(latest);
+    },
     hasPendingWrites: () => pending !== null,
   };
 }

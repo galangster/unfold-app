@@ -12,6 +12,8 @@ import { mmkvStorage } from './mmkv-storage';
 import { ARRAY_SLICES } from './store-rehydrate-repair';
 
 export const LAST_PULLED_AT_KEY = 'unfold-last-pulled-at';
+/** What changed since the library was last written whole (debounced-persist-storage.ts). */
+export const LIBRARY_CHANGES_KEY = 'unfold-storage-changes';
 /** The last library that could not be read, kept so support can look at it. */
 export const DAMAGED_LIBRARY_KEY = 'unfold-storage-damaged';
 
