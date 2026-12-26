@@ -38,14 +38,14 @@ function Face({ shown, color, children }: { shown: boolean; color: string; child
 
 export function ComposerSendButton({ canSend, isStreaming, onSend, onStop }: Props) {
   const { colors } = useTheme();
+  const does = isStreaming
+    ? { testID: 'companion-stop', accessibilityLabel: 'Stop generating', onPress: onStop, disabled: false }
+    : { testID: 'companion-send', accessibilityLabel: 'Send message', onPress: onSend, disabled: !canSend };
   return (
     <PressScale
+      {...does}
       activeOpacity={PressOpacity.default}
-      onPress={isStreaming ? onStop : onSend}
-      disabled={!isStreaming && !canSend}
-      accessibilityState={{ disabled: !isStreaming && !canSend }}
-      testID={isStreaming ? 'companion-stop' : 'companion-send'}
-      accessibilityLabel={isStreaming ? 'Stop generating' : 'Send message'}
+      accessibilityState={{ disabled: does.disabled }}
       accessibilityRole="button"
       style={styles.frame}
     >
