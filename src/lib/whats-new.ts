@@ -28,7 +28,7 @@ export const WELCOME_CHAPTERS: readonly WelcomeChapter[] = [
     place: '(today)',
     title: 'Finish a day, and light comes up',
     gold: 'light',
-    line: 'Every day opens in its own way and ends in one of 39 places. Tap for another.',
+    line: 'Today is a new page every day, and ends in one of 39 places. Tap for another.',
   },
   {
     place: '(study)',
