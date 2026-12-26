@@ -1,5 +1,5 @@
 import renderer, { act } from 'react-test-renderer';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 /** The real pieces, which jest.setup leaves out of every other test. */
 const real = <T,>(piece: string) => jest.requireActual(`../${piece}`) as T;
@@ -121,6 +121,17 @@ describe('Unveil', () => {
     const { tree } = draw(<Unveil lit text="Be still" style={{ fontSize: 30 }} />);
     expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual(expect.arrayContaining(['Be', 'still']));
     expect(withTiming).not.toHaveBeenCalled();
+  });
+
+  // Yoga measures a row as wide as its words as one line, then may break it in two when it is placed.
+  it('gives a centered title the whole width, so its height is the one it is drawn at', () => {
+    const lane = (textAlign: 'center' | 'left') => {
+      const { tree } = draw(<Unveil text="New every morning." style={{ fontSize: 30, textAlign }} />);
+      const [title] = tree.root.findAll((node) => node.type === View && node.props.accessibilityLabel === 'New every morning.');
+      return StyleSheet.flatten(title.props.style)?.alignSelf;
+    };
+    expect(lane('center')).toBe('stretch');
+    expect(lane('left')).toBeUndefined();
   });
 
   it('is plain text under Reduce Motion', () => {
