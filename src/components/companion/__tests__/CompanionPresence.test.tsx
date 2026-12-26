@@ -17,7 +17,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 const face = (drop: number | null, reducedMotion = false) => (
-  <CompanionPresence toolbarSize={64} pageSize={128} drop={drop} light="#ffffff" reducedMotion={reducedMotion}>
+  <CompanionPresence toolbarSize={64} pageSize={128} drop={drop} reducedMotion={reducedMotion}>
     <View testID="face" />
   </CompanionPresence>
 );

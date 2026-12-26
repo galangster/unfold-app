@@ -62,7 +62,6 @@ import { CompanionReadingPage } from '@/components/companion/CompanionReadingPag
 import { PressScale } from '@/components/ui/PressScale';
 import { SegmentTabs } from '@/components/ui/SegmentTabs';
 import { CompanionEmptyState } from '@/components/companion/CompanionEmptyState';
-import { COMPANION_TONES } from '@/constants/palettes';
 import { CompanionPresence } from '@/components/companion/CompanionPresence';
 import { StepAside } from '@/components/companion/StepAside';
 import { CompanionPassageStart } from '@/components/companion/CompanionPassageStart';
@@ -84,7 +83,6 @@ import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { ASKABLE_ACTION_IDS, useCompanionActions } from '@/lib/companion-actions/use-companion-actions';
 import type { CompanionForm } from '@/lib/companion-forms';
 import type { CompanionMood } from '@/lib/companion-life';
-import { useCompanionLook } from '@/lib/companion-look';
 import { signalCompanion } from '@/lib/companion-signal';
 import { CompanionTalkSheet, useCompanionLabel, useCompanionTalkTitle } from '@/components/companion/CompanionTalkSheet';
 import { ScriptureTapSheet } from '@/components/ScriptureTapSheet';
@@ -377,7 +375,6 @@ export default function CompanionScreen() {
   const [talkOpen, setTalkOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [putBack, setPutBack] = useState<{ text: string; at: number } | null>(null);
-  const companionTone = useCompanionLook((s) => s.tone);
   const devotionals = useUnfoldStore((s) => s.devotionals);
   const currentDevotional = useMemo(
     () => getCurrentDevotional(devotionals, currentDevotionalId),
@@ -967,7 +964,6 @@ export default function CompanionScreen() {
             toolbarSize={HEADER_COMPANION_SIZE}
             pageSize={PAGE_COMPANION_SIZE}
             drop={companionDrop}
-            light={COMPANION_TONES[companionTone].glow}
             reducedMotion={reducedMotion}
           >
             <PressScale

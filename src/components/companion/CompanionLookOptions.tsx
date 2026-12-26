@@ -56,7 +56,7 @@ export function CompanionLookOptions() {
   return (
     <View>
       <View style={styles.hero} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <CompanionAvatar size={HERO} responds greets glow={0.7} />
+        <CompanionAvatar size={HERO} responds greets />
       </View>
       <Text style={[styles.heading, { color: colors.textMuted }]}>Color</Text>
       <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Companion color">
