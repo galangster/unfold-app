@@ -79,6 +79,10 @@ jest.mock('@/lib/use-companion-chat', () => ({
   }),
 }));
 jest.mock('@/components/icons', () => ({ CrownIcon: () => null, List: () => null, NotePencil: () => null, SidebarSimpleIcon: () => null }));
+jest.mock('@/components/companion/ThinksInPlace', () => ({
+  ThinksInPlace: ({ children }: { children: React.ReactNode }) => children,
+  ThoughtProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock('@/components/companion/CompanionActionsSheet', () => ({ CompanionActionsSheet: () => null }));
 jest.mock('@/components/companion/CompanionActionCard', () => ({ CompanionActionCard: () => null }));
 jest.mock('@/components/companion/RichMessageText', () => ({ plainReply: (text: string) => text }));

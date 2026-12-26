@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react-native';
 import { AppState } from 'react-native';
+import { useCompanionLook } from '@/lib/companion-look';
 import { CompanionAvatar } from '../CompanionAvatar';
 
 const mockSetActive = jest.fn();
@@ -87,6 +88,17 @@ describe('before the picture of its shapes is there', () => {
     mockShapes = { shapes: {}, isLate: true };
     await screen.rerender(<CompanionAvatar size={66} form="star" animated={false} />);
     expect(formOf(screen)).toBe(3);
+  });
+
+  it('waits for the shape its reader chose too', async () => {
+    await act(async () => useCompanionLook.setState({ shape: 'star' }));
+    mockShapes = { shapes: null, isLate: false };
+    const screen = await render(<CompanionAvatar size={64} animated={false} />);
+    expect(formOf(screen)).toBeUndefined();
+    mockShapes = { shapes: {}, isLate: false };
+    await screen.rerender(<CompanionAvatar size={65} animated={false} />);
+    expect(formOf(screen)).toBe(3);
+    await act(async () => useCompanionLook.setState({ shape: 'pearl' }));
   });
 
   it('stays when it was there as a pearl', async () => {

@@ -1,7 +1,7 @@
 import React from 'react';
-import { ScrollView, TextInput, TouchableOpacity } from 'react-native';
+import { AccessibilityInfo, ScrollView, TextInput, TouchableOpacity } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
-import { MeetCompanion } from '../MeetCompanion';
+import { MeetCompanion, type MeetingPage } from '../MeetCompanion';
 import type { CompanionPersonality } from '@/lib/companion-personality';
 
 let mockReducedMotion = true;
@@ -52,10 +52,12 @@ jest.mock('@/hooks/useAccessibility', () => ({
   useAccessibleAnimation: () => ({ reducedMotion: mockReducedMotion }),
 }));
 jest.mock('@/components/CompanionOrb', () => ({ CompanionOrb: () => null }));
+jest.mock('@/components/companion/CompanionShaper', () => ({ CompanionShaper: () => null }));
 jest.mock('@/lib/support-clarity', () => ({
   COMPANION_INTRO_BODY: 'Companion body',
   COMPANION_NAME_LATER_HINT: 'You can change this name later in Profile.',
   COMPANION_NAME_MAX_LENGTH: 30,
+  COMPANION_SHAPE_BODY: 'Shape body',
 }));
 jest.mock('@/lib/companion-personality', () => ({
   COMPANION_PERSONALITIES: [
@@ -73,11 +75,14 @@ const colors = {
   textMuted: '#6C645B',
 } as any;
 
-function Meeting({ onContinue = jest.fn() }: { onContinue?: () => void }) {
+function Meeting({ onContinue = jest.fn(), startsOn = 'look' }: { onContinue?: () => void; startsOn?: MeetingPage }) {
+  const [page, setPage] = React.useState(startsOn);
   const [name, setName] = React.useState('');
   const [personality, setPersonality] = React.useState<CompanionPersonality>('gentle');
   return (
     <MeetCompanion
+      page={page}
+      onPageChange={setPage}
       colors={colors}
       companionName={name}
       onCompanionNameChange={setName}
@@ -97,7 +102,7 @@ describe('MeetCompanion', () => {
 
   it('keeps the selected personality and its control mounted during a text-size change', () => {
     let tree!: renderer.ReactTestRenderer;
-    act(() => { tree = renderer.create(<Meeting />); });
+    act(() => { tree = renderer.create(<Meeting startsOn="manner" />); });
     const encouraging = choices(tree)[1];
     act(() => { encouraging.props.onPress(); });
     mockFontScale = 2;
@@ -118,7 +123,17 @@ describe('MeetCompanion', () => {
     act(() => { field.props.onChangeText('Selah'); });
     expect(tree.root.findByType(TextInput).props.value).toBe('Selah');
     act(() => { field.props.onChangeText(''); });
-    act(() => { tree.root.findAllByType(TouchableOpacity).find((node) => node.props.accessibilityLabel === 'Continue')!.props.onPress(); });
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    const next = () => act(() => { tree.root.findAllByType(TouchableOpacity).find((node) => node.props.accessibilityLabel === 'Continue')!.props.onPress(); });
+    next();
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(choices(tree)).toHaveLength(2);
+    expect(announce.mock.calls).toEqual([['How should it talk with you?']]);
+    next();
+    expect(onContinue).not.toHaveBeenCalled();
+    const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    next();
+    later.mockRestore();
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
@@ -137,5 +152,19 @@ describe('MeetCompanion', () => {
     act(() => { tree.root.findByType(TextInput).props.onBlur(); });
     layout();
     expect(toEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a screen reader which page it is, also on the way back', () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+    announce.mockClear();
+    const at = (page: MeetingPage) => (
+      <MeetCompanion page={page} onPageChange={jest.fn()} colors={colors} companionName="" onCompanionNameChange={jest.fn()}
+        companionPersonality="gentle" onCompanionPersonalityChange={jest.fn()} onContinue={jest.fn()} />
+    );
+    let tree!: renderer.ReactTestRenderer;
+    act(() => { tree = renderer.create(at('manner')); });
+    expect(announce).not.toHaveBeenCalled();
+    act(() => { tree.update(at('look')); });
+    expect(announce.mock.calls).toEqual([['Meet your companion']]);
   });
 });

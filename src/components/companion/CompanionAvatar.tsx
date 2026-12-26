@@ -41,7 +41,7 @@ export interface CompanionAvatarProps {
   /** How it feels. `expression` is its resting face, and this wins over it. */
   mood?: CompanionMood;
   expression?: CompanionExpression;
-  /** What it has become. */
+  /** What it has become. Otherwise it has the shape its reader chose. */
   form?: CompanionForm;
   /** Three pearls, while it finds its words. */
   thinking?: boolean;
@@ -100,7 +100,8 @@ const ENERGY: Record<CompanionIdleStyle, number> = { calm: 0, joyful: 1, invitin
 
 export const CompanionAvatar = memo(function CompanionAvatar(props: CompanionAvatarProps) {
   const { shapes, isLate } = useShapesPicture();
-  const mustWait = !shapes && !isLate && (props.form ?? 'pearl') !== 'pearl';
+  const ownShape = useCompanionLook((look) => look.shape);
+  const mustWait = !shapes && !isLate && (props.form ?? ownShape) !== 'pearl';
   // Its own shape comes a moment later rather than after a pearl it never was. One already there stays.
   const [waits, setWaits] = useState(mustWait);
   if (waits && !mustWait) setWaits(false);
@@ -113,7 +114,7 @@ function CompanionBody({
   size,
   mood,
   expression = 'gentle',
-  form = 'pearl',
+  form,
   thinking = false,
   talking = false,
   gaze = null,
@@ -153,7 +154,7 @@ function CompanionBody({
   useEffect(() => () => clearTimeout(momentTimer.current), []);
 
   // Without the picture of the shapes there is only the pearl.
-  const wishedForm = shapes ? moment?.form ?? form : 'pearl';
+  const wishedForm = shapes ? moment?.form ?? form ?? own.shape : 'pearl';
   const wishedMood = moment?.mood ?? mood ?? (idleStyle === 'listening' ? 'listening' : expression);
   const voice = Number.isFinite(listeningLevel) ? Math.max(0, Math.min(1, listeningLevel)) : 0;
   const gazeX = gaze?.x ?? null;

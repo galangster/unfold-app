@@ -10,7 +10,7 @@ import { ACCENT_THEMES, type AccentThemeId } from '@/constants/colors';
 import { FEELINGS } from '@/constants/feelings';
 import type { CompanionForm } from '@/lib/companion-forms';
 import { referenceToRoute } from '@/lib/bible-constants';
-import type { CompanionHalo, CompanionTone } from '@/lib/companion-look';
+import { COMPANION_SHAPES, type CompanionHalo, type CompanionShape, type CompanionTone } from '@/lib/companion-look';
 import type { ActionArgs, ActionCall, CompanionActionRecord } from './types';
 import { pick, readTime } from './values';
 
@@ -47,8 +47,8 @@ const flag = (on: boolean): Rule[2] => () => ({ on });
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 const TONE_WORDS: Record<CompanionTone, readonly string[]> = {
-  pearl: ['pearl', 'white', 'cream', 'original'], honey: ['honey', 'gold', 'golden', 'yellow', 'orange'], rose: ['rose', 'pink', 'red', 'blush'],
-  sage: ['sage', 'green'], sky: ['sky', 'blue'], dusk: ['dusk', 'purple', 'lavender', 'violet'],
+  pearl: ['pearl', 'gold', 'golden', 'white', 'cream', 'original'], honey: ['honey', 'yellow', 'morning', 'lemon'], rose: ['rose', 'peach', 'orange', 'coral', 'dawn', 'pink', 'red', 'blush'],
+  sage: ['sage', 'meadow', 'green'], sky: ['sky', 'moonlight', 'blue'], dusk: ['dusk', 'evening', 'purple', 'lavender', 'violet'],
 };
 const HALO_WORDS: Record<CompanionHalo, readonly string[]> = {
   twin: ['twin', 'two', 'double'], stars: ['star', 'stars', 'starry'], laurel: ['laurel', 'laurels', 'leaf', 'leaves', 'wreath'], ring: ['ring', 'plain', 'normal', 'simple', 'original'],
@@ -59,6 +59,9 @@ const FORM_WORDS: Record<CompanionForm, readonly string[]> = {
   lamb: ['lamb', 'sheep'], lion: ['lion'], whale: ['whale', 'fish'], crown: ['crown'], boat: ['boat', 'ship', 'ark'], door: ['door'],
   pearl: ['pearl', 'yourself', 'normal', 'you'],
 };
+const SHAPE_WORDS = Object.fromEntries(COMPANION_SHAPES.map((shape) => [shape, shape === 'pearl' ? ['light', 'pearl'] : FORM_WORDS[shape]])) as Record<CompanionShape, readonly string[]>;
+const LASTING = '(?:from now on|for good|every ?day|always|all the time|forever)';
+const BECOME = '(?:(?:turn|change|transform|morph)(?: yourself)?(?: in)?(?:to)?|become|be|stay)';
 const ACCENT_WORDS = Object.fromEntries(ACCENT_THEMES.map(({ id }) => [id, [id, ...({
   gold: ['yellow', 'golden'], ocean: ['blue'], rose: ['pink'], forest: ['green'], lavender: ['purple'], ember: ['orange'], slate: ['grey', 'gray'],
 } as Record<AccentThemeId, string[]>)[id]]])) as Record<AccentThemeId, string[]>;
@@ -271,6 +274,10 @@ const RULES: Rule[] = [
   // The companion
   [re('(?:rename you(?: to)?|change your name(?: to)?|give you (?:a|the)(?: new)? name(?: of)?|name you|your (?:new )?name (?:will|should) be)(?: (.+))?'), 'companion.rename', after('name')],
   [re('(?:i(?:[\'’]ll| will| am going to|[\'’]m going to) )?call you (.+)|your (?:new )?name is (.+)'), 'companion.rename', (match) => (match[1] ? asPlainName(match[1], HOLY) : asName(match[2], HOLY))],
+  [re(`(?:be|stay) (?:yourself|normal|you) ${LASTING}|(?:from now on|always),? be (?:yourself|normal)`), 'companion.turn', () => ({ form: 'pearl' })],
+  [re(`${BECOME} (?:a|an|the) ([a-z]+)(?: shape)? ${LASTING}|(?:from now on|always),? ${BECOME} (?:a|an|the) ([a-z]+)(?: shape)?|stay (?:a|an|the) ([a-z]+)(?: shape)?`), 'companion.shape', mustName(SHAPE_WORDS)],
+  [re(`(?:change|set|make) your (?:everyday )?shape (?:(?:in)?to )?(?:a |an |the )?([a-z]+)(?: ${LASTING})?`), 'companion.shape', mustName(SHAPE_WORDS)],
+  [re('(?:change|pick|choose) your (?:everyday )?shape'), 'companion.shape'],
   [re('(?:(?:turn|change|transform|morph|shape ?shift)(?: yourself)?(?: back)?(?: in)?(?:to)?|become|be) (?:(?:a |an |the |your )+([a-z]+)|(?:in)?to ([a-z]+)|yourself|normal|you)(?: again)?(?: shape| form)?'), 'companion.turn', mustName(FORM_WORDS, 'form')],
   [re('(?:turn|change|morph|transform)(?: yourself)? into something(?: else| new)?|transform|shape ?shift|(?:do|show me) (?:a|your) (?:tricks?|transformations?)|what can you turn into'), 'companion.turn'],
   [re('(?:turn|wear|change to|change your colou?r to|make yourself|change yourself to) (?:to |into )?(?:the colou?r )?([a-z]+)(?: colou?red)?'), 'companion.tone', mustName(TONE_WORDS)],
@@ -349,7 +356,7 @@ const RULES: Rule[] = [
   [re('stop charging me|(?:get )?a refund'), 'premium.cancel'],
   [re('help with (?:the|this) app'), 'support.open'],
   [re('what can (?:this app|the app|unfold) do|(?:give me |take )?a tour(?: of (?:the app|unfold))?'), 'how.open'],
-  [re('change (?:your )?shape'), 'companion.turn'],
+  [re('change shape'), 'companion.shape'],
   [re('be (?:green|pink|purple)'), 'companion.tone', named(TONE_WORDS)],
   [re('wear (?:a |the )?(?:laurel (?:crown|wreath)|crown of laurels?)'), 'companion.halo', () => ({ value: 'laurel' })],
   [re('(?:give yourself|wear) two halos'), 'companion.halo', () => ({ value: 'twin' })],
@@ -370,6 +377,10 @@ const COURTESY = /[\s,]*(?:\b(?:please|pls)\b[\s,]*)*[.!?\s]*$/i;
  * "help me be more gentle" are about the reader, and "I want a new series" is about the app.
  */
 const APP_WORDS = /\b(?:series|devotionals?|devotion|plan|study|readings?)\b/i;
+const BECOMES = new Set(['companion.shape', 'companion.turn']);
+const ABOUT_US = /\b(?:i|we|let['’]?s)\b/i;
+/** It is spoken to, and not only thanked. */
+const TO_YOU = /(?<!\bthank )(?<!\bif )\byou(?:r|rself)?\b/i;
 const WISH_NEEDS: Record<string, RegExp> = {
   'series.new': APP_WORDS, 'series.redirect': APP_WORDS,
   'series.resume': APP_WORDS, 'premium.cancel': /\b(?:free|premium|subscription|membership)\b/i,
@@ -377,7 +388,7 @@ const WISH_NEEDS: Record<string, RegExp> = {
   'look.theme': /\b(?:mode|theme|app|screen|phone|ipad)\b/i, 'look.accent': /\b(?:accent|app)\b/i,
   'look.margins': /\b(?:pages?|readings?|side|devotionals?|bigger|larger|wide[rn]?|smaller|narrow(?:er)?|medium)\b/i,
   'bible.open': /\d|\bbible\b/i,
-  'companion.turn': /\byou\b/i, 'companion.tone': /\byour?\b/i, 'companion.manner': /\byour?\b/i, 'companion.rename': /\byour?\b/i,
+  'companion.turn': /\byou\b/i, 'companion.shape': /\byour?\b/i, 'companion.tone': /\byour?\b/i, 'companion.manner': /\byour?\b/i, 'companion.rename': /\byour?\b/i,
 };
 
 function unwrap(text: string, name: string): { words: string; how: boolean; wished: boolean } {
@@ -419,6 +430,8 @@ export function hearAction(text: string, companionName?: string | null): HeardAc
       if (wished && WISH_NEEDS[id] && !WISH_NEEDS[id].test(candidate)) continue;
       const args = read ? read(match, candidate) : {};
       if (args === null) continue;
+      // "How can I be a light every day?" is about the reader. "Let's change shape" can only be the companion.
+      if (BECOMES.has(id) && Object.keys(args).length > 0 && (how || ABOUT_US.test(whole)) && !TO_YOU.test(whole)) continue;
       return { id, ...(Object.keys(args).length > 0 ? { args } : {}), ...(how ? { offer: true } : {}) };
     }
   }
