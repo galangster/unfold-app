@@ -6,7 +6,6 @@ import Animated from 'react-native-reanimated';
 import { Spacing, Page } from '@/constants/spacing';
 import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTourSpot } from '@/hooks/useTourSpot';
@@ -32,13 +31,11 @@ interface Props {
   now: Date;
   /** Draws a ring around the reader's picture. */
   hasReadToday?: boolean;
-  /** With no series, the invitation below leads, so the streak steps aside. */
-  quiet?: boolean;
   /** Said in gold under the greeting, all through the day a reader comes back after days away. */
   kept?: string | null;
 }
 
-export function GreetingRow({ now, hasReadToday = false, quiet = false, kept = null }: Props) {
+export function GreetingRow({ now, hasReadToday = false, kept = null }: Props) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { entering } = useAccessibleAnimation();
@@ -72,9 +69,8 @@ export function GreetingRow({ now, hasReadToday = false, quiet = false, kept = n
 
       <Animated.View
         entering={entering(Arrive.soft(Delay.sm))}
-        style={{ marginLeft: Spacing['3'], flexDirection: 'row', alignItems: 'center', gap: Spacing['3'] }}
+        style={{ marginLeft: Spacing['3'] }}
       >
-        {quiet ? null : <StreakDisplay bare />}
         <View {...tourSpot}>
           <ProfileEntryButton from="home" testID="home-avatar-button" lit={hasReadToday} />
         </View>

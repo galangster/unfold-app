@@ -91,7 +91,9 @@ export function NewSeries() {
   const days = lengths.some(({ value }) => value === wanted) ? wanted : lengths[lengths.length - 1].value;
 
   // ── The land ──
-  const foot = insets.bottom + PATH_FOOT;
+  // Large text lifts the buttons, and the words beside the path stand over them.
+  const [wordFoot, setWordFoot] = useState(0);
+  const foot = Math.max(insets.bottom + PATH_FOOT, stop === 'word' ? wordFoot : 0);
   const page = usePathPage();
   const words = WORD_SETS[set];
   const spots = useMemo(() => wordSpots(page, words.length, foot), [foot, page, words.length]);
@@ -387,6 +389,7 @@ export function NewSeries() {
       {going ? null : (
         <PathFoot
           label={main.label}
+          onHeight={stop === 'word' ? setWordFoot : undefined}
           onPress={main.press}
           disabled={stop === 'tell' && !canSaveLifeContext(situation)}
           away={giving}

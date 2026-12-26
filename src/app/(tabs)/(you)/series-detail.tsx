@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, type StyleProp, type ViewStyle } from 're
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CaretRightIcon, BookOpenIcon } from '@/components/icons';
@@ -24,6 +25,7 @@ import { isPausedSeries } from '@/lib/devotional-day-access';
 import { IconSize, Spacing, Size, Page } from '@/constants/spacing';
 import { MissingContent } from '@/components/MissingContent';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { TopFade } from '@/components/ui/TopFade';
 import { Touch } from '@/lib/haptics';
 import { Type } from '@/constants/typography';
 
@@ -58,6 +60,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
   const currentDevotionalId = useUnfoldStore(s => s.currentDevotionalId);
   const premiumPolicy = usePremiumAccessPolicy();
   const now = useCalendarNow();
+  const scrollY = useSharedValue(0);
   const id = paramId ?? (chrome === 'tabRoot' ? currentDevotionalId : undefined);
   const devotional = useMemo(() => devotionals.find(d => d.id === id) ?? null, [devotionals, id]);
   const openPastSeries = useCallback(() => {
@@ -106,7 +109,8 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
         {chrome !== 'tabRoot' && <ScreenHeader onBack={handleBack} spansPages={spread !== null} right={<Text style={{ paddingLeft: Spacing[3], paddingRight: Spacing[3], flexShrink: 1, textAlign: 'right', ...Type.line.text.xs, color: colors.textMuted }}>{progress.complete ? `${progress.total} ${progress.total === 1 ? 'day' : 'days'} completed` : `${progress.read} of ${progress.total} completed`}</Text>}>
           <Text style={{ ...Type.line.text.footnote, color: colors.textMuted }}>Your library</Text>
         </ScreenHeader>}
-        <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false}
+        <View style={styles.pages}>
+        <ScrollView testID="series-detail-scroll" showsVerticalScrollIndicator={false} onScroll={({ nativeEvent }) => { scrollY.value = nativeEvent.contentOffset.y; }} scrollEventThrottle={16}
           contentContainerStyle={{ paddingHorizontal: spread ? 0 : Page.gutter, paddingTop: chrome === 'tabRoot' ? Spacing[6] : Spacing[5], paddingBottom: Spacing[32] }}>
           {chrome !== 'tabRoot' && dateLabel ? <Text style={[styles.begun, { color: colors.textMuted }, edgeStyle]}>Begun {dateLabel}</Text> : null}
           <BookOfSeasonsView key={`book-of-seasons-${layout.fontScale}`} devotional={devotional} seriesPaused={isPausedSeries(devotional, currentDevotionalId)} premiumPolicy={premiumPolicy} showAllReadings={chrome !== 'tabRoot'} spread={bookSpread} now={now} colors={colors} isDark={isDark} onOpenDay={handleDayPress}
@@ -115,6 +119,8 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
             headerAccessory={chrome === 'tabRoot' ? <ProfileEntryButton from="study" testID="study-profile-button" /> : undefined} />
           {chrome === 'tabRoot' ? <PastSeriesLink key={`book-archive-${layout.fontScale}`} onPress={openPastSeries} style={archiveStyle} /> : null}
         </ScrollView>
+        <TopFade scrollY={scrollY} />
+        </View>
       </View>
     </SafeAreaView>
   </View>;
@@ -122,6 +128,7 @@ export function SeriesArcScreen({ hostTab, chrome = 'stack' }: SeriesArcScreenPr
 export default function SeriesDetailScreen() { return <SeriesArcScreen />; }
 
 const styles = StyleSheet.create({
+  pages: { flex: 1 },
   begun: { ...Type.line.text.xs, marginBottom: Spacing['3.5'] },
   spreadEdge: { marginHorizontal: Page.gutter },
   seriesTitle: { ...Type.block.title.headline },

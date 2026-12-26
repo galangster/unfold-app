@@ -33,7 +33,6 @@ const mockTodayStoreState: Record<string, unknown> = {
   clearResumeContext: jest.fn(),
   updateUser: jest.fn(),
   updateDevotionalDays: jest.fn(),
-  streakCurrent: 0,
   streakLastReadDate: null,
   addCheckIn: jest.fn(),
   markMiddayCheckInCompleted: jest.fn(),
@@ -137,9 +136,11 @@ jest.mock('@/hooks/useAdaptiveLayout', () => ({
 
 jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => false }));
 let mockDevotionalCardProps: Record<string, unknown> | null = null;
+let mockCardTypesDrawn: string[] = [];
 jest.mock('@/components/home/DevotionalCard', () => ({
   DevotionalCard: (props: Record<string, unknown>) => {
     mockDevotionalCardProps = props;
+    mockCardTypesDrawn.push((props.state as { type: string }).type);
     return null;
   },
 }));
@@ -153,8 +154,6 @@ jest.mock('@/components/home/TodayCardStack', () => ({
 }));
 jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
 jest.mock('@/components/home/BentoGrid', () => ({ BentoGrid: () => null }));
-jest.mock('@/components/StreakBox', () => ({ StreakBox: () => null }));
-jest.mock('@/components/StreakCelebration', () => ({ StreakCelebration: () => null }));
 let mockCheckInSheetProps: Record<string, unknown> | null = null;
 let mockCheckInSheetMounts = 0;
 jest.mock('@/components/CheckInSheet', () => ({
@@ -920,11 +919,22 @@ describe('Today app-kill recovery while the server cannot be reached', () => {
     expect(mockRouterReplace).toHaveBeenCalledWith({ pathname: '/generating' });
   });
 
+  it('never says a series is being written for a job the reader left for new answers', async () => {
+    mockMmkvItems.set(INFLIGHT_GENERATION_JOB_KEY, JSON.stringify({ ...record, superseded: true }));
+    mockCardTypesDrawn = [];
+    await renderToday();
+
+    expect(new Set(mockCardTypesDrawn)).toEqual(new Set(['empty']));
+    expect(mockPollJobStatus).not.toHaveBeenCalled();
+  });
+
   it('asks again when the reader returns while the first check is still out', async () => {
     mockPollJobStatus.mockImplementationOnce(() => new Promise(() => {}));
+    mockCardTypesDrawn = [];
     await renderToday();
     expect(mockPollJobStatus).toHaveBeenCalledTimes(1);
-    expect(cardProps().state.type).toBe('empty');
+    // A series is being written, so the page never offers to begin one.
+    expect(new Set(mockCardTypesDrawn)).toEqual(new Set(['preparing']));
 
     await foreground();
 

@@ -235,7 +235,7 @@ describe('dismissible Today/Home surfaces', () => {
     {
       name: 'premium nudge',
       label: 'Dismiss premium invitation stack card',
-      card: stackCardFixture({ id: 'today-stack-premium-streak-freeze', kind: 'premium-nudge', priority: 50, title: 'Grace for missed days', dismissAccessibilityLabel: 'Dismiss premium invitation stack card' }),
+      card: stackCardFixture({ id: 'today-stack-premium-journey-completion', kind: 'premium-nudge', priority: 50, title: 'Open another personal series', dismissAccessibilityLabel: 'Dismiss premium invitation stack card' }),
     },
   ])('calls the TodayCardStack inline X callback for migrated $name cards', ({ label, card }) => {
     const onDismiss = jest.fn();
@@ -282,18 +282,18 @@ describe('dismissible Today/Home surfaces', () => {
     expect(style.elevation).toBeUndefined();
   });
 
-  it('wires the production Today stack under the hero and above Daily rhythm only', () => {
+  it('wires the production Today stack under the hero and above the way to everything else', () => {
     const sourcePath = path.join(__dirname, '..', '..', '..', 'app', '(tabs)', '(today)', 'index.tsx');
     const source = fs.readFileSync(sourcePath, 'utf8');
     const renderStart = source.indexOf('<GreetingRow');
     const renderSource = source.slice(renderStart);
     const heroIndex = renderSource.indexOf('<DevotionalCard');
     const stackIndex = renderSource.indexOf('<TodayCardStack');
-    const streakIndex = renderSource.indexOf('<StreakBox');
+    const bentoIndex = renderSource.indexOf('<BentoGrid');
 
     expect(heroIndex).toBeGreaterThan(-1);
     expect(stackIndex).toBeGreaterThan(heroIndex);
-    expect(streakIndex).toBeGreaterThan(stackIndex);
+    expect(bentoIndex).toBeGreaterThan(stackIndex);
     expect(renderSource).not.toContain('slotType={');
     expect(renderSource).not.toContain('<RememberThisCard');
     expect(renderSource).not.toContain('day1ReviewWrapper');
@@ -330,11 +330,9 @@ describe('dismissible Today/Home surfaces', () => {
 
     expect(homeSource).toContain('const TODAY_RELATIONSHIP_SPACING = {');
     expect(homeSource).toContain("heroToOptionalStack: Spacing['5']");
-    expect(homeSource).toContain("heroToRhythm: Spacing['5']");
-    expect(homeSource).toContain("optionalStackToRhythm: Spacing['4']");
-    expect(homeSource).toContain("rhythmToBento: Spacing['3']");
-    expect(homeSource).toContain('hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero');
-    expect(homeSource).toContain('style={styles.bentoWrapper}');
+    expect(homeSource).toContain("heroToBento: Spacing['5']");
+    expect(homeSource).toContain("optionalStackToBento: Spacing['4']");
+    expect(homeSource).toContain('hasOptionalTodayStack ? styles.bentoAfterOptionalStack : styles.bentoAfterHero');
     expect(homeSource).toContain('const activeCurrentDayData = currentDevotional?.days.find');
     expect(homeSource).toContain('hasReadToday && activeCurrentDayData && !activeCurrentDayData.isRead');
     expect(bentoSource).not.toContain('marginTop: Spacing');

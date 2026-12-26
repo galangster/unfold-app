@@ -117,19 +117,6 @@ export const PLACE_ACTIONS: CompanionActionDefinition[] = [
       };
     },
   },
-  place({ id: 'streak.open', group: 'you', icon: 'fire', title: 'My streak', example: 'Show my streak' }, 'Every one of those days counts.', { pathname: '/streak-settings' }, { form: 'flame' }),
-  {
-    id: 'streak.weekends', group: 'you', icon: 'fire', title: 'Rest on weekends', example: 'Let my streak rest on weekends',
-    run: ({ on }) => {
-      const { streakWeekendAmnesty, toggleWeekendAmnesty } = useUnfoldStore.getState();
-      const next = on !== false;
-      if (streakWeekendAmnesty !== next) toggleWeekendAmnesty();
-      return {
-        state: 'done', title: 'Weekend rest', detail: next ? 'On' : 'Off', text: next ? 'Weekends won’t break your streak.' : 'Weekends count again.',
-        undo: { id: 'streak.weekends', args: { on: streakWeekendAmnesty } }, reaction: 'nod',
-      };
-    },
-  },
   place({ id: 'doors.open', group: 'readings', icon: 'compass', title: 'See what’s next', example: 'What should I read next?' }, 'Five doors, picked for you.', { pathname: '/doors' }, { mood: 'wonder' }),
   place({ id: 'year.open', group: 'you', icon: 'sun', title: 'The church year', example: 'Show me the church year' }, 'Here’s the year, from today.', { pathname: '/year' }, { form: 'sun', mood: 'wonder' }),
   place({ id: 'story.open', group: 'you', icon: 'spark', title: 'See my story so far', example: 'Show my story' }, 'Look how far you’ve come.', { pathname: '/unfolded' }, { form: 'star', mood: 'wonder' }),

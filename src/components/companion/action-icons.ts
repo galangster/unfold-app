@@ -6,7 +6,6 @@ import {
   ClockIcon,
   CompassIcon,
   CrownIcon,
-  FireIcon,
   GearSixIcon,
   GiftIcon,
   HandsPrayingIcon,
@@ -59,6 +58,5 @@ export const ACTION_ICONS: Record<ActionIcon, typeof BellIcon> = {
   share: ShareNetworkIcon,
   crown: CrownIcon,
   clock: ClockIcon,
-  fire: FireIcon,
   user: UserIcon,
 };

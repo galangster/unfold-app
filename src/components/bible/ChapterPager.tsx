@@ -172,7 +172,7 @@ export function ChapterPager({ ref, number, width, onTurn, peeks, onPeeked, rend
     <GestureDetector gesture={pan}>
       <View style={styles.stack} collapsable={false}>
         {pages.map((page) => (
-          <Page key={page} number={page} at={at} width={width} active={page === number}>
+          <Page key={page} number={page} at={at} active={page === number}>
             {renderPage({ number: page, active: page === number, settled: settled && page === number, scrollGesture: gestureFor(page) })}
           </Page>
         ))}
@@ -181,10 +181,9 @@ export function ChapterPager({ ref, number, width, onTurn, peeks, onPeeked, rend
   );
 }
 
-function Page({ number, at, width, active, children }: {
+function Page({ number, at, active, children }: {
   number: number;
   at: SharedValue<number>;
-  width: number;
   active: boolean;
   children: React.ReactNode;
 }) {
@@ -192,9 +191,8 @@ function Page({ number, at, width, active, children }: {
   const { light, mode } = useLight();
   const placed = useAnimatedStyle(() => {
     const away = number - at.value;
-    return {
-      transform: [{ translateX: away >= 0 ? away * width : away * width * BENEATH_TRAVEL }],
-    };
+    // Shares of its own width, so a page beside this one is off the screen from the first frame after the phone unfolds.
+    return { transform: [{ translateX: `${(away >= 0 ? away : away * BENEATH_TRAVEL) * 100}%` }] };
   });
   const beneath = useAnimatedStyle(() => {
     const away = number - at.value;

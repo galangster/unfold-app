@@ -75,7 +75,6 @@ async function seed(hasBaseline = true) {
       createdAt: CREATED, updatedAt: CREATED }],
     journalEntries: hasBaseline ? [row] : [],
     nudgeShownThisSession: true,
-    streakJustReset: true,
   } as never);
   await boot.flushUnfoldStorePersistAsync();
   const baselineDisk = mockDisk.get(STORE_KEY)!;
@@ -289,7 +288,6 @@ it('keeps the existing persistence envelope and excludes session-only fields', a
   const persisted = JSON.parse(mockDisk.get(STORE_KEY)!);
   expect(persisted.version).toBe(44);
   expect(persisted.state).not.toHaveProperty('nudgeShownThisSession');
-  expect(persisted.state).not.toHaveProperty('streakJustReset');
   expect(await boot.flushUnfoldStorePersistAsync()).toBe(false);
   expectRecovered(coldBoot(), snapshot);
 });

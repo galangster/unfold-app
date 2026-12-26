@@ -107,7 +107,7 @@ describe('generateDevotional on a 429', () => {
 });
 
 describe('the writing model', () => {
-  it('asks the backend for Sonnet 5.5, not the model before it', async () => {
+  it('asks the backend for the writer model, not an older one', async () => {
     const fetchMock = mockBackend(429, {
       error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again in 30 seconds.', retryAfter: 30 },
     });

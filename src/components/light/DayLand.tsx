@@ -85,10 +85,11 @@ const Stone = memo(function Stone({ block, lit }: { block: Block; lit: Lit }) {
  * is left of its light. `over` starts there, `still` holds the lines where they
  * are, and `quiet` is how Today remembers a day: the land alone, faint.
  */
-export const DayLand = memo(function DayLand({ name, width, height, above = 0, over = false, still = false, hurried = false, quiet = false, touches }: {
+export const DayLand = memo(function DayLand({ name, width, column = width, height, above = 0, over = false, still = false, hurried = false, quiet = false, touches }: {
   name: LandName;
   /** The sky it stands in, as `DaySky` has it. */
   width: number;
+  column?: number;
   height: number;
   above?: number;
   /** The sun has long been a star: no scene is played, and only the lines go on. */
@@ -102,7 +103,7 @@ export const DayLand = memo(function DayLand({ name, width, height, above = 0, o
 }) {
   const { colors, isDark } = useTheme();
   const { light } = useLight();
-  const { horizon, clear } = skyGeometry(width, height, above);
+  const { horizon, clear } = skyGeometry(width, height, above, column);
   const tall = above + height;
   const deep = tall - horizon;
   const effect = landEffect(name);
