@@ -25,13 +25,13 @@ export function EveryDoor({ onChoose, onBack }: { onChoose: (index: number) => v
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { entering, exiting } = useAccessibleAnimation();
-  const across = Math.min(width, 2 * Measure.page) - 2 * Page.gutter;
+  const across = Math.min(width - insets.left - insets.right, 2 * Measure.page) - 2 * Page.gutter;
   const columns = Math.max(3, Math.min(6, Math.floor(across / ABOUT)));
   const each = Math.floor(across / columns);
   return (
     <Animated.View entering={entering(Arrive.page())} exiting={exiting(Leave.quick())} accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <ScreenHeader onBack={onBack} spansPages />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing[8] }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: insets.bottom + Spacing[8] }}>
         <View style={[styles.page, { width: each * columns }]}>
           <Text accessibilityRole="header" style={[Typography.onboardingHeadline, styles.title, { color: colors.text }]}>Every door</Text>
           <View style={styles.grid}>
