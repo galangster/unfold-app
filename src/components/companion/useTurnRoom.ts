@@ -13,7 +13,7 @@ import { roomForReply } from '@/lib/companion-turn-room';
 interface Options {
   messages: readonly CompanionMessage[];
   conversationId: string | null;
-  /** What the page already keeps clear at its foot, which the keyboard covers first. */
+  /** What the page already keeps clear at its foot, which the keyboard covers first. It grows while a reading is heard. */
   foot: number;
   /** The field grows while the reader writes. The room waits until they send. */
   writing: boolean;
@@ -45,6 +45,7 @@ export function useTurnRoom({ messages, conversationId, foot, writing }: Options
   const reply = turn.length > 1 ? turn[turn.length - 1] : null;
 
   const { width, height: windowHeight } = useWindowDimensions();
+  // Measured with the foot, so when the foot changes the room follows in the same step, also while the reader writes.
   const [page, setPage] = useState({ height: 0, width: 0, windowHeight: 0 });
   const [keyboard, setKeyboard] = useState(0);
   const keyboardRef = useRef(0);
@@ -69,7 +70,7 @@ export function useTurnRoom({ messages, conversationId, foot, writing }: Options
   // Android resizes the page for its keyboard, which looks no different here from a field that grew.
   const waits = writing && Platform.OS === 'ios';
   const onPageLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
-    const height = layout.height + keyboardRef.current;
+    const height = layout.height + keyboardRef.current + foot;
     setPage((now) => {
       const turned = now.width !== width || now.windowHeight !== windowHeight;
       if (!turned && (waits || Math.abs(now.height - height) < 1)) return now;
@@ -95,7 +96,7 @@ export function useTurnRoom({ messages, conversationId, foot, writing }: Options
   const replyHeight = reply ? heightOf(reply) : 0;
   const room = sent
     ? roomForReply({
-      page: page.height,
+      page: page.height - foot,
       keyboard,
       // Until something answers, the message has the page to itself.
       message: reply ? heightOf(sent) : 0,

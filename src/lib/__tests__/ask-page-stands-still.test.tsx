@@ -119,6 +119,8 @@ jest.mock('@/components/companion/CompanionDrawer', () => ({
 
 // eslint-disable-next-line import/first
 import CompanionScreen from '@/app/(tabs)/(ask)/index';
+// eslint-disable-next-line import/first
+import { useFloatingFloor } from '@/lib/floating-floor';
 
 const PAGE = 600;
 const say = (id: string, role: Message['role'], timestamp = Date.now()): Message => ({ id, role, content: id, status: 'complete', timestamp });
@@ -223,6 +225,19 @@ describe('Ask page while a message is answered', () => {
     layOut(page, PAGE + 300);
     expect(rowOf(answer()).props.style?.minHeight).toBe(PAGE + 300 - 16 - 84);
     expect(scrolls.mock.calls).toEqual([[{ offset: 0, animated: false }]]);
+  });
+
+  it('keeps the message at the top when the bar of a reading comes and goes', () => {
+    measure(answer(), 100);
+    const room = () => rowOf(answer()).props.style!.minHeight;
+    const before = room();
+    scrolls.mockClear();
+    act(() => useFloatingFloor.setState({ voice: 60 }));
+    expect(room()).toBeLessThanOrEqual(before - 60);
+    expect(scrolls.mock.calls).toEqual([[{ offset: 0, animated: false }]]);
+    act(() => useFloatingFloor.setState({ voice: 0 }));
+    expect(room()).toBe(before);
+    expect(scrolls.mock.calls).toEqual([[{ offset: 0, animated: false }], [{ offset: 0, animated: false }]]);
   });
 
   it('leaves a reader who is among older messages without a finger on the page', () => {

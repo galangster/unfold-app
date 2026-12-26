@@ -25,9 +25,9 @@ function setup(messages: CompanionMessage[], conversationId: string | null = 'ch
     return { remove: () => heard.delete(name) };
   }) as never);
   let turn!: ReturnType<typeof useTurnRoom>;
-  let props = { messages, conversationId, writing: false };
+  let props = { messages, conversationId, writing: false, foot: FOOT };
   function Harness(given: typeof props) {
-    turn = useTurnRoom({ ...given, foot: FOOT });
+    turn = useTurnRoom(given);
     return null;
   }
   let tree: { update: (element: React.ReactElement) => void };
@@ -114,6 +114,23 @@ describe('useTurnRoom', () => {
     const { room } = chat.now();
     chat.show({ writing: true });
     chat.page(PAGE - 60);
+    expect(chat.now().room).toBe(room);
+  });
+
+  it('makes way for a reading that is heard, also one that begins or ends while the reader writes', () => {
+    const chat = setup(before);
+    chat.say(100, { messages: [...before, question, answer] });
+    const { room } = chat.now();
+    chat.show({ writing: true });
+    chat.show({ foot: FOOT + 70 });
+    expect(chat.now().room).toBe(room - 70);
+    chat.page(PAGE - 70);
+    chat.show({ writing: false });
+    expect(chat.now().room).toBe(room - 70);
+    chat.show({ foot: FOOT });
+    expect(chat.now().room).toBe(room);
+    // The page has the room back by now, which must not count twice.
+    chat.page(PAGE);
     expect(chat.now().room).toBe(room);
   });
 
