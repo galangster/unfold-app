@@ -67,6 +67,7 @@ const SCREENS: Record<string, string | null> = {
   reveal: null,
   // Not open to readers yet.
   meditate: null,
+  listen: null,
   // The way in, before there is anything to ask about.
   index: null,
 };

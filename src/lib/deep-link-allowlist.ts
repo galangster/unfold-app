@@ -193,6 +193,7 @@ export const EXTERNAL_ROUTE_BLOCKLIST: ReadonlySet<string> = new Set([
   '/day-menu', // in-reader sheet that needs reader context
   // Guided meditation, not open to readers yet
   '/meditate',
+  '/listen', // a reading read aloud, over the page it belongs to
   '/method', // a study method over the reading it belongs to
   '/qa-ambient-sound', // Future sound QA; explicit in-app entry only
   '/new-series', // Today's New Series runs the creation gate and the end-series confirm first
