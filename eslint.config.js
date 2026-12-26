@@ -283,4 +283,10 @@ module.exports = defineConfig([
     rules: { "unfold/type-presets": "off" },
   },
   ...pluginQuery.configs["flat/recommended"],
+  {
+    // TypeScript already refuses a name that `import * as X` doesn't have. The
+    // rule asks again, and took half of the time of the whole lint.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: { "import/namespace": "off" },
+  },
 ]);
