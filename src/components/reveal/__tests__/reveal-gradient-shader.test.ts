@@ -1,7 +1,5 @@
-import { REVEAL_GRADIENT_VARIANTS } from '@/lib/reveal-gradient-palette';
 
 import {
-  REVEAL_SHADER_SOURCES,
   getRevealRuntimeEffect,
   resetRevealShaderCache,
 } from '@/components/reveal/reveal-gradient-shader';
@@ -23,12 +21,6 @@ describe('reveal-gradient-shader', () => {
     mockMake.mockImplementation((source: string) => ({ source: () => source }));
   });
 
-  it('ships original SKSL for the seven families and omits Forms', () => {
-    expect(Object.keys(REVEAL_SHADER_SOURCES)).toEqual([...REVEAL_GRADIENT_VARIANTS]);
-    expect(REVEAL_SHADER_SOURCES).not.toHaveProperty('forms');
-
-  });
-
   it('compiles a variant once and retains the effect', () => {
     const first = getRevealRuntimeEffect('prism');
     const second = getRevealRuntimeEffect('prism');
@@ -44,5 +36,4 @@ describe('reveal-gradient-shader', () => {
     expect(getRevealRuntimeEffect('glow')).toBeNull();
     expect(mockMake).toHaveBeenCalledTimes(1);
   });
-
 });

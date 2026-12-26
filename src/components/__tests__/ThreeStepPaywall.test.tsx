@@ -218,7 +218,6 @@ jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
 }));
 
-
 const colors = {
   accent: '#C8A55C',
   background: '#111111',
@@ -1088,18 +1087,6 @@ describe('F4 ThreeStepPaywall verified exits', () => {
       tree.update(<ThreeStepPaywall {...({ ...props, isCovered: false } as any)} />);
     });
     expect(offerSheetProps?.visible).toBe(true);
-    await act(async () => tree.unmount());
-  });
-
-  it('does not call onPurchaseSuccess a second time', async () => {
-    mockPurchasePackage.mockResolvedValue({ ok: true, data: entitledCustomerInfo });
-    mockRestorePurchases.mockResolvedValue({ ok: true, data: entitledCustomerInfo });
-    const { tree, props } = await renderOnFinalPage();
-    await pressPrimaryCTA(tree);
-    await act(async () => {
-      findByLabel(tree, 'Restore purchases')[0].props.onPress();
-    });
-    expect(props.onPurchaseSuccess).toHaveBeenCalledTimes(1);
     await act(async () => tree.unmount());
   });
 

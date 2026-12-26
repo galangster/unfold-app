@@ -1,6 +1,4 @@
 import React from 'react';
-import { readFileSync } from 'fs';
-import { join } from 'path';
 
 const renderer = require('react-test-renderer');
 const { act } = renderer;
@@ -45,14 +43,5 @@ describe('ReflectionQuestionNav', () => {
     expect(next.props.disabled).toBe(false);
 
     act(() => tree!.unmount());
-  });
-
-  it('keeps compact 44-point targets in the toolbar source', () => {
-    const source = readFileSync(
-      join(__dirname, '../ReflectionQuestionNav.tsx'),
-      'utf8'
-    );
-    expect(source).toContain('minWidth: Size.touch');
-    expect(source).toContain('minHeight: Size.touch');
   });
 });

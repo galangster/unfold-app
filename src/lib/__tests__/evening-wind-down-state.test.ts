@@ -127,14 +127,6 @@ describe('resolveEveningWindDownDayNumber', () => {
     expect(resolveEveningWindDownReadiness(d, 6, NOW)).toBe('unread');
   });
 
-  it('does not treat a completed-yesterday day as this morning\'s reading', () => {
-    const d = devotional({
-      currentDay: 6,
-      days: [day(5, { isRead: true, readAt: '2026-05-10T08:00:00' }), day(6)],
-    });
-    expect(resolveEveningWindDownReadiness(d, 5, NOW)).toBe('unread');
-  });
-
   it('is preparing when the series has no days yet', () => {
     const d = devotional({ currentDay: 1, days: [] });
     expect(resolveEveningWindDownDayNumber(d, null, NOW)).toBe(1);

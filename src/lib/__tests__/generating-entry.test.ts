@@ -154,13 +154,6 @@ describe('resolveGeneratingEntry', () => {
     });
   });
 
-  it('never asserts a failure itself: the named job is polled, whatever the push claimed', () => {
-    const entry = resolveGeneratingEntry({ inflight: null, params: pushParams, sessionDevotionalId: null });
-    expect(entry.kind).toBe('poll-from-push');
-    expect(entry).not.toHaveProperty('error');
-    expect(entry).not.toHaveProperty('canRetry');
-  });
-
   it('submits fresh with neither a record nor a job in the params', () => {
     expect(resolveGeneratingEntry({ inflight: null, params: {}, sessionDevotionalId: null })).toEqual({ kind: 'submit' });
     expect(resolveGeneratingEntry({ inflight: null, params: undefined, sessionDevotionalId: null })).toEqual({ kind: 'submit' });

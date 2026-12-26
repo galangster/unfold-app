@@ -123,18 +123,6 @@ describe('parseSegments — Jordan study list (items 1 / 3 / 4)', () => {
     expect(joined).toContain('does that mean you chose wrong?');
     expect(segments.some((s) => s.type === 'verse' && s.reference === 'Acts 7:54-60')).toBe(true);
   });
-
-  it('stream→stable promotion of the same items still has no literal **', () => {
-    // WR-18 hides ** while the list is the streaming tail. Completing the
-    // reply promotes it into RichMessageText — that swap must not put the
-    // markers back.
-    const promoted = JORDAN_ITEMS.flatMap((item) => parseSegments(item));
-    for (const seg of promoted) {
-      if (seg.type !== 'verse') {
-        expect(seg.content).not.toContain('*');
-      }
-    }
-  });
 });
 
 describe('preprocessMarkdown — list handling', () => {

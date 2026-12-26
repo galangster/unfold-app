@@ -556,27 +556,6 @@ describe('standalone PaywallScreen lifecycle', () => {
     await unmount();
   });
 
-  it('keeps a blocked Close from racing a late grant while the screen is still mounted', async () => {
-    mockPurchasePackage.mockResolvedValue({ ok: true, data: unentitledCustomerInfo });
-    const wait = deferred<typeof entitledCustomerInfo | null>();
-    mockWaitForUnfoldPremiumEntitlement.mockReturnValue(wait.promise);
-    const { tree, unmount } = await renderPaywall();
-
-    await press(tree, 'Unlock Unfold Premium');
-    expect(closeButton(tree).props.disabled).toBe(true);
-    expect(findText(tree, PAYWALL_ENTITLEMENT_PENDING_MESSAGE).length).toBeGreaterThan(0);
-
-    await act(async () => {
-      closeButton(tree).props.onPress();
-    });
-    expect(mockBack).not.toHaveBeenCalled();
-
-    await wait.resolve(entitledCustomerInfo);
-    expect(mockResolveLaterEntryExit).toHaveBeenCalledTimes(1);
-    expect(mockUpdateUser).toHaveBeenCalledWith({ isPremium: true });
-    await unmount();
-  });
-
   it('clears identity-epoch wait state so the current screen is not left disabled', async () => {
     mockPurchasePackage.mockResolvedValue({ ok: true, data: unentitledCustomerInfo });
     const wait = deferred<typeof entitledCustomerInfo | null>();

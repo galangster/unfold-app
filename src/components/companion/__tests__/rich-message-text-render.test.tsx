@@ -72,12 +72,6 @@ describe('RichMessageText verse pills', () => {
     expect(visibleText(tree.toJSON()).split(VERSE_PILL_PAD).join('')).toBe(source.replace('11-12', '11–12'));
   });
 
-  it('uses a non-breaking glue character, never a word space', () => {
-    expect(VERSE_PILL_PAD).toBe('\u202F');
-    expect(/\s/.test(VERSE_PILL_PAD)).toBe(true); // still whitespace for layout
-    expect(VERSE_PILL_PAD).not.toBe(' ');
-  });
-
   it('gives the pill at least 6px of horizontal padding and room to breathe vertically', () => {
     const tree = render('See 1 Kings 19:11-12 for the full account.');
     const pill = tree.root

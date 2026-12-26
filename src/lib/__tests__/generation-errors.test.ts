@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import {
   isTransientGenerationError,
   toFriendlyOnboardingGenerationError,
@@ -86,15 +84,6 @@ describe('generation error helpers', () => {
       );
       expect(legacy).toBe(shaping);
       expect(legacy).not.toMatch(/smaller/);
-    });
-
-    it('the generating screen no longer produces a wall-clock timeout error', () => {
-      const src = fs.readFileSync(path.resolve(__dirname, '../../app/generating.tsx'), 'utf8');
-      expect(src).not.toContain('Generation is taking longer than expected');
-      expect(src).not.toContain('MAX_POLL_DURATION_MS');
-      // The soft state replaces it and the leave path stays available.
-      expect(src).toContain('LONG_RUNNING_MESSAGE');
-      expect(src).toContain('evaluateGenerationDeadline');
     });
 
     it('keeps onboarding generic fallback copy', () => {

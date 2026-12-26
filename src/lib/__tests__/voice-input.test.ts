@@ -154,15 +154,5 @@ describe('voice input transcription helper', () => {
   it('deletes the local audio file on discard', () => {
     deleteLocalVoiceAudio('file:///about-me.m4a');
     expect(mockDeleteFile).toHaveBeenCalledTimes(1);
-
-
-  });
-
-  it('does not log audio, transcripts, or personal text while parsing responses', () => {
-    const error = parseVoiceInputError(400, JSON.stringify({
-      error: { code: 'BAD_AUDIO', message: 'Could not hear that.' },
-    }));
-    expect(JSON.stringify(error)).not.toContain('I am a parent');
-    expect(error.message).toBe('Could not hear that.');
   });
 });

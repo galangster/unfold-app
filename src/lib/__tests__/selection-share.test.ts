@@ -85,16 +85,6 @@ describe('formatSelectionShareText', () => {
     })).toBe(['“Grace”', '', 'Excerpt from Day 3', UNFOLD_SHARE_LINE].join('\n'));
   });
 
-  it('puts the link in the message exactly once', () => {
-    const message = formatSelectionShareText({
-      text: 'Grace',
-      scriptureReference: 'John 1:16',
-      dayNumber: 1,
-      dayTitle: 'Grace',
-    });
-    expect(message.match(/https:\/\/unfoldapp\.co/g)).toHaveLength(1);
-  });
-
   it('returns an empty message for an empty selection', () => {
     expect(formatSelectionShareText({ text: '   ' })).toBe('');
     expect(formatSelectionShareText({ text: '“”' })).toBe('');

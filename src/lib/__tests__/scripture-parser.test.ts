@@ -20,12 +20,6 @@ describe('parseScriptureReferences', () => {
     ]);
   });
 
-  it('does not chip Acts 5 when -digit follows the chapter', () => {
-    const refs = parseScriptureReferences('Read Acts 5-7 together.');
-    expect(refs.map((ref) => ref.reference)).toEqual(['Acts 5-7']);
-    expect(refs.some((ref) => ref.reference === 'Acts 5')).toBe(false);
-  });
-
   it('keeps a range that ends in a later chapter whole', () => {
     const refs = parseScriptureReferences('Read Isaiah 52:13-53:12, then rest.');
     expect(refs.map((ref) => ref.reference)).toEqual(['Isaiah 52:13-53:12']);

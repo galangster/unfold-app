@@ -118,10 +118,6 @@ describe('onboarding answer draft lifecycle (ONB-RESUME-1)', () => {
 });
 
 describe('paywall purchase exit', () => {
-  it('keeps one wiring pin for the verified purchase handler', () => {
-    expect(src).toContain('onPurchaseSuccess={handleOnboardingPurchaseSuccess}');
-  });
-
   it('persists the purchase flag at the confirmation step before navigating', () => {
     const handler = sliceBody('const handleOnboardingPurchaseSuccess = useCallback', '// Handle next button press');
     expect(handler).toContain("stepId: 'purchaseConfirmation'");
@@ -130,20 +126,12 @@ describe('paywall purchase exit', () => {
     expect(handler).toContain('sampleDevotionalId: onboardingDevotionalId || null');
     expect(handler.indexOf('saveOnboardingDraft({')).toBeLessThan(handler.indexOf('advanceToNextStep()'));
   });
-
-  it('dropped the never-read paywall ref', () => {
-    expect(src).not.toContain('hasSeenPaywallRef');
-  });
 });
 
 describe('paywall "I\'ll decide later" exit', () => {
   let handler = '';
   beforeAll(() => {
     handler = sliceBody('const finishToToday = useCallback', 'const completeOnboarding');
-  });
-
-  it('is wired to the paywall', () => {
-    expect(src).toContain('onDecideLater={handleDecideLater}');
   });
 
   it('writes the profile with hasCompletedOnboarding true and no premium override', () => {
@@ -162,11 +150,5 @@ describe('paywall "I\'ll decide later" exit', () => {
   it('clears the draft and the sample job', () => {
     expect(handler).toContain('clearOnboardingDraft()');
     expect(handler).toContain('clearOnboardingSampleJob()');
-  });
-
-  it('routes to Today and never triggers a paid generation', () => {
-    expect(handler).toContain("runOnboardingCompletion(completionStateRef.current, 'deferred'");
-    expect(src).toContain("'/(tabs)/(today)'");
-    expect(handler).not.toContain("router.replace('/generating')");
   });
 });

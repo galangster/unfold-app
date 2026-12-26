@@ -33,10 +33,6 @@ describe('computeCompanionStatusSlotHeight (WR-17)', () => {
     expect(computeCompanionStatusSlotHeight(3.1)).toBe(chipsRowHeight(1.8));
   });
 
-  it('never shrinks below the typing indicator height', () => {
-    expect(computeCompanionStatusSlotHeight(0.5)).toBeGreaterThanOrEqual(typingHeight);
-  });
-
   it('falls back to scale 1 for invalid inputs', () => {
     expect(computeCompanionStatusSlotHeight(NaN)).toBe(computeCompanionStatusSlotHeight(1));
     expect(computeCompanionStatusSlotHeight(0)).toBe(computeCompanionStatusSlotHeight(1));

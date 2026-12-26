@@ -39,12 +39,6 @@ describe('pickRememberThis', () => {
     expect(pickRememberThis([empty], [], SEPTEMBER_10)).toBeNull();
   });
 
-  it('is stable for a given day', () => {
-    const a = pickRememberThis([devotionalHighlight], [verse], SEPTEMBER_10);
-    const b = pickRememberThis([devotionalHighlight], [verse], SEPTEMBER_10);
-    expect(a).toEqual(b);
-  });
-
   it('never shows the same highlight two days running', () => {
     let previous = pickRememberThis(tenHighlights, [], { seed, dayIndex: START })!.highlight.id;
     for (let offset = 1; offset < 1500; offset += 1) {

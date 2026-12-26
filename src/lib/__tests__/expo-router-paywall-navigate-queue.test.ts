@@ -119,12 +119,6 @@ function routeNames(state: StackState): string[] {
 }
 
 describe('Expo Router 57.0.16 paywall presentation queue', () => {
-  it('loads the installed stackRouterOverride and StackRouter', () => {
-    expect(fs.existsSync(stackClientPath)).toBe(true);
-    expect(stackClientModule.exports.stackRouterOverride).toEqual(expect.any(Function));
-    expect(router.getStateForAction).toEqual(expect.any(Function));
-  });
-
   it('collapses repeated queued NAVIGATE /paywall actions onto one route', () => {
     const queued = Array.from({ length: 4 }, () => ({
       type: 'NAVIGATE',

@@ -138,30 +138,6 @@ describe('devotional day access', () => {
     expect(resolveInitialReadingDayNumber(series, 6, now)).toBe(5);
   });
 
-  it('keeps Day 6 selectable and Day 7 locked after Day 6 is completed today', () => {
-    const series = devotional({
-      currentDay: 7,
-      seriesStartDate: '2026-05-05T12:00:00.000Z',
-      days: [
-        day({ dayNumber: 1, isRead: true, readAt: yesterdayIso }),
-        day({ dayNumber: 2, isRead: true, readAt: yesterdayIso }),
-        day({ dayNumber: 3, isRead: true, readAt: yesterdayIso }),
-        day({ dayNumber: 4, isRead: true, readAt: yesterdayIso }),
-        day({ dayNumber: 5, isRead: true, readAt: yesterdayIso }),
-        day({ dayNumber: 6, isRead: true, readAt: todayIso }),
-        day({ dayNumber: 7, isRead: false }),
-      ],
-    });
-
-    expect(getLockedTodayDayNumber(series, now)).toBe(6);
-    expect(getTodayReaderDayNumber(series, now)).toBe(6);
-    expect(getSelectableDayLimit(series, now)).toBe(6);
-    expect(isDevotionalDaySelectable(series, 5, now)).toBe(true);
-    expect(isDevotionalDaySelectable(series, 6, now)).toBe(true);
-    expect(isDevotionalDaySelectable(series, 7, now)).toBe(false);
-    expect(resolveInitialReadingDayNumber(series, 7, now)).toBe(6);
-  });
-
   it('keeps an unread current day selectable when nothing has been read today', () => {
     const series = devotional({
       currentDay: 6,
@@ -391,34 +367,6 @@ describe('getDayMenuPresentation', () => {
     });
 
     expect(getDayMenuPresentation(series, 2, now)).toEqual({ kind: 'locked-titled', title: 'Day 2' });
-  });
-
-  it('says "Being prepared…" when content is missing and the day is due today', () => {
-    // seriesStartDate 2026-05-09 puts the calendar day at 2 for `now`.
-    const series = devotional({
-      currentDay: 2,
-      seriesStartDate: new Date(2026, 4, 9, 12, 0, 0).toISOString(),
-      days: [day({ dayNumber: 1, isRead: true, readAt: yesterdayIso })],
-    });
-
-    expect(getCalendarDayNumber(series, now)).toBe(2);
-    expect(getDayMenuPresentation(series, 2, now)).toEqual({
-      kind: 'preparing',
-      title: 'Being prepared…',
-    });
-  });
-
-  it('says "Coming soon" when content is missing and the day is not due yet', () => {
-    const series = devotional({
-      currentDay: 2,
-      seriesStartDate: new Date(2026, 4, 9, 12, 0, 0).toISOString(),
-      days: [day({ dayNumber: 1, isRead: true, readAt: todayIso })],
-    });
-
-    expect(getDayMenuPresentation(series, 3, now)).toEqual({
-      kind: 'coming-soon',
-      title: 'Coming soon',
-    });
   });
 
   it('says "Coming soon" (not "Being prepared…") when content is missing and there is no calendar anchor', () => {

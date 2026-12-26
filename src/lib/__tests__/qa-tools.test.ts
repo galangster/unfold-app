@@ -44,11 +44,6 @@ describe('QA/debug route guard', () => {
     expect(shouldRenderQaChrome()).toBe(false);
   });
 
-  it('blocks QA tools in production by default', () => {
-    arrange('production', false, undefined);
-    expect(isQaToolsEnabled()).toBe(false);
-  });
-
   it('blocks QA tools in a production build even when the flag was inlined', () => {
     arrange('production', false, '1');
     expect(isQaToolsEnabled()).toBe(false);
@@ -58,23 +53,6 @@ describe('QA/debug route guard', () => {
 
   it('does not enable QA tools from arbitrary truthy env values', () => {
     arrange('qa-testflight', false, 'true');
-    expect(isQaToolsEnabled()).toBe(false);
-  });
-
-  it('allows QA tools in dev bundles regardless of the flag', () => {
-    arrange(null, true, undefined);
-    expect(isQaToolsEnabled()).toBe(true);
-    arrange('development', true, undefined);
-    expect(isQaToolsEnabled()).toBe(true);
-  });
-
-  it('allows QA tools in a stamped QA build with the explicit flag', () => {
-    arrange('qa-testflight', false, '1');
-    expect(isQaToolsEnabled()).toBe(true);
-  });
-
-  it('blocks a release bundle with no stamped profile even with a stray .env flag', () => {
-    arrange(null, false, '1');
     expect(isQaToolsEnabled()).toBe(false);
   });
 

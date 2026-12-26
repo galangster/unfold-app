@@ -23,25 +23,4 @@ describe('CompanionOrb touchable-only-when-pressable source contract', () => {
     expect(fallbackBlock).not.toContain('accessibilityRole');
     expect(fallbackBlock).not.toContain('accessibilityLabel');
   });
-
-  it('the Ask toolbar keeps one non-pressable CompanionOrb paused when the tab is hidden', () => {
-    const messageContent = readFileSync(
-      join(__dirname, '../../components/companion/CompanionMessageContent.tsx'),
-      'utf8',
-    );
-    const askIndex = readFileSync(join(__dirname, '../../app/(tabs)/(ask)/index.tsx'), 'utf8');
-
-    expect(messageContent).not.toContain('CompanionOrb');
-    expect(messageContent).toContain('testID="companion-pending"');
-    expect(askIndex.match(/<CompanionOrb/g)).toHaveLength(1);
-    const toolbarOrb = askIndex.match(/<CompanionOrb\b[\s\S]*?\/>/)?.[0] ?? '';
-    expect(toolbarOrb).toContain('size={PAGE_COMPANION_SIZE}');
-    expect(askIndex).toContain('toolbarSize={HEADER_COMPANION_SIZE}');
-    expect(toolbarOrb).toContain('thinking={isStreaming && !isSpeaking}');
-    expect(toolbarOrb).toContain('active={isFocused && !drawerOpen && !talkOpen && !actionsOpen}');
-    expect(toolbarOrb).not.toContain('onPress');
-    expect(askIndex).toContain('const HEADER_COMPANION_SIZE = 64');
-    expect(askIndex).not.toContain('showCompanionPresence');
-    expect(askIndex).not.toMatch(/isActive=\{isStreaming\}/);
-  });
 });

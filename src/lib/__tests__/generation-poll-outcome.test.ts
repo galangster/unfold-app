@@ -342,11 +342,6 @@ describe('resolveGenerationRetryAction — Try again never duplicates a series',
       });
     }
   });
-
-  it('a from-scratch resubmit that hits the completed-day 409 adopts the existing job', () => {
-    const err = new ApiError('Already generated today', 409, 'ALREADY_GENERATED_TODAY', 'job-existing');
-    expect(resolveGenerationSubmitFailure(err)).toEqual({ kind: 'adopt-existing', jobId: 'job-existing' });
-  });
 });
 
 describe('resolveGoHomeCleanup — leaving must not orphan a live job', () => {

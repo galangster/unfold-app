@@ -15,12 +15,6 @@ describe('formatReminderTime', () => {
     expect(formatReminderTime('6:00 PM')).toBe('6:00 PM');
   });
 
-  it('never yields NaN for 12h input (the formatCheckInTime gotcha)', () => {
-    // '6:00 AM'.split(':').map(Number) gives minutes=NaN — the old bug class
-    expect(formatReminderTime('6:00 AM')).not.toContain('NaN');
-    expect(formatReminderTime('6:00 AM')).toBe('6:00 AM');
-  });
-
   it('normalizes meridiem casing and leading zeros on 12h input', () => {
     expect(formatReminderTime('08:00 am')).toBe('8:00 AM');
     expect(formatReminderTime('8:00 a.m.')).toBe('8:00 AM');

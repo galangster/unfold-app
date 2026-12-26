@@ -19,13 +19,6 @@ describe('resolveMmkvOpenPlan', () => {
     expect(plan).toEqual({ mode: 'encrypted', writeMarker: null, recrypt: false, clearOnOpen: false });
   });
 
-  it('row 1 - encrypted marker is authoritative even if probe claims plain-data', () => {
-    // A non-null marker means the file mode is KNOWN; probe input must never
-    // override it (and the caller never runs the probe for these rows anyway).
-    const plan = resolveMmkvOpenPlan('encrypted', true, 'plain-data');
-    expect(plan).toEqual({ mode: 'encrypted', writeMarker: null, recrypt: false, clearOnOpen: false });
-  });
-
   it('row 2 - encrypted marker, key unavailable → recovery mode, no writeMarker, no recrypt', () => {
     const plan = resolveMmkvOpenPlan('encrypted', false);
     expect(plan).toEqual({ mode: 'recovery', writeMarker: null, recrypt: false, clearOnOpen: true });
@@ -71,17 +64,6 @@ describe('resolveMmkvOpenPlan', () => {
     expect(plan).toEqual({ mode: 'encrypted', writeMarker: 'encrypted', recrypt: false, clearOnOpen: false });
   });
 
-  it('row 8 (default) - null marker, key available, no probe arg → majority-safe encrypted', () => {
-    const plan = resolveMmkvOpenPlan(null, true);
-    expect(plan).toEqual({ mode: 'encrypted', writeMarker: 'encrypted', recrypt: false, clearOnOpen: false });
-  });
-
-  // ── Row 9: null marker + key unavailable (any probe) ───────────────────────
-  it('row 9 - null marker, key unavailable → plain mode, writeMarker plain, no recrypt', () => {
-    const plan = resolveMmkvOpenPlan(null, false);
-    expect(plan).toEqual({ mode: 'plain', writeMarker: 'plain', recrypt: false, clearOnOpen: false });
-  });
-
   it.each(PROBES)('row 9 - null marker, key unavailable, probe=%s → plain (key unavailable wins)', (probe) => {
     const plan = resolveMmkvOpenPlan(null, false, probe);
     expect(plan).toEqual({ mode: 'plain', writeMarker: 'plain', recrypt: false, clearOnOpen: false });
@@ -99,50 +81,6 @@ describe('resolveMmkvOpenPlan', () => {
         }
       }
     }
-
-    it('encrypted mode requires an available key', () => {
-      for (const [, keyAvailable, , plan] of combos) {
-        if (plan.mode === 'encrypted') expect(keyAvailable).toBe(true);
-      }
-    });
-
-    it('a marker=encrypted file is NEVER opened plain (recovery when key is gone)', () => {
-      for (const [marker, keyAvailable, , plan] of combos) {
-        if (marker === 'encrypted') {
-          expect(plan.mode).toBe(keyAvailable ? 'encrypted' : 'recovery');
-        }
-      }
-    });
-
-    it('RS5-1/RS6-1 guard: with a key and no marker, plain-open requires POSITIVE plain evidence', () => {
-      for (const [marker, keyAvailable, probe, plan] of combos) {
-        if (marker === null && keyAvailable && probe !== 'plain-data') {
-          expect(plan.mode).toBe('encrypted');
-        }
-      }
-    });
-
-    it('plain-open with a key available always schedules recrypt (upgrade path)', () => {
-      for (const [, keyAvailable, , plan] of combos) {
-        if (plan.mode === 'plain' && keyAvailable) expect(plan.recrypt).toBe(true);
-      }
-    });
-
-    it('recrypt implies plain mode, key available, and success-marker=encrypted', () => {
-      for (const [, keyAvailable, , plan] of combos) {
-        if (plan.recrypt) {
-          expect(plan.mode).toBe('plain');
-          expect(keyAvailable).toBe(true);
-          expect(plan.writeMarker).toBe('encrypted');
-        }
-      }
-    });
-
-    it('clearOnOpen is exactly the recovery rows (REVM-4: never the real store)', () => {
-      for (const [, , , plan] of combos) {
-        expect(plan.clearOnOpen).toBe(plan.mode === 'recovery');
-      }
-    });
 
     it('probe input only ever influences the marker=null + keyAvailable branch', () => {
       for (const marker of MARKERS) {

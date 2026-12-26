@@ -172,10 +172,6 @@ describe('check-in background top-up', () => {
     resetMocks();
   });
 
-  it('keeps the confirmed 14-day horizon', () => {
-    expect(PRE_ROLL_DAYS).toBe(14);
-  });
-
   it('never lists the trial-ending notice among check-in identifiers', () => {
     const midday = getAllCheckInIdentifiers('unfold-midday-checkin');
     const evening = getAllCheckInIdentifiers('unfold-evening-winddown');

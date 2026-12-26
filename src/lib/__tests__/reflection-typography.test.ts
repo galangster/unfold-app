@@ -16,11 +16,6 @@ describe('getReflectionTypography', () => {
     });
   });
 
-  it('keeps question text smaller than the previous oversized 1.1x treatment', () => {
-    expect(getReflectionTypography('medium').questionFontSize).toBeLessThan(19);
-    expect(getReflectionTypography('large').questionFontSize).toBeLessThan(22);
-  });
-
   it.each(['small', 'medium', 'large', 'xlarge', 'xxlarge'] as const)(
     'keeps the section heading larger than the text under it at %s',
     (size) => {

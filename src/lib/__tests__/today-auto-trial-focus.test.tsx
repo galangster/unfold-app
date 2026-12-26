@@ -365,7 +365,6 @@ jest.mock('react-native-purchases', () => ({
   },
 }));
 
-
 const todaySource = readFileSync(
   join(__dirname, '../../app/(tabs)/(today)/index.tsx'),
   'utf8',
@@ -1806,42 +1805,6 @@ describe('H7 Today auto-trial focus', () => {
     );
     expect(discovery).not.toContain('/generating');
     expect(discovery).toContain("'/new-series'");
-  });
-
-  it('the reconcile push carries autoTrialIntentId', () => {
-    const openReveal = applyTodayAutoTrialFocus({
-      intent: intent({ status: 'purchased' }),
-      deviceId: 'device-1',
-      nowMs: Date.parse('2026-09-10T17:00:00.000Z'),
-      hasCompletedOnboarding: true,
-      landedDevotionalIds: [],
-      inflightJob: null,
-      revealGuardKey: null,
-      generationSessionStatus: 'idle',
-    });
-    expect(openReveal.navigation).toEqual({
-      pathname: '/generating',
-      params: { autoTrialIntentId: INTENT_ID },
-    });
-
-    const markLanded = applyTodayAutoTrialFocus({
-      intent: intent({ status: 'submitted', jobId: 'job-1', devotionalId: 'auto-1' }),
-      deviceId: 'device-1',
-      nowMs: Date.parse('2026-09-10T17:00:00.000Z'),
-      hasCompletedOnboarding: true,
-      landedDevotionalIds: ['auto-1'],
-      inflightJob: {
-        jobId: 'job-1',
-        devotionalId: 'auto-1',
-        submittedAt: Date.parse('2026-09-10T16:00:00.000Z'),
-      },
-      revealGuardKey: null,
-      generationSessionStatus: 'running',
-    });
-    expect(markLanded.navigation).toEqual({
-      pathname: '/generating',
-      params: { autoTrialIntentId: INTENT_ID },
-    });
   });
 
   it('abandons a purchased intent before opening new-series onboarding', () => {

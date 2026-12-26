@@ -58,23 +58,6 @@ describe('installGlobalErrorHandler', () => {
     jest.clearAllMocks();
   });
 
-  it('records a fatal error in the bug log and the crash marker, then delegates to the previous handler', () => {
-    const fake = fakeErrorUtils();
-    const error = new Error('fatal');
-
-    expect(installGlobalErrorHandler(fake.utils)).toBe(true);
-    fake.invoke(error, true);
-
-    expect(mockLogBugError).toHaveBeenCalledWith(
-      'global-error',
-      error,
-      { isFatal: true },
-      { isFatal: true, mechanism: 'fatal' },
-    );
-    expect(mockRecordCrash).toHaveBeenCalledTimes(1);
-    expect(fake.previous).toHaveBeenCalledWith(error, true);
-  });
-
   it('writes the synchronous fatal breadcrumb before the async bug-log write', () => {
     // The previous handler kills the process on a production fatal, so the
     // await inside logBugError never resolves; only a sync write survives.

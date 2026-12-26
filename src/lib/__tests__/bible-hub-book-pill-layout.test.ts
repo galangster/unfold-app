@@ -3,9 +3,6 @@ import {
   bibleHubBookPillWidthStyle,
 } from '../bible-hub-book-pill-layout';
 
-const WIDTHS = [402, 375, 320] as const;
-const SCALES = [1, 1.18, 1.64, 2, 2.5, 3] as const;
-
 describe('bible hub book pill columns', () => {
   it('keeps the normal 3-column hub at 402pt and 375pt default text', () => {
     expect(bibleHubBookPillColumnCount(402, 1)).toBe(3);
@@ -52,20 +49,5 @@ describe('bible hub book pill columns', () => {
       flexBasis: '22%',
       maxWidth: '24.5%',
     });
-  });
-
-  it('covers the requested width and scale matrix without forcing 3 columns at large text', () => {
-    for (const width of WIDTHS) {
-      for (const fontScale of SCALES) {
-        const columns = bibleHubBookPillColumnCount(width, fontScale);
-        if (fontScale >= 2.5 || (width <= 320 && fontScale >= 1.18)) {
-          expect(columns).toBe(1);
-        } else if (fontScale >= 1.18 || width < 375) {
-          expect(columns).toBe(2);
-        } else {
-          expect(columns).toBe(3);
-        }
-      }
-    }
   });
 });

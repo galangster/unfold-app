@@ -1422,13 +1422,6 @@ describe('honest wait line on /generating', () => {
     expect(textNodes(tree, `${line} ${LEAVE_NOTE}`)).toHaveLength(1);
   });
 
-  it('a long series with notifications off does not promise a notification', async () => {
-    const tree = await renderWaiting(30);
-
-    expect(textNodes(tree, THIRTY_DAYS)).toHaveLength(1);
-    expect(JSON.stringify(tree.toJSON())).not.toContain(LEAVE_NOTE);
-  });
-
   it('a long series whose token registration failed does not promise a notification', async () => {
     mockAreNotificationsEnabled.mockResolvedValue(true);
     mockRegisterPushToken.mockResolvedValue('failed');

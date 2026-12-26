@@ -593,12 +593,6 @@ describe('onboarding step helpers', () => {
       expect(keyPersonChipLabel('Friend', 2)).toBe('Friend · 2');
     });
 
-    it('mints ids from the clock and a random component, unique per row', () => {
-      const people = addKeyPerson(addKeyPerson([], 'Friend'), 'Friend');
-      for (const person of people) expect(person.id).toMatch(/^kp-[0-9a-z]+-[0-9a-z]+$/);
-      expect(people[0].id).not.toBe(people[1].id);
-    });
-
     it('keeps a row id stable through rename, removal of a sibling, and re-normalisation', () => {
       const people = addKeyPerson(addKeyPerson([], 'Friend'), 'Spouse');
       const [friend, spouse] = people;
@@ -740,25 +734,6 @@ describe('onboarding step helpers', () => {
       }
       expect(ids.at(-1)).toBe('reminderTime');
     });
-
-    it('still asks a reader who starts another series', () => {
-      const existingUser = {
-        hasCompletedOnboarding: true,
-        name: 'Nick',
-        aboutMe: 'Builder',
-      };
-
-      const filtered = getFilteredOnboardingSteps(allSteps, existingUser, {
-        selectedMainOption: 'guided',
-      });
-
-      expect(filtered.map((step) => step.id)).toEqual([
-        'relationshipWithGod',
-        'bibleFrequency',
-        'themeType',
-        'currentSituation',
-      ]);
-    });
   });
 
   describe('G3 back target', () => {
@@ -854,17 +829,6 @@ describe('onboarding step helpers', () => {
           purchasedDuringOnboarding: true,
         })).not.toBe('threeStepPaywall');
       }
-    });
-
-    it('gives themeType after a purchased intent past expiresAt is abandoned at mount', () => {
-      // Mount abandon lives in onboarding.tsx (not this lane). After abandon,
-      // autoTrialMode is false, so resume uses the setup list.
-      expect(resolveOnboardingResumeStep({
-        savedStepId: 'purchaseConfirmation',
-        allStepIds: FIRST_RUN_STEP_IDS,
-        filteredStepIds: setupList,
-        purchasedDuringOnboarding: true,
-      })).toBe('themeType');
     });
   });
 

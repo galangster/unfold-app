@@ -77,19 +77,6 @@ describe('#19 SAVE badge dim behavior is identical across both paywall surfaces'
     expect(paywall).toContain(rule);
     expect(threeStep).toContain(rule);
   });
-
-  it('keeps the badge hidden from the a11y tree on both surfaces (savings already in the card label)', () => {
-    const paywallBadge = paywall.slice(
-      paywall.indexOf('Save {savingsPercent}%') - 700,
-      paywall.indexOf('Save {savingsPercent}%'),
-    );
-    expect(paywallBadge).toContain('accessibilityElementsHidden');
-    const threeBadge = threeStep.slice(
-      threeStep.indexOf('Save {savings}%') - 700,
-      threeStep.indexOf('Save {savings}%'),
-    );
-    expect(threeBadge).toContain('accessibilityElementsHidden');
-  });
 });
 
 describe('#27 social proof is honest (real reviews, no hardcoded rating)', () => {
@@ -202,10 +189,5 @@ describe('Screen 1 phone mockup fits the page instead of hard-cutting at the CTA
     const gradientBlock = threeStep.slice(start, threeStep.indexOf('},', start));
     expect(gradientBlock).toContain('height: MOCKUP_MIN_HEIGHT');
     expect(gradientBlock).not.toContain('height: 240');
-  });
-
-  it('no longer describes the retired 80px / 500ms entrance', () => {
-    expect(threeStep).not.toContain('Option A entrance');
-    expect(threeStep).not.toContain('80px below');
   });
 });

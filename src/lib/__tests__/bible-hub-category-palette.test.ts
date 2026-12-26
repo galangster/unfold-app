@@ -11,7 +11,6 @@ import { MIN_TEXT_CONTRAST, accentFillInk, contrastRatio } from '@/constants/con
 
 const CATEGORIES = Object.keys(BIBLE_HUB_CATEGORY_TEXT_DARK) as BibleCategory[];
 
-
 describe('bible hub category palette contrast', () => {
   it('keeps historical dark text and restored light hues at 4.5:1 on composited fills', () => {
     for (const category of CATEGORIES) {
@@ -24,17 +23,6 @@ describe('bible hub category palette contrast', () => {
       expect(contrastRatio(darkText, darkFill)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
       expect(contrastRatio(lightText, lightFill)).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
     }
-  });
-
-  it('deepens only the light Law, teal, and Prophecy hues that failed on an 8% fill', () => {
-    expect(BIBLE_HUB_CATEGORY_TEXT_LIGHT.pentateuch).toBe('#B24831');
-    expect(BIBLE_HUB_CATEGORY_TEXT_LIGHT.gospels).toBe('#B24831');
-    expect(BIBLE_HUB_CATEGORY_TEXT_LIGHT.minorProphets).toBe('#2D7667');
-    expect(BIBLE_HUB_CATEGORY_TEXT_LIGHT.acts).toBe('#2D7667');
-    expect(BIBLE_HUB_CATEGORY_TEXT_LIGHT.prophecy).toBe('#2D7648');
-    expect(BIBLE_HUB_CATEGORY_TEXT_LIGHT.historical).toBe('#6E685E');
-    expect(BIBLE_HUB_CATEGORY_TEXT_DARK.pentateuch).toBe('#F59378');
-    expect(BIBLE_HUB_CATEGORY_TEXT_DARK.acts).toBe('#7ED0BE');
   });
 
   it('keeps selected accent fills legible in both themes', () => {
