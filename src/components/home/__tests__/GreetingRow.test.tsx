@@ -25,7 +25,6 @@ jest.mock('react-native-reanimated', () => {
 });
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ colors: { text: '#111111', textMuted: '#666666' } }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ entering: (value: unknown) => value }) }));
-jest.mock('@/components/StreakDisplay', () => ({ StreakDisplay: 'StreakDisplay' }));
 jest.mock('@/components/ProfileEntryButton', () => ({ ProfileEntryButton: 'ProfileEntryButton' }));
 jest.mock('@/lib/mmkv-storage', () => ({ getDeviceId: () => 'install-a' }));
 
@@ -52,18 +51,6 @@ it('draws a new greeting when Today passes a later hour, and again on the next l
   expect(shown).toEqual(clocks.map((now) => todayGreeting(now.getHours(), { seed: 'install-a', dayIndex: dayIndexFor(now) })));
   // Morning, night, and the next morning are three different lines.
   expect(new Set(shown).size).toBe(3);
-});
-
-it('leaves the streak out when Today has no series, so the invitation leads', () => {
-  const streaks = (quiet: boolean) => {
-    let tree!: Tree;
-    act(() => { tree = renderer.create(<GreetingRow quiet={quiet} now={new Date(2026, 9, 16, 7, 30)} />); });
-    const count = tree.root.findAll((node) => String(node.type) === 'StreakDisplay').length;
-    act(() => tree.unmount());
-    return count;
-  };
-  expect(streaks(false)).toBe(1);
-  expect(streaks(true)).toBe(0);
 });
 
 it('gives a long greeting a second line at large text, and keeps the row from growing past the sky', () => {

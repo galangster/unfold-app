@@ -104,7 +104,6 @@ import { landFor } from '@/lib/day-lands';
 import { getCompletionDismissRoute, type CompletionDismissTarget } from '@/lib/completion-dismiss-route';
 import { completionAnnouncement, resolveWeekCompletion, whatIsAhead } from '@/lib/completion-next-step';
 import { readSeriesWeeks, withholdsWeekPromise } from '@/lib/series-weeks';
-import { keepStreakMilestone } from '@/lib/streak-helpers';
 import { markActOutcome } from '@/lib/act-outcome';
 import { takeCompletionOrdinal } from '@/lib/copy-variation';
 import { useCrossTabBack } from '@/hooks/useCrossTabBack';
@@ -347,7 +346,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const checkIns = useUnfoldStore((s) => s.checkIns);
   const companionLabel = useUnfoldStore((s) => resolveCompanionLabel(s.user?.companionName, s.companionName));
 
-  const recordStreakRead = useUnfoldStore((s) => s.recordStreakRead);
+  const recordRead = useUnfoldStore((s) => s.recordRead);
   const beginRitualSession = useUnfoldStore((s) => s.beginRitualSession);
 
   const premiumPolicy = usePremiumAccessPolicy();
@@ -411,7 +410,6 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   const [premiumFeature, setPremiumFeature] = useState<'series' | 'general'>('general');
   const [isCompleted, setIsCompleted] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
-  const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
   const [showMore, setShowMore] = useState(false);
   const completionCueVisible = useRef(false);
   completionCueVisible.current = isReadingFocused && showCelebration;
@@ -1583,9 +1581,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
         refreshDailyReminder();
       }
 
-      const streakBefore = store.streakCurrent;
-      recordStreakRead(clock.at);
-      keepStreakMilestone({ before: streakBefore, after: useUnfoldStore.getState().streakCurrent, now: new Date() });
+      recordRead(clock.at);
       store.clearRitualSession('reading');
       syncWidgets();
 
@@ -1593,11 +1589,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       pendingReviewRef.current = {
         totalDaysCompleted: completedState.devotionals.reduce((sum, devotional) =>
           sum + countReadDaysWithinBoundary(devotional), 0),
-        currentStreak: completedState.streakCurrent,
         justCompletedSeries: completingLastDay,
       };
     }
-  }, [isReadingFocused, isOnline, effectiveDevotionalId, isViewingActiveSeries, viewingDay, totalDays, user?.devotionalLength, currentDevotional, currentDayData, markDayAsRead, advanceDay, clearResumeContext, recordStreakRead, syncWidgets, seriesWeeks, stillFinish]);
+  }, [isReadingFocused, isOnline, effectiveDevotionalId, isViewingActiveSeries, viewingDay, totalDays, user?.devotionalLength, currentDevotional, currentDayData, markDayAsRead, advanceDay, clearResumeContext, recordRead, syncWidgets, seriesWeeks, stillFinish]);
 
   // The restrained week moment after day 7, 14 or 21 of a chaptered series.
   // It never replaces the series celebration on the last day.
@@ -1619,10 +1614,9 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
       begun: currentDevotional?.createdAt,
       day: viewingDay,
       kept: Array.from({ length: totalDays }, (_, index) => read.has(index + 1)),
-      streak: streakCurrent,
       ahead: whatIsAhead(currentDevotional, viewingDay, new Date(), { seriesPaused: weekSeriesPaused }),
     };
-  }, [showCelebration, effectiveDevotionalId, currentDevotional, viewingDay, totalDays, streakCurrent, weekSeriesPaused]);
+  }, [showCelebration, effectiveDevotionalId, currentDevotional, viewingDay, totalDays, weekSeriesPaused]);
   // The land at the end of this day is made ready while the reader reads, not as they finish.
   useEffect(() => {
     if (!effectiveDevotionalId) return;

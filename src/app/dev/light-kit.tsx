@@ -12,8 +12,6 @@ import { Kindled } from '@/components/light/Kindled';
 import { LinesToCome } from '@/components/light/LinesToCome';
 import { PageLight } from '@/components/light/PageLight';
 import { RisingSun } from '@/components/light/RisingSun';
-import { RollingNumber } from '@/components/light/RollingNumber';
-import { StreakSky } from '@/components/light/StreakSky';
 import { SunMark } from '@/components/light/SunMark';
 import { Unveil } from '@/components/light/Unveil';
 import { useLight } from '@/components/light/useLight';
@@ -52,7 +50,6 @@ export default function LightKit() {
   const [chosen, setChosen] = useState<string[]>(['Peace']);
   const [option, setOption] = useState('short');
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('today');
-  const [streak, setStreak] = useState(6);
   const [hour, setHour] = useState(7 * 60);
   const [lit, setLit] = useState(false);
   const [text, setText] = useState('');
@@ -93,21 +90,14 @@ export default function LightKit() {
         <Piece title="Writing">
           <Input value={text} onChangeText={setText} placeholder="What’s on your heart?" />
         </Piece>
-        <Piece title="Progress and streak">
+        <Piece title="A light">
           <View style={styles.row}>
             <SunMark size={IconSize['3xl']} color={colors.accent} light={light} mode={mode} lit={lit} breathes />
-            <RollingNumber value={streak} style={[styles.title, { color: colors.text }]} />
             <Kindled visible={lit} />
-            <Button testID="kit-light" variant="soft" label={lit ? 'Put out' : 'Light it'} onPress={() => { setLit(!lit); if (!lit) setStreak(streak + 1); }} />
+            <Button testID="kit-light" variant="soft" label={lit ? 'Put out' : 'Light it'} onPress={() => setLit(!lit)} />
           </View>
         </Piece>
         <Piece title="Kept days">
-          <View style={styles.row}>
-            <StreakSky key={`week-${take}`} days={7} />
-            <StreakSky key={`month-${take}`} days={30} />
-            <StreakSky key={`year-${take}`} days={365} />
-            <StreakSky key={`toward-${take}`} days={12} toward={30} waits />
-          </View>
           <View style={styles.row}>
             <DaysOfLight key={`days-${take}`} days={48} size={200} />
             <DaysOfLight key={`years-${take}`} days={600} size={200} />

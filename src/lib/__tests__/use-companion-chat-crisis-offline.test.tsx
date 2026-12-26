@@ -77,13 +77,11 @@ const mockUnfoldState: {
   companionName: null;
   currentDevotionalId: string | null;
   devotionals: unknown[];
-  streakCurrent: number;
 } = {
   user: { name: 'Nick', hasCompletedOnboarding: true, companionPersonality: undefined },
   companionName: null,
   currentDevotionalId: null,
   devotionals: [],
-  streakCurrent: 0,
 };
 
 jest.mock('../store', () => {
