@@ -1,0 +1,14 @@
+name: Build Unfold iOS 1.1.39 (330) and send it to TestFlight
+
+jobs:
+  build_ios:
+    type: build
+    params:
+      platform: ios
+      profile: qa-testflight
+  submit_ios:
+    needs: [build_ios]
+    type: submit
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: testflight-330
