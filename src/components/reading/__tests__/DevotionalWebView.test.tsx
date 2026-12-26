@@ -384,8 +384,25 @@ describe('DevotionalWebView highlight interactions', () => {
     act(() => {
       tree = renderer.create(<DevotionalWebView day={day} fontSize="medium" />);
     });
-    expect(tree.root.findByType('View').props.style).toEqual(expect.arrayContaining([{ height: 200 }]));
+    expect(tree.root.findByType('View').props.style).toEqual({ height: 200, marginHorizontal: -24 });
     expect(tree.root.findAllByType('WebView')).toHaveLength(0);
+  });
+
+  it('stands larger on a wide page, and keeps its document when the text size or the margins change', () => {
+    const page = (props: object) => <DevotionalWebView day={day} fontSize="medium" {...props} />;
+    let tree: any;
+    act(() => { tree = renderer.create(page({ bodyExtra: 4 })); });
+    const { html } = getWebViewProps(tree).source;
+    expect(html).toContain('--body-font-size: 22px;');
+    expect(html).toContain('--page-padding: 24px;');
+    expect(html).toContain('-webkit-text-size-adjust: 100%');
+    // Narrow has less room beside the words than the document used to take.
+    act(() => tree.update(page({ bodyExtra: 0, pageSide: 12 })));
+    expect(getWebViewProps(tree).source.html).toBe(html);
+    expect(tree.root.findAllByType('View')[0].props.style).toEqual({ marginHorizontal: -12 });
+    // Wide keeps the room the document needs for its selection bar.
+    act(() => tree.update(page({ pageSide: 48 })));
+    expect(tree.root.findAllByType('View')[0].props.style).toEqual({ marginHorizontal: -24 });
   });
 
   it('fits highlights to the displayed fallback when the selected font fails to load', () => {

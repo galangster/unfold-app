@@ -1,6 +1,7 @@
 import React from 'react';
 import { AccessibilityInfo, Modal, StyleSheet, TouchableOpacity } from 'react-native';
 import { CheckIcon, CopyIcon } from '@/components/icons';
+import { SHEET_LATEST_START_MS } from '@/components/ui/sheet-motion';
 import { ScriptureTapSheet } from '../ScriptureTapSheet';
 
 const fs = require('fs');
@@ -105,7 +106,7 @@ jest.mock('react-native-reanimated', () => ({
   runOnJS: (fn: (...args: unknown[]) => unknown) => fn,
   useAnimatedStyle: (factory: () => unknown) => factory(),
   useReducedMotion: () => true,
-  useSharedValue: (value: unknown) => ({ value }),
+  useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
   withTiming: (value: unknown, _config?: unknown, callback?: (finished: boolean) => void) => {
     callback?.(true);
     return value;
@@ -666,6 +667,8 @@ describe('ScriptureTapSheet copy action', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
+    // The sheet has come up.
+    act(() => { jest.advanceTimersByTime(SHEET_LATEST_START_MS); });
     return tree;
   }
 

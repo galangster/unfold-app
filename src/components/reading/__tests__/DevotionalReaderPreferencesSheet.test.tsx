@@ -5,6 +5,7 @@ const renderer = require('react-test-renderer');
 const { act } = renderer;
 
 const mockUpdateUser = jest.fn();
+const mockSetReadingMargin = jest.fn();
 const mockRouterPush = jest.fn();
 const mockOnClose = jest.fn();
 const mockOnOpenSavedContent = jest.fn();
@@ -20,6 +21,8 @@ let mockStoreState = {
   },
   readingPages: { upright: 'one', sideways: 'reading-first' },
   setReadingPages: jest.fn(),
+  readingMargin: 'medium',
+  setReadingMargin: mockSetReadingMargin,
   updateUser: mockUpdateUser,
 };
 
@@ -162,6 +165,8 @@ describe('DevotionalReaderPreferencesSheet', () => {
       },
       readingPages: { upright: 'one', sideways: 'reading-first' },
       setReadingPages: jest.fn(),
+      readingMargin: 'medium',
+      setReadingMargin: mockSetReadingMargin,
       updateUser: mockUpdateUser,
     };
   });
@@ -195,6 +200,26 @@ describe('DevotionalReaderPreferencesSheet', () => {
     expect(mockSetBrightness).toHaveBeenCalledWith(0.72);
     expect(mockResetBrightness).toHaveBeenCalledTimes(1);
     expect(mockUpdateUser).toHaveBeenCalledWith({ readingFont: 'garamond' });
+  });
+
+  it('changes the margins of the reading', () => {
+    const tree = renderSheet();
+    const choice = (name: string) => tree.root.find((node: any) => node.props.accessibilityLabel === `${name} margins` && node.props.accessibilityState).props;
+    expect(choice('Medium').accessibilityState.selected).toBe(true);
+    act(() => choice('Wide').onPress());
+    expect(mockSetReadingMargin).toHaveBeenCalledWith('wide');
+  });
+
+  it('names the size on the page, which is larger on an open iPhone Duo, and saves the one that was chosen', () => {
+    const phone = jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions').mockReturnValue({ width: 669, height: 951, scale: 3, fontScale: 1 });
+    try {
+      const tree = renderSheet();
+      expect(JSON.stringify(tree.toJSON())).toContain('21');
+      act(() => tree.root.findByProps({ accessibilityLabel: 'Increase text size' }).props.onPress());
+      expect(mockUpdateUser).toHaveBeenCalledWith({ fontSize: 'large' });
+    } finally {
+      phone.mockRestore();
+    }
   });
 
   it('keeps premium handling in the parent and routes saved content from the sheet row', () => {
