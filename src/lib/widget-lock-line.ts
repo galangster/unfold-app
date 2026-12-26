@@ -1,12 +1,7 @@
 /**
- * The one-line verse excerpt that the UnfoldVerse Lock Screen widget shows,
- * and that the reading reminder carries after a missed day
- * (daily-reminder-content.ts). A change of length changes both.
- *
- * Pure and side-effect free: widget-timeline.ts calls it for the "now" and
- * the "midnight" entries, so both entries share one helper. Widget bodies
- * cannot import module code (see the runtime contract in UnfoldStreak.tsx),
- * which is why the line is derived here and shipped as a timeline prop.
+ * The one-line verse excerpt that the reading reminder carries after a missed
+ * day (daily-reminder-content.ts), short enough for the Lock Screen. Pure and
+ * side-effect free.
  */
 
 const OPEN_QUOTE = '“';

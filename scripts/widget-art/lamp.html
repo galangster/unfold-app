@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  The drawing behind the widget "The lamp": one light at the foot, a road from
+  it to each place, and the sign of the place at its end. The small size has the
+  Bible's sign alone. draw-lamp.mjs opens this page and calls
+  picture(size, look, lit, signs), with the signs of the app's own lamp.
+-->
+<script src="light.js"></script>
+<script>
+const SCENE = `uniform float u_big; uniform vec2 u_foot; uniform vec2 u_to[5]; uniform float u_near[5];
+const float u_t=2.;
+SIGNS
+void main(){
+  vec2 p=vec2(gl_FragCoord.x*u_px,u_size.y-gl_FragCoord.y*u_px);
+  vec2 v=vec2(p.x-u_foot.x,u_foot.y-p.y);float r=length(v);float glow=0.,line=0.,core=0.;
+  float far=min(u_size.y,330.);
+  glow+=u_k*(exp(-r*r/(far*far*.26))*.17+exp(-r*r/420.)*.55);core+=u_k*exp(-r*r/7.)*1.1;
+  for(int k=0;k<5;k++){vec2 to=u_to[k];float near=u_near[k];
+    vec2 q=(v-to)/u_big;
+    if(abs(q.x)<20.&&abs(q.y)<18.)line+=sign_of(k,q,near,2.2,vec2(0.))*(.86+near*.3);
+    glow+=exp(-dot(q,q)/190.)*(.05+near*.34);
+    float top=to.y-15.*u_big;float s=v.y/top;if(u_k<.5||s<0.||s>1.)continue;
+    float bend=s*s*(1.6-.6*s);float slope=to.x*s*(3.2-1.8*s)/top;
+    float d=(v.x-to.x*bend)/sqrt(1.+slope*slope);float belly=sin(3.14159*s);float gone=1.-smoothstep(.70,.98,s);
+    glow+=exp(-d*d/90.)*(.03+near*.22)*belly*gone;
+    for(int j=0;j<5;j++){float m=float(j)-2.;float w=(m*2.3+sin(s*5.+m*1.3+float(k))*1.3)*belly*mix(.7,1.,u_big);
+      float run=comet(s*.55+m*.21+float(k)*.31,4.);
+      line+=ink(abs(d-w),.8)*(.20+near*.45+run*(.34+near*.4))*gone;}}
+  gl_FragColor=lay(glow,core,line);
+}`;
+
+const GOLD = [0.8, 0.62, 0.3];
+const OFF = [-900, 9];
+/**
+ * Where the light is, how far each sign is from it (right, up), and how large
+ * the signs are. The layout sets the names by the same numbers.
+ */
+const PLACES = {
+  s: (w, h) => ({ foot: [w / 2, h * 0.6], to: [OFF, OFF, [0, h * 0.22], OFF, OFF], big: 2.1, roads: 0 }),
+  m: (w, h) => ({ foot: [w / 2, h + 8], to: fan(w * 0.405, 0.5, [h * 0.47, h * 0.6, h * 0.65]), big: 1.12 }),
+  l: (w, h) => ({ foot: [w / 2, h * 0.955], to: fan(w * 0.365, 0.62, [h * 0.36, h * 0.62, h * 0.735]), big: 1.5 }),
+  x: (w, h) => ({ foot: [w / 2, h * 0.6], to: fan(w * 0.365, 0.62, [h * 0.2, h * 0.36, h * 0.43]), big: 1.5 }),
+};
+function fan(wide, inner, [low, high, top]) {
+  return [[-wide, low], [-wide * inner, high], [0, top], [wide * inner, high], [wide, low]];
+}
+
+let paint;
+function picture(size, look, lit, signs) {
+  paint ??= painter(SCENE.replace('SIGNS', signs));
+  const [w, h] = SIZES[size];
+  const { foot, to, big, roads = 1 } = PLACES[size](w, h);
+  return paint(size, look, { u_tone: GOLD, u_k: [roads], u_foot: foot, u_big: [big], u_to: to, u_near: to.map((_, place) => (place === lit ? 1 : 0)) });
+}
+</script>

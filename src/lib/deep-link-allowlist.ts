@@ -13,7 +13,10 @@
  * Inventory of `unfold://` producers that must keep working (keep the test
  * file's "legitimate producers" block in sync):
  *   - iOS widgets (src/widgets/ios/{UnfoldStreak,UnfoldToday,UnfoldDashboard,UnfoldVerse}.tsx)
- *     emit `unfold://(tabs)/(today)` via widgetURL.
+ *     emit `unfold://(tabs)/(today)` via widgetURL. "The lamp" (UnfoldStreak)
+ *     also links to the roots of the Bible, Companion, Journal and Devotional
+ *     tabs, to the reader (src/lib/widget-lamp.ts), and to `unfold://` until
+ *     the reader is through the welcome.
  *   - Notification taps never travel as URLs (expo-notifications response
  *     listener → router.replace in src/lib/push-notification-helpers.ts), so
  *     they bypass this layer entirely.
@@ -215,10 +218,17 @@ const KNOWN_ROUTE_GROUPS: ReadonlySet<string> = new Set([
  * Group-only URLs select an index screen. They cannot all share `/` for
  * authorization because that makes every tab root look like the public app
  * anchor. Today is public for widgets. Bible stays public for non-AI reading.
+ * Companion, Journal and Devotional are public for the widget "The lamp". Each
+ * link opens the tab as it is and carries nothing: the Journal's lock and the
+ * gates of Premium stand inside the screens. The key is only checked against
+ * the allowlist, so it is the anchor's, which takes no params.
  */
 const PUBLIC_GROUP_ONLY_ROUTES: ReadonlyMap<string, string> = new Map([
   ['(tabs)/(today)', '/'],
   ['(tabs)/(bible)', '/reader'],
+  ['(tabs)/(ask)', '/'],
+  ['(tabs)/(journal)', '/'],
+  ['(tabs)/(study)', '/'],
 ]);
 
 // ─── Parsing ─────────────────────────────────────────────────────────────────
