@@ -38,6 +38,7 @@ import {
 } from '@/lib/feature-announcements';
 import { isWelcomeWaiting } from '@/lib/whats-new';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
+import { useListening } from '@/lib/listening/player';
 import { useUnfoldStore } from '@/lib/store';
 import { useTodayTour } from '@/lib/today-tour';
 import { useTheme } from '@/lib/theme';
@@ -88,6 +89,7 @@ function EnabledAmbientSoundOverlay() {
     appActive,
   } = useAmbientSoundVisibility();
   const status = useAmbientAudioState((state) => state.status);
+  const isReadAloud = useListening((voice) => voice.status === 'playing');
   const timerStatus = useAmbientAudioState((state) => state.timerStatus);
   const sheet = useAmbientSoundChrome((chrome) => chrome.sheet);
   const closeSheet = useAmbientSoundChrome((chrome) => chrome.closeSheet);
@@ -176,7 +178,7 @@ function EnabledAmbientSoundOverlay() {
     const gate = {
       hasSeenTodayTour,
       isTodayHome: todayHome,
-      soundOff: !audioEnabled || status === 'off',
+      soundOff: (!audioEnabled || status === 'off') && !isReadAloud,
       timerIdle: timerStatus === 'idle',
       voiceActive,
       keyboardVisible,
@@ -206,6 +208,7 @@ function EnabledAmbientSoundOverlay() {
     hasSeenTodayTour,
     router,
     sheet,
+    isReadAloud,
     status,
     timerStatus,
     todayHome,

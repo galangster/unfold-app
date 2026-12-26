@@ -112,8 +112,8 @@ export function dismissAnnouncementPages(ids: readonly string[]): void {
 
 /**
  * A reader who meets the Today tour is new to this version. Records every
- * current page and the welcome as settled without showing them, so only pages added in a later
- * version can announce to this reader.
+ * current page and the welcome as settled without showing them, so only pages
+ * added in a later version can announce to this reader.
  */
 export function settleAnnouncementsForNewReader(): void {
   dismissAnnouncementPages([WELCOME_ID, ...FEATURE_ANNOUNCEMENT_CATALOG.map((page) => page.id)]);

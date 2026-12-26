@@ -71,6 +71,8 @@ jest.mock('@/lib/feature-announcements', () => ({
 }));
 jest.mock('@/lib/qa-tools', () => ({ isQaToolsEnabled: () => false }));
 let mockHasSeenHomeTooltips = true;
+let mockReadAloud = 'idle';
+jest.mock('@/lib/listening/player', () => ({ useListening: (pick: (voice: { status: string }) => unknown) => pick({ status: mockReadAloud }) }));
 jest.mock('@/lib/store', () => ({
   useUnfoldStore: (select: (state: { hasSeenHomeTooltips: boolean }) => unknown) =>
     select({ hasSeenHomeTooltips: mockHasSeenHomeTooltips }),
@@ -232,6 +234,17 @@ describe('ambient overlay timer notice', () => {
     mockWelcomeWaits = true;
     render(<AmbientSoundOverlay />);
     expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('keeps the welcome back while a reading is read aloud', () => {
+    mockWelcomeWaits = true;
+    mockReadAloud = 'playing';
+    jest.mocked(canAnnounceFeatures).mockImplementation((input) => input.soundOff);
+    const { rerender } = render(<AmbientSoundOverlay />);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    mockReadAloud = 'idle';
+    rerender(<AmbientSoundOverlay />);
+    expect(mockRouter.push).toHaveBeenCalledWith('/whats-new');
   });
 
   it('does not reopen this visit when announcement history cannot persist', () => {

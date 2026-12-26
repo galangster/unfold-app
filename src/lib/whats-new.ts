@@ -6,8 +6,8 @@ import type { VisibleTabGroup } from './visible-tabs';
  * The welcome a reader gets once after updating to the new Unfold
  * (`app/whats-new.tsx`): one chapter for each place the lamp leads to. Take one
  * out of this list and the rest go on without it. With none left there is no
- * welcome. Its words have to match what the version holds, and what every
- * reader can do, with Premium or without.
+ * welcome. Its words have to match what the version holds and what every
+ * reader can do. Where something needs Premium, they say so.
  */
 export interface WelcomeChapter extends ChapterText {
   /** The place it is about, which opens it when it is chosen on the lamp. */
@@ -34,7 +34,7 @@ export const WELCOME_CHAPTERS: readonly WelcomeChapter[] = [
     place: '(study)',
     title: 'Carry the light to a word',
     gold: 'light',
-    line: 'A new series starts like this, and its readings now come in 32 different ways.',
+    line: 'With Premium, a new series starts like this, and its days come in 32 different ways.',
   },
   {
     place: '(bible)',
