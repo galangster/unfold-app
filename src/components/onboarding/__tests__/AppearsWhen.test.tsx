@@ -19,11 +19,12 @@ jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ 
 import { AppearsWhen } from '@/components/onboarding/AppearsWhen';
 
 let tree: ReactTestRenderer | null = null;
-const show = (ready: boolean) => act(() => {
-  const element = <AppearsWhen ready={ready}>words</AppearsWhen>;
+const show = (ready: boolean, after?: number) => act(() => {
+  const element = <AppearsWhen ready={ready} after={after}>words</AppearsWhen>;
   if (tree) tree.update(element); else tree = create(element);
 });
 const opacity = () => (tree!.root.findByType('AnimatedView' as never).props.style as { opacity: number }[])[1].opacity;
+const touches = () => tree!.root.findByType('AnimatedView' as never).props.pointerEvents;
 
 beforeEach(() => { mockReduced = false; mockTimed.mockClear(); });
 afterEach(() => { act(() => tree?.unmount()); tree = null; });
@@ -38,10 +39,26 @@ describe('AppearsWhen', () => {
     expect(opacity()).toBe(1);
   });
 
+  it("can't be pressed until it begins to show", () => {
+    jest.useFakeTimers();
+    show(false, 600);
+    expect(touches()).toBe('none');
+    show(true, 600);
+    act(() => { jest.advanceTimersByTime(599); });
+    expect(touches()).toBe('none');
+    act(() => { jest.advanceTimersByTime(1); });
+    expect(touches()).toBe('box-none');
+    show(false, 600);
+    show(true, 600);
+    expect(touches()).toBe('none');
+    jest.useRealTimers();
+  });
+
   it('is there at once where nothing may move', () => {
     mockReduced = true;
-    show(false);
-    show(true);
+    show(false, 600);
+    show(true, 600);
+    expect(touches()).toBe('box-none');
     expect(mockTimed).not.toHaveBeenCalled();
     expect(opacity()).toBe(1);
   });

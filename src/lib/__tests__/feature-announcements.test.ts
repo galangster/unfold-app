@@ -2,6 +2,7 @@ import {
   FEATURE_ANNOUNCEMENT_CATALOG,
   FEATURE_ANNOUNCEMENTS_KEY,
   RETIRED_ANNOUNCEMENT_IDS,
+  WELCOME_ID,
   canAnnounceFeatures,
   dismissAnnouncementPages,
   hasSeenAnnouncement,
@@ -46,7 +47,7 @@ const openGate = {
 };
 
 it('gives every page an id of its own, and none from an earlier version', () => {
-  const ids = [...shipped.map((page) => page.id), ...RETIRED_ANNOUNCEMENT_IDS];
+  const ids = [WELCOME_ID, ...shipped.map((page) => page.id), ...RETIRED_ANNOUNCEMENT_IDS];
   expect(new Set(ids).size).toBe(ids.length);
 });
 
@@ -63,7 +64,8 @@ describe('feature announcements', () => {
     FEATURE_ANNOUNCEMENT_CATALOG.splice(0, Infinity);
     expect(pending()).toEqual([]);
     settleAnnouncementsForNewReader();
-    expect(mockValues.size).toBe(0);
+    // Only the welcome, which has a screen of its own.
+    expect(Object.keys(stored())).toEqual([WELCOME_ID]);
   });
 
   it('records a known announcement once and ignores private text', () => {

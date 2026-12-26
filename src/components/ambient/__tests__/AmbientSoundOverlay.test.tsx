@@ -17,9 +17,12 @@ jest.mock('react-native-reanimated', () => {
   return { __esModule: true, default: { View }, Easing: new Proxy({}, { get: () => () => (t: number) => t }), useAnimatedStyle: (make: () => object) => make(), withTiming: (to: number) => to };
 });
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false }) }));
+const mockRouter = { push: jest.fn() };
+let mockWelcomeWaits = false;
+jest.mock('@/lib/whats-new', () => ({ isWelcomeWaiting: () => mockWelcomeWaits }));
 jest.mock('expo-router', () => ({
   usePathname: () => '/',
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => mockRouter,
 }));
 jest.mock('@/hooks/useAmbientSoundVisibility', () => ({
   useAmbientSoundVisibility: () => ({
@@ -68,6 +71,8 @@ jest.mock('@/lib/feature-announcements', () => ({
 }));
 jest.mock('@/lib/qa-tools', () => ({ isQaToolsEnabled: () => false }));
 let mockHasSeenHomeTooltips = true;
+let mockReadAloud = 'idle';
+jest.mock('@/lib/listening/player', () => ({ useListening: (pick: (voice: { status: string }) => unknown) => pick({ status: mockReadAloud }) }));
 jest.mock('@/lib/store', () => ({
   useUnfoldStore: (select: (state: { hasSeenHomeTooltips: boolean }) => unknown) =>
     select({ hasSeenHomeTooltips: mockHasSeenHomeTooltips }),
@@ -122,6 +127,8 @@ describe('ambient overlay timer notice', () => {
     mockInsets = { top: 40, bottom: 34, left: 0, right: 0 };
     mockWindow = { width: 390, height: 844 };
     mockHasSeenHomeTooltips = true;
+    mockWelcomeWaits = false;
+    mockRouter.push.mockClear();
     jest.mocked(listPendingAnnouncementPages).mockReturnValue([]);
     jest.mocked(canAnnounceFeatures).mockReturnValue(false);
     useAmbientAudioState.setState({
@@ -206,6 +213,38 @@ describe('ambient overlay timer notice', () => {
     mockRegisteredLifecycle?.finish?.();
     expect(interruptAmbientSound).toHaveBeenCalledTimes(1);
     expect(stopAmbientSound).not.toHaveBeenCalled();
+  });
+
+  it('opens the welcome once, before the pop-up and without a reading today', () => {
+    mockWelcomeWaits = true;
+    jest.mocked(listPendingAnnouncementPages).mockReturnValue([{ id: 'later-v1', title: 'Later', body: 'Later.' }]);
+    jest.mocked(canAnnounceFeatures).mockImplementation((input) => input.todayReadingAvailable && input.pendingCount > 0);
+    const { rerender } = render(<AmbientSoundOverlay />);
+    expect(mockRouter.push).toHaveBeenCalledWith('/whats-new');
+
+    // Left without a record, it still waits for the next visit.
+    act(() => useAmbientAudioState.setState({ timerStatus: 'running' }));
+    act(() => useAmbientAudioState.setState({ timerStatus: 'idle' }));
+    rerender(<AmbientSoundOverlay />);
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(FeatureAnnouncement).mock.calls.every(([props]) => !props.visible)).toBe(true);
+  });
+
+  it('keeps the welcome back while Today is not free for it', () => {
+    mockWelcomeWaits = true;
+    render(<AmbientSoundOverlay />);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it('keeps the welcome back while a reading is read aloud', () => {
+    mockWelcomeWaits = true;
+    mockReadAloud = 'playing';
+    jest.mocked(canAnnounceFeatures).mockImplementation((input) => input.soundOff);
+    const { rerender } = render(<AmbientSoundOverlay />);
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    mockReadAloud = 'idle';
+    rerender(<AmbientSoundOverlay />);
+    expect(mockRouter.push).toHaveBeenCalledWith('/whats-new');
   });
 
   it('does not reopen this visit when announcement history cannot persist', () => {

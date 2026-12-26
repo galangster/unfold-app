@@ -21,7 +21,7 @@ import { Touch } from '@/lib/haptics';
 import { canSaveLifeContext, hasLifeContextAnswer } from '@/lib/life-context';
 import { logger } from '@/lib/logger';
 import { requestNewSeries } from '@/lib/new-series';
-import { dayAtY, goalsFor, lampStart, landFor, lengthAt, lengthSpots, pathWord, WORD_SETS, wordAt, wordSpots, type PathPage } from '@/lib/path-land';
+import { dayAtY, goalsFor, lampStart, landFor, lengthAt, lengthSpots, LIFTED, pathWord, WORD_SETS, wordAt, wordSpots, type PathPage } from '@/lib/path-land';
 import { leavePath } from '@/lib/path-handover';
 import { pathSounds } from '@/lib/path-sounds';
 import { seriesLengthOptions } from '@/lib/series-length-options';
@@ -425,8 +425,6 @@ export function NewSeries() {
 const LINGERS = 220;
 /** What the button says for a study: "Study Ruth", or the kind it is. */
 const studyLabel = ({ type, subject }: Study) => (subject ? `Study ${subject}` : DEVOTIONAL_TYPES.find(({ id }) => id === type)?.name ?? 'Continue');
-/** How far over a finger the light is held. */
-const LIFTED = 30;
 /** How much of the chord is there on each page. */
 const FULLER: Record<Stop, number> = { word: 0.2, tell: 0.34, ask: 0.4, far: 0.52 };
 

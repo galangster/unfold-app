@@ -12,6 +12,9 @@ export type FeatureAnnouncementPage = {
 /** What the pop-up on Today tells a reader who has updated, one page each. */
 export const FEATURE_ANNOUNCEMENT_CATALOG: FeatureAnnouncementPage[] = [];
 
+/** The welcome to the new Unfold (`lib/whats-new.ts`), which has a screen of its own. */
+export const WELCOME_ID = 'new-unfold-v1';
+
 /** Pages of earlier versions. Their ids stay taken. */
 export const RETIRED_ANNOUNCEMENT_IDS = [
   'bookshelf-v1',
@@ -73,7 +76,7 @@ function readRaw(): Record<string, FeatureAnnouncementRecord> {
 }
 
 export function isKnownAnnouncementId(id: string): boolean {
-  return FEATURE_ANNOUNCEMENT_CATALOG.some((page) => page.id === id);
+  return id === WELCOME_ID || FEATURE_ANNOUNCEMENT_CATALOG.some((page) => page.id === id);
 }
 
 export function hasSeenAnnouncement(id: string): boolean {
@@ -109,11 +112,11 @@ export function dismissAnnouncementPages(ids: readonly string[]): void {
 
 /**
  * A reader who meets the Today tour is new to this version. Records every
- * current page as settled without showing it, so only pages added in a later
- * version can announce to this reader.
+ * current page and the welcome as settled without showing them, so only pages
+ * added in a later version can announce to this reader.
  */
 export function settleAnnouncementsForNewReader(): void {
-  dismissAnnouncementPages(FEATURE_ANNOUNCEMENT_CATALOG.map((page) => page.id));
+  dismissAnnouncementPages([WELCOME_ID, ...FEATURE_ANNOUNCEMENT_CATALOG.map((page) => page.id)]);
 }
 
 export function canAnnounceFeatures(input: FeatureAnnouncementGateInput): boolean {

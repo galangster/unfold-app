@@ -265,6 +265,8 @@ describe('hearing an action', () => {
     ['stop charging me', 'premium.cancel'],
     ['I need help with the app', 'support.open'],
     ['give me a tour', 'how.open'],
+    ['what’s new in Unfold?', 'new.open'],
+    ['show me what’s new', 'new.open'],
     ['what can this app do', 'how.open'],
     ['be green', 'companion.tone', { value: 'sage' }],
     ['I want you to be purple', 'companion.tone', { value: 'dusk' }],

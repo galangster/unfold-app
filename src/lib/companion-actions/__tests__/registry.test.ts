@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { ACTION_GROUPS, COMPANION_ACTIONS, companionAction, MEMBER_ACTION_IDS } from '../registry';
 import { hearAction } from '../intent';
 import { THINGS_TO_DO } from '@/lib/companion-starters';
+import { COMPANION_ASKS } from '@/lib/whats-new';
 
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: jest.fn(() => jest.fn()) }));
 jest.mock('expo-application', () => ({}));
@@ -49,6 +50,7 @@ const SCREENS: Record<string, string | null> = {
   feelings: 'feeling.open',
   generating: 'series.new',
   'how-it-works': 'how.open',
+  'whats-new': 'new.open',
   'life-update': 'life.update',
   'new-series': 'series.new',
   year: 'year.open',
@@ -82,6 +84,12 @@ function screens(folder: string, under = ''): string[] {
     return [path.replace(/\.tsx$/, '')];
   });
 }
+
+it.each(COMPANION_ASKS.map(({ ask }) => ask))('does what the welcome after updating shows, for every reader: %s', (ask) => {
+  const action = companionAction(hearAction(ask)?.id ?? '');
+  expect(action).toBeDefined();
+  expect(action?.member).toBeFalsy();
+});
 
 describe('everything the companion can do', () => {
   it('names each action once, in a group that is shown', () => {

@@ -241,6 +241,7 @@ function RootLayoutNav() {
         <Stack.Screen name="new-series" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen name="doors" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen name="generating" options={{ animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
+        <Stack.Screen name="whats-new" options={{ ...ScreenChange.fade, gestureEnabled: false, contentStyle: { backgroundColor: DarkColors.background } }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen
           name="share-card"

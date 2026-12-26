@@ -193,6 +193,7 @@ describe('deep-link allowlist — legitimate producers', () => {
     );
     expectAllowed('unfold://share-card?text=Be+still+and+know', '/share-card');
     expectAllowed('unfold://how-it-works', '/how-it-works');
+    expectAllowed('unfold://whats-new', '/whats-new');
   });
 
   it('ignores fragments and empty query strings', () => {

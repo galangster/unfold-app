@@ -36,7 +36,9 @@ import {
   listPendingAnnouncementPages,
   type FeatureAnnouncementPage,
 } from '@/lib/feature-announcements';
+import { isWelcomeWaiting } from '@/lib/whats-new';
 import { isQaToolsEnabled } from '@/lib/qa-tools';
+import { useListening } from '@/lib/listening/player';
 import { useUnfoldStore } from '@/lib/store';
 import { useTodayTour } from '@/lib/today-tour';
 import { useTheme } from '@/lib/theme';
@@ -87,6 +89,7 @@ function EnabledAmbientSoundOverlay() {
     appActive,
   } = useAmbientSoundVisibility();
   const status = useAmbientAudioState((state) => state.status);
+  const isReadAloud = useListening((voice) => voice.status === 'playing');
   const timerStatus = useAmbientAudioState((state) => state.timerStatus);
   const sheet = useAmbientSoundChrome((chrome) => chrome.sheet);
   const closeSheet = useAmbientSoundChrome((chrome) => chrome.closeSheet);
@@ -102,6 +105,7 @@ function EnabledAmbientSoundOverlay() {
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [announcementPages, setAnnouncementPages] = useState<FeatureAnnouncementPage[]>([]);
   const announcedThisVisit = useRef(new Set<string>());
+  const welcomed = useRef(false);
   const [voiceActive, setVoiceActive] = useState(isAmbientVoiceActive);
   const [playerDismissing, setPlayerDismissing] = useState(false);
   const previousTimerStatus = useRef(timerStatus);
@@ -171,19 +175,26 @@ function EnabledAmbientSoundOverlay() {
 
   useEffect(() => {
     if (announcementOpen || sheet !== null) return;
+    const gate = {
+      hasSeenTodayTour,
+      isTodayHome: todayHome,
+      soundOff: (!audioEnabled || status === 'off') && !isReadAloud,
+      timerIdle: timerStatus === 'idle',
+      voiceActive,
+      keyboardVisible,
+      appActive,
+    };
+    // The welcome comes before any page of the pop-up, and also to someone who has no reading today.
+    if (isWelcomeWaiting()) {
+      if (!welcomed.current && canAnnounceFeatures({ ...gate, todayReadingAvailable: true, pendingCount: 1 })) {
+        welcomed.current = true;
+        router.push('/whats-new');
+      }
+      return;
+    }
     const pending = listPendingAnnouncementPages().filter((page) => !announcedThisVisit.current.has(page.id));
     if (
-      canAnnounceFeatures({
-        hasSeenTodayTour,
-        isTodayHome: todayHome,
-        todayReadingAvailable,
-        soundOff: !audioEnabled || status === 'off',
-        timerIdle: timerStatus === 'idle',
-        voiceActive,
-        keyboardVisible,
-        appActive,
-        pendingCount: pending.length,
-      })
+      canAnnounceFeatures({ ...gate, todayReadingAvailable, pendingCount: pending.length })
     ) {
       pending.forEach((page) => announcedThisVisit.current.add(page.id));
       setAnnouncementPages(pending);
@@ -195,7 +206,9 @@ function EnabledAmbientSoundOverlay() {
     audioEnabled,
     keyboardVisible,
     hasSeenTodayTour,
+    router,
     sheet,
+    isReadAloud,
     status,
     timerStatus,
     todayHome,
