@@ -232,7 +232,7 @@ const colors = {
   error: '#D9534F',
 } as unknown as ColorTheme;
 
-const DECIDE_LATER_LABEL = "I'll decide later";
+const DECIDE_LATER_LABEL = 'I’ll decide later';
 
 function baseProps(overrides: Record<string, unknown> = {}) {
   return {
@@ -734,7 +734,7 @@ describe('ThreeStepPaywall headline labels', () => {
     expect(headlineLabels(tree)).toContain('We want you to try Unfold for free.');
 
     await pressPrimaryCTA(tree);
-    expect(headlineLabels(tree)).toContain("We'll remind you before your free trial ends");
+    expect(headlineLabels(tree)).toContain('We’ll remind you before your free trial ends');
 
     await pressPrimaryCTA(tree);
     expect(headlineLabels(tree)).toContain('The most personal Bible experience in the world');

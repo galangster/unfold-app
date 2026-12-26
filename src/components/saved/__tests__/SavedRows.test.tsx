@@ -93,7 +93,7 @@ it('renders a Scripture bookmark with its reference and displayed passage text',
   const view = render(<BookmarkRow item={item} colors={colors} onPress={jest.fn()} />);
 
   expect(view.getByText('Bookmark · Held in Grace · Isaiah 40:31')).toBeTruthy();
-  expect(view.getByText('"Those who wait upon the LORD will renew their strength."')).toBeTruthy();
+  expect(view.getByText('“Those who wait upon the LORD will renew their strength.”')).toBeTruthy();
   expect(view.queryByText(/stale day quotable line/i)).toBeNull();
 });
 
@@ -106,7 +106,7 @@ it.each([
   const words = JSON.stringify(view.toJSON());
 
   // Saved words keep the font they were read in; the reader's own note does not.
-  expect(view.getByText('"Wait for the Lord."')).toHaveStyle({ fontFamily: 'ReadingFont' });
+  expect(view.getByText('“Wait for the Lord.”')).toHaveStyle({ fontFamily: 'ReadingFont' });
   if (note) expect(view.getByText(note)).not.toHaveStyle({ fontFamily: 'ReadingFont' });
   expect(words.indexOf(origin)).toBeGreaterThan(words.indexOf('Wait for the Lord.'));
 });
@@ -148,5 +148,5 @@ it('keeps a whole highlight while searching, however late the match', () => {
   const item = { id: 'a', source: 'bible', kind: 'highlight', text, color: 'yellow', createdAt: '', contextLabel: 'Psalm 27:14 (BSB)' } as unknown as SavedItem;
   const view = render(<SavedRow item={item} colors={colors} isDark={false} query="strong" onPress={jest.fn()} />);
   expect(view.queryByText(/…/)).toBeNull();
-  expect(view.getByText(new RegExp(`^"${text}"$`))).toBeTruthy();
+  expect(view.getByText(new RegExp(`^“${text}”$`))).toBeTruthy();
 });

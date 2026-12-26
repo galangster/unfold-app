@@ -1,6 +1,6 @@
 /** The end of a day, when the series' sky is known: the words around the star, and the ways on. */
 import React from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Dimensions } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { CompletionCelebration } from '../CompletionCelebration';
 import { Daybreak } from '@/constants/light';
@@ -14,6 +14,7 @@ const mockSound = jest.fn();
 jest.mock('@/hooks/useFinishSound', () => ({ useFinishSound: (...args: unknown[]) => mockSound(...args) }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: { background: '#0a0a0a', text: '#fff', textMuted: '#999', accent: '#c8a55c' } }) }));
 let mockReduced = false;
+let mockInsets = { top: 50, bottom: 30, left: 0, right: 0 };
 let mockScreenReader = false;
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
 jest.mock('@/hooks/useScreenReaderEnabled', () => ({ useScreenReaderEnabled: () => mockScreenReader }));
@@ -24,7 +25,7 @@ jest.mock('@/components/ui/Button', () => ({
     return <Text accessibilityRole="button" onPress={onPress}>{label}</Text>;
   },
 }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 50, bottom: 30, left: 0, right: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: require('react-native').View },
@@ -48,7 +49,7 @@ const day = (over: object = {}) => render(finish(over));
 const arrive = () => act(() => { jest.advanceTimersByTime(Daybreak.over); });
 const scene = () => mockScene.mock.lastCall![0];
 
-beforeEach(() => { mockReduced = false; mockScreenReader = false; jest.useFakeTimers(); jest.clearAllMocks(); });
+beforeEach(() => { mockInsets = { top: 50, bottom: 30, left: 0, right: 0 }; mockReduced = false; mockScreenReader = false; jest.useFakeTimers(); jest.clearAllMocks(); });
 afterEach(() => jest.useRealTimers());
 
 it('gives the line to carry, says what was finished, and names tomorrow', () => {
@@ -65,6 +66,17 @@ it('leads with the finished day when there is no line, and says it once', () => 
   expect(screen.getAllByText(/Day 2 is finished/)).toHaveLength(1);
   expect(screen.queryByText('Tomorrow')).toBeNull();
   expect(screen.queryByText(/in a row/)).toBeNull();
+});
+
+it('stands over the words beside a rail, and still reaches both edges', () => {
+  mockInsets = { top: 30, bottom: 0, left: 0, right: 84 };
+  day();
+  const { frame, column } = scene();
+  const { width } = Dimensions.get('window');
+  expect(column).toBe(width - 84);
+  expect(frame.x + frame.width / 2).toBe(column / 2);
+  expect(frame.x).toBeLessThanOrEqual(0);
+  expect(frame.x + frame.width).toBe(width);
 });
 
 it('goes to the end of the scene at a tap', () => {

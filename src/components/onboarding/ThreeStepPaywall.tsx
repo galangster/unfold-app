@@ -193,7 +193,7 @@ function ctaLabel(page: number, totalPages: number, hasFreeTrial: boolean): stri
 
 const PREMIUM_BENEFITS_LINE = 'Unlimited series and companion chats,\nplus daily check-ins.';
 
-const TRIAL_REMINDER_HEADLINE = "We'll remind you before\nyour free trial ends";
+const TRIAL_REMINDER_HEADLINE = 'We’ll remind you before\nyour free trial ends';
 const TRIAL_REMINDER_PERMISSION_REASON = 'Allow notifications to get this reminder.';
 const KEEPS_FIRST_DAYS_HEADLINE = 'Three days are yours.\nThe rest is waiting.';
 
@@ -717,13 +717,14 @@ function PlanCards({
 }: PlanCardsProps) {
   const { fontScale } = useWindowDimensions();
   const planSizing = { flexBasis: 150 * fontScale, flexGrow: 1, flexShrink: 1, minWidth: 0 };
-  const savings = monthlyRaw > 0 ? Math.round((1 - yearlyRaw / 12 / monthlyRaw) * 100) : 0;
+  const savings = monthlyRaw > 0 && yearlyRaw > 0 ? Math.round((1 - yearlyRaw / 12 / monthlyRaw) * 100) : 0;
   // Guideline 3.1.2(c): the billed amount ({yearlyPrice}/yr) must be the most
   // conspicuous pricing element on the card. The per-month equivalent may only
   // appear subordinate to it — smaller, muted, beneath the billed price.
   // Shared trunc-to-cent formatter — both paywalls must show the same $/mo.
-  const yearlyMonthlyEquivalent = yearlyPrice
-    ? `${getPerMonthEquivalent(yearlyRaw, yearlyPrice)}/mo`
+  const perMonth = getPerMonthEquivalent(yearlyRaw, yearlyPrice);
+  const yearlyMonthlyEquivalent = perMonth
+    ? `${perMonth}/mo`
     : '';
 
   return (
@@ -865,15 +866,17 @@ function PlanCards({
                   /yr
                 </Text>
               </Text>
-              <Text
-                style={{
-                  ...Type.line.text.xs,
-                  color: colors.textMuted,
-                  marginTop: Spacing['0.5'],
-                }}
-              >
-                {yearlyMonthlyEquivalent} equivalent
-              </Text>
+              {yearlyMonthlyEquivalent ? (
+                <Text
+                  style={{
+                    ...Type.line.text.xs,
+                    color: colors.textMuted,
+                    marginTop: Spacing['0.5'],
+                  }}
+                >
+                  {yearlyMonthlyEquivalent} equivalent
+                </Text>
+              ) : null}
             </>
           ) : (
             <Spinner color={colors.accent} style={{ marginTop: Spacing['1.5'] }} />
@@ -1803,7 +1806,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             variant="ghost"
             quiet
             haptic={false}
-            label={keepsFirstDays ? 'Start with my three days' : "I'll decide later"}
+            label={keepsFirstDays ? 'Start with my three days' : 'I’ll decide later'}
             onPress={handleDecideLater}
             disabled={entitlementPendingMessage !== null}
             style={styles.decideLaterButton}

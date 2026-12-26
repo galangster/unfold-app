@@ -31,6 +31,8 @@ const KIND = {
 /** The name of a passage. `qa` is a letter of Psalm 119. */
 const NAMES = new Set(['s1', 's2', 'qa']);
 const SKIPPED = new Set(['r', 'ms', 'mr', 'h', 'id', 'toc1', 'toc2', 'toc3', 'mt1', 'ide', 'usfm']);
+/** Names that the source writes unlike all the others. */
+const MENDED_NAMES = { 'preparations for the temple': 'Preparations for the Temple' };
 /** Places in `from`, by word, moved to the same words in `to`. A place whose words changed is dropped. */
 function follow(from, to) {
   const a = words(from).map(plain);
@@ -91,7 +93,7 @@ function readBook(file) {
       // A part of Psalm 119 has its Hebrew letter on one line and "ALEPH" on the next. A name
       // that starts in Hebrew is set from the right, so the English one stands alone.
       if (tag === 'qa' && /^[\u0590-\u05FF]/.test(rest.trim())) continue;
-      const words = tag === 'qa' ? rest.trim().replace(/^(.)(.*)$/, (_, first, more) => first + more.toLowerCase()) : rest.trim();
+      const words = tag === 'qa' ? rest.trim().replace(/^(.)(.*)$/, (_, first, more) => first + more.toLowerCase()) : MENDED_NAMES[rest.trim()] ?? rest.trim();
       name = name ? `${name} · ${words}` : words;
       pending = true;
     } else if (tag === 'v') {

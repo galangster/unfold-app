@@ -136,6 +136,7 @@ import { computeDevotionalState, inReadingOrder } from '@/components/home/comput
 import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
 import { DevotionalCard } from '@/components/home/DevotionalCard';
 import { GreetingRow } from '@/components/home/GreetingRow';
+import { TopFade } from '@/components/ui/TopFade';
 import { PageLight } from '@/components/light/PageLight';
 import { dayLight } from '@/lib/day-light';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
@@ -1997,6 +1998,8 @@ export default function HomeScreen() {
           </View>
 
         </Animated.ScrollView>
+        {/* The sky goes under the clock softly. Without one, the page has its own light there and nothing drawn to cut. */}
+        {hasDaySky ? <TopFade scrollY={scrollY} top={insets.top} /> : null}
       </SafeAreaView>
 
       {/* Drawn with or without a current series: an open check-in stays on

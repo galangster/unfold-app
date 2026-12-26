@@ -20,7 +20,7 @@ beforeEach(() => { mockUpdateUser.mockClear(); });
 
 it('shows each current choice, and opens one list at a time', () => {
   render(<WritingStyleRows />);
-  for (const choice of ['With beauty', 'Keep it simple', "I'm exploring", "I'm a student"]) expect(screen.getByText(choice)).toBeTruthy();
+  for (const choice of ['With beauty', 'Keep it simple', 'I’m exploring', 'I’m a student']) expect(screen.getByText(choice)).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Tone'));
   expect(screen.getAllByRole('radio')).toHaveLength(3);
   fireEvent.press(screen.getByLabelText('Life stage'));
