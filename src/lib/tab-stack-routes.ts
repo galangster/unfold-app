@@ -15,6 +15,7 @@ export type SharedScreen =
   | 'day-menu'
   | 'journal'
   | 'journal-detail'
+  | 'prayers'
   | 'your-sky';
 
 /** Tab groups that actually contain a file route for each shared screen. */
@@ -25,6 +26,7 @@ const SHARED_SCREEN_HOSTS: Readonly<Record<SharedScreen, ReadonlySet<TabGroup>>>
   'day-menu': new Set<TabGroup>(['(today)', '(study)']),
   journal: new Set<TabGroup>(['(today)', '(study)']),
   'journal-detail': new Set<TabGroup>(['(today)', '(study)']),
+  prayers: new Set<TabGroup>(['(today)', '(study)']),
   'your-sky': new Set<TabGroup>(['(today)', '(study)', '(you)']),
 };
 
@@ -36,6 +38,7 @@ const CANONICAL_HOST: Readonly<Record<SharedScreen, TabGroup>> = {
   'day-menu': '(today)',
   journal: '(today)',
   'journal-detail': '(today)',
+  prayers: '(today)',
   'your-sky': '(you)',
 };
 
@@ -48,4 +51,9 @@ export function resolveStackRoute(
       ? hostTab
       : CANONICAL_HOST[screen];
   return `/(tabs)/${host}/${screen}`;
+}
+
+/** The same for a page the Journal tab has too: opened from there, it stays there. */
+export function resolveJournalRoute(segments: readonly string[], hostTab: TabGroup | undefined, screen: 'journal-detail' | 'prayers'): string {
+  return segments.includes('(journal)') ? `/(tabs)/(journal)/${screen}` : resolveStackRoute(hostTab, screen);
 }

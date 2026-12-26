@@ -10,6 +10,7 @@ let mockCanDismiss = true;
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  useSegments: () => ['(tabs)', '(journal)', 'journal-detail'],
   useRouter: () => ({ replace: mockReplace, dismiss: mockDismiss, canDismiss: () => mockCanDismiss }),
   useLocalSearchParams: () => ({ devotionalId: 'gone', entryId: 'gone', currentDay: '1' }),
 }));

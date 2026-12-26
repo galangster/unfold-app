@@ -122,7 +122,7 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
-const { VoiceInputBar, voiceLevelFromVolume } = require('../VoiceInputBar');
+const { endDictation, VoiceInputBar, voiceLevelFromVolume } = require('../VoiceInputBar');
 
 function barScales(tree: any): number[] {
   const { StyleSheet, View } = require('react-native');
@@ -347,6 +347,33 @@ describe('VoiceInputBar', () => {
     });
     expect(mockStart).not.toHaveBeenCalled();
     expect(mockRecognitionLease.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends for a page that is about to be covered: what was heard is kept, and one about to listen never does', async () => {
+    const onChangeText = jest.fn();
+    let tree: any;
+    await act(async () => { tree = renderer.create(<VoiceInputBar value="" onChangeText={onChangeText} />); });
+    const speak = () => act(async () => {
+      tree.root.findByProps({ accessibilityLabel: 'Tap to speak' }).props.onPress();
+      await Promise.resolve();
+    });
+    await speak();
+    act(() => dispatchSpeechEvent('result', { isFinal: false, results: [{ transcript: 'Half a sentence' }] }));
+    act(() => endDictation());
+    expect(onChangeText).toHaveBeenCalledWith('Half a sentence');
+    expect(mockStop).toHaveBeenCalled();
+
+    let ready!: (is: boolean) => void;
+    mockRecognitionLease.configure.mockImplementationOnce(() => new Promise<boolean>((resolve) => { ready = resolve; }));
+    mockStart.mockClear();
+    await speak();
+    act(() => endDictation());
+    await act(async () => {
+      ready(true);
+      await Promise.resolve();
+    });
+    expect(mockStart).not.toHaveBeenCalled();
+    tree.root.findByProps({ accessibilityLabel: 'Tap to speak' });
   });
 
   it('keeps finalized speech from before a silence restart when accepting dictation', async () => {

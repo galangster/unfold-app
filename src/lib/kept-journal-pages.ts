@@ -17,7 +17,8 @@ const under = (heading: string, text: string | undefined) => (
 function pageAsNote(entry: JournalEntry, series: Devotional | undefined): Note {
   const day = series?.days.find((item) => item.dayNumber === entry.dayNumber);
   const from = [`Day ${entry.dayNumber}`, series?.title, day?.scriptureReference].filter(Boolean).join(' · ');
-  const prayers = entry.prayerRequests?.map(({ text }) => text).join('\n');
+  // Also a line that was hidden, since nothing else of the page is left.
+  const prayers = entry.prayerRequests?.flatMap((prayer) => [prayer.text, prayer.how]).filter(Boolean).join('\n');
   return {
     id: `journal_${entry.id}`,
     title: day?.title || `Day ${entry.dayNumber}`,

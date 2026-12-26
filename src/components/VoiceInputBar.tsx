@@ -97,6 +97,16 @@ function releaseSpeechRecognitionSession(owner: symbol): void {
   speechRecognitionLeaseOwner = null;
 }
 
+/** Ends whatever dictation is running, for a page that is about to be covered. Words already heard reach their field. */
+export function endDictation(): void {
+  if (!activeRecorder) return;
+  ExpoSpeechRecognitionModule.stop();
+  activeRecorderHandoff?.();
+  // One that was only about to listen finds that it no longer may.
+  activeRecorder = null;
+  activeRecorderHandoff = null;
+}
+
 function formatTimer(seconds: number): string {
   const m = Math.floor(seconds / 60).toString().padStart(2, '0');
   const s = (seconds % 60).toString().padStart(2, '0');

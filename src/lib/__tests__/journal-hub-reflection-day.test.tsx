@@ -507,6 +507,6 @@ describe('journal hub leftover eyebrow copy', () => {
     expect(detail).toContain('label="Application"');
     expect(detail).toContain('label="Prayer"');
     expect(detail).toMatch(/SoapSectionDisplay[\s\S]*?Typography\.cardMeta[\s\S]*?colors\.textMuted/);
-    expect(detail).toContain("Answered ${format(new Date(prayer.answeredAt), 'MMM d, yyyy')}");
+    expect(detail).toContain('<PrayerRow');
   });
 });
