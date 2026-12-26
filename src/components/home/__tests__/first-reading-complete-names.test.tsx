@@ -13,7 +13,6 @@ import React from 'react';
 const renderer = require('react-test-renderer');
 const { act } = renderer;
 
-jest.mock('@/components/FeelingDoor', () => ({ FeelingDoor: () => 'FeelingDoor' }));
 jest.mock('react-native-mmkv', () => ({
   MMKV: jest.fn().mockImplementation(() => {
     const values = new Map<string, string>();
@@ -287,7 +286,7 @@ describe('the first devotional on Today', () => {
     const after = renderTodayCard(UNREAD, 'unread');
 
     expect(after).toEqual(before);
-    expect(before).toContain('Read day 1');
+    expect(before).toContain('Begin today’s reading');
   });
 
   it('writes the finished sentence for a series that is not the first reading', () => {

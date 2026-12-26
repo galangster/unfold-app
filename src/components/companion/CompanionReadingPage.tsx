@@ -13,6 +13,7 @@ import { ReaderText } from '@/components/reading/ReaderText';
 import { FontFamily } from '@/constants/fonts';
 import { Spacing } from '@/constants/spacing';
 import { READER_PAGE_PADDING } from '@/lib/adaptive-layout';
+import { plainWords } from '@/lib/plain-words';
 import { FONT_SIZE_VALUES, useUnfoldStore, type DevotionalDay } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { useReadingFont } from '@/lib/useReadingFont';
@@ -42,7 +43,7 @@ function bodyBlocks(bodyText: string | undefined): BodyBlock[] {
       const header = /^\*\*([^*]+)\*\*$/.exec(paragraph);
       return header
         ? { text: header[1], header: true }
-        : { text: paragraph.replace(/\*{1,2}([^*]+)\*{1,2}/g, '$1'), header: false };
+        : { text: plainWords(paragraph), header: false };
     });
 }
 

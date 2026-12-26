@@ -58,6 +58,16 @@ it.each(LANDS)('draws %s at rest without moving anything, and gives it all it as
   expect(all(tree, 'Canvas')).toHaveLength(isStone(name) ? 2 : 1);
 });
 
+it('waits for the reading with its sun under the horizon', () => {
+  const [waiting, finished] = [true, false].map((waits) => uniforms(draw(<DayLand name="lake" width={393} height={358} over waiting={waits} />)));
+  expect(waiting.u_sun[1]).toBeGreaterThan(finished.u_sun[1]);
+  expect(waiting.u_sun[1]).toBeGreaterThanOrEqual(waiting.u_horizon - 20);
+  expect(waiting.u_sky).toBe(0);
+  expect(waiting.u_lit).toBeLessThan(finished.u_lit);
+  // The whole land is there from the start.
+  expect(waiting.u_told).toBe(1);
+});
+
 it('keeps the lines of the sky off Today, and only a little light on the land', () => {
   const finished = uniforms(draw(<DayLand name="lake" width={393} height={358} still />));
   const today = uniforms(draw(<DayLand name="lake" width={393} height={358} still quiet />));

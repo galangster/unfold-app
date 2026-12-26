@@ -1,6 +1,6 @@
 import React from 'react';
 import { CloseButton } from '@/components/ui/CloseButton';
-import { LayoutChangeEvent, NativeSyntheticEvent, Platform, StyleSheet, TextLayoutEventData, View } from 'react-native';
+import { LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { BlurView } from 'expo-blur';
@@ -18,7 +18,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ArrowRightIcon } from '@/components/icons';
 import { Duration, Ease } from '@/constants/animations';
-import { FontFamily, FontSize } from '@/constants/fonts';
 import { Corner, Radius } from '@/constants/radius';
 import { elevated } from '@/constants/shadows';
 import { Spacing, IconSize, IconWeight, Size, Stroke, Page, Layer } from '@/constants/spacing';
@@ -35,13 +34,8 @@ import {
 } from '@/lib/today-card-stack-motion';
 import type { ColorTheme } from '@/constants/colors';
 import { smartQuotes } from '@/lib/smart-quotes';
-import { type HighlightKey } from '@/lib/highlight-palette';
 import { balanceHeadline } from '@/lib/balance-headline';
 import { Type, Typography, TextCap } from '@/constants/typography';
-import { MarkerInk } from '@/components/light/MarkerInk';
-import { HIGHLIGHT_INK, WORDS_ON_INK, strokeFitFor } from '@/constants/bible-highlight-colors';
-import type { BibleTextLine } from '@/lib/bible-reader-visuals';
-import type { BibleHighlightColor } from '@/lib/store';
 import { Tint } from '@/constants/tint';
 import { Touch } from '@/lib/haptics';
 
@@ -63,8 +57,6 @@ export interface TodayCardStackCard extends TodayStackCardItem {
    * mid-clause (de-slop #15).
    */
   bodyNumberOfLines?: number;
-  /** A saved highlight quoted above `body`, drawn with the reader's felt-tip stroke. */
-  bodyQuote?: { text: string; color: HighlightKey | null };
   actionLabel?: string;
   actions?: TodayCardStackAction[];
   onPress?: () => void;
@@ -105,45 +97,6 @@ function StackDismissButton({ card, colors }: { card: TodayCardStackCard; colors
 }
 
 function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: ColorTheme }) {
-  const { isDark } = useTheme();
-  const quoteText = card.bodyQuote?.text;
-  const [quoteLines, setQuoteLines] = React.useState<BibleTextLine[]>([]);
-
-  React.useEffect(() => {
-    setQuoteLines([]);
-  }, [quoteText]);
-
-  const handleQuoteTextLayout = React.useCallback((event: NativeSyntheticEvent<TextLayoutEventData>) => {
-    const lines = event.nativeEvent.lines;
-    if (!(lines?.length > 0)) return;
-    const next = lines.map((line) => ({
-      x: line.x,
-      y: line.y,
-      width: line.width,
-      height: line.height,
-    }));
-    setQuoteLines((current) => {
-      if (
-        current.length === next.length
-        && current.every((line, index) => {
-          const other = next[index];
-          return line.x === other.x
-            && line.y === other.y
-            && line.width === other.width
-            && line.height === other.height;
-        })
-      ) {
-        return current;
-      }
-      return next;
-    });
-  }, []);
-
-  const quoteColor = card.bodyQuote?.color;
-  const quoteStrokeKey: BibleHighlightColor = quoteColor && quoteColor in HIGHLIGHT_INK ? quoteColor : 'yellow';
-  const quoteFontSize = FontSize.base;
-  const quoteStrokeFit = strokeFitFor(FontFamily.body);
-
   const body = (
     <View style={styles.content}>
       <Text accessibilityRole="header" style={[styles.title, card.onDismiss && styles.titleDismissible, { color: colors.text }]} maxFontSizeMultiplier={TextCap.body} numberOfLines={2}>
@@ -154,31 +107,6 @@ function TopCardBody({ card, colors }: { card: TodayCardStackCard; colors: Color
         <Text style={[styles.cardMeta, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
           {card.eyebrow}
         </Text>
-      ) : null}
-
-      {card.bodyQuote ? (
-        <View style={{ position: 'relative' }}>
-          {quoteLines.map((line, index) => (
-            <MarkerInk
-              key={index}
-              line={line}
-              fontSize={quoteFontSize}
-              fit={quoteStrokeFit}
-              color={quoteStrokeKey}
-              isDark={isDark}
-              seed={index}
-              testID="today-quote-stroke-line"
-            />
-          ))}
-          <Text
-            style={[styles.body, styles.bodyQuote, { color: quoteLines.length > 0 ? WORDS_ON_INK[isDark ? 'dark' : 'light'].text : colors.text }]}
-            maxFontSizeMultiplier={TextCap.body}
-            numberOfLines={card.bodyNumberOfLines}
-            onTextLayout={handleQuoteTextLayout}
-          >
-            {smartQuotes(`“${card.bodyQuote.text}”`)}
-          </Text>
-        </View>
       ) : null}
 
       {card.body ? (
@@ -534,10 +462,6 @@ const styles = StyleSheet.create({
   },
   body: {
     ...Type.block.text.sm,
-  },
-  bodyQuote: {
-    ...Typography.bodyMd,
-    marginBottom: Spacing['1'],
   },
   actionPill: {
     alignItems: 'center',
