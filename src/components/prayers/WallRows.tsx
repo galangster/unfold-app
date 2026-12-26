@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 import { AppText as Text } from '@/components/ui/AppText';
 import { PressFade } from '@/components/ui/PressFade';
 import { PlusIcon } from '@/components/icons';
+import type { wordsView } from '@/components/light/prayer-wall-view';
 import { share } from '@/components/light/sunrise';
 import { IconSize, IconWeight, Spacing } from '@/constants/spacing';
 import { Type } from '@/constants/typography';
@@ -22,14 +23,14 @@ export type Cell = Prayer | null;
 
 /**
  * The words under one row of niches. They hang in the page and follow the same
- * number the drawing does, so a lamp and its words never come apart on the way.
+ * numbers the drawing does, so a lamp and its words never come apart on the way.
  */
-export const RowWords = memo(function RowWords({ cells, row, layout, scroll }: { cells: readonly Cell[]; row: number; layout: WallLayout; scroll: SharedValue<number> }) {
+export const RowWords = memo(function RowWords({ cells, row, layout, view }: { cells: readonly Cell[]; row: number; layout: WallLayout; view: SharedValue<ReturnType<typeof wordsView>> }) {
   const { colors } = useTheme();
   const { cell, top, height } = layout;
   const y = row * cell.height + layout.words;
   const style = useAnimatedStyle(() => {
-    const at = top + y - scroll.value;
+    const at = top + y * view.value.grown + view.value.y;
     return { opacity: share(at, top + FADES.words.head[0], top + FADES.words.head[1]) * (1 - share(at + Spacing['10'], height - FADES.words.foot[0], height - FADES.words.foot[1])) };
   });
   return (
