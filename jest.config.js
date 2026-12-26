@@ -1,6 +1,7 @@
 module.exports = {
   preset: '@react-native/jest-preset',
   setupFiles: ['<rootDir>/jest.setup.js'],
+  runtime: '<rootDir>/jest.runtime.js',
   testSequencer: '<rootDir>/jest.sequencer.js',
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   moduleNameMapper: {
@@ -8,7 +9,6 @@ module.exports = {
   },
   transform: {
     '^.+\\.(js|ts|tsx)$': 'babel-jest',
-    '\\.(m4a|mp3|wav|woff2|db|bin)$': '<rootDir>/jest.audio-asset-transformer.js',
   },
   testMatch: [
     '**/__tests__/**/*.test.ts',
