@@ -9,7 +9,7 @@ export interface Evening {
   readiness: EveningWindDownReadiness;
   /**
    * What its words are written from, and the reader's own open prayer, which
-   * stays on the phone: it is shown, never sent. Null without a day or a reader.
+   * is only shown: it is never sent to the AI. Null without a day or a reader.
    */
   asks: { input: ExamenInput; context: ExamenContext; openPrayer?: string } | null;
 }
