@@ -106,6 +106,9 @@ const reminderTime: Rule[2] = (_match, whole): ActionArgs => {
   const time = readTime(whole);
   return time ? { time } : {};
 };
+/** "In the morning" and "at night" name a time of day. "Every morning" doesn't, as above. */
+const reminderAsked: Rule[2] = (match, whole) =>
+  (/\b(?:in the (?:morning|evening)|at night)\b/i.test(whole) ? reminderTime : reminderAtTime)(match, whole);
 
 /** The groups of Settings, by the words people use for them. */
 const SETTINGS_GROUPS: Record<string, string> = {
@@ -142,7 +145,7 @@ const RULES: Rule[] = [
   [re(`${OFF} ${MY}(?:daily |morning |all |all my )?(?:reminders?|notifications?|alerts?|notifying me|reminding me)`), 'reminder.daily', flag(false)],
   [re(`(?:${ON}) ${MY}(?:daily |morning )?(?:reminders?|notifications?)(?: (?:at|for) .+)?`), 'reminder.daily', timed],
   [re(`(?:${SET}|remind me) ${MY}(?:daily |morning |devotional |reading )?(?:reminders?|reminder time|notifications?|notification time)(?: (?:to|at|for)\\b.*)?`), 'reminder.daily', reminderTime],
-  [re("remind me (?:(?:every ?day|daily|each day|every morning|each morning|every night|to read|to pray|to do my devotional|to open unfold|about my (?:reading|devotional)|in the (?:morning|evening)|at|to|read|my|every|day|morning|for|around|about|noon|midnight|night|[ap]\\.?m\\.?|\\d{1,2}(?:[:.]\\d{2})?|[ap]m)[\\s,]*)+"), 'reminder.daily', reminderTime],
+  [re("remind me (?:(?:every ?day|daily|each day|every morning|each morning|every night|to read|to pray|to do my devotional|to open unfold|about my (?:reading|devotional)|in the (?:morning|evening)|at|to|read|my|every|day|morning|for|around|about|noon|midnight|night|[ap]\\.?m\\.?|\\d{1,2}(?:[:.]\\d{2})?|[ap]m)[\\s,]*)+"), 'reminder.daily', reminderAsked],
 
   // Prayer
   [re(`${MAKE} ${MY}(?:new )?prayer requests?${ABOUT}(.+)`), 'prayer.add', after('text')],

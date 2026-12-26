@@ -42,6 +42,12 @@ describe('smartQuotes', () => {
     expect(smartQuotes('("quiet")')).toBe('(“quiet”)');
   });
 
+  it('opens inside bold and italic marks', () => {
+    expect(smartQuotes('even if it\'s **"I\'m tired"**')).toBe('even if it’s **“I’m tired”**');
+    expect(smartQuotes("*'Be still'*")).toBe('*‘Be still’*');
+    expect(smartQuotes('He said "stay **close**"')).toBe('He said “stay **close**”');
+  });
+
   it('passes through text without straight quotes untouched', () => {
     const s = 'Already “curly” and it’s fine';
     expect(smartQuotes(s)).toBe(s);
