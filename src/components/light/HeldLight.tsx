@@ -17,10 +17,12 @@ const NONE = {
 };
 
 /** The one light of the first run, before it opens into every verse: here someone holds it. */
-export function HeldLight({ width, height, y, strength, still }: {
+export function HeldLight({ width, height, x = width / 2, y, strength, still }: {
   width: number;
   height: number;
-  /** Where it is, down the page. It stays in the middle across. */
+  /** Where it is, across the page: the middle, unless part of the page is taken. */
+  x?: number;
+  /** Where it is, down the page. */
   y: SharedValue<number>;
   /** 0 is dark, 1 is all of it. */
   strength: SharedValue<number>;
@@ -29,7 +31,7 @@ export function HeldLight({ width, height, y, strength, still }: {
   const seconds = useFlow(still);
   const uniforms = useDerivedValue(() => ({
     ...NONE,
-    u_middle: [width / 2, y.value, 0, 0],
+    u_middle: [x, y.value, 0, 0],
     u_mood: [strength.value, 0, 0, 0],
     u_hush: still ? 1 : 0,
   }));

@@ -7,6 +7,7 @@
  *   NODE_PATH=$(npm root --global) node scripts/widget-art/draw-sky.mjs
  *   NODE_PATH=$(npm root --global) node scripts/widget-art/draw-heart.mjs
  *   NODE_PATH=$(npm root --global) node scripts/widget-art/draw-lamp.mjs
+ *   NODE_PATH=$(npm root --global) node scripts/widget-art/draw-prayers.mjs
  *
  * It needs Chrome, named by CHROME_PATH if Playwright doesn't find one. The
  * grounds in light.js are DarkColors and LightColors.background, so a change

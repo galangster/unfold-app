@@ -986,7 +986,7 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
     <>
       {answering ? null : (
         <Hush quiet={writing}>
-          <Unveil text="What's stirring?" style={[jStyles.freewriteTitle, { color: colors.text }]} containerStyle={{ marginBottom: sourceLink ? 0 : Spacing['6'] }} />
+          <Unveil text="What’s stirring?" style={[jStyles.freewriteTitle, { color: colors.text }]} containerStyle={{ marginBottom: sourceLink ? 0 : Spacing['6'] }} />
           {sourceLink}
         </Hush>
       )}

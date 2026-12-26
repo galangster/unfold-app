@@ -1,6 +1,6 @@
 /** The wall gathers every prayer, and one can be prayed for, answered and told about without leaving it. */
 import renderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
-import { BackHandler } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
 
 let mockParams: { prayer?: string } = {};
 let mockLocked = false;
@@ -22,7 +22,8 @@ jest.mock('expo-router', () => ({
     return end;
   }, [run]),
 }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 60, bottom: 34, left: 0, right: 0 }) }));
+let mockInsets = { top: 60, bottom: 34, left: 0, right: 0 };
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets }));
 jest.mock('@/components/ExclusiveOfferSheet', () => ({ ExclusiveOfferSheet: () => null }));
 jest.mock('@/hooks/useCreationGate', () => ({
   useCreationGate: () => ({ policy: 'known', gate: () => mockGate, showExclusiveOffer: false, dismissOffer: jest.fn(), handleOfferVerifiedExit: jest.fn() }),
@@ -87,10 +88,10 @@ const entry = (id: string, dayNumber: number, prayerRequests: JournalEntry['pray
 });
 
 let tree: ReactTestRenderer;
-const open = () => {
+const open = (width = 402, height = 874) => {
   act(() => { tree = renderer.create(<PrayersPage />); });
   const page = tree.root.findAll((node) => typeof node.props.onLayout === 'function')[0];
-  act(() => { page.props.onLayout({ nativeEvent: { layout: { width: 402, height: 874 } } }); });
+  act(() => { page.props.onLayout({ nativeEvent: { layout: { width, height } } }); });
 };
 const pressable = (match: (props: ReactTestInstance['props']) => boolean) => tree.root.findAll((node) => match(node.props) && typeof node.props.onPress === 'function')[0];
 const labelled = (label: string) => pressable((props) => props.accessibilityLabel === label || props.label === label);
@@ -108,6 +109,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   forgetPrayed();
   mockParams = {};
+  mockInsets = { top: 60, bottom: 34, left: 0, right: 0 };
   mockBlur = [];
   mmkvStorage.removeItem(WRITING_DRAFTS_KEY);
   mockLocked = false;
@@ -130,6 +132,25 @@ it('stands every prayer in the wall and says which ones wait', () => {
   open();
   expect(niches()).toEqual(['Eli’s first week. Waiting', 'Dad’s surgery. Waiting', 'Peace about the move. Answered']);
   expect(has('empty-niche')).toBe(true);
+});
+
+it('keeps a prayer, its words and what is written beside the menu on a closed iPhone Duo', () => {
+  mockInsets = { top: 20, bottom: 20, left: 0, right: 84 };
+  open(466, 678);
+  const clear = (testID: string) => {
+    let part: ReactTestInstance | null = tree.root.findAll((node) => node.props.testID === testID)[0];
+    while (part && StyleSheet.flatten(part.props.style)?.right !== 84) part = part.parent;
+    return part !== null;
+  };
+  press('Dad’s surgery. Waiting');
+  expect(clear('one-prayer')).toBe(true);
+  press('All prayers');
+  press('Write a prayer');
+  expect(clear('prayer-words')).toBe(true);
+  act(() => { tree.unmount(); });
+  useUnfoldStore.setState({ journalEntries: [] });
+  open(466, 678);
+  expect(clear('no-prayers')).toBe(true);
 });
 
 it('counts a prayer once the lamp was held long enough, and not a touch', () => {

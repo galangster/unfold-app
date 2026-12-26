@@ -32,7 +32,7 @@ export const Glowing = {
   behindWords: { dark: 0.16, light: 0.34 },
   /** Behind one passage of larger words, such as a closing prayer. Quiet words on it still hold 4.5 to 1. */
   passage: { dark: 0.3, light: 0.55 },
-  /** Around a mark: a streak's sun, a finished check. */
+  /** Around a mark: the sun, a finished check. */
   mark: { dark: 0.42, light: 0.6 },
   /** The sun of a finished day. */
   sun: { dark: 0.5, light: 0.85 },
@@ -220,6 +220,8 @@ export const PassLight = {
   beyond: 0.1,
   /** It waits a little dimmer than it is in the hand. */
   waits: 0.62,
+  /** Nothing that is read stands closer to it than this (points). */
+  clear: 52,
   /** A finger this close holds it (points). */
   reach: 96,
   /** Moved less than this, a finger only touched it (points). */

@@ -106,6 +106,9 @@ const reminderTime: Rule[2] = (_match, whole): ActionArgs => {
   const time = readTime(whole);
   return time ? { time } : {};
 };
+/** "In the morning" and "at night" name a time of day. "Every morning" doesn't, as above. */
+const reminderAsked: Rule[2] = (match, whole) =>
+  (/\b(?:in the (?:morning|evening)|at night)\b/i.test(whole) ? reminderTime : reminderAtTime)(match, whole);
 
 /** The groups of Settings, by the words people use for them. */
 const SETTINGS_GROUPS: Record<string, string> = {
@@ -142,7 +145,7 @@ const RULES: Rule[] = [
   [re(`${OFF} ${MY}(?:daily |morning |all |all my )?(?:reminders?|notifications?|alerts?|notifying me|reminding me)`), 'reminder.daily', flag(false)],
   [re(`(?:${ON}) ${MY}(?:daily |morning )?(?:reminders?|notifications?)(?: (?:at|for) .+)?`), 'reminder.daily', timed],
   [re(`(?:${SET}|remind me) ${MY}(?:daily |morning |devotional |reading )?(?:reminders?|reminder time|notifications?|notification time)(?: (?:to|at|for)\\b.*)?`), 'reminder.daily', reminderTime],
-  [re("remind me (?:(?:every ?day|daily|each day|every morning|each morning|every night|to read|to pray|to do my devotional|to open unfold|about my (?:reading|devotional)|in the (?:morning|evening)|at|to|read|my|every|day|morning|for|around|about|noon|midnight|night|[ap]\\.?m\\.?|\\d{1,2}(?:[:.]\\d{2})?|[ap]m)[\\s,]*)+"), 'reminder.daily', reminderTime],
+  [re("remind me (?:(?:every ?day|daily|each day|every morning|each morning|every night|to read|to pray|to do my devotional|to open unfold|about my (?:reading|devotional)|in the (?:morning|evening)|at|to|read|my|every|day|morning|for|around|about|noon|midnight|night|[ap]\\.?m\\.?|\\d{1,2}(?:[:.]\\d{2})?|[ap]m)[\\s,]*)+"), 'reminder.daily', reminderAsked],
 
   // Prayer
   [re(`${MAKE} ${MY}(?:new )?prayer requests?${ABOUT}(.+)`), 'prayer.add', after('text')],
@@ -227,6 +230,7 @@ const RULES: Rule[] = [
   [re('(?:make|set|increase|enlarge|bump up) (?:the |my )?(?:text|font|words|letters|font size|text size|type)(?: size)?(?: a (?:bit|little))?(?: much)? ?(?:bigger|larger|up)?|(?:bigger|larger) (?:text|font|words|letters)|i can[\'’]?t (?:read|see) (?:this|the text|the words)(?: well)?'), 'look.size', (_m, whole): ActionArgs => (/bigger|larger|increase|enlarge|up\b|can/i.test(whole) ? { step: 1 } : {})],
   [re('(?:make|decrease|reduce|shrink) (?:the |my )?(?:text|font|words|letters|font size|text size|type)(?: size)?(?: a (?:bit|little))? ?(?:smaller|down)?|smaller (?:text|font|words|letters)'), 'look.size', () => ({ step: -1 })],
   [re(`(?:${SET}) (?:the |my )?(?:text|font) size`), 'look.size'],
+  [re(`(?:(?:${SET}) (?:the |my )?|(?:increase|decrease|reduce|shrink|widen|narrow) (?:the |my (?=page|reading|side|devotional))?)(?:page |reading |side |devotional )?margins(?: (?:in|of) (?:my |the )?(?:readings?|devotionals?))?(?: to)?(?: (?:a (?:bit|little)|much))?(?: (?:bigger|larger|wider|wide|smaller|narrower|narrow|medium))?(?: (?:in|of) (?:my |the )?(?:readings?|devotionals?))?|(?:bigger|larger|wider|wide|smaller|narrower|narrow) margins`), 'look.margins', (_m, whole): ActionArgs => (/bigger|larger|wide|increase/i.test(whole) ? { value: 'wide' } : /small|narrow|decrease|reduce|shrink/i.test(whole) ? { value: 'narrow' } : /medium/i.test(whole) ? { value: 'medium' } : {})],
   [re(`(?:${OFF}) (?:the |all |app )?(?:sounds?|sound effects|audio|noises?)|be quiet`), 'look.sound', flag(false)],
   [re(`(?:${ON}) (?:the |app )?(?:sounds?|sound effects|audio)`), 'look.sound', flag(true)],
   [re(`(?:${OFF}) (?:the |all |app )?(?:vibrations?|vibrating|haptics?|haptic feedback)|(?:do not|don[\'’]?t|stop) vibrat(?:e|ing)`), 'look.touch', flag(false)],
@@ -251,9 +255,7 @@ const RULES: Rule[] = [
   // You
   [re(`(?:${SET}|update) my name(?: (?:to|as) (.+))?`), 'you.rename', after('name')],
   [re('(?:you can )?call me (.+)|my name is (.+)'), 'you.rename', (match) => (match[2] ? asPlainName(match[2]) : asName(match[1]))],
-  [re(`${OPEN} ${MY}(?:reading )?streak|how(?: long)? is my streak|what['’]?s my streak`), 'streak.open'],
-  [re(`(?:${ON}|let) (?:my |the )?(?:streak )?(?:weekend rest|weekends off|rest on weekends|streak rest on weekends|weekends rest)|(?:take|give me) weekends off`), 'streak.weekends', flag(true)],
-  [re(`(?:${OFF}) (?:my |the )?(?:streak )?weekend(?:s)? (?:rest|off)|count (?:my )?weekends`), 'streak.weekends', flag(false)],
+  [re(`${OPEN} ${MY}(?:reading )?streak|how(?: long)? is my streak|what['’]?s my streak`), 'sky.open'],
   [re(`(?:${SET}) how (?:i|we) keep the (?:church |christian |liturgical )?year|(?:${SET}|${ON}) (?:my |the )?(?:church|christian|liturgical) (?:year|calendar)|(?:turn|switch) (?:my |the )?(?:church|christian|liturgical) (?:year|calendar) (?:back )?on`), 'year.keep'],
   [re(`(?:${OFF}|hide|remove) (?:the |my )?(?:church|christian|liturgical) (?:year|calendar)|(?:turn|switch) (?:the |my )?(?:church|christian|liturgical) (?:year|calendar) off`), 'year.keep', () => ({ value: 'none' })],
   [re(`(?:follow|keep|use|${SET}(?: to)?) (?:the |my )?((?:greek |russian )?orthodox|eastern|western|catholic|protestant) (?:easter|church year|calendar|dates)`), 'year.easter', (match): ActionArgs => ({ value: /orthodox|eastern/i.test(match[1]) ? 'eastern' : 'western' })],
@@ -333,8 +335,7 @@ const RULES: Rule[] = [
   [re('(?:the |this )?(?:text|font|letters|print) (?:is|are) (?:too|so) (?:big|large|huge)'), 'look.size', () => ({ step: -1 })],
   [re('mute(?: (?:the app|yourself|everything))?|no (?:sounds?|sound effects)|turn (?:the )?sounds? off'), 'look.sound', flag(false)],
   [re('unmute(?: the app)?|turn (?:the )?sounds? (?:back )?on'), 'look.sound', flag(true)],
-  [re('how many days in a row(?: (?:have i|did i) (?:read|done|do))?|my streak'), 'streak.open'],
-  [re('(?:do not|don[\'’]?t) count (?:my )?weekends|(?:pause|rest|protect) my streak (?:on|over) (?:the )?weekends'), 'streak.weekends', flag(true)],
+  [re('how many days in a row(?: (?:have i|did i) (?:read|done|do))?|my streak'), 'sky.open'],
   [re('i go by (.+)'), 'you.rename', (match) => (/\s/.test(match[1]) ? null : asName(match[1], /\b(?:god|jesus|christ|lord|holy|spirit|father|word|scripture|bible|faith|grace)\b/i))],
   [re('my (?:account|profile)'), 'you.open'],
   [re('my (?:story|progress|journey) so far'), 'story.open'],
@@ -373,6 +374,7 @@ const WISH_NEEDS: Record<string, RegExp> = {
   'series.resume': APP_WORDS, 'premium.cancel': /\b(?:free|premium|subscription|membership)\b/i,
   'evening.open': /\bwind\b/i, 'stay.open': /\bpray|\bpassage\b/i,
   'look.theme': /\b(?:mode|theme|app|screen|phone|ipad)\b/i, 'look.accent': /\b(?:accent|app)\b/i,
+  'look.margins': /\b(?:pages?|readings?|side|devotionals?|bigger|larger|wide[rn]?|smaller|narrow(?:er)?|medium)\b/i,
   'bible.open': /\d|\bbible\b/i,
   'companion.turn': /\byou\b/i, 'companion.tone': /\byour?\b/i, 'companion.manner': /\byour?\b/i, 'companion.rename': /\byour?\b/i,
 };

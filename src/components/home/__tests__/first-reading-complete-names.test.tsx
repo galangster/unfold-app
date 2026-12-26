@@ -13,7 +13,6 @@ import React from 'react';
 const renderer = require('react-test-renderer');
 const { act } = renderer;
 
-jest.mock('@/components/FeelingDoor', () => ({ FeelingDoor: () => 'FeelingDoor' }));
 jest.mock('react-native-mmkv', () => ({
   MMKV: jest.fn().mockImplementation(() => {
     const values = new Map<string, string>();
@@ -270,12 +269,10 @@ describe('the first devotional on Today', () => {
 
     expect(after).toEqual(before);
     expect(before).toContain(SERVER_SERIES_TITLE);
-    // The first reading does not count toward the streak, and the rhythm card
-    // says the streak starts tomorrow, so this sentence makes no streak claim.
     expect(before).toContain(
       `${DAY_TITLE} is complete. Unlock your next study whenever you’re ready.`,
     );
-    expect(before.join(' ')).not.toContain('Your streak continues');
+    expect(before.join(' ')).not.toMatch(/streak/i);
   });
 
   // One source for the name: every state uses it, not only the finished one.
@@ -289,10 +286,10 @@ describe('the first devotional on Today', () => {
     const after = renderTodayCard(UNREAD, 'unread');
 
     expect(after).toEqual(before);
-    expect(before).toContain('Read day 1');
+    expect(before).toContain('Begin today’s reading');
   });
 
-  it('keeps the streak line for a finished series that is not the first reading', () => {
+  it('writes the finished sentence for a series that is not the first reading', () => {
     const series = {
       id: 'synthetic-series',
       title: 'Synthetic Series',

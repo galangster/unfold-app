@@ -56,7 +56,6 @@ export const Loop = {
 
 /** How long something stays before it leaves by itself (ms). */
 export const Hold = {
-  milestone: 2200,
   /** A break in writing, long enough to be one. */
   pause: 2600,
   /** A word that something is done, such as "Copied". */
@@ -96,6 +95,13 @@ export const Ease = {
   /** A clock, never something the reader sees move. */
   steady: Easing.linear,
 } as const;
+
+/**
+ * A sheet going back down. `start` is how fast it sets off against its average
+ * speed: about half after a tap, so that the first frame is not a jump, and as
+ * fast as the finger was after a flick.
+ */
+export const easeAway = (start: number) => Easing.bezier(0.35, 0.35 * start, 0.75, 0.95);
 
 /** Timed moves by job, for `withTiming`. Entrances and exits are in lib/arrive. */
 export const Move = {

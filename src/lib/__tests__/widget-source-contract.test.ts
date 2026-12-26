@@ -6,13 +6,14 @@ const widgetDir = path.join(repoRoot, 'src/widgets/ios');
 const read = (name: string) => fs.readFileSync(path.join(widgetDir, name), 'utf-8');
 
 // Widgets on the Home Screen paint their own palette for the system color scheme.
-const WIDGET_FILES = ['UnfoldStreak.tsx', 'UnfoldToday.tsx', 'UnfoldDashboard.tsx', 'UnfoldVerse.tsx'];
+const WIDGET_FILES = ['UnfoldStreak.tsx', 'UnfoldToday.tsx', 'UnfoldDashboard.tsx', 'UnfoldVerse.tsx', 'UnfoldPrayers.tsx'];
 // The URL must be defined INSIDE the 'widget' function (runtime contract) and
 // applied via widgetURL(deepLink) on the root of each returned hierarchy.
 const DEEP_LINK_DECL = "const deepLink = 'unfold://(tabs)/(today)';";
 
 describe('widget source contracts (RT-WIDGETS-3, RT-WIDGETS-4)', () => {
-  it.each(WIDGET_FILES)('%s declares the Today-tab deep link inside the widget body', (file) => {
+  // "Prayer lights" leads to the wall of prayers instead (widget-unfold-prayers.test.tsx).
+  it.each(WIDGET_FILES.slice(0, 4))('%s declares the Today-tab deep link inside the widget body', (file) => {
     const src = read(file);
     const directive = src.indexOf("'widget';");
     const decl = src.indexOf(DEEP_LINK_DECL);
@@ -47,7 +48,9 @@ describe('widget source contracts (RT-WIDGETS-3, RT-WIDGETS-4)', () => {
     expect(lock).toContain("family === 'accessoryCircular'");
     expect(lock).not.toMatch(/#[0-9A-Fa-f]{3,8}\b|rgba\(/);
     expect(lock).toContain("foregroundStyle({ type: 'hierarchical', style: 'primary' })");
-    expect(lock).toContain("foregroundStyle({ type: 'hierarchical', style: 'secondary' })");
+    const secondary = "foregroundStyle({ type: 'hierarchical', style: 'secondary' })";
+    // "Prayer lights" has a single line there.
+    if (file !== 'UnfoldPrayers.tsx') expect(lock).toContain(secondary);
   });
 });
 
@@ -61,11 +64,6 @@ describe('widget-bridge timeline contract (RT-WIDGETS-5)', () => {
     expect(bridge).toContain('buildWidgetTimelineEntries');
     expect(bridge.split('.updateTimeline(entries').length - 1).toBe(4);
     expect(bridge).not.toContain('updateSnapshot(');
-  });
-
-  it('has no duplicate weekly-progress logic (single helper owns it)', () => {
-    expect(bridge).not.toContain('function getWeeklyProgress');
-    expect(bridge).not.toContain('mondayOffset');
   });
 });
 
@@ -98,6 +96,7 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
     ['UnfoldToday', 'Your sky', 'Every day you read adds a star to a picture from scripture.'],
     ['UnfoldDashboard', 'By heart', 'A verse that hides a few more words as you learn it.'],
     ['UnfoldStreak', 'The lamp', 'One light, and the way back to where you left off.'],
+    ['UnfoldPrayers', 'Prayer lights', 'A lamp for each of your prayers. Tap it as you pray.'],
   ])('declares %s for the Home Screen and the Lock Screen, on iOS only', (name, displayName, description) => {
     expect(widgets.find((w) => w.name === name)).toEqual({
       name,
@@ -116,8 +115,9 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
   it.each([
     ['UnfoldVerse', 'HoursProvider', 'Hours'],
     ['UnfoldToday', 'StoredProvider', 'Sky'],
-    ['UnfoldDashboard', 'HeartProvider', 'Heart'],
+    ['UnfoldDashboard', 'KeptProvider', 'Heart'],
     ['UnfoldStreak', 'StoredProvider', 'Lamp'],
+    ['UnfoldPrayers', 'KeptProvider', 'Prayers'],
   ])('%s keeps its own timeline, its full page and its drawings', (name, provider, folder) => {
     const swift = fs.readFileSync(path.join(targetDir, `${name}.swift`), 'utf-8');
     expect(swift).toContain(`provider: ${provider}(name: name)`);
@@ -128,8 +128,13 @@ describe('widget registration (hand-maintained ios/, no prebuild)', () => {
     expect(count(pbxproj, `/* ${folder} */`)).toBe(3);
   });
 
-  it('hides the words of By heart again at midnight, however late iOS reloads it', () => {
-    const swift = fs.readFileSync(path.join(targetDir, 'UnfoldDashboard.swift'), 'utf-8');
+  it('tells the layout when iOS covers what is private, since VoiceOver would still say it', () => {
+    const swift = fs.readFileSync(path.join(targetDir, 'PictureWidget.swift'), 'utf-8');
+    expect(swift).toContain('values["redacted"] = environment.redactionReasons.contains(.privacy)');
+  });
+
+  it('draws By heart and Prayer lights anew at midnight, however late iOS reloads it', () => {
+    const swift = fs.readFileSync(path.join(targetDir, 'PictureWidget.swift'), 'utf-8');
     expect(swift).toContain('PictureEntry(date: midnight, size: entry.size, stored: entry.stored)');
     expect(swift).toContain('Timeline(entries: [entry, tomorrow], policy: .atEnd)');
   });

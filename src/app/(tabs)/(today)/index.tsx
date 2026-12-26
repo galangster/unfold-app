@@ -5,7 +5,7 @@ import React, { useMemo, useState, useEffect, useCallback, useId, useRef } from 
 import { pullShowsNewerSeries } from '@/lib/follow-newest-series';
 import { triggerUserDataPull, triggerUserDataPullAfterInFlight } from '@/lib/full-sync-pull';
 import { drainSyncOutbox } from '@/lib/sync-outbox';
-import { View, StyleSheet, AppState, useWindowDimensions, type ScrollView } from 'react-native';
+import { View, StyleSheet, AppState, useWindowDimensions, type LayoutChangeEvent, type ScrollView } from 'react-native';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { adaptiveFrameStyle, adaptivePanesFrameStyle, resolveAdaptivePanes } from '@/lib/adaptive-layout';
 import { useRouter, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
@@ -26,12 +26,10 @@ import { starDay } from '@/lib/star-days';
 import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { getFeedbackProgress, shouldOfferAppFeedback } from '@/lib/app-feedback-policy';
 import { useQuery } from '@tanstack/react-query';
-import { StreakBox } from '@/components/StreakBox';
 import { TourOwner, tourReading, useTodayTour } from '@/lib/today-tour';
 import { SunMark } from '@/components/light/SunMark';
 import { useLight } from '@/components/light/useLight';
 import { useUIState } from '@/lib/ui-state';
-import { StreakCelebration } from '@/components/StreakCelebration';
 import { CheckInSheet } from '@/components/CheckInSheet';
 import { syncWidgets } from '@/lib/widget-bridge';
 import { widgetSky } from '@/lib/widget-sky';
@@ -54,7 +52,6 @@ import { policyForSeriesDays } from '@/lib/premium-access-policy';
 import {
   CHECKIN_NOT_SAVED_REASON,
   CHECKIN_NOT_SAVED_TITLE,
-  getContentAwareEveningMessage,
   getMiddayCheckInBody,
 } from '@/constants/check-in-messages';
 import { todayCardCopy } from '@/constants/daily-copy';
@@ -105,6 +102,7 @@ import {
 } from '@/lib/support-clarity';
 import { captureSyncSession, isSyncSessionCurrent, subscribeLocalResetIdle } from '@/lib/sync-session-fence';
 import {
+  countDaysRead,
   getCurrentDevotional,
   getHomeDevotionalDayData,
   getTodayCarryLine,
@@ -127,7 +125,6 @@ import { useReadBudgetBlocked } from '@/hooks/useReadBudgetBlocked';
 import { logBugEvent } from '@/lib/bug-logger';
 import { SyncPullRateLimitedError } from '@/lib/sync-pull-backoff';
 import { getQaTodayProfileMarker } from '@/lib/qa-today-marker';
-import { takeStreakMilestone } from '@/lib/streak-helpers';
 import { Touch } from '@/lib/haptics';
 
 // Zone components
@@ -136,13 +133,18 @@ import { computeDevotionalState, inReadingOrder } from '@/components/home/comput
 import { useCompletedDayReflection } from '@/components/home/use-completed-day-reflection';
 import { DevotionalCard } from '@/components/home/DevotionalCard';
 import { GreetingRow } from '@/components/home/GreetingRow';
+import { TopFade } from '@/components/ui/TopFade';
 import { PageLight } from '@/components/light/PageLight';
 import { dayLight } from '@/lib/day-light';
 import { AmbientMusicEntry } from '@/components/ambient/AmbientMusicEntry';
 import { isAmbientAudioEnabled } from '@/lib/ambient-audio-feature';
 import { useAmbientPlayerScrollPadding, useAmbientSoundChrome } from '@/lib/ambient-sound-chrome';
-import { BentoGrid } from '@/components/home/BentoGrid';
+import { TodayBoxes } from '@/components/home/TodayBoxes';
+import { StaysBeside } from '@/components/home/StaysBeside';
+import { useLookers } from '@/components/home/useLookers';
+import { OnScreen } from '@/components/home/useOnScreen';
 import { stripOuterQuotes } from '@/lib/cn';
+import { plainWords } from '@/lib/plain-words';
 import { pickRememberThis, rememberThisQuote, rememberThisSource } from '@/lib/remember-this';
 import { SideRailAmbient } from '@/components/SideRail';
 import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
@@ -154,31 +156,17 @@ const QA_BRIDGE_TEXT = 'Nick, today’s reading picks up the thread of waiting w
 
 const TODAY_RELATIONSHIP_SPACING = {
   heroToOptionalStack: Spacing['5'],
-  heroToRhythm: Spacing['5'],
-  optionalStackToRhythm: Spacing['4'],
-  rhythmToBento: Spacing['3'],
+  heroToBoxes: Spacing['10'],
+  optionalStackToBoxes: Spacing['10'],
 } as const;
 
-type TodayPremiumFeature = 'streak' | 'series' | 'general';
+type TodayPremiumFeature = 'series' | 'general';
 
 function getTodayPremiumFeature(feature: string): TodayPremiumFeature {
-  if (feature === 'streak' || feature === 'series') return feature;
-  return 'general';
+  return feature === 'series' ? feature : 'general';
 }
 
 type QaContextSlotPreview = Extract<ContextSlotType, 'midday' | 'evening' | 'bridge' | 'bridge-loading'>;
-
-function formatResumeRelativeTime(iso?: string): string {
-  if (!iso) return 'Saved just now';
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const diffMinutes = Math.max(1, Math.floor(diffMs / 60000));
-
-  if (diffMinutes < 60) return `Saved ${diffMinutes}m ago`;
-  const hours = Math.floor(diffMinutes / 60);
-  if (hours < 24) return `Saved ${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `Saved ${days}d ago`;
-}
 
 const REVEAL_RESUME_WINDOW_MS = 15_000;
 // Repeated foregrounds refresh Today at most once per cooldown, like the
@@ -348,6 +336,7 @@ export default function HomeScreen() {
     : todayUsesSplit
       ? (adaptiveLayout.splitMaxWidth - adaptiveLayout.columnGap) / 2
       : adaptiveLayout.clusterMaxWidth;
+  const todayTrailWidth = todayPanes ? todayPanes.second : todayHeroWidth;
   const { entering, reducedMotion } = useAccessibleAnimation();
   const user = useUnfoldStore((s) => s.user);
   const devotionals = useUnfoldStore((s) => s.devotionals);
@@ -356,7 +345,6 @@ export default function HomeScreen() {
   const clearResumeContext = useUnfoldStore((s) => s.clearResumeContext);
   const updateUser = useUnfoldStore((s) => s.updateUser);
   const updateDevotionalDays = useUnfoldStore((s) => s.updateDevotionalDays);
-  const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
   const addCheckIn = useUnfoldStore((s) => s.addCheckIn);
   const markMiddayCheckInCompleted = useUnfoldStore((s) => s.markMiddayCheckInCompleted);
   const beginRitualSession = useUnfoldStore((s) => s.beginRitualSession);
@@ -374,15 +362,11 @@ export default function HomeScreen() {
   const markDayAsRevealed = useUnfoldStore((s) => s.markDayAsRevealed);
   const isReturningUser = useUnfoldStore((s) => s.isReturningUser());
   const dismissedMiddayCardDate = useUnfoldStore((s) => s.dismissedMiddayCardDate);
-  const dismissedEveningCardDate = useUnfoldStore((s) => s.dismissedEveningCardDate);
   const dismissedBridgeCardDate = useUnfoldStore((s) => s.dismissedBridgeCardDate);
-  const dismissedRememberThisCardDate = useUnfoldStore((s) => s.dismissedRememberThisCardDate);
   const highlights = useUnfoldStore((s) => s.highlights);
   const bibleHighlights = useUnfoldStore((s) => s.bibleHighlights);
   const setDismissedMiddayCardDate = useUnfoldStore((s) => s.setDismissedMiddayCardDate);
-  const setDismissedEveningCardDate = useUnfoldStore((s) => s.setDismissedEveningCardDate);
   const setDismissedBridgeCardDate = useUnfoldStore((s) => s.setDismissedBridgeCardDate);
-  const setDismissedRememberThisCardDate = useUnfoldStore((s) => s.setDismissedRememberThisCardDate);
 
   const checkIns = useUnfoldStore((s) => s.checkIns);
   const hasHydrated = useHasHydrated();
@@ -413,11 +397,15 @@ export default function HomeScreen() {
 
   // Scroll tracking for the hero DevotionalCard parallax
   const scrollY = useSharedValue(0);
+  const lookers = useLookers(scrollY);
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollY.value = event.contentOffset.y;
     },
   });
+
+  const columnsTall = useSharedValue(0);
+  const measureColumns = useCallback((event: LayoutChangeEvent) => { columnsTall.value = event.nativeEvent.layout.height; }, [columnsTall]);
 
   const isTodayFocused = useIsFocused();
   // The tour points at things on this page, so it runs only while Today is in
@@ -521,6 +509,12 @@ export default function HomeScreen() {
   // Today offers to continue the wait and asks again on foreground. Without
   // it a new reader sat on an empty Today until something else changed.
   const [keptInflightJob, setKeptInflightJob] = useState<InflightGenerationJob | null>(null);
+  // Set while the server is asked about a record, so a phone without a series
+  // says one is being written instead of offering to begin one. The stored
+  // record answers for the first draw, and the effect below from there.
+  const [isCheckingInflightJob, setIsCheckingInflightJob] = useState(() => (
+    resolveTodayInflightAction(readInflightGenerationJob(), generationSessionStatus).action !== 'none'
+  ));
   const [inflightRecheckKey, setInflightRecheckKey] = useState(0);
   const inflightCheckPendingRef = useRef(false);
   const [autoIntent, setAutoIntent] = useState<AutoTrialIntentV1 | null>(readAutoTrialIntent);
@@ -558,6 +552,7 @@ export default function HomeScreen() {
       setInflightSeries(null);
       setPendingInitialResume('none');
       setKeptInflightJob(null);
+      setIsCheckingInflightJob(false);
       if (focus.navigation) {
         router.push(focus.navigation);
       }
@@ -566,6 +561,7 @@ export default function HomeScreen() {
     const decision = focus.inflightDecision;
     if (decision.action !== 'resume-on-generating') {
       setKeptInflightJob(null);
+      setIsCheckingInflightJob(false);
       if (decision.action === 'none') {
         const store = useUnfoldStore.getState();
         const pendingResume = resolvePendingInitialArcResume({
@@ -601,6 +597,7 @@ export default function HomeScreen() {
     const { jobId, devotionalId } = decision.job;
     // A re-check of the kept job keeps its card up until the server answers.
     setKeptInflightJob((prev) => (prev?.jobId === jobId ? prev : null));
+    setIsCheckingInflightJob(true);
     inflightCheckPendingRef.current = true;
     let cancelled = false;
     const session = captureSyncSession();
@@ -624,7 +621,10 @@ export default function HomeScreen() {
         if (resume !== 'keep') return null;
         return prev?.jobId === jobId ? prev : decision.job;
       });
-      if (resume === 'keep') return;
+      if (resume === 'keep') {
+        setIsCheckingInflightJob(false);
+        return;
+      }
       // One poll with no history classifies the server's answer the way the
       // watch would.
       const step = classifyInitialArcPoll(poll, {
@@ -648,6 +648,7 @@ export default function HomeScreen() {
         router.replace(resumeGeneratingRoute(jobId, readAutoTrialIntent()));
         return;
       }
+      setIsCheckingInflightJob(false);
       // The landed job, or the server's verdict (its failed status, or "no
       // such job"), settles as the watch would. Both are always settled —
       // the check narrows the type.
@@ -717,7 +718,7 @@ export default function HomeScreen() {
   // Premium sync handled globally by useRevenueCatSync in _layout.tsx
 
   // Premium nudge system
-  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge(clockNow);
+  const { nudge: premiumNudge, onAction: nudgeAction, onDismiss: nudgeDismiss } = usePremiumNudge();
 
   // Sync widget data whenever home screen mounts or re-focuses
   // Also reset nudge session so one nudge can show per focus cycle
@@ -813,15 +814,6 @@ export default function HomeScreen() {
   ), [currentDevotionalId, devotionals, clockNow]);
 
 
-  // The finish says that the day is done. A streak worth stopping for has its
-  // own moment here, once the finish has closed.
-  const [milestone, setMilestone] = useState<number | null>(null);
-  useEffect(() => {
-    if (!isTodayFocused) return;
-    const reached = takeStreakMilestone(new Date());
-    if (reached !== null) setMilestone(reached);
-  }, [isTodayFocused]);
-
   const currentDevotional = useMemo(() => (
     getCurrentDevotional(devotionals, currentDevotionalId)
   ), [currentDevotionalId, devotionals]);
@@ -914,6 +906,12 @@ export default function HomeScreen() {
   const keptInflightResume = keptInflightJob != null && !isInflightSeriesFailed && !keptSeriesLanded
     ? { onResume: handleResumeKeptInflight }
     : null;
+
+  const isAskingForFirstSeries = isCheckingInflightJob
+    && !currentDevotional
+    && keptInflightResume == null
+    && !isInflightSeriesFailed
+    && premiumPolicy !== 'denied';
 
   const qaContextSlot = useMemo<QaContextSlotPreview | null>(() => {
     if (!isQaToolsEnabled()) return null;
@@ -1044,8 +1042,6 @@ export default function HomeScreen() {
 
   const handleResume = useCallback(() => {
     if (!resumeContext || !resumeDevotional) return;
-
-    Touch.press();
 
     if (resumeContext.route === 'journal') {
       router.push({
@@ -1182,7 +1178,6 @@ export default function HomeScreen() {
 
   const handleEveningWindDown = useCallback(() => {
     if (!gate()) return;
-    Touch.tap();
     const targetDayNumber = getEveningWindDownDayNumber(currentDevotional);
     if (currentDevotional && targetDayNumber) {
       router.push({
@@ -1227,17 +1222,16 @@ export default function HomeScreen() {
   const todayDate = clockNow.toLocaleDateString('en-CA');
   const todayDayIndex = dayIndexFor(clockNow);
   const hasDismissedMiddayCardToday = dismissedMiddayCardDate === todayDate;
-  const hasDismissedEveningCardToday = dismissedEveningCardDate === todayDate;
   const hasDismissedBridgeCardToday = !qaContextSlot && dismissedBridgeCardDate === todayDate;
 
-  // Item 12 (highlights audit H9): the card draws from Bible highlights too.
-  const rememberedPick = useMemo(() => {
-    if (dismissedRememberThisCardDate === todayDate) return null;
-    return pickRememberThis(highlights, bibleHighlights, { seed: copySeed(), dayIndex: todayDayIndex });
-  }, [dismissedRememberThisCardDate, highlights, bibleHighlights, todayDate, todayDayIndex]);
+  // Item 12 (highlights audit H9): the box draws from Bible highlights too.
+  const rememberedPick = useMemo(
+    () => pickRememberThis(highlights, bibleHighlights, { seed: copySeed(), dayIndex: todayDayIndex }),
+    [highlights, bibleHighlights, todayDayIndex],
+  );
 
-  const rememberedSource = useMemo(
-    () => (rememberedPick ? rememberThisSource(rememberedPick, devotionals) : ''),
+  const remembered = useMemo(
+    () => (rememberedPick ? { quote: stripOuterQuotes(rememberThisQuote(rememberedPick)), source: rememberThisSource(rememberedPick, devotionals) } : null),
     [devotionals, rememberedPick],
   );
 
@@ -1333,14 +1327,11 @@ export default function HomeScreen() {
   // midday card was the one surface that never showed the companion nudge,
   // which is generated per reader per day and names something real from their
   // life. Fixed 2026-09-12 at Nick's call.
-  // Stable within a local day, so the memos below actually memoise. The seed
-  // is cached after its first read; dayIndexFor is arithmetic on today's date,
-  // so recomputing it per render is free and it rolls over at local midnight
-  // without needing a remount.
-  const variationDayIndex = dayIndexFor(new Date());
+  // Stable within a local day, so the memos below actually memoise. It rolls
+  // over at local midnight without needing a remount.
   const variation = useMemo(
-    () => ({ seed: copySeed(), dayIndex: variationDayIndex }),
-    [variationDayIndex],
+    () => ({ seed: copySeed(), dayIndex: todayDayIndex }),
+    [todayDayIndex],
   );
 
   // Resolved by the SAME helper the scheduler uses — deliberately not from
@@ -1365,17 +1356,6 @@ export default function HomeScreen() {
     [dayCopyContext, todayCarryLine, variation],
   );
 
-  // Evening deliberately still takes the content-aware path only. Its
-  // notification leads with the evening scripture line when the day has one
-  // (getEveningWindDownBody); the act has its own reminder. Aligning the card
-  // with that banner is a product call, not a cleanup, and it has not been
-  // made. The midday divergence above was a plain defect: a card named for
-  // the companion nudge that never showed it.
-  const eveningMessage = useMemo(
-    () => getContentAwareEveningMessage(dayCopyContext, variation),
-    [dayCopyContext, variation],
-  );
-
   // The card stack's titles, one bag draw per card kind.
   const cardCopy = useMemo(() => todayCardCopy(variation), [variation]);
 
@@ -1390,8 +1370,7 @@ export default function HomeScreen() {
   // Extract a teaser sentence from tomorrow's bodyText to surface on the home card
   const homeTomorrowTeaser = useMemo(() => {
     if (!isTomorrow || !currentDayData?.bodyText) return null;
-    const stripped = currentDayData.bodyText
-      .replace(/\*{1,2}([^*]+)\*{1,2}/g, '$1')
+    const stripped = plainWords(currentDayData.bodyText)
       .replace(/^---$/gm, '')
       .trim();
     const firstSentence = stripped.match(/^.+?[.!?]/s);
@@ -1419,11 +1398,9 @@ export default function HomeScreen() {
     : undefined;
   const isEveningWindow = (currentHour >= 17 && currentHour < 23) || (currentHour === 23 && currentMinute < 30);
   const isMiddayWindow = currentHour >= 12 && currentHour < 17;
-  const shouldShowEveningStackCard = !!currentDevotional
-    && isPremium
-    && !hasDismissedEveningCardToday
-    && !todayEveningCheckIn
-    && ((isEveningWindow && hasReadToday) || qaContextSlot === 'evening');
+  const isEvening = (isEveningWindow && hasReadToday) || qaContextSlot === 'evening';
+  // The evening speaks of a reading done today, so without one there is no evening to open.
+  const hasEvening = isPremium && hasReadToday && eveningCheckInDay != null;
   const shouldShowMiddayStackCard = !!currentDevotional
     && isPremium
     && !hasDismissedMiddayCardToday
@@ -1441,23 +1418,11 @@ export default function HomeScreen() {
     && !hasDismissedBridgeCardToday
     && ((bridgeLoading && !!bridgeInput) || qaContextSlot === 'bridge-loading');
 
-  const handleDismissResumeCard = useCallback(() => {
-    Touch.tap();
-    animateCardDismiss();
-    clearResumeContext();
-  }, [clearResumeContext]);
-
   const handleDismissMiddayCard = useCallback(() => {
     Touch.tap();
     animateCardDismiss();
     setDismissedMiddayCardDate(todayDate);
   }, [setDismissedMiddayCardDate, todayDate]);
-
-  const handleDismissEveningCard = useCallback(() => {
-    Touch.tap();
-    animateCardDismiss();
-    setDismissedEveningCardDate(todayDate);
-  }, [setDismissedEveningCardDate, todayDate]);
 
   const handleDismissBridgeCard = useCallback(() => {
     Touch.tap();
@@ -1467,7 +1432,6 @@ export default function HomeScreen() {
 
   const handleSavedEchoPress = useCallback(() => {
     if (!rememberedPick) return;
-    Touch.tap();
     if (rememberedPick.kind === 'bible') {
       const h = rememberedPick.highlight;
       router.push({
@@ -1489,12 +1453,6 @@ export default function HomeScreen() {
       },
     });
   }, [currentDevotionalId, rememberedPick, router]);
-
-  const handleDismissRememberThisCard = useCallback(() => {
-    Touch.tap();
-    animateCardDismiss();
-    setDismissedRememberThisCardDate(todayDate);
-  }, [setDismissedRememberThisCardDate, todayDate]);
 
   const handleDismissDay1ReviewCard = useCallback(() => {
     Touch.tap();
@@ -1520,21 +1478,24 @@ export default function HomeScreen() {
     nudgeAction();
   }, [nudgeAction]);
 
-  // Compute resume props for Today card stack
-  const resumeProps = useMemo(() => {
-    if (!shouldShowResumeCard || !resumeContext || !resumeDevotional) return undefined;
-
+  const resume = useMemo(() => {
+    if (!shouldShowResumeCard || !resumeContext || !resumeDevotional) return null;
+    const journal = resumeContext.route === 'journal';
+    const isRead = resumeDevotional.days.find((day) => day.dayNumber === resumeContext.dayNumber)?.isRead;
     return {
-      onPress: handleResume,
-      label: resumeContext.route === 'journal'
-        ? (resumeDevotional.days.find(d => d.dayNumber === resumeContext.dayNumber)?.isRead
-          ? `Add to Day ${resumeContext.dayNumber}`
-          : 'Finish your reflection')
-        : 'Continue',
-      title: `${resumeDevotional.title} · Day ${resumeContext.dayNumber}${resumeContext.dayTitle ? `: ${resumeContext.dayTitle}` : ''}`,
-      timeAgo: formatResumeRelativeTime(resumeContext.touchedAt),
+      journal,
+      isDone: isRead,
+      title: resumeContext.dayTitle || resumeDevotional.title,
+      line: !journal ? 'Go on reading' : isRead ? `Add to day ${resumeContext.dayNumber}` : 'Go back to your journal',
     };
-  }, [handleResume, resumeContext, resumeDevotional, shouldShowResumeCard]);
+  }, [resumeContext, resumeDevotional, shouldShowResumeCard]);
+
+  // The day that was read last, for the ways further into it.
+  const lastReadNumber = readDays?.at(-1);
+  const lastRead = useMemo(() => {
+    const day = currentDevotional?.days.find(({ dayNumber }) => dayNumber === lastReadNumber);
+    return currentDevotional && day ? { day, devotionalId: currentDevotional.id } : null;
+  }, [currentDevotional, lastReadNumber]);
 
   const feedbackProgress = useMemo(() => getFeedbackProgress(devotionals), [devotionals]);
   const showAppFeedbackCard = hasReadToday && shouldOfferAppFeedback({
@@ -1554,46 +1515,6 @@ export default function HomeScreen() {
 
   const todayStackCards = useMemo<TodayCardStackCard[]>(() => {
     const cards: TodayCardStackCard[] = [];
-
-    if (resumeProps) {
-      const isJournalResume = resumeProps.label.toLowerCase().includes('reflection') || resumeProps.label.toLowerCase().includes('add to day');
-      cards.push({
-        id: 'today-stack-resume',
-        kind: 'resume',
-        priority: 500,
-        eyebrow: resumeProps.label,
-        title: resumeProps.title,
-        body: resumeProps.timeAgo,
-        actionLabel: isJournalResume ? 'Continue' : 'Continue reading',
-        onPress: resumeProps.onPress,
-        onDismiss: handleDismissResumeCard,
-        accessibilityLabel: `${resumeProps.label}. ${resumeProps.title}. ${resumeProps.timeAgo}.`,
-        accessibilityHint: isJournalResume ? 'Opens the saved journal reflection' : 'Returns to the saved devotional reading',
-        dismissAccessibilityLabel: 'Dismiss resume stack card',
-        dismissAccessibilityHint: 'Clears this saved resume prompt without deleting your reading or reflection',
-        testID: 'today-stack-card-resume',
-      });
-    }
-
-    if (shouldShowEveningStackCard) {
-      cards.push({
-        id: 'today-stack-evening',
-        kind: 'evening',
-        priority: 400,
-        title: cardCopy.evening,
-        body: eveningMessage,
-        actions: [
-          { label: 'Share an update', onPress: handleLifeUpdate, accessibilityLabel: 'Share a life update', accessibilityHint: 'Record or write what is happening in your life' },
-          { label: 'Evening', onPress: handleEveningWindDown, accessibilityLabel: 'Wind down with today’s reading', accessibilityHint: 'Opens the evening reflection', tone: 'secondary' },
-        ],
-        onDismiss: handleDismissEveningCard,
-        accessibilityLabel: `${cardCopy.evening} ${eveningMessage}`,
-        accessibilityHint: 'Share a life update or open the evening reflection',
-        dismissAccessibilityLabel: 'Dismiss evening stack card',
-        dismissAccessibilityHint: 'Hides this evening check-in card for today',
-        testID: 'today-stack-card-evening',
-      });
-    }
 
     if (shouldShowMiddayStackCard) {
       cards.push({
@@ -1645,29 +1566,6 @@ export default function HomeScreen() {
         dismissAccessibilityLabel: 'Dismiss bridge loading stack card',
         dismissAccessibilityHint: 'Hides this bridge card for today',
         testID: 'today-stack-card-bridge-loading',
-      });
-    }
-
-    if (rememberedPick) {
-      const quote = stripOuterQuotes(rememberThisQuote(rememberedPick));
-      cards.push({
-        id: `today-stack-remember-this-${rememberedPick.highlight.id}`,
-        kind: 'remember-this',
-        priority: 80,
-        title: cardCopy.rememberThis,
-        // Quoted highlight is genuinely variable-length — keep a real-overflow
-        // clamp (de-slop #15: authored copy wraps; only true overflow clamps).
-        bodyQuote: { text: quote, color: rememberedPick.highlight.color ?? null },
-        body: rememberedSource,
-        bodyNumberOfLines: 3,
-        actionLabel: 'Open highlight',
-        onPress: handleSavedEchoPress,
-        onDismiss: handleDismissRememberThisCard,
-        accessibilityLabel: `${cardCopy.rememberThis}. Saved highlight from ${rememberedSource}: ${quote}`,
-        accessibilityHint: rememberedPick.kind === 'bible' ? 'Opens the Bible at this verse' : 'Opens the reading at this highlighted passage',
-        dismissAccessibilityLabel: 'Dismiss saved highlight stack card',
-        dismissAccessibilityHint: 'Hides this saved highlight card for today without deleting the highlight',
-        testID: 'today-stack-card-remember-this',
       });
     }
 
@@ -1749,31 +1647,21 @@ export default function HomeScreen() {
   }, [
     cardCopy,
     handleLifeUpdate,
-    eveningMessage,
     handleCheckIn,
     handleDay1ReviewOption,
     handleDismissBridgeCard,
     handleDismissDay1ReviewCard,
-    handleDismissEveningCard,
     handleDismissMiddayCard,
     handleDismissPremiumNudgeCard,
-    handleDismissRememberThisCard,
-    handleDismissResumeCard,
-    handleEveningWindDown,
     handlePremiumNudgeStackAction,
-    handleSavedEchoPress,
     middayMessage,
     premiumNudge,
-    rememberedPick,
-    rememberedSource,
-    resumeProps,
     shouldShowBridgeLoadingStackCard,
     shouldShowBridgeStackCard,
     showDay1Review,
     showAppFeedbackCard,
     openAppFeedback,
     dismissAppFeedbackCard,
-    shouldShowEveningStackCard,
     shouldShowMiddayStackCard,
     validBridgeText,
   ]);
@@ -1796,7 +1684,7 @@ export default function HomeScreen() {
           onOpenReadingOptions: handleOpenReadingOptions,
         }
       : null,
-    preparingInflightSeries: isPreparingInflightSeries
+    preparingInflightSeries: isPreparingInflightSeries || isAskingForFirstSeries
       ? { seriesTitle: resolvePreparingFirstSeriesTitle(generationSessionTitle) }
       : null,
     inflightSeriesFailed: isInflightSeriesFailed
@@ -1834,7 +1722,7 @@ export default function HomeScreen() {
   const backFrom = useBackFrom(clockNow);
   const isBack = backFrom !== null && !hasReadToday;
   const daysReadInAll = useMemo(
-    () => (backFrom ? devotionals.reduce((sum, series) => sum + series.days.filter((day) => day.isRead).length, 0) : 0),
+    () => (backFrom ? countDaysRead(devotionals) : 0),
     [devotionals, backFrom],
   );
   const canWelcome = devotionalState.type === 'unread' || devotionalState.type === 'reveal-ready' || devotionalState.type === 'preparing'
@@ -1903,16 +1791,16 @@ export default function HomeScreen() {
           {/* Zone 1: Greeting */}
           <GreetingRow
             hasReadToday={hasReadToday}
-            quiet={devotionalState.type === 'empty'}
             now={clockNow}
             kept={backFrom ? stillYours(daysReadInAll) : null}
           />
 
-          <View style={todayColumnsStyle}>
+          <OnScreen.Provider value={lookers}>
+          <View style={todayColumnsStyle} onLayout={measureColumns}>
           {/* Zone 3: Hero Devotional — Today's primary act */}
           <View style={todayHeroColumnStyle}>
             {/* No entering here — DevotionalCard runs its own FadeIn; two nested fades compounded (audit #5) */}
-            <Animated.View>
+            <StaysBeside stays={todayUsesSplit} scrollY={scrollY} column={columnsTall} room={pageHeight}>
               <DevotionalCard
                 state={devotionalState}
                 seriesId={currentDevotional?.id}
@@ -1934,7 +1822,7 @@ export default function HomeScreen() {
                 relaxHeroMinHeight={todayUsesSplit}
                 availableWidth={todayHeroWidth}
               />
-            </Animated.View>
+            </StaysBeside>
           </View>
 
           <View style={todayTrailColumnStyle}>
@@ -1947,37 +1835,34 @@ export default function HomeScreen() {
             </View>
           )}
 
-          {/* Zone 6: Daily Rhythm */}
-          <View style={hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero}>
-            {/* With no series there is no reading to start, and the header
-                already says the streak is at zero. On the day they come back
-                it says what they have read instead. */}
-            {!(isBack && streakCurrent === 0) && (currentDevotional || streakCurrent > 0 || hasReadToday) && (
-              <Animated.View
-                entering={entering(Arrive.soft(Delay.sm))}
-                style={styles.streakWrapper}
-              >
-                <StreakBox
-                  streakCount={streakCurrent}
-                  hasReadToday={hasReadToday}
-                  onPress={() => router.push('/streak-settings')}
-                />
-              </Animated.View>
-            )}
-          </View>
-
-          {/* Zone 7: Bento Grid */}
-          <View style={styles.bentoWrapper}>
-            <BentoGrid
+          {/* Zone 6: Boxes */}
+          <View style={hasOptionalTodayStack ? styles.boxesAfterOptionalStack : styles.boxesAfterHero}>
+            <TodayBoxes
+              width={todayTrailWidth}
+              focused={isTodayFocused}
+              hour={isEvening ? 'evening' : hasReadToday ? 'after' : 'before'}
+              now={calendarNow}
+              variation={variation}
+              lastRead={lastRead}
+              resume={resume}
+              onResume={handleResume}
+              remembered={remembered}
+              onRemembered={handleSavedEchoPress}
+              hasEvening={hasEvening}
+              offersEvening={hasEvening && !todayEveningCheckIn}
+              onEvening={handleEveningWindDown}
               onNewSeries={OFFERS_NEW_SERIES.has(devotionalState.type) ? handleCreateNew : undefined}
               music={devotionalState.type !== 'preparing' && isAmbientAudioEnabled() && !sideRail ? <AmbientMusicEntry /> : null}
             />
           </View>
           </View>
           </View>
+          </OnScreen.Provider>
           </View>
 
         </Animated.ScrollView>
+        {/* The sky goes under the clock softly. Without one, the page has its own light there, and a fade would darken it. */}
+        {hasDaySky ? <TopFade scrollY={scrollY} top={insets.top} /> : null}
       </SafeAreaView>
 
       {/* Drawn with or without a current series: an open check-in stays on
@@ -2015,8 +1900,6 @@ export default function HomeScreen() {
         context="churned"
       />
 
-      {milestone !== null ? <StreakCelebration streak={milestone} onComplete={() => setMilestone(null)} /> : null}
-
       {devotionalState.type !== 'preparing' ? <SideRailAmbient /> : null}
     </View>
     </TourOwner>
@@ -2032,21 +1915,15 @@ const styles = StyleSheet.create({
   todayStackWrapper: {
     marginTop: TODAY_RELATIONSHIP_SPACING.heroToOptionalStack,
   },
-  streakWrapper: {
-    paddingHorizontal: Page.gutter,
+  boxesAfterHero: {
+    marginTop: TODAY_RELATIONSHIP_SPACING.heroToBoxes,
   },
-  rhythmAfterHero: {
-    marginTop: TODAY_RELATIONSHIP_SPACING.heroToRhythm,
-  },
-  rhythmAfterOptionalStack: {
-    marginTop: TODAY_RELATIONSHIP_SPACING.optionalStackToRhythm,
-  },
-  bentoWrapper: {
-    marginTop: TODAY_RELATIONSHIP_SPACING.rhythmToBento,
+  boxesAfterOptionalStack: {
+    marginTop: TODAY_RELATIONSHIP_SPACING.optionalStackToBoxes,
   },
   splitColumns: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   splitHeroColumn: {
     minWidth: 0,

@@ -42,7 +42,7 @@ Sell the ecosystem. Sell the premium.
 You share your story. Unfold generates a custom series. Your daily check-ins and reflections shape tomorrow's content. The app literally cannot show you what it shows someone else.
 
 **Level 3 — The Feature Set (screenshots 4–6)**
-32 Bible study methods. Full Bible reader. AI companion for questions. SOAP journaling. Audio narration. Streak tracking. PDF export.
+32 Bible study methods. Full Bible reader. AI companion for questions. SOAP journaling. Audio narration. PDF export.
 
 **Level 4 — The Price Point (paywall context)**
 $8.99/month or $59.99/year. A meaningful investment in your spiritual growth — still less than one dinner out.
@@ -73,7 +73,7 @@ All screenshot frames must use Unfold's established design language. Do not devi
 | Signature Accent (Gold) | `#C8A55C` | CTAs, active states, progress, ember particles |
 | Border / Divider | `rgba(245, 240, 235, 0.08)` | Subtle card edges |
 
-The gold (`#C8A55C`) is the brand's heartbeat. It appears on the streak flame, the progress bar fill, the active tab dot, the ember particle field. Use it sparingly and it signals quality. Overuse it and it reads as garish.
+The gold (`#C8A55C`) is the brand's heartbeat. It appears on the sun on Today, the progress bar fill, the active tab dot, the ember particle field. Use it sparingly and it signals quality. Overuse it and it reads as garish.
 
 The warm off-white text (`#F5F0EB`) against near-black backgrounds gives the app a candlelit quality — not harsh white, not cool gray. This distinction matters in screenshots.
 
@@ -235,15 +235,15 @@ The key message here is routine, not overwhelm. The viewer should feel: "That is
 
 **What to Show (Device Screen):**
 The "You" profile or stats screen, showing:
-- Current streak (a number like 14 or 21 — something that feels earned)
+- Every day read so far (a number like 14 or 21)
 - The active devotional series with progress
 - A "Past Devotionals" section showing 2–3 completed series titles (with the gold checkmark or completion indicator)
 - Optionally: the PDF export preview thumbnail
 
-Alternatively, use the streak + series completion celebration screen (the StreakCelebration or CompletionCelebration animation — frozen at its most visually satisfying frame).
+Alternatively, use the series completion celebration screen (the CompletionCelebration animation — frozen at its most visually satisfying frame).
 
 **Design Direction:**
-The emotional beat here is investment and accumulation. The viewer sees evidence that people build something real with this app over time. The specific number chosen for the streak matters — 14 days is believable. 3 days looks like churn. 200 days looks like an outlier. 14–28 is the sweet spot.
+The emotional beat here is investment and accumulation. The viewer sees evidence that people build something real with this app over time. The specific number of days read matters — 14 days is believable. 3 days looks like churn. 200 days looks like an outlier. 14–28 is the sweet spot.
 
 The price in the headline is intentional. Research consistently shows that showing a low price in the final screenshot removes a conversion barrier. Do not put the price in screenshot 1 — it anchors too early. Screenshot 6 is the right place.
 
@@ -313,7 +313,7 @@ These notes are for the designer to understand the emphasis. **Do not name or co
 - Unfold's differentiation is specificity — show UI that is visibly specific to one person's story. Proper nouns in series titles matter. "Finding Rest in the Unfinished" beats "A Devotional Series."
 - Unfold covers the full daily devotional ritual in one app: reading, journaling, reflection, AI-assisted questions, and Bible lookup. Screenshot 4 (the feature depth shot) must communicate this completeness.
 - The rhythm circle in Screenshot 3 is the visual argument for the adaptive loop: your input changes the output. No other approach can make this claim.
-- Unfold must communicate warmth and structure, not raw AI generation. The SOAP journal, the Bible reader, the streak — these are devotional-first product decisions. Screenshots should feel human and earned, not algorithmic.
+- Unfold must communicate warmth and structure, not raw AI generation. The SOAP journal, the Bible reader — these are devotional-first product decisions. Screenshots should feel human and earned, not algorithmic.
 
 ---
 
@@ -371,7 +371,7 @@ These are the specific screens in the live app the designer should screenshot or
 - Journal screen — SOAP method with sections visible
 - Ask (companion) screen — a conversation thread in progress
 - Bible reader — passage with highlighted verse
-- You / Stats screen — streak number + past devotionals list
+- You / Stats screen — days read + past devotionals list
 
 All UI screens should be captured in dark mode (`#0A0A0A` background) unless A/B testing a light mode variant. The dark mode is the primary brand experience.
 

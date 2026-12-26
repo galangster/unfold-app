@@ -19,3 +19,11 @@ it('keeps a name off the other light in its row', () => {
   const name = names.find(({ n }) => n === 1)!;
   expect(name.left + 124).toBeLessThan(270);
 });
+
+it('keeps the lowest names over the words under the field, and still off each other', () => {
+  const names = placeNames([at(1, 80, 300), at(2, 84, 330), at(3, 300, 100)], 393, 335);
+  const top = (n: number) => names.find((name) => name.n === n)!.top;
+  expect(top(2)).toBe(315);
+  expect(top(1)).toBeLessThanOrEqual(295);
+  expect(top(3)).toBe(90);
+});

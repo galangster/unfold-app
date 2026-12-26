@@ -136,11 +136,10 @@ describe('store ritual session stamps', () => {
     const previewedAt = new Date(2026, 8, 14, 20, 0, 0);
     const readAt = new Date(2026, 8, 15, 8, 0, 0);
     jest.useFakeTimers().setSystemTime(previewedAt);
-    useUnfoldStore.setState({ streakCurrent: 7, streakLongest: 7, streakLastReadDate: previewedAt.toISOString() });
+    useUnfoldStore.setState({ streakLastReadDate: previewedAt.toISOString() });
     useUnfoldStore.getState().addDevotional(series({ id: 'next-series', currentDay: 1, days: [day({ dayNumber: 1 })] }));
     const identity = { kind: 'reading' as const, devotionalId: 'next-series', dayNumber: 1 };
     useUnfoldStore.getState().beginRitualSession(identity);
-    expect(useUnfoldStore.getState().streakCurrent).toBe(7);
 
     jest.setSystemTime(readAt);
     useUnfoldStore.getState().beginRitualSession(identity);
@@ -150,17 +149,16 @@ describe('store ritual session stamps', () => {
       completedAt: readAt,
     });
     useUnfoldStore.getState().markDayAsRead('next-series', 1, clock.iso);
-    useUnfoldStore.getState().recordStreakRead(clock.at);
+    useUnfoldStore.getState().recordRead(clock.at);
 
-    expect(useUnfoldStore.getState().streakCurrent).toBe(8);
     expect(useUnfoldStore.getState().streakLastReadDate).toBe(readAt.toISOString());
     expect(useUnfoldStore.getState().devotionals[0].days[0].readAt).toBe(readAt.toISOString());
   });
 
-  it('stamps readAt, streak, and check-in from the start calendar day', () => {
+  it('stamps readAt, the last reading, and check-in from the start calendar day', () => {
     useUnfoldStore.getState().addDevotional(series());
     useUnfoldStore.getState().markDayAsRead('dev-1', 5, MONDAY_NIGHT.toISOString());
-    useUnfoldStore.getState().recordStreakRead(MONDAY_NIGHT);
+    useUnfoldStore.getState().recordRead(MONDAY_NIGHT);
     useUnfoldStore.getState().addCheckIn({
       devotionalId: 'dev-1',
       dayNumber: 5,
@@ -178,5 +176,32 @@ describe('store ritual session stamps', () => {
     expect(state.streakLastReadDate).toBe(MONDAY_NIGHT.toISOString());
     expect(state.checkIns[0].createdAt).toBe(MONDAY_NIGHT.toISOString());
     expect(state.lastEveningCompletedDate).toBe('2026-09-14');
+  });
+
+  it('keeps the latest reading when one that began earlier is finished after it', () => {
+    const later = new Date(2026, 8, 16, 8, 0, 0);
+    useUnfoldStore.getState().recordRead(later);
+    useUnfoldStore.getState().recordRead(MONDAY_NIGHT);
+    expect(useUnfoldStore.getState().streakLastReadDate).toBe(later.toISOString());
+  });
+
+  it('takes the next reading once a clock that ran ahead is right again', () => {
+    useUnfoldStore.setState({ streakLastReadDate: new Date(Date.now() + 5 * 86_400_000).toISOString() });
+    useUnfoldStore.getState().recordRead(MONDAY_NIGHT);
+    expect(useUnfoldStore.getState().streakLastReadDate).toBe(MONDAY_NIGHT.toISOString());
+  });
+
+  it('leaves an old streak on the phone unread, and forgets it when the app is reset', () => {
+    // A phone that updates still holds what the last version saved.
+    const saved = {
+      streakCurrent: 12, streakLongest: 40, streakGraceDaysUsedThisWeek: 1, streakWeekStart: '2026-09-14',
+      streakWeekendAmnesty: true, streakFreezes: 2, streakJustReset: false,
+    };
+    useUnfoldStore.setState(saved as never);
+    useUnfoldStore.getState().recordRead(MONDAY_NIGHT);
+    expect(useUnfoldStore.getState()).toMatchObject(saved);
+
+    useUnfoldStore.getState().reset();
+    expect(JSON.stringify(useUnfoldStore.getState())).not.toMatch(/streak(?!LastReadDate)/);
   });
 });

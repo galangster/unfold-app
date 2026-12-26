@@ -3,6 +3,8 @@ import { WELCOME_BACK_KEY, forgetReturn } from '@/lib/welcome-back';
 import { disposeAmbientAudio } from './ambient-audio';
 import { AMBIENT_AUDIO_PERSIST_NAME, AMBIENT_AUDIO_INITIAL_STATE, useAmbientAudioState } from './ambient-audio-state';
 import { FEATURE_ANNOUNCEMENTS_KEY } from './feature-announcements';
+import { LISTENING_DEFAULTS, LISTENING_STORAGE_KEY, useListeningChoices } from './listening/choices';
+import { leaveListening } from './listening/player';
 import { leaveMeditation } from './meditation/player';
 import { YEAR_CHOICE_DEFAULTS, YEAR_CHOICE_KEY, useYearChoice } from './church-year-choice';
 import { MEDITATION_DEFAULTS, MEDITATION_STORAGE_KEY, useMeditationChoices } from './meditation/state';
@@ -49,7 +51,6 @@ import {
 import { clearBridgeCache } from '@/lib/bridge-service';
 import { clearCompanionDrafts } from '@/lib/companion-drafts';
 import { clearPersonalContextEdit } from '@/lib/personal-context-edit';
-import { clearStreakMilestone } from '@/lib/streak-helpers';
 import { clearExamenCache } from '@/lib/examen-service';
 import { clearScriptureExplainCache } from '@/lib/scripture-explain-api';
 import { clearVerseCache } from '@/lib/bible-api';
@@ -132,6 +133,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   AMBIENT_AUDIO_PERSIST_NAME,
   MEDITATION_STORAGE_KEY,
   YEAR_CHOICE_KEY,
+  LISTENING_STORAGE_KEY,
   FEATURE_ANNOUNCEMENTS_KEY,
   'unfold-storage',
   LIBRARY_CHANGES_KEY,
@@ -303,6 +305,8 @@ export function performFullLocalReset(options: FullResetOptions = {}): Promise<F
   leaveMeditation();
   useMeditationChoices.setState(MEDITATION_DEFAULTS);
   useYearChoice.setState(YEAR_CHOICE_DEFAULTS);
+  leaveListening();
+  useListeningChoices.setState(LISTENING_DEFAULTS);
   invalidateRevenueCatIdentityReadiness();
   useUIState.getState().clearRevenueCatResolved();
   let tracked: Promise<FullResetResult>;
@@ -387,7 +391,6 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   // 4. AI caches derived from personal context
   clearBridgeCache();
   clearExamenCache();
-  clearStreakMilestone();
   clearScriptureExplainCache();
   clearVerseCache();
   clearDeletedSeriesCache();

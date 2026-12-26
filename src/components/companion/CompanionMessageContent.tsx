@@ -31,6 +31,7 @@ import type { CompanionMessage } from '@/lib/companion-chat-store';
 import type { EarlierChat } from '@/lib/companion-earlier-chats';
 import { companionFacingError, companionInterruptedFacingError } from '@/lib/companion-error-copy';
 import { useSmoothTextReveal } from '@/lib/use-smooth-text-reveal';
+import { CHAT_GUTTER } from '@/lib/companion-layout';
 import { settleStreamingText, splitStreamingParagraphs } from '@/lib/streaming-paragraphs';
 
 /** Verse taps land before a message completes; opening the sheet is fine
@@ -69,7 +70,7 @@ const ENTERING = Arrive.soft();
 const TEXT_ENTERING = Arrive.quick();
 
 /** Replies, their actions and the suggestions below them share this left edge. */
-export const COMPANION_TEXT_INDENT = Spacing['5'];
+export const COMPANION_TEXT_INDENT = CHAT_GUTTER;
 
 export function CompanionMessageContent({
   message,

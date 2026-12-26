@@ -158,7 +158,7 @@ it('keeps the highlights and notes from the companion, and leaves the memory on'
   await render(<CompanionMemoryScreen />);
   await fireEvent(screen.getByTestId('companion-reads-notes-toggle'), 'valueChange', false);
   expect(companionMemory()).toMatchObject({ on: true, readsNotes: false });
-  expect(screen.getByText(/^From this \w+, Grace can’t see .* Your journal and what you mark in readings are still seen\.$/)).toBeTruthy();
+  expect(screen.getByText(/^From this \w+, Grace can’t see .* What you mark in readings is still seen, and so is your journal unless it’s locked\.$/)).toBeTruthy();
 });
 
 it('starts a chat from the empty page in the tabs that are there', async () => {

@@ -9,10 +9,9 @@
  *  - 3-day cooldown between same nudge type
  *  - Never show nudges to premium users
  *  - Total lifetime cap: 10 nudge impressions then stop
- *  - Priority: streak > journey
  */
 
-export type NudgeType = 'streak_freeze' | 'journey_completion';
+export type NudgeType = 'journey_completion';
 
 export interface NudgeImpression {
   type: NudgeType;
@@ -45,7 +44,7 @@ const LIFETIME_CAP = 10;
 const COOLDOWN_DAYS = 3;
 
 /** Priority order — lower index = higher priority */
-const PRIORITY_ORDER: NudgeType[] = ['streak_freeze', 'journey_completion'];
+const PRIORITY_ORDER: NudgeType[] = ['journey_completion'];
 
 // ---------------------------------------------------------------------------
 // Helpers (pure functions — no store access)
@@ -109,17 +108,7 @@ export function pickHighestPriority(eligible: NudgeType[]): NudgeType | null {
 
 export interface NudgeContext {
   isPremium: boolean;
-  streakCurrent: number;
-  streakJustReset: boolean; // true when streak went from >0 to 0
   seriesJustCompleted: string | null; // title of the just-completed series, or null
-}
-
-/**
- * Check if the streak freeze nudge should be shown.
- * Trigger: streak reset to 0 (lost).
- */
-export function shouldShowStreakNudge(ctx: NudgeContext): boolean {
-  return ctx.streakJustReset;
 }
 
 /**
@@ -162,7 +151,6 @@ export function evaluateNudges(
   const eligible: NudgeType[] = [];
 
   const candidateCheckers: Record<NudgeType, (ctx: NudgeContext) => boolean> = {
-    streak_freeze: shouldShowStreakNudge,
     journey_completion: shouldShowJourneyNudge,
   };
 
@@ -184,13 +172,6 @@ export function evaluateNudges(
  */
 function buildNudgePayload(type: NudgeType, ctx: NudgeContext): EligibleNudge {
   switch (type) {
-    case 'streak_freeze':
-      return {
-        type: 'streak_freeze',
-        message: 'When a day gets away from you, Premium can quietly protect your devotional rhythm.',
-        cta: 'See how',
-        premiumFeature: 'streak',
-      };
     case 'journey_completion': {
       const seriesName = ctx.seriesJustCompleted ?? 'your series';
       return {
@@ -206,12 +187,6 @@ function buildNudgePayload(type: NudgeType, ctx: NudgeContext): EligibleNudge {
 /** The words around a nudge on its card on Today. */
 export function nudgeTone(type: NudgeType): { kicker: string; title: string; footnote: string } {
   switch (type) {
-    case 'streak_freeze':
-      return {
-        kicker: 'Rhythm support',
-        title: 'Grace for missed days',
-        footnote: 'No pressure — just a softer return.',
-      };
     case 'journey_completion':
       return {
         kicker: 'Premium series',

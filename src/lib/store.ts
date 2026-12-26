@@ -7,7 +7,7 @@ import { AppState } from 'react-native';
 import { InterFontFamily, SourceSerifFontFamily, FontSize } from '@/constants/fonts';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ReadingMargin } from './reading-margins';
+import { DEFAULT_READING_MARGIN, type ReadingMargin } from './reading-margins';
 import type { ThemeCategory, DevotionalType } from '../constants/devotional-types';
 import type { CompanionMemory } from './companion-notes';
 import type { CompanionPersonality } from './companion-personality';
@@ -46,9 +46,6 @@ import { answerDecidedAt, canonicalJournalEntryId, rebaseJournalDraft } from './
 import { holdsWholeWords } from './text-merge';
 import type { NudgeType, NudgeImpression } from './nudges';
 import { NUDGE_INITIAL_STATE } from './nudges';
-import { applyStreakRead, getWeekStart, reconcileStreakState } from './streak-helpers';
-import { getEffectivePremiumAccessPolicy } from './premium-state';
-import { canEarnPremiumMilestone } from './premium-access-policy';
 import { repairRehydratedState } from './store-rehydrate-repair';
 import { drainSyncChange, enqueueSyncChanges, peekSyncOutbox } from './sync-outbox';
 import { rememberDeletedSeries, wasSeriesDeleted } from './deleted-series';
@@ -807,18 +804,9 @@ interface UnfoldState {
   setAppFeedbackDraft: (draft: string) => void;
   recordAppFeedbackPrompt: (readings: number, series: number) => void;
 
-  // Streak tracking
+  /** When a reading was last finished. It keeps the name it was first saved under, on every phone. */
   streakLastReadDate: string | null;
-  streakCurrent: number;
-  streakLongest: number;
-  streakGraceDaysUsedThisWeek: number;
-  streakWeekStart: string | null; // ISO date of current week start (Sunday)
-  streakWeekendAmnesty: boolean;
-  streakFreezes: number;
-  recordStreakRead: (at?: Date) => void;
-  reconcileStreakState: () => void;
-  resetStreakGraceDays: () => void;
-  toggleWeekendAmnesty: () => void;
+  recordRead: (at?: Date) => void;
 
   // Cross-series persona tracking
   seriesPersonaHistory: SeriesPersonaRecord[];
@@ -858,13 +846,9 @@ interface UnfoldState {
 
   // Card dismiss tracking (date strings — reset daily)
   dismissedMiddayCardDate: string | null;
-  dismissedEveningCardDate: string | null;
   dismissedBridgeCardDate: string | null;
-  dismissedRememberThisCardDate: string | null;
   setDismissedMiddayCardDate: (date: string) => void;
-  setDismissedEveningCardDate: (date: string) => void;
   setDismissedBridgeCardDate: (date: string) => void;
-  setDismissedRememberThisCardDate: (date: string) => void;
 
   // Premium nudge system
   nudgeImpressions: NudgeImpression[];
@@ -873,9 +857,6 @@ interface UnfoldState {
   recordNudgeImpression: (type: NudgeType) => void;
   recordNudgeDismissal: (type: NudgeType) => void;
   resetNudgeSession: () => void;
-  /** Flag set when streak transitions from >0 to 0 */
-  streakJustReset: boolean;
-  clearStreakJustReset: () => void;
   /** Title of a series the user just completed (set from reading screen) */
   justCompletedSeriesTitle: string | null;
   clearJustCompletedSeriesTitle: () => void;
@@ -905,6 +886,8 @@ interface UnfoldState {
   readerBrightness: number | null;
   /** One page or two in a devotional, for each way this device is held. Kept on this device. */
   readingPages: ReadingPagesChoice;
+  /** The space beside the words of a devotional. The Bible has its own. Kept on this device. */
+  readingMargin: ReadingMargin;
 
   // Bible Reader Actions
   addBibleHighlight: (highlight: Omit<BibleHighlight, 'id' | 'createdAt'>) => void;
@@ -917,6 +900,7 @@ interface UnfoldState {
   updateBibleReaderSettings: (updates: Partial<BibleReaderSettings>) => void;
   setReaderBrightness: (value: number | null) => void;
   setReadingPages: (hold: WindowHold, pages: ReadingPages) => void;
+  setReadingMargin: (margin: ReadingMargin) => void;
 
   // Notebook
   notes: Note[];
@@ -1025,12 +1009,6 @@ const initialState = {
   appFeedbackReadingsAtLast: 0,
   appFeedbackSeriesAtLast: 0,
   streakLastReadDate: null as string | null,
-  streakCurrent: 0,
-  streakLongest: 0,
-  streakGraceDaysUsedThisWeek: 0,
-  streakWeekStart: null as string | null,
-  streakWeekendAmnesty: true,
-  streakFreezes: 0,
   seriesPersonaHistory: [] as SeriesPersonaRecord[],
   methodUsageHistory: [] as MethodUsageRecord[],
   checkIns: [] as CheckIn[],
@@ -1042,14 +1020,11 @@ const initialState = {
   hasSeenFeatureOnboarding: false,
   hasSeenScriptureHighlightHint: false,
   dismissedMiddayCardDate: null as string | null,
-  dismissedEveningCardDate: null as string | null,
   dismissedBridgeCardDate: null as string | null,
-  dismissedRememberThisCardDate: null as string | null,
   // Server-side generation tracking
   pendingJobId: null as string | null,
   // Premium nudge system
   ...NUDGE_INITIAL_STATE,
-  streakJustReset: false,
   justCompletedSeriesTitle: null as string | null,
   // Check-in notification toggles & custom times
   middayCheckInEnabled: true,
@@ -1078,16 +1053,23 @@ const initialState = {
   } as BibleReaderSettings,
   readerBrightness: null as number | null,
   readingPages: DEFAULT_READING_PAGES,
+  readingMargin: DEFAULT_READING_MARGIN,
 };
+
+// What versions that counted streaks saved. Nothing reads it now. It is left on
+// the phone as it is, and goes with everything else when the app is reset.
+const FORGOTTEN_STREAK = Object.fromEntries([
+  'streakCurrent', 'streakLongest', 'streakGraceDaysUsedThisWeek', 'streakWeekStart', 'streakWeekendAmnesty', 'streakFreezes', 'streakJustReset',
+].map((key) => [key, undefined]));
 
 // WR-23: session-scoped flags are reset on every launch (see
 // onRehydrateStorage) — no reason to serialize them on every write.
-type PersistedUnfoldState = Omit<UnfoldState, 'nudgeShownThisSession' | 'streakJustReset'>;
+type PersistedUnfoldState = Omit<UnfoldState, 'nudgeShownThisSession'>;
 const UNFOLD_STORE_NAME = 'unfold-storage';
 const UNFOLD_STORE_VERSION = 44; // v44: ritual session start clocks for midnight-crossing completions
 
 function partializeUnfoldState(state: UnfoldState): PersistedUnfoldState {
-  const { nudgeShownThisSession, streakJustReset, ...persisted } = state;
+  const { nudgeShownThisSession, ...persisted } = state;
   return persisted;
 }
 
@@ -2221,56 +2203,12 @@ export const useUnfoldStore = create<UnfoldState>()(
         appFeedbackSeriesAtLast: series,
       }),
 
-      // Streak actions
-      recordStreakRead: (at) =>
+      recordRead: (at = new Date()) =>
         set((state) => {
-          const result = applyStreakRead(
-            {
-              streakCurrent: state.streakCurrent,
-              streakLastReadDate: state.streakLastReadDate,
-              streakGraceDaysUsedThisWeek: state.streakGraceDaysUsedThisWeek,
-              streakWeekStart: state.streakWeekStart,
-              streakWeekendAmnesty: state.streakWeekendAmnesty,
-              streakFreezes: state.streakFreezes,
-              // Freeze earning follows the premium policy the UI shows (RevenueCat
-              // confirmed, dev/QA overrides included), not the persisted mirror.
-              // 'unknown' is the exception: the milestone fires once and cannot
-              // be earned again, and 'unknown' can last a whole session when the
-              // identity sync fails, so it falls back to the mirror rather than
-              // silently burning a paying user's freeze.
-              isPremium: canEarnPremiumMilestone(
-                getEffectivePremiumAccessPolicy(),
-                state.user?.isPremium,
-              ),
-              streakLongest: state.streakLongest,
-            },
-            at ?? new Date()
-          );
-          // null = already read today — no change.
-          return result ?? state;
+          const last = state.streakLastReadDate ? new Date(state.streakLastReadDate) : null;
+          // The latest one stays, unless the phone's clock ran ahead when it was saved.
+          return last && last >= at && last <= new Date() ? state : { streakLastReadDate: at.toISOString() };
         }),
-      reconcileStreakState: () =>
-        set((state) =>
-          reconcileStreakState({
-            streakCurrent: state.streakCurrent,
-            streakLastReadDate: state.streakLastReadDate,
-            streakGraceDaysUsedThisWeek: state.streakGraceDaysUsedThisWeek,
-            streakWeekStart: state.streakWeekStart,
-            streakWeekendAmnesty: state.streakWeekendAmnesty,
-            streakFreezes: state.streakFreezes,
-            isPremium: getEffectivePremiumAccessPolicy() === 'granted',
-            streakJustReset: state.streakJustReset,
-          })
-        ),
-      resetStreakGraceDays: () =>
-        set({
-          streakGraceDaysUsedThisWeek: 0,
-          streakWeekStart: getWeekStart(new Date()).toISOString(),
-        }),
-      toggleWeekendAmnesty: () =>
-        set((state) => ({
-          streakWeekendAmnesty: !state.streakWeekendAmnesty,
-        })),
 
       // Cross-series persona tracking
       addSeriesPersonaRecord: (record) =>
@@ -2352,9 +2290,7 @@ export const useUnfoldStore = create<UnfoldState>()(
 
       // Card dismiss tracking
       setDismissedMiddayCardDate: (date) => set({ dismissedMiddayCardDate: date }),
-      setDismissedEveningCardDate: (date) => set({ dismissedEveningCardDate: date }),
       setDismissedBridgeCardDate: (date) => set({ dismissedBridgeCardDate: date }),
-      setDismissedRememberThisCardDate: (date) => set({ dismissedRememberThisCardDate: date }),
 
       // Premium nudge system
       recordNudgeImpression: (type) =>
@@ -2373,7 +2309,6 @@ export const useUnfoldStore = create<UnfoldState>()(
           ].slice(-20),
         })),
       resetNudgeSession: () => set({ nudgeShownThisSession: false }),
-      clearStreakJustReset: () => set({ streakJustReset: false }),
       clearJustCompletedSeriesTitle: () => set({ justCompletedSeriesTitle: null }),
 
       // Check-in notification toggles & custom times
@@ -2584,6 +2519,8 @@ export const useUnfoldStore = create<UnfoldState>()(
       setReaderBrightness: (value) => set({ readerBrightness: value }),
 
       setReadingPages: (hold, pages) => set((state) => ({ readingPages: { ...state.readingPages, [hold]: pages } })),
+
+      setReadingMargin: (margin) => set({ readingMargin: margin }),
 
       // Notebook actions
       addNote: (note) => {
@@ -2799,7 +2736,7 @@ export const useUnfoldStore = create<UnfoldState>()(
 
       reset: () => {
         heldDrafts = { journal: {}, notes: {} };
-        set(initialState);
+        set({ ...initialState, ...FORGOTTEN_STREAK });
       },
     }),
     {
@@ -2869,7 +2806,6 @@ export const useUnfoldStore = create<UnfoldState>()(
 
             // Reset session-scoped state on app launch (not persisted across sessions)
             state.nudgeShownThisSession = false;
-            state.streakJustReset = false;
 
             // WR-15: purge Recently Deleted entries past their days.
             if (Array.isArray(state.deletedNotes) && state.deletedNotes.length > 0) {

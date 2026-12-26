@@ -130,6 +130,17 @@ export function reconcileUnfinishedCompanionReplies(
   return { conversations: nextConversations, corrections };
 }
 
+/** What the companion could do in versions that counted streaks. */
+const GONE_ACTIONS = new Set(['streak.open', 'streak.weekends']);
+
+/** A card for something the app no longer does goes, and the reply it was under keeps its words. */
+function withoutGoneActions(conversations: Conversation[]): Conversation[] {
+  const isGone = ({ action }: CompanionMessage) => Boolean(action && GONE_ACTIONS.has(action.id));
+  return conversations.map((conversation) => (conversation.messages?.some(isGone)
+    ? { ...conversation, messages: conversation.messages.map((message) => (isGone(message) ? { ...message, action: undefined } : message)) }
+    : conversation));
+}
+
 export function enqueueCompanionHydrationCorrections(
   corrections: { conversationId: string; message: CompanionMessage }[],
 ): void {
@@ -517,7 +528,7 @@ export const useCompanionChatStore = create<CompanionChatState>()(
             const tags: string[] = []; // Topic tags now handled server-side
             conversations = conversations.map(c => {
               if (c.id !== active.id) return c;
-              const nextConv = { ...c, archived: true, topicTags: tags, title: generateTitle({ ...c, topicTags: tags }), updatedAt: now };
+              const nextConv = { ...c, archived: true, topicTags: tags, title: c.title ?? generateTitle({ ...c, topicTags: tags }), updatedAt: now };
               enqueuePersonalDataSyncChange('companion_conversations', nextConv.id, companionConversationSyncData(nextConv), now);
               return nextConv;
             });
@@ -749,7 +760,7 @@ export const useCompanionChatStore = create<CompanionChatState>()(
           ...(persistedState as Partial<CompanionChatState>),
         };
         const conversations = merged.conversations ?? [];
-        const reconciled = reconcileUnfinishedCompanionReplies(conversations);
+        const reconciled = reconcileUnfinishedCompanionReplies(withoutGoneActions(conversations));
         merged.conversations = reconciled.conversations;
         pendingCompanionHydrationCorrections = reconciled.corrections;
         return merged;

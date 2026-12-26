@@ -5,7 +5,7 @@ import {
 } from '../purchase-confirmation-copy';
 
 const TODAY_SETUP_TEXT =
-  "Your first series is written from what you've already\u00A0told\u00A0us.";
+  "Your first series is written from what you’ve already\u00A0told\u00A0us.";
 
 const AUTO_TRIAL_FORBIDDEN = /shape|question|answer|tell us|\$|day trial/i;
 

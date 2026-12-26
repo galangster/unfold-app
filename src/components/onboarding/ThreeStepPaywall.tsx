@@ -50,7 +50,6 @@ import { logger } from '@/lib/logger';
 import type { PurchasesPackage } from 'react-native-purchases';
 import type { ColorTheme } from '@/constants/colors';
 import { LightWords } from '@/components/light/LightWords';
-import { PageLight } from '@/components/light/PageLight';
 import { ExclusiveOfferSheet } from '@/components/ExclusiveOfferSheet';
 import { mmkvStorage } from '@/lib/mmkv-storage';
 import { shouldRenderQaChrome } from '@/lib/qa-tools';
@@ -144,9 +143,6 @@ const TOTAL_PAGES_KEEPING_DAYS = 1;
 // computePaywallDragOffset and spring back with this on release.
 const DRAG_RETURN_SPRING = Spring.release;
 
-/** The same light as on the app's other Premium page. Nothing moves behind a price. */
-const AT_THE_TOP = { x: 0.5, y: 0.02 };
-
 // Excerpts from reviews on Unfold's own App Store page (id6760814444), read
 // 2026-12-23. Keep the reviewer's displayed name and exact words, and end with
 // an ellipsis where the review goes on. Never write one of these ourselves.
@@ -197,7 +193,7 @@ function ctaLabel(page: number, totalPages: number, hasFreeTrial: boolean): stri
 
 const PREMIUM_BENEFITS_LINE = 'Unlimited series and companion chats,\nplus daily check-ins.';
 
-const TRIAL_REMINDER_HEADLINE = "We'll remind you before\nyour free trial ends";
+const TRIAL_REMINDER_HEADLINE = 'We’ll remind you before\nyour free trial ends';
 const TRIAL_REMINDER_PERMISSION_REASON = 'Allow notifications to get this reminder.';
 const KEEPS_FIRST_DAYS_HEADLINE = 'Three days are yours.\nThe rest is waiting.';
 
@@ -721,13 +717,14 @@ function PlanCards({
 }: PlanCardsProps) {
   const { fontScale } = useWindowDimensions();
   const planSizing = { flexBasis: 150 * fontScale, flexGrow: 1, flexShrink: 1, minWidth: 0 };
-  const savings = monthlyRaw > 0 ? Math.round((1 - yearlyRaw / 12 / monthlyRaw) * 100) : 0;
+  const savings = monthlyRaw > 0 && yearlyRaw > 0 ? Math.round((1 - yearlyRaw / 12 / monthlyRaw) * 100) : 0;
   // Guideline 3.1.2(c): the billed amount ({yearlyPrice}/yr) must be the most
   // conspicuous pricing element on the card. The per-month equivalent may only
   // appear subordinate to it — smaller, muted, beneath the billed price.
   // Shared trunc-to-cent formatter — both paywalls must show the same $/mo.
-  const yearlyMonthlyEquivalent = yearlyPrice
-    ? `${getPerMonthEquivalent(yearlyRaw, yearlyPrice)}/mo`
+  const perMonth = getPerMonthEquivalent(yearlyRaw, yearlyPrice);
+  const yearlyMonthlyEquivalent = perMonth
+    ? `${perMonth}/mo`
     : '';
 
   return (
@@ -869,15 +866,17 @@ function PlanCards({
                   /yr
                 </Text>
               </Text>
-              <Text
-                style={{
-                  ...Type.line.text.xs,
-                  color: colors.textMuted,
-                  marginTop: Spacing['0.5'],
-                }}
-              >
-                {yearlyMonthlyEquivalent} equivalent
-              </Text>
+              {yearlyMonthlyEquivalent ? (
+                <Text
+                  style={{
+                    ...Type.line.text.xs,
+                    color: colors.textMuted,
+                    marginTop: Spacing['0.5'],
+                  }}
+                >
+                  {yearlyMonthlyEquivalent} equivalent
+                </Text>
+              ) : null}
             </>
           ) : (
             <Spinner color={colors.accent} style={{ marginTop: Spacing['1.5'] }} />
@@ -895,17 +894,22 @@ function PlanCards({
  */
 function ScreenKeepsFirstDays({ companionName, ...plans }: PlanCardsProps & { companionName: string | null }) {
   const { colors } = plans;
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  /** The field fills the window, so the dark over it reaches past the page's own column to both edges, and so does what scrolls. */
+  const toBothEdges = { position: 'absolute', left: -width, right: -width, top: 0, bottom: 0 } as const;
   return (
     <ScrollView
       testID="paywall-pricing-content"
-      style={styles.flex1}
-      contentContainerStyle={[styles.keptContent, { paddingTop: height * (height < KEPT_FIELD_NEEDS ? KEPT_FIELD_SHORT : KEPT_FIELD) }]}
+      style={[styles.flex1, { marginHorizontal: -width }]}
+      contentContainerStyle={[styles.keptContent, { paddingHorizontal: width, paddingTop: height * (height < KEPT_FIELD_NEEDS ? KEPT_FIELD_SHORT : KEPT_FIELD) }]}
       showsVerticalScrollIndicator={false}
     >
       {/* What goes up over the lights brings its own dark with it. */}
-      <LinearGradient colors={[alpha(colors.background, 0), colors.background]} style={styles.keptFade} pointerEvents="none" />
-      <View style={[styles.keptPage, { backgroundColor: colors.background }]}>
+      <View style={styles.keptFade} pointerEvents="none">
+        <LinearGradient colors={[alpha(colors.background, 0), colors.background]} style={toBothEdges} />
+      </View>
+      <View style={styles.keptPage}>
+        <View testID="kept-page-ground" pointerEvents="none" style={[toBothEdges, { backgroundColor: colors.background }]} />
         <View style={styles.keptWords}>
           <LightWords header text={KEEPS_FIRST_DAYS_HEADLINE} delay={beat(4)} style={styles.screen3Headline} />
           <Text style={[styles.keptLine, { color: colors.textMuted }]}>
@@ -1665,10 +1669,8 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
   // -----------------------------------------------------------------------
 
   return (
-    <View style={[styles.root, !keepsFirstDays && { backgroundColor: colors.background }]}>
-      {/* With the three days on their way, the field of verses stands behind this page. */}
-      {!keepsFirstDays && <PageLight at={AT_THE_TOP} rises />}
-
+    // The light behind this page belongs to onboarding, which fills the window with it.
+    <View style={styles.root}>
       {/* Page content — fills space between onboarding header and bottom CTA */}
       <View style={[styles.flex1, !keepsFirstDays && styles.pageClip]}>
         <Animated.View
@@ -1804,7 +1806,7 @@ export const ThreeStepPaywall = memo(function ThreeStepPaywall({
             variant="ghost"
             quiet
             haptic={false}
-            label={keepsFirstDays ? 'Start with my three days' : "I'll decide later"}
+            label={keepsFirstDays ? 'Start with my three days' : 'I’ll decide later'}
             onPress={handleDecideLater}
             disabled={entitlementPendingMessage !== null}
             style={styles.decideLaterButton}

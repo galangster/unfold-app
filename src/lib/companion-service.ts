@@ -10,8 +10,7 @@ export type CompanionResponseContext =
   | 'has_active_series'
   | 'between_series'
   | 'first_time'
-  | 'returning_after_gap'
-  | 'streak_milestone';
+  | 'returning_after_gap';
 
 export interface CompanionResponseParams {
   mood: CompanionMood;
@@ -82,7 +81,6 @@ export async function generateCompanionResponse(
     between_series: "They're between devotional series right now.",
     first_time: "This is their first time checking in with you.",
     returning_after_gap: "They haven't opened the app in a few days. Welcome them back gently.",
-    streak_milestone: "They just hit a streak milestone. Acknowledge it briefly but don't make it the whole thing.",
   };
 
   const systemPrompt = `${PERSONA_BRIEF}

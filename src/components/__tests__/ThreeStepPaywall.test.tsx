@@ -7,6 +7,7 @@
  */
 
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import type { ColorTheme } from '@/constants/colors';
 import {
   MOCKUP_BOTTOM_CLEARANCE,
@@ -231,7 +232,7 @@ const colors = {
   error: '#D9534F',
 } as unknown as ColorTheme;
 
-const DECIDE_LATER_LABEL = "I'll decide later";
+const DECIDE_LATER_LABEL = 'I’ll decide later';
 
 function baseProps(overrides: Record<string, unknown> = {}) {
   return {
@@ -672,6 +673,15 @@ describe('ThreeStepPaywall for a reader with three free days', () => {
     expect(mockPurchasePackage).not.toHaveBeenCalled();
   });
 
+  it('darkens the field to both edges of the window, and scrolls there so nothing cuts it off', async () => {
+    const tree = await render(baseProps({ keepsFirstDays: true }));
+    const { width } = Dimensions.get('window');
+    const styleOf = (testID: string, prop = 'style') => StyleSheet.flatten(tree.root.findAll((node: { props?: { testID?: string } }) => node.props?.testID === testID)[0].props[prop]);
+    expect(styleOf('kept-page-ground')).toMatchObject({ position: 'absolute', left: -width, right: -width });
+    expect(styleOf('paywall-pricing-content')).toMatchObject({ marginHorizontal: -width });
+    expect(styleOf('paywall-pricing-content', 'contentContainerStyle')).toMatchObject({ paddingHorizontal: width });
+  });
+
   it('starts the free trial from its first page', async () => {
     const tree = await render(baseProps({ keepsFirstDays: true, hasFreeTrial: true }));
     expect(primaryCTALabel(tree)).toBe('Start my free trial');
@@ -724,7 +734,7 @@ describe('ThreeStepPaywall headline labels', () => {
     expect(headlineLabels(tree)).toContain('We want you to try Unfold for free.');
 
     await pressPrimaryCTA(tree);
-    expect(headlineLabels(tree)).toContain("We'll remind you before your free trial ends");
+    expect(headlineLabels(tree)).toContain('We’ll remind you before your free trial ends');
 
     await pressPrimaryCTA(tree);
     expect(headlineLabels(tree)).toContain('The most personal Bible experience in the world');

@@ -9,24 +9,24 @@ describe('Today tab motion guardrails', () => {
   const todayPastDevotionalsSource = readSource('app/(tabs)/(today)/past-devotionals.tsx');
   const todaySeriesDetailSource = readSource('app/(tabs)/(today)/series-detail.tsx');
   const pastDevotionalsSource = readSource('app/(tabs)/(you)/past-devotionals.tsx');
-  const bentoGridSource = readSource('components/home/BentoGrid.tsx');
+  const boxesSource = readSource('components/home/TodayBoxes.tsx');
   const devotionalCardSource = readSource('components/home/DevotionalCard.tsx');
   const todayIndexSource = readSource('app/(tabs)/(today)/index.tsx');
   const todayCardStackSource = readSource('components/home/TodayCardStack.tsx');
   const crossTabBackSource = readSource('hooks/useCrossTabBack.ts');
 
-  it('orders Today section entrances from hero to context to streak to bento', () => {
-    expect(bentoGridSource).toContain('entering(Arrive.soft(Delay.sm))');
+  it('orders Today section entrances from hero to context to boxes', () => {
+    expect(boxesSource).toContain('entering(Arrive.rise(Delay.md * Math.min(at, 3)))');
   });
 
-  it('opens Today bento library screens inside the Today stack so iOS back-swipe previews Today, not the hidden You stack', () => {
+  it('opens Today’s library screens inside the Today stack so iOS back-swipe previews Today, not the hidden You stack', () => {
     expect(todayLayoutSource).toContain('<Stack.Screen name="past-devotionals"');
     expect(todayLayoutSource).toContain('<Stack.Screen name="series-detail"');
     expect(todayPastDevotionalsSource).toContain("export { default } from '../(you)/past-devotionals';");
     expect(todaySeriesDetailSource).toContain('<SeriesArcScreen hostTab="(today)" />');
-    expect(bentoGridSource).toContain("pathname: '/(tabs)/(today)/past-devotionals'");
-    expect(bentoGridSource).toContain('savedHref()');
-    expect(bentoGridSource).not.toContain("pathname: '/(tabs)/(you)/past-devotionals'");
+    expect(boxesSource).toContain("pathname: '/(tabs)/(today)/past-devotionals'");
+    expect(boxesSource).toContain('savedHref()');
+    expect(boxesSource).not.toContain("pathname: '/(tabs)/(you)/past-devotionals'");
     expect(crossTabBackSource).toContain("return currentTab !== sourceTab;");
   });
 
@@ -51,20 +51,20 @@ describe('Today tab motion guardrails', () => {
     const heroZoneIndex = todayIndexSource.indexOf("/* Zone 3: Hero Devotional — Today's primary act */");
     const contextColumnIndex = todayIndexSource.indexOf('<View style={todayTrailColumnStyle}>', heroZoneIndex);
     const todayCardStackIndex = todayIndexSource.indexOf('<TodayCardStack', contextColumnIndex);
-    const dailyRhythmIndex = todayIndexSource.indexOf('/* Zone 6: Daily Rhythm */', todayCardStackIndex);
+    const boxesIndex = todayIndexSource.indexOf('/* Zone 6: Boxes */', todayCardStackIndex);
     const revealStart = devotionalCardSource.indexOf('function RevealReadyState');
     const revealEnd = devotionalCardSource.indexOf('// ─── Preparing state', revealStart);
     const revealSource = devotionalCardSource.slice(revealStart, revealEnd);
 
-    expect(todayIndexSource).toContain('<View style={todayColumnsStyle}>');
+    expect(todayIndexSource).toContain('<View style={todayColumnsStyle} onLayout={measureColumns}>');
     expect(heroZoneIndex).toBeGreaterThan(-1);
     expect(contextColumnIndex).toBeGreaterThan(heroZoneIndex);
     expect(todayCardStackIndex).toBeGreaterThan(contextColumnIndex);
-    expect(dailyRhythmIndex).toBeGreaterThan(todayCardStackIndex);
+    expect(boxesIndex).toBeGreaterThan(todayCardStackIndex);
     expect(todayIndexSource).toContain('hasOptionalTodayStack && (');
     expect(todayIndexSource).toContain('cards={todayStackCards}');
     expect(todayIndexSource).toContain('style={styles.todayStackWrapper}');
-    expect(todayIndexSource).toContain('hasOptionalTodayStack ? styles.rhythmAfterOptionalStack : styles.rhythmAfterHero');
+    expect(todayIndexSource).toContain('hasOptionalTodayStack ? styles.boxesAfterOptionalStack : styles.boxesAfterHero');
 
     expect(revealSource).toContain('<HeroSky');
     expect(revealSource).not.toContain('styles.revealCard');
@@ -85,7 +85,8 @@ describe('Today tab motion guardrails', () => {
     const revealSource = devotionalCardSource.slice(revealStart, revealEnd);
     expect(mainCardStart).toBeGreaterThan(-1);
     expect(mainCardEnd).toBeGreaterThan(mainCardStart);
-    expect(mainCardSource).not.toContain('dayData.scriptureReference');
+    // The passage stands on the line with the day, not in a row of its own.
+    expect(mainCardSource).toContain('back && daysCompleted > 0, dayData.scriptureReference)');
     expect(mainCardSource).not.toContain('heroScriptureRow');
     expect(mainCardSource).not.toContain('heroScriptureRule');
     expect(mainCardSource).not.toContain('heroScripture');

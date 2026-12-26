@@ -14,7 +14,7 @@ const series = (days: ReturnType<typeof day>[]) =>
 const checkIn = (createdAt: string, mood: number) => ({ id: createdAt, createdAt, mood }) as unknown as CheckIn;
 
 const recap = (over: Partial<Parameters<typeof computeRecapData>[0]> = {}) =>
-  computeRecapData({ devotionals: [], journalEntries: [], checkIns: [], streakCurrent: 0, streakLongest: 0, ...over });
+  computeRecapData({ devotionals: [], journalEntries: [], checkIns: [], ...over });
 
 describe('recapPages', () => {
   it('gives a new reader an opening and a closing, and nothing empty between', () => {
@@ -25,7 +25,6 @@ describe('recapPages', () => {
     const pages = recapPages(recap({
       devotionals: [series([day(1, true, 'Psalm 27:13-14')])],
       journalEntries: [{ id: 'j', content: 'Waiting.', createdAt: '2026-11-01T20:00:00.000Z' } as unknown as JournalEntry],
-      streakLongest: 1,
     }));
     expect(pages).toEqual([RECAP_PAGE.hook, RECAP_PAGE.days, RECAP_PAGE.scripture, RECAP_PAGE.journal, RECAP_PAGE.closing]);
   });
@@ -35,9 +34,8 @@ describe('recapPages', () => {
       devotionals: [series([1, 2, 3].map((n) => day(n, true, `Psalm ${n}`)))],
       journalEntries: [{ id: 'j', content: 'Waiting.', createdAt: '2026-11-01T20:00:00.000Z' } as unknown as JournalEntry],
       checkIns: [checkIn('2026-11-01T20:00:00.000Z', 3)],
-      streakLongest: 3,
     }));
-    expect(pages).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(pages).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 });
 
@@ -66,6 +64,16 @@ describe('recap check-ins by month', () => {
       ],
     });
     expect(data.moodByMonth.map((m) => [m.month, m.avg])).toEqual([['December', 2], ['January', 4], ['December', 5]]);
+  });
+});
+
+describe('the name the recap gives a reader', () => {
+  it.each([[5, 'root-grower'], [7, 'faithful'], [14, 'lamplighter'], [30, 'marathoner']])('goes by days read, in a row or not: %i', (count, name) => {
+    const readings = series(Array.from({ length: count }, (_, index) => ({
+      // One Monday after another.
+      ...day(1, true, 'Psalm 27:1'), dayNumber: index + 1, readAt: new Date(2026, 0, 5 + index * 7, 12).toISOString(),
+    })));
+    expect(recap({ devotionals: [readings] }).spiritualArchetype).toBe(name);
   });
 });
 

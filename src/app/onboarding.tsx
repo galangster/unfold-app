@@ -521,6 +521,8 @@ function ProgressIndicator({ currentStepIndex, totalSteps, stepType }: {
 
 /** Where the page's light starts, as a share of its height: clear of the bar at the foot, which would cut it off. */
 const LIGHT_STARTS = 0.62;
+/** The same light as on the app's other Premium page. Nothing moves behind a price. */
+const PLANS_LIGHT = 0.02;
 
 const shareOfSteps = (index: number, total: number) => (total > 0 ? Math.min(1, Math.max(0, index / total)) : 0);
 
@@ -552,7 +554,9 @@ function OnboardingFlow() {
   const insets = useSafeAreaInsets();
   const continueBarInset = Math.max(insets.bottom, Spacing['4']);
   // Where the welcome to Premium has its words and its button, on the whole page.
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  /** The lights fill the window, so what darkens them under a button reaches past the page's own column to both edges. */
+  const toBothEdges = { position: 'absolute', left: -windowWidth, right: -windowWidth } as const;
   const iconMap = useMemo(() => getIconMap(colors.accent), [colors.accent]);
 
   const existingUser = useUnfoldStore((s) => s.user);
@@ -864,6 +868,8 @@ function OnboardingFlow() {
   // AI-generated mirror-back content
   const [aiMirrorBack, setAiMirrorBack] = useState<MirrorBackContent | null>(null);
   const [isLoadingMirrorBack, setIsLoadingMirrorBack] = useState(false);
+  /** The answers that the shown words were written from. Changed answers get new words. */
+  const mirroredAnswers = useRef<string | null>(null);
   // Mirror-back v2: inline correction UI shown instead of immediately going back
   const [showMirrorCorrection, setShowMirrorCorrection] = useState(false);
   const [mirrorBackActionsHeight, setMirrorBackActionsHeight] = useState(0);
@@ -1070,11 +1076,10 @@ function OnboardingFlow() {
 
   // Generate AI mirror-back when reaching that step
   useEffect(() => {
-    if (currentStepId === 'mirrorBack' && !aiMirrorBack && !isLoadingMirrorBack) {
+    if (currentStepId === 'mirrorBack') {
       const session = captureSyncSession();
       if (!ownsOnboardingWork(session)) return;
-      setIsLoadingMirrorBack(true);
-      generateMirrorBackText({
+      const answers = {
         selectedThemes: data.selectedThemes,
         selectedType: data.selectedType,
         emotionalState: '',
@@ -1086,9 +1091,21 @@ function OnboardingFlow() {
         relationshipWithGod: data.relationshipWithGod,
         growthGoals: data.growthGoals,
         obstacles: data.obstacles,
-      }, session)
+      };
+      const asked = JSON.stringify(answers);
+      if (mirroredAnswers.current === asked) return;
+      if (mirroredAnswers.current !== null) {
+        setAiMirrorBack(null);
+        // A correction of the old words says nothing about the new ones.
+        setMirrorCorrectionDraft('');
+        setData((prev) => ({ ...prev, mirrorWorkingRead: undefined, mirrorCorrection: undefined }));
+      }
+      mirroredAnswers.current = asked;
+      const superseded = () => mirroredAnswers.current !== asked || !ownsOnboardingWork(session);
+      setIsLoadingMirrorBack(true);
+      generateMirrorBackText(answers, session)
         .then(({ content }) => {
-          if (!ownsOnboardingWork(session)) return;
+          if (superseded()) return;
           setAiMirrorBack(content);
           // Stored whenever a working read is shown, regardless of whether the
           // user later ratifies or corrects it.
@@ -1097,12 +1114,12 @@ function OnboardingFlow() {
           }
         })
         .catch((err) => {
-          if (err instanceof SyncSessionInvalidatedError || !ownsOnboardingWork(session)) return;
+          if (err instanceof SyncSessionInvalidatedError || superseded()) return;
           logger.warn('[MirrorBack] Generation failed, using fallback:', err);
           setAiMirrorBack(mirrorBackContent);
         })
         .finally(() => {
-          if (!ownsOnboardingWork(session)) return;
+          if (superseded()) return;
           setIsLoadingMirrorBack(false);
         });
     }
@@ -3370,9 +3387,9 @@ function OnboardingFlow() {
     // Faith background
     if (step.type === 'stylePreferences1') {
       const faithOptions: { value: FaithBackground; label: string; description: string }[] = [
-        { value: 'new', label: "I'm exploring", description: "New to faith or rediscovering it" },
-        { value: 'growing', label: "I'm growing", description: "Familiar, deepening understanding" },
-        { value: 'mature', label: "I'm grounded", description: "Well-versed, seeking deeper study" },
+        { value: 'new', label: 'I’m exploring', description: "New to faith or rediscovering it" },
+        { value: 'growing', label: 'I’m growing', description: "Familiar, deepening understanding" },
+        { value: 'mature', label: 'I’m grounded', description: "Well-versed, seeking deeper study" },
       ];
       return (
         <View accessibilityRole="radiogroup" style={{ gap: Spacing['2'] }}>
@@ -3395,10 +3412,10 @@ function OnboardingFlow() {
     // Life stage
     if (step.type === 'lifeStage') {
       const lifeOptions: { value: LifeStage; label: string; description: string }[] = [
-        { value: 'student', label: "I'm a student", description: "Figuring things out" },
-        { value: 'building', label: "I'm building my life", description: "Career, relationships, big decisions" },
-        { value: 'midlife', label: "I'm in the thick of it", description: "Family, work, responsibilities" },
-        { value: 'reflective', label: "I'm in a reflective season", description: "Looking back, finding meaning" },
+        { value: 'student', label: 'I’m a student', description: "Figuring things out" },
+        { value: 'building', label: 'I’m building my life', description: "Career, relationships, big decisions" },
+        { value: 'midlife', label: 'I’m in the thick of it', description: "Family, work, responsibilities" },
+        { value: 'reflective', label: 'I’m in a reflective season', description: "Looking back, finding meaning" },
       ];
       return (
         <View accessibilityRole="radiogroup" style={{ gap: Spacing['2'] }}>
@@ -3517,7 +3534,9 @@ function OnboardingFlow() {
           </View>
           {/* Over the plans, not in their place: a purchase still waiting on the store finishes there. */}
           {askingForReminder && (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+            <View style={StyleSheet.absoluteFill}>
+              {/* Up to the top as well: the plans' light stands behind the bar with the way back. */}
+              <View testID="reminder-ground" pointerEvents="none" style={[toBothEdges, { top: -windowHeight, bottom: 0, backgroundColor: colors.background }]} />
               <ReminderBeforeLeaving
                 colors={colors}
                 initialTime={data.reminderTime}
@@ -3548,17 +3567,18 @@ function OnboardingFlow() {
       pointerEvents="box-none"
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
     >
-      <LinearGradient
-        colors={[alpha(colors.background, 0), colors.background]}
-        style={{ height: MIRROR_BACK_FADE_HEIGHT }}
-        pointerEvents="none"
-      />
+      <View pointerEvents="none" style={{ height: MIRROR_BACK_FADE_HEIGHT }}>
+        <LinearGradient
+          colors={[alpha(colors.background, 0), colors.background]}
+          style={[toBothEdges, { top: 0, bottom: 0 }]}
+        />
+      </View>
       <View style={{
-        backgroundColor: colors.background,
         paddingHorizontal: Page.gutter,
         paddingBottom: Math.max(insets.bottom, Spacing['4']),
         gap: Spacing['3'],
       }}>
+        <View pointerEvents="none" style={[toBothEdges, { top: 0, bottom: 0, backgroundColor: colors.background }]} />
         {/* The question sits with the two answers to it, not at the end of the text. */}
         <Text style={{ ...Type.block.text.lg, color: colors.text, textAlign: 'center', marginBottom: Spacing['2'] }}>
           Does this feel like where you are{'\u00A0'}right{'\u00A0'}now?
@@ -3676,8 +3696,8 @@ function OnboardingFlow() {
       <DimsAway>
         {scene ? null : (
           <PageLight
-            at={{ x: 0.5, y: LIGHT_STARTS * (1 - answered) }}
-            strength={PROGRESS_HIDDEN_STEP_TYPES.has(step.type) ? 0 : 0.5 + answered / 2}
+            at={{ x: 0.5, y: plansAlone ? PLANS_LIGHT : LIGHT_STARTS * (1 - answered) }}
+            strength={plansAlone ? 1 : PROGRESS_HIDDEN_STEP_TYPES.has(step.type) ? 0 : 0.5 + answered / 2}
             rises={isFirstRun}
           />
         )}
@@ -3685,7 +3705,7 @@ function OnboardingFlow() {
       <DimsAway>
         {standsUnderField ? (
           <>
-            <VerseNames verses={litVerses} sight={sightOf(FIRST_RUN_SIGHTS.mirrorBack)} />
+            <VerseNames verses={litVerses} sight={sightOf(FIRST_RUN_SIGHTS.mirrorBack)} over={storyWords?.step === 'mirrorBack' ? storyWords.area.y : undefined} />
             {/* Words on their way up leave the lights behind them in the dark. */}
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, fieldVeil]} />
           </>
@@ -3889,15 +3909,15 @@ function OnboardingFlow() {
                   paddingTop: Spacing['3'],
                   paddingBottom: continueBarInset,
                   paddingHorizontal: Page.gutter,
-                  backgroundColor: colors.background,
                 }}
               >
+                <View testID="continue-bar-ground" pointerEvents="none" style={[toBothEdges, { top: 0, bottom: 0, backgroundColor: colors.background }]} />
                 {/* A question taller than the screen fades out here, so it reads as
                     "there is more below" and not as a card cut in half. */}
                 <LinearGradient
                   pointerEvents="none"
                   colors={[alpha(colors.background, 0), colors.background]}
-                  style={{ position: 'absolute', left: 0, right: 0, top: -Spacing['4'], height: Spacing['4'] }}
+                  style={[toBothEdges, { top: -Spacing['4'], height: Spacing['4'] }]}
                 />
                 {/* In view from the start, in gray until the question has an answer. */}
                 <Button

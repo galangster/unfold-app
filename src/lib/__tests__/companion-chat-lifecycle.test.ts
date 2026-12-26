@@ -59,6 +59,15 @@ describe('companion chat retention and pairing', () => {
     });
   });
 
+  it('keeps the name a reader gave a chat when they start a new one', () => {
+    useCompanionChatStore.setState({
+      conversations: [conversation('a', [userMessage('m', 'How do I pray when I am tired')], { title: 'For Mum', archived: false })],
+      activeConversationId: 'a',
+    });
+    useCompanionChatStore.getState().startNewConversation();
+    expect(useCompanionChatStore.getState().conversations.find(({ id }) => id === 'a')).toMatchObject({ title: 'For Mum', archived: true });
+  });
+
   it('forgets a deleted conversation\'s unsent draft', () => {
     writeCompanionDraft('conv-deleted', 'Half a thought');
     useCompanionChatStore.getState().deleteConversation('conv-deleted');
@@ -231,6 +240,30 @@ describe('companion hydration corrections', () => {
       }),
       expect.any(String),
     );
+  });
+});
+
+describe('cards for what the app no longer does', () => {
+  it('goes from a saved chat, and leaves the words and every other card', () => {
+    const reply = (id: string, action?: { id: string; title: string }): CompanionMessage => ({
+      id, role: 'companion', content: `Words of ${id}`, timestamp: 1, status: 'complete', ...(action ? { action: { ...action, state: 'done' } } : {}),
+    });
+    const saved = {
+      conversations: [{
+        id: 'chat', title: null, createdAt: 1, lastMessageAt: 1, topicTags: [], archived: false,
+        messages: [
+          reply('shown', { id: 'streak.open', title: 'My streak' }),
+          reply('weekends', { id: 'streak.weekends', title: 'Weekend rest' }),
+          reply('sky', { id: 'sky.open', title: 'My sky' }),
+        ],
+      }],
+      activeConversationId: 'chat',
+    };
+    const opened = useCompanionChatStore.persist.getOptions().merge!(saved, useCompanionChatStore.getState());
+
+    expect(opened.conversations[0].messages.map(({ content, action }) => [content, action?.id])).toEqual([
+      ['Words of shown', undefined], ['Words of weekends', undefined], ['Words of sky', 'sky.open'],
+    ]);
   });
 });
 

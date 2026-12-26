@@ -56,6 +56,19 @@ it('draws each day where the page has it, and none after the last', () => {
   expect(lightAt(pathX(PAGE, later), pathY(PAGE, later))).toBeCloseTo(lightAt(pathX(PAGE, later), pathY(PAGE, later), { u_days: [0] }), 0);
 });
 
+it('lets no hill or mountain reach the height where the land stops being drawn, on the widest pages', () => {
+  for (const [width, height, top] of [[951, 669, 150], [1180, 820, 160], [1376, 1032, 170]] as const) {
+    const page = pathPage(width, height, top);
+    for (const [peak, reach] of [[0, 150], [1, 260]] as const) {
+      const given = { u_size: [width, height], u_horizon: [page.horizon], u_scale: [page.scale], u_near: [page.near], u_from: [width / 2, height], u_peak: [peak], u_dawn: [1], u_days: [0] };
+      const edge = page.horizon - reach * page.scale;
+      let step = 0;
+      for (let x = 10; x < width; x += 9) step = Math.max(step, Math.abs(lightAt(x, edge - 5, given) - lightAt(x, edge + 5, given)));
+      expect(step).toBeLessThan(12);
+    }
+  }
+});
+
 it('draws the light, and what is written, where they are said to be', () => {
   expect(lightAt(120, 700, { u_lamp: [1], u_at: [120, 700] })).toBeGreaterThan(200);
   const given = [120, 200, 3, 1, ...new Array<number>(44).fill(0)];

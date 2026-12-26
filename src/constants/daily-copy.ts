@@ -1,6 +1,6 @@
 /**
  * Rotating copy for the screens a reader sees every day: the completion
- * overlay, the Today header, cards and rhythm box, the home composer, the
+ * overlay, the Today header and cards, the home composer, the
  * act note in the reader, the companion's empty state, the generating screen
  * and the evening quiet ending.
  *
@@ -144,20 +144,10 @@ export function completionCopy(
 
 /**
  * Bold titles of the Today card stack, and the bridge card's loading line.
- * Evening and midday titles stay questions: the card's spoken label reads
+ * The midday title stays a question: the card's spoken label reads
  * the title straight into the body.
  */
 export const TODAY_CARD_COPY = {
-  evening: [
-    'How has your day been?',
-    'How did today go?',
-    'What did today hold?',
-    'How was your day, honestly?',
-    'What has today been like?',
-    'How are you ending the day?',
-    'What happened today?',
-    'How did the day treat you?',
-  ],
   midday: [
     'What’s happening in your life?',
     'What’s going on for you?',
@@ -190,104 +180,16 @@ export const TODAY_CARD_COPY = {
     'A few words linking yesterday to today will appear here when they are ready.',
     'A short note from yesterday into today’s reading will appear here when it is ready.',
   ],
-  rememberThis: [
-    'A line worth carrying',
-    'From your highlights',
-    'Something you saved',
-    'A line you kept',
-    'Back from your highlights',
-    'You marked this',
-    'Worth reading again',
-    'A highlight to revisit',
-  ],
 } as const;
 
 /** Today's card copy, one draw per field. */
 export function todayCardCopy(variation: CopyVariation): Record<keyof typeof TODAY_CARD_COPY, string> {
   return {
-    evening: drawCopy(TODAY_CARD_COPY.evening, variation, 'card-evening-title'),
     midday: drawCopy(TODAY_CARD_COPY.midday, variation, 'card-midday-title'),
     bridge: drawCopy(TODAY_CARD_COPY.bridge, variation, 'card-bridge-title'),
     bridgeLoading: drawCopy(TODAY_CARD_COPY.bridgeLoading, variation, 'card-bridge-loading-title'),
     bridgeLoadingBody: drawCopy(TODAY_CARD_COPY.bridgeLoadingBody, variation, 'card-bridge-loading-body'),
-    rememberThis: drawCopy(TODAY_CARD_COPY.rememberThis, variation, 'card-remember-this-title'),
   };
-}
-
-/** The rhythm box line, by streak tier. The tier with no end has the longest pool. */
-export const RHYTHM_LINES = {
-  begin: [
-    'Begin with today’s reading.',
-    'Today’s reading is a good place to start.',
-    'One reading starts the rhythm.',
-    'Start your rhythm with today’s reading.',
-    'A new rhythm can start today.',
-    'Today is a good day to begin.',
-  ],
-  first: [
-    'One faithful day at a time.',
-    'One day in. Keep it simple.',
-    'A first day, counted.',
-    'The rhythm has started.',
-    'Day one of a new rhythm.',
-  ],
-  rooting: [
-    'Your rhythm is taking root.',
-    'A few days in, and it’s holding.',
-    'Day by day, it’s becoming a habit.',
-    'Keep showing up. It adds up.',
-    'The rhythm is forming.',
-    'Steady days are adding up.',
-    'A rhythm is starting to form.',
-  ],
-  steady: [
-    'A steady devotional rhythm.',
-    'A week or more of faithful days.',
-    'Your rhythm is holding steady.',
-    'This is becoming part of your days.',
-    'Faithful in the small things.',
-    'Steady, day after day.',
-    'Showing up is becoming natural.',
-    'The habit has roots now.',
-    'A rhythm worth keeping.',
-    'Unhurried and consistent.',
-    'Day after day, you keep coming back.',
-    'Your days have a quiet center now.',
-  ],
-  long: [
-    'A long obedience, one morning at a time.',
-    'A long obedience in the same direction.',
-    'A rhythm that has lasted.',
-    'A month or more of faithful days.',
-    'This rhythm is part of you now.',
-    'Faithful, day after day.',
-    'Your rhythm has deep roots.',
-    'Steady for a long stretch now.',
-    'Day after day, for a long while now.',
-    'A well-worn path to Scripture.',
-    'Still showing up, still listening.',
-    'Long and steady.',
-    'You keep coming back to the Word.',
-    'A rhythm that keeps going.',
-    'Many days, one direction.',
-    'Scripture has become a daily place for you.',
-    'The Word is part of your days now.',
-    'Faithful in the ordinary, for a long time.',
-    'Still here, still reading.',
-    'Your rhythm has weathered a lot of days.',
-  ],
-} as const;
-
-type RhythmTier = keyof typeof RHYTHM_LINES;
-
-/** The rhythm box line for a streak of `streak` days. */
-export function rhythmLine(streak: number, variation: CopyVariation): string {
-  let tier: RhythmTier = 'long';
-  if (streak === 0) tier = 'begin';
-  else if (streak === 1) tier = 'first';
-  else if (streak < 7) tier = 'rooting';
-  else if (streak < 30) tier = 'steady';
-  return drawCopy(RHYTHM_LINES[tier], variation, `rhythm-${tier}`);
 }
 
 /**

@@ -173,6 +173,23 @@
                 "contentMarginsDisabled": true
               },
               "android": null
+            },
+            {
+              "name": "UnfoldPrayers",
+              "displayName": "Prayer lights",
+              "description": "A lamp for each of your prayers. Tap it as you pray.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryInline",
+                  "accessoryRectangular",
+                  "accessoryCircular"
+                ],
+                "contentMarginsDisabled": true
+              },
+              "android": null
             }
           ]
         }

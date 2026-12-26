@@ -80,7 +80,7 @@ function queuedRead(dayNumber = 1, devotionalId = 'devo-1'): SyncPushChange {
   };
 }
 
-function dayNotReady(reason: 'ahead_of_reading' | 'ahead_of_calendar') {
+function dayNotReady(reason: 'ahead_of_reading' | 'ahead_of_calendar' | 'profile_not_synced') {
   return new ApiError("Day 2 isn't ready yet.", 425, 'DAY_NOT_READY', undefined, reason);
 }
 
@@ -308,6 +308,290 @@ describe('daily generation recovery', () => {
 
     expect(states.at(-1)).toEqual({ status: 'blocked', reason: 'day-not-ready' });
     expect(states).not.toContainEqual(expect.objectContaining({ status: 'offline' }));
+  });
+
+  describe('after the server says the day is not ready', () => {
+    const MINUTE = 60_000;
+    let clock: number;
+
+    /** A server that refuses until told otherwise, and sleeps a test can end. */
+    function refusing(reason: Parameters<typeof dayNotReady>[0] = 'ahead_of_calendar') {
+      const sleeps: { ms: number; wake: () => void }[] = [];
+      const submitGenerationJob = jest.fn<Promise<{ jobId: string; status: 'pending'; devotionalId: string }>, []>()
+        .mockImplementation(async () => { throw dayNotReady(reason); });
+      const overrides = {
+        submitGenerationJob,
+        now: () => clock,
+        sleep: jest.fn((ms: number) => new Promise<void>((resolve) => { sleeps.push({ ms, wake: resolve }); })),
+      };
+      return { sleeps, submitGenerationJob, overrides };
+    }
+
+    beforeEach(() => {
+      clock = new Date(2026, 6, 13, 0, 0, 30).getTime();
+    });
+
+    it('asks again by itself, quietly, and shows the day being written', async () => {
+      const { sleeps, submitGenerationJob, overrides } = refusing();
+      const { controller, states } = setup(overrides);
+      await controller.start();
+      expect(sleeps.map(({ ms }) => ms)).toEqual([2 * MINUTE]);
+
+      submitGenerationJob.mockResolvedValue({ jobId: 'job-new', status: 'pending', devotionalId: 'devo-1' });
+      const before = states.length;
+      clock += sleeps[0].ms;
+      sleeps[0].wake();
+      await settle();
+
+      expect(submitGenerationJob).toHaveBeenCalledTimes(2);
+      expect(states.slice(before)).toEqual([expect.objectContaining({ status: 'running', jobId: 'job-new' })]);
+      controller.cancel();
+    });
+
+    it('waits longer after each refusal', async () => {
+      const { sleeps, overrides } = refusing();
+      clock = new Date(2026, 6, 13, 8).getTime();
+      const { controller } = setup(overrides);
+      await controller.start();
+      for (let i = 0; i < 4; i += 1) {
+        clock += sleeps[i].ms;
+        sleeps[i].wake();
+        await settle();
+      }
+
+      expect(sleeps.map(({ ms }) => ms / MINUTE)).toEqual([2, 10, 30, 60, 60]);
+      controller.cancel();
+    });
+
+    it('does not submit again when the reader leaves and returns, but still checks later', async () => {
+      const { sleeps, submitGenerationJob, overrides } = refusing();
+      const first = setup(overrides);
+      await first.controller.start();
+      first.controller.cancel();
+
+      clock += MINUTE;
+      const second = setup(overrides);
+      await second.controller.start();
+
+      expect(second.dependencies.findDayJob).toHaveBeenCalledTimes(1);
+      expect(submitGenerationJob).toHaveBeenCalledTimes(1);
+      expect(second.states.at(-1)).toEqual({ status: 'blocked', reason: 'day-not-ready' });
+
+      clock += sleeps[1].ms;
+      sleeps.forEach(({ wake }) => wake());
+      await settle();
+      expect(submitGenerationJob).toHaveBeenCalledTimes(2);
+      second.controller.cancel();
+    });
+
+    it('always asks when the reader taps Check again, also during an automatic check', async () => {
+      const { submitGenerationJob, overrides } = refusing();
+      const { controller } = setup(overrides);
+      await controller.start();
+      await controller.checkAgain();
+      expect(submitGenerationJob).toHaveBeenCalledTimes(2);
+
+      const automatic = controller.start();
+      await Promise.all([automatic, controller.checkAgain()]);
+      expect(submitGenerationJob).toHaveBeenCalledTimes(3);
+
+      await controller.start();
+      expect(submitGenerationJob).toHaveBeenCalledTimes(3);
+      controller.cancel();
+    });
+
+    it('asks again at midnight and starts over with short waits', async () => {
+      clock = new Date(2026, 6, 13, 23, 59, 30).getTime();
+      const { sleeps, submitGenerationJob, overrides } = refusing();
+      const { controller } = setup(overrides);
+      await controller.start();
+      clock += sleeps[0].ms;
+      sleeps[0].wake();
+      await settle();
+
+      expect(submitGenerationJob).toHaveBeenCalledTimes(2);
+      expect(sleeps.map(({ ms }) => ms)).toEqual([30_000, 2 * MINUTE]);
+      controller.cancel();
+    });
+
+    it('counts one refusal when two pages share the request', async () => {
+      const { sleeps, submitGenerationJob, overrides } = refusing();
+      const today = setup(overrides);
+      const reader = setup(overrides);
+      await Promise.all([today.controller.start(), reader.controller.start()]);
+
+      expect(submitGenerationJob).toHaveBeenCalledTimes(1);
+      expect(sleeps.map(({ ms }) => ms / MINUTE)).toEqual([2, 2]);
+      today.controller.cancel();
+      reader.controller.cancel();
+    });
+
+    it('does not wait longer because the reader taps Check again', async () => {
+      const { sleeps, overrides } = refusing();
+      const { controller } = setup(overrides);
+      await controller.start();
+      for (let i = 0; i < 3; i += 1) {
+        clock += 20_000;
+        await controller.checkAgain();
+      }
+
+      // Every tap leaves the next automatic check at the same moment.
+      expect(sleeps.map(({ ms }) => ms / 1000)).toEqual([120, 100, 80, 60]);
+      controller.cancel();
+    });
+
+    it.each([
+      ['a lost connection', () => new TypeError('Network request failed'), 0],
+      ['a server fault', () => new ApiError('Unavailable', 503, 'UNAVAILABLE'), 0],
+      ['a spent budget', () => new ApiError('Rate limited', 429, 'RATE_LIMITED'), 0],
+      ['a server fault just after midnight', () => new ApiError('Unavailable', 503, 'UNAVAILABLE'), 23],
+    ])('keeps the card and the later checks through %s', async (_label, failure, hour) => {
+      clock = new Date(2026, 6, 13, hour, 59).getTime();
+      const { sleeps, submitGenerationJob, overrides } = refusing();
+      const findDayJob = jest.fn(async () => null);
+      const { controller, states } = setup({ ...overrides, findDayJob });
+      await controller.start();
+      const before = states.length;
+
+      findDayJob.mockRejectedValueOnce(failure());
+      clock += sleeps[0].ms;
+      sleeps[0].wake();
+      await settle();
+      expect(states).toHaveLength(before);
+      expect(sleeps).toHaveLength(2);
+
+      clock += sleeps[1].ms;
+      sleeps[1].wake();
+      await settle();
+      expect(submitGenerationJob).toHaveBeenCalledTimes(2);
+      controller.cancel();
+    });
+
+    it('waits longer when the asks after a refusal fail on the way', async () => {
+      const { sleeps, submitGenerationJob, overrides } = refusing();
+      clock = new Date(2026, 6, 13, 8).getTime();
+      const { controller, states } = setup(overrides);
+      await controller.start();
+      const before = states.length;
+      submitGenerationJob.mockRejectedValue(new ApiError('Unavailable', 503, 'UNAVAILABLE'));
+      for (let i = 0; i < 7; i += 1) {
+        clock += sleeps[i].ms;
+        sleeps[i].wake();
+        await settle();
+      }
+
+      expect(states).toHaveLength(before);
+      expect(sleeps.slice(0, 7).map(({ ms }) => ms / MINUTE)).toEqual([2, 10, 30, 60, 60, 60, 60]);
+      expect(new Date(clock + sleeps[7].ms)).toEqual(new Date(2026, 6, 14));
+      controller.cancel();
+    });
+
+    it('asks on a return when the day changed and only a failure came since', async () => {
+      const { sleeps, submitGenerationJob, overrides } = refusing();
+      clock = new Date(2026, 6, 13, 23, 59).getTime();
+      const { controller } = setup(overrides);
+      await controller.start();
+      submitGenerationJob.mockRejectedValueOnce(new ApiError('Unavailable', 503, 'UNAVAILABLE'));
+      clock += sleeps[0].ms;
+      sleeps[0].wake();
+      await settle();
+      controller.cancel();
+
+      submitGenerationJob.mockResolvedValue({ jobId: 'job-new', status: 'pending', devotionalId: 'devo-1' });
+      clock += MINUTE;
+      const returned = setup(overrides);
+      await returned.controller.start();
+
+      expect(submitGenerationJob).toHaveBeenCalledTimes(3);
+      expect(returned.states.at(-1)).toMatchObject({ status: 'running', jobId: 'job-new' });
+      returned.controller.cancel();
+    });
+
+    it('checks soon after the clock was set back days and a lookup failed', async () => {
+      const { sleeps, overrides } = refusing();
+      const findDayJob = jest.fn(async () => null);
+      const { controller } = setup({ ...overrides, findDayJob });
+      await controller.start();
+      clock -= 7 * 24 * 60 * MINUTE;
+      findDayJob.mockRejectedValueOnce(new TypeError('Network request failed'));
+      sleeps[0].wake();
+      await settle();
+
+      expect(sleeps[1].ms).toBe(2 * MINUTE);
+      controller.cancel();
+    });
+
+    it('shows a tap during a quiet check, and its failure', async () => {
+      const { sleeps, overrides } = refusing();
+      const lookup = deferred<null>();
+      const findDayJob = jest.fn(async (): Promise<null> => null);
+      const { controller, states } = setup({ ...overrides, findDayJob });
+      await controller.start();
+
+      findDayJob.mockReturnValueOnce(lookup.promise);
+      clock += sleeps[0].ms;
+      sleeps[0].wake();
+      await settle();
+      const tapped = controller.checkAgain();
+      expect(states.at(-1)).toEqual({ status: 'checking', operation: 'discover' });
+      lookup.reject(new TypeError('Network request failed'));
+      await tapped;
+
+      expect(states.at(-1)).toEqual({ status: 'offline' });
+      expect(sleeps).toHaveLength(2);
+      controller.cancel();
+    });
+
+    it('leaves the day alone until tomorrow after eight refusals, also on a return', async () => {
+      const { sleeps, submitGenerationJob, overrides } = refusing();
+      clock = new Date(2026, 6, 13, 1).getTime();
+      const { controller } = setup(overrides);
+      await controller.start();
+      for (let i = 0; i < 7; i += 1) {
+        clock += sleeps[i].ms;
+        sleeps[i].wake();
+        await settle();
+      }
+      expect(submitGenerationJob).toHaveBeenCalledTimes(8);
+
+      clock += 3 * 60 * MINUTE;
+      await controller.start();
+      expect(submitGenerationJob).toHaveBeenCalledTimes(8);
+      const next = sleeps[sleeps.length - 1];
+      expect(new Date(clock + next.ms)).toEqual(new Date(2026, 6, 14));
+
+      await controller.checkAgain();
+      expect(submitGenerationJob).toHaveBeenCalledTimes(9);
+
+      clock = new Date(2026, 6, 14).getTime();
+      sleeps[sleeps.length - 1].wake();
+      await settle();
+      expect(submitGenerationJob).toHaveBeenCalledTimes(10);
+      controller.cancel();
+    });
+
+    it.each(['ahead_of_reading', 'profile_not_synced'] as const)('asks on every return after %s', async (reason) => {
+      const { submitGenerationJob, overrides } = refusing(reason);
+      const { controller } = setup(overrides);
+      await controller.start();
+      await controller.start();
+
+      expect(submitGenerationJob).toHaveBeenCalledTimes(2);
+      controller.cancel();
+    });
+
+    it('does not check later once the page is gone or the phone is offline', async () => {
+      const { sleeps, overrides } = refusing();
+      const { controller, dependencies } = setup(overrides);
+      await controller.start();
+      await controller.setOnline(false);
+      clock += sleeps[0].ms;
+      sleeps[0].wake();
+      await settle();
+
+      expect(dependencies.findDayJob).toHaveBeenCalledTimes(1);
+      controller.cancel();
+    });
   });
 
   it.each(['SERIES_ARCHIVED', 'SERIES_NOT_ACTIVE'])(

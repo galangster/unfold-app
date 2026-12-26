@@ -26,7 +26,7 @@ let mockFontScale = 1;
 const mockCarryOn = jest.fn(async () => {});
 let mockReturning: unknown = null;
 jest.mock('@/hooks/useReturningReader', () => ({ useReturningReader: () => mockReturning }));
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useSegments: () => mockSegments }));
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useSegments: () => mockSegments, useIsFocused: () => mockSegments.length === 0 }));
 jest.mock('expo-haptics', () => ({
   impactAsync: () => mockHaptic(), ImpactFeedbackStyle: { Light: 'light' },
 }));
@@ -162,6 +162,16 @@ it('restores a draft without ever presenting the first-run action', () => {
   expect(mockRouter.replace).toHaveBeenCalledWith('/onboarding');
   expect(screen.queryByRole('button')).toBeNull();
   expect(mockTiming).not.toHaveBeenCalled();
+});
+
+it('goes on with a draft only once it is in front of a verse someone sent', () => {
+  mockDraft.mockReturnValue({ stepId: 'name', savedAt: Date.now() - 5000 });
+  mockSegments = ['(tabs)', '(bible)', 'reader'];
+  const { rerender } = render(<WelcomeScreen />);
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  mockSegments = [];
+  rerender(<WelcomeScreen />);
+  expect(mockRouter.replace.mock.calls).toEqual([['/onboarding']]);
 });
 
 it('keeps the completed-user anchor quiet until notification hydration settles, then goes on at once', async () => {

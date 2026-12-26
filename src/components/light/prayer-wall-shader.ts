@@ -53,6 +53,7 @@ uniform float u_hold;       // someone is praying
 uniform float u_lift;       // the lamp's light going up into the morning
 uniform float u_wall;       // how far the light has come into the wall
 uniform float4 u_edge;      // the light goes out toward the head of the page and its foot: from, to, from, to
+uniform float4 u_side;      // and toward what stays clear at its sides, such as the menu: from, to, from, to
 uniform float2 u_foot;      // and above the words of the one that is near
 
 float hash(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -169,7 +170,8 @@ void niche(float2 l, float d0, float4 c, float mine, inout float3 lit) {
 
 half4 main(float2 p) {
   float edge = smoothstep(u_edge.x, u_edge.y, p.y) * (1.0 - smoothstep(u_edge.z, u_edge.w, p.y));
-  float shown = u_wall * mix(edge, 1.0 - smoothstep(u_foot.x, u_foot.y, p.y), u_near);
+  float side = smoothstep(u_side.x, u_side.y, p.x) * (1.0 - smoothstep(u_side.z, u_side.w, p.x));
+  float shown = u_wall * mix(edge, 1.0 - smoothstep(u_foot.x, u_foot.y, p.y), u_near) * side;
   if (shown < 0.002) { return layLit(p, float3(0.0)); }
   float2 q = (p - u_at) / u_zoom + u_eye;
   float2 id = floor((q - u_org) / u_cell);

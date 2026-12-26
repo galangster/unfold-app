@@ -1,27 +1,24 @@
 import { Arrive } from '@/lib/arrive';
 import { useMemo } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
 import Animated from 'react-native-reanimated';
 import { Spacing, Page } from '@/constants/spacing';
 import { Delay } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
-import { StreakDisplay } from '@/components/StreakDisplay';
 import { ProfileEntryButton } from '@/components/ProfileEntryButton';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useTourSpot } from '@/hooks/useTourSpot';
 import { todayGreeting } from '@/constants/daily-copy';
 import { copySeed } from '@/lib/copy-variation';
 import { dayIndexFor } from '@/lib/variation-bag';
+import { englishDate } from '@/lib/english-date';
 import { TextCap, Type } from '@/constants/typography';
 
 /** Chosen by the hour, worded by the bag: each part of the day has its own small pool. */
 export function getGreeting(hour: number, dayIndex: number): string {
   return todayGreeting(hour, { seed: copySeed(), dayIndex });
 }
-
-/** The largest text size at which the greeting is kept to one line. */
-const ONE_LINE_UP_TO = 1.2;
 
 interface Props {
   /**
@@ -32,15 +29,12 @@ interface Props {
   now: Date;
   /** Draws a ring around the reader's picture. */
   hasReadToday?: boolean;
-  /** With no series, the invitation below leads, so the streak steps aside. */
-  quiet?: boolean;
-  /** Said in gold under the greeting, all through the day a reader comes back after days away. */
+  /** Said in gold in place of the date, all through the day a reader comes back after days away. */
   kept?: string | null;
 }
 
-export function GreetingRow({ now, hasReadToday = false, quiet = false, kept = null }: Props) {
+export function GreetingRow({ now, hasReadToday = false, kept = null }: Props) {
   const { colors } = useTheme();
-  const { fontScale } = useWindowDimensions();
   const { entering } = useAccessibleAnimation();
   const tourSpot = useTourSpot('you');
   // Drawn once per hour and local day of the clock Today passes in, not on
@@ -60,21 +54,19 @@ export function GreetingRow({ now, hasReadToday = false, quiet = false, kept = n
         alignItems: 'center',
       }}
     >
-      <Animated.View entering={entering(Arrive.soft())} style={[{ flex: 1, minWidth: 0 }, kept ? { marginVertical: -Spacing['3'] } : null]}>
-        {/* One line, so the sky under it stands in the same place all day. Large text may need two.
-            Past the app limit the sky would start lower than the finish can follow. A second line reaches into the row's own
-            padding, so larger text doesn't move the sky either. */}
-        <Text numberOfLines={fontScale > ONE_LINE_UP_TO && !kept ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TextCap.app} style={{ ...Type.block.text.subhead, color: colors.textMuted }}>
+      <Animated.View entering={entering(Arrive.soft())} style={styles.words}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TextCap.label} style={{ ...Type.block.text.footnote, color: kept ? colors.accent : colors.textMuted }}>
+          {kept ?? englishDate(now, { weekday: 'long', month: 'long', day: 'numeric' })}
+        </Text>
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={TextCap.display} style={{ ...Type.block.title.lg, color: colors.text }}>
           {greeting}
         </Text>
-        {kept ? <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={TextCap.label} style={{ ...Type.block.text.footnote, color: colors.accent }}>{kept}</Text> : null}
       </Animated.View>
 
       <Animated.View
         entering={entering(Arrive.soft(Delay.sm))}
-        style={{ marginLeft: Spacing['3'], flexDirection: 'row', alignItems: 'center', gap: Spacing['3'] }}
+        style={{ marginLeft: Spacing['3'] }}
       >
-        {quiet ? null : <StreakDisplay bare />}
         <View {...tourSpot}>
           <ProfileEntryButton from="home" testID="home-avatar-button" lit={hasReadToday} />
         </View>
@@ -82,3 +74,9 @@ export function GreetingRow({ now, hasReadToday = false, quiet = false, kept = n
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Both lines reach into the row's own padding and end at the app's limits for larger text, so the
+  // sky under the row stands in the same place on every day and at every size.
+  words: { flex: 1, minWidth: 0, marginVertical: -Spacing['3'] },
+});

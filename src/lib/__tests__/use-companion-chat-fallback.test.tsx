@@ -79,13 +79,11 @@ const mockUnfoldState: {
   companionName: null;
   currentDevotionalId: string | null;
   devotionals: unknown[];
-  streakCurrent: number;
 } = {
   user: { name: 'Nick', hasCompletedOnboarding: true, companionPersonality: undefined },
   companionName: null,
   currentDevotionalId: null,
   devotionals: [],
-  streakCurrent: 0,
 };
 
 jest.mock('../store', () => {
@@ -1930,6 +1928,44 @@ describe('daily AI budget (429 SPEND_CAP_REACHED)', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(reply?.status).toBe('complete');
     expect(reply?.content).toBe('Fallback answer');
+  });
+
+  it('says with each try whether the journal is shut by then, and holds back the words of its cards', async () => {
+    const { useJournalLock } = jest.requireActual('../journal-lock') as typeof import('../journal-lock');
+    const { getAuthHeaders } = jest.requireMock('@/lib/api-config') as { getAuthHeaders: jest.Mock };
+    const sent = () => mockFetch.mock.calls.map(([, init]) => {
+      const { journalLocked, context } = JSON.parse(init.body);
+      return [journalLocked, context.recentActions];
+    });
+    const told = 'done: Prayer request, For my sister';
+    const held = 'done: Prayer request';
+    useCompanionChatStore.getState().addMessage({
+      id: 'card', role: 'companion', content: 'It’s written down.', timestamp: 1, status: 'complete',
+      action: { id: 'prayer.add', state: 'done', title: 'Prayer request', detail: 'For my sister' },
+    });
+
+    useJournalLock.setState({ enabled: true, opened: true });
+    mockFetch
+      .mockImplementationOnce(async () => {
+        // The app is left while the first try is on its way.
+        useJournalLock.setState({ opened: false });
+        return rateLimited('RATE_LIMITED', 30);
+      })
+      .mockResolvedValueOnce(jsonResponse({ content: 'It’s locked.', suggestions: [] }));
+    await sendOnce('What did I write?');
+    expect(sent()).toEqual([[false, [told]], [true, [held]]]);
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({ stream: false, readsNotes: false });
+
+    mockFetch.mockClear();
+    useJournalLock.setState({ opened: true });
+    getAuthHeaders.mockImplementationOnce(async () => {
+      useJournalLock.setState({ opened: false });
+      return { 'Content-Type': 'application/json' };
+    });
+    mockFetch.mockResolvedValueOnce(rateLimited('SPEND_CAP_REACHED', 600));
+    await sendOnce('And now?');
+    expect(sent()).toEqual([[true, [held]]]);
+    useJournalLock.setState({ enabled: false, opened: false });
   });
 
   it('shows the budget copy when the non-streaming fallback is the request that hits the budget', async () => {

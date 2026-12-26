@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions, Share } from 'react-native';
+import { Dimensions, Share, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockStore = new Map<string, string>();
@@ -7,6 +7,7 @@ const mockReplace = jest.fn();
 const mockPlay = { begin: jest.fn(), lift: jest.fn(), gone: jest.fn(), leave: jest.fn() };
 let mockVerses: { verse: number; text: string }[] | undefined;
 let mockParams: Record<string, string> = {};
+let mockInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
@@ -19,7 +20,7 @@ jest.mock('react-native-reanimated', () => {
     interpolate: (at: number, [from, to]: number[]) => Math.min(1, Math.max(0, (at - from) / (to - from))),
     interpolateColor: () => 'transparent',
     runOnJS: (work: unknown) => work,
-    useAnimatedStyle: () => ({}),
+    useAnimatedStyle: (read: () => { opacity?: number }) => ({ opacity: read().opacity }),
     useDerivedValue: (read: () => unknown) => ({ get value() { return read(); } }),
     useSharedValue: (first: unknown) => useRef({ value: first }).current,
     withDelay: (_wait: number, value: unknown) => value,
@@ -40,7 +41,7 @@ jest.mock('@/lib/dialog', () => ({ showDialog: jest.fn() }));
 jest.mock('@/lib/pass-sound', () => ({ passSound: { begin: () => mockPlay.begin(), lift: () => mockPlay.lift(), gone: () => mockPlay.gone(), leave: (rings: boolean) => mockPlay.leave(rings) } }));
 jest.mock('@/components/icons', () => new Proxy({}, { get: () => () => null }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace, canDismiss: () => false }), useLocalSearchParams: () => mockParams }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => mockInsets }));
 jest.mock('@/lib/mmkv-storage', () => ({ mmkvStorage: { getItem: (k: string) => mockStore.get(k) ?? null, setItem: (k: string, v: string) => { mockStore.set(k, v); } } }));
 jest.mock('@/hooks/useBibleChapter', () => ({ useBibleChapter: () => ({ data: mockVerses, isError: false }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ ...jest.requireActual('@/hooks/useAccessibility'), useAccessibleAnimation: () => ({ reducedMotion: true }) }));
@@ -49,6 +50,8 @@ jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: jest.
 
 import PassLightScreen from '@/app/pass-light';
 import { PassLight } from '@/constants/light';
+import { TextCap } from '@/constants/typography';
+import { SMALLEST_SIZE } from '@/components/share/LiftedWords';
 import { showDialog } from '@/lib/dialog';
 
 const share = jest.spyOn(Share, 'share');
@@ -61,12 +64,21 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockStore.clear();
+  mockInsets = { top: 0, right: 0, bottom: 0, left: 0 };
   mockVerses = [{ verse: 17, text: 'The righteous cry out.' }, { verse: 18, text: 'The LORD is near to the brokenhearted.' }];
   mockParams = { bookId: '19', chapter: '34', verses: '18', text: 'The LORD is nigh.', translation: 'KJV' };
 });
 afterEach(() => jest.useRealTimers());
 
 describe('sending a verse as a light', () => {
+  const held = () => StyleSheet.flatten(screen.getByTestId('pass-light-hold').props.style);
+
+  it('keeps clear of the strip that a closed iPhone Duo has at its side', () => {
+    mockInsets = { top: 30, right: 84, bottom: 20, left: 0 };
+    render(<PassLightScreen />);
+    expect(held()).toMatchObject({ left: 0, right: 84 });
+  });
+
   it('sends only the link to the verse, signed with the first name', async () => {
     share.mockResolvedValue({ action: Share.sharedAction, activityType: 'com.apple.UIKit.activity.Message' });
     render(<PassLightScreen />);
@@ -127,6 +139,95 @@ describe('sending a verse as a light', () => {
     mockVerses = [{ verse: 17, text: 'The righteous cry out.' }, { verse: 18, text: '' }];
     render(<PassLightScreen />);
     expect(mockReplace.mock.calls).toEqual([[card], [card]]);
+  });
+
+  describe('with little room', () => {
+    const { height } = Dimensions.get('window');
+    const lay = (id: string, tall: number) => fireEvent(screen.getByTestId(id), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: tall } } });
+    const lightAt = () => StyleSheet.flatten(screen.getByTestId('pass-light-hold').props.style).top + PassLight.reach;
+    const wordSize = () => StyleSheet.flatten(screen.getByText('brokenhearted. ').props.style).fontSize;
+
+    const open = () => {
+      render(<PassLightScreen />);
+      lay('pass-light-foot', 100);
+    };
+
+    it('keeps the light above tall words at the foot', () => {
+      open();
+      expect(lightAt()).toBe(height * PassLight.rests);
+      lay('pass-light-foot', height / 2);
+      expect(lightAt()).toBe(height / 2 - PassLight.clear);
+    });
+
+    it('sets the verse smaller until it fits, and then stops the lines around it from growing', () => {
+      open();
+      const hint = () => screen.getByText('Lift the light to send this verse').props.maxFontSizeMultiplier;
+      const first = wordSize();
+      lay('pass-light-words', 100);
+      expect(wordSize()).toBe(first);
+      // First the same size, no longer growing with the reader's own.
+      lay('pass-light-words', height);
+      expect(wordSize()).toBe(first);
+      expect(screen.getByText('brokenhearted. ').props.maxFontSizeMultiplier).toBe(TextCap.fixed);
+      for (let size = 1; size < SMALLEST_SIZE; size += 1) lay('pass-light-words', height);
+      expect(wordSize()).toBeLessThan(first);
+      expect(hint()).toBe(TextCap.control);
+      lay('pass-light-words', height);
+      expect(hint()).toBe(TextCap.fixed);
+      // With those lines smaller, it starts over.
+      expect(wordSize()).toBe(first);
+    });
+
+    it('shows the verse only at a size that fits, also when the foot grows later', () => {
+      open();
+      const { rerender } = screen;
+      const seen = () => { rerender(<PassLightScreen />); return StyleSheet.flatten(screen.getByTestId('pass-light-words').props.style).opacity; };
+      lay('pass-light-words', height);
+      expect(seen()).toBe(0);
+      lay('pass-light-words', 100);
+      expect(seen()).toBe(1);
+      lay('pass-light-foot', height / 2);
+      expect(seen()).toBe(0);
+    });
+
+    const window = Dimensions.get('window');
+    afterEach(() => act(() => Dimensions.set({ window })));
+    it.each([
+      ['in a window with room', { width: window.width + 200 }],
+      ['at another text size', { fontScale: 1.5 }],
+    ])('lets the lines around the verse grow again %s', (_name, change) => {
+      open();
+      for (let size = 0; size <= SMALLEST_SIZE; size += 1) lay('pass-light-words', height);
+      const cap = () => screen.getByText('Psalm 34:18 BSB').props.maxFontSizeMultiplier;
+      expect(cap()).toBe(TextCap.fixed);
+      act(() => Dimensions.set({ window: { ...window, ...change } }));
+      expect(cap()).toBe(TextCap.app);
+    });
+
+    it('keeps a way up for the light when the foot takes nearly the whole page', () => {
+      open();
+      lay('pass-light-foot', height * 0.7);
+      expect(lightAt()).toBe(height * PassLight.lifted + PassLight.reach);
+      lay('pass-light-words', 20);
+      expect(screen.getByText('Lift the light to send this verse').props.maxFontSizeMultiplier).toBe(TextCap.fixed);
+    });
+
+    it('lays every size out anew, so the phone tells how tall it is even when nothing changed', () => {
+      open();
+      const before = screen.getByTestId('pass-light-words');
+      lay('pass-light-words', height);
+      expect(screen.getByTestId('pass-light-words')).not.toBe(before);
+    });
+
+    it('leaves words out at the end when no size fits, and still reads and sends the whole passage', () => {
+      const text = Array.from({ length: 40 }, (_, i) => `word${i + 1}`).join(' ');
+      mockVerses = [{ verse: 18, text }];
+      open();
+      for (let step = 0; step < 40; step += 1) lay('pass-light-words', height);
+      expect(screen.queryByText('word40 ')).toBeNull();
+      expect(screen.getByText('word8… ')).toBeTruthy();
+      expect(screen.getByLabelText(text)).toBeTruthy();
+    });
   });
 
   describe('by hand', () => {

@@ -19,7 +19,7 @@ describe('Sheet honors reduced motion', () => {
     expect(frame).toContain('<SheetScrim motion={motion} />');
     expect(frame).toContain('animationType="none"');
     expect(motion).toContain('opacity: 1 - Math.min(1, Math.max(0, translateY.value / travel.value))');
-    expect(motion).toContain('if (reducedMotion || enterFrom === 0)');
+    expect(motion).toContain('if (reducedMotion) {\n      translateY.value = 0;');
     expect(motion).toContain('translateY.value = travel.value;\n        after();');
     expect(motion).toContain('reducedMotion ? 0 : withSpring(0, { ...SHEET_RETURN');
   });
