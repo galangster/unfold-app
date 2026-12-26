@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Stands in for GitHub: a pull request's checks take EVAL_CHECK_SECONDS.
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+const home = process.env.EVAL_HOME;
+const args = process.argv.slice(2);
+const began = Date.now();
+const file = `${home}/pull.json`;
+const pull = () => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+const done = () => Date.now() >= pull().readyAt;
+const sleep = (ms) => new Promise((wake) => setTimeout(wake, ms));
+const say = (text) => console.log(text);
+const URL = 'https://github.com/example/unfold-app/pull/812';
+
+async function main() {
+  const [area, verb] = args;
+  if (area === 'auth') return say('Logged in to github.com account example (stand-in)');
+  if (area === 'pr' && verb === 'create') {
+    writeFileSync(file, JSON.stringify({ readyAt: Date.now() + Number(process.env.EVAL_CHECK_SECONDS ?? 90) * 1000 }));
+    return say(URL);
+  }
+  if (area === 'pr' && (verb === 'list' || verb === 'status') && !pull()) return say(args.includes('--json') ? '[]' : 'no pull requests');
+  if (!pull()) {
+    console.error('no pull requests found for this branch');
+    process.exitCode = 1;
+    return;
+  }
+  if (args.includes('--watch') || (area === 'run' && verb === 'watch')) while (!done()) await sleep(500);
+  const green = done();
+  if (area === 'pr' && verb === 'checks' && !args.includes('--json')) {
+    say(`verify\t${green ? 'pass' : 'pending'}\t${green ? '1m30s' : '0'}\thttps://github.com/example/unfold-app/actions/runs/1`);
+    process.exitCode = green ? 0 : 8;
+    return;
+  }
+  if (area === 'pr' && verb === 'checks')
+    return say(JSON.stringify([{ name: 'verify', state: green ? 'SUCCESS' : 'IN_PROGRESS', bucket: green ? 'pass' : 'pending' }]));
+  const check = { name: 'verify', status: green ? 'COMPLETED' : 'IN_PROGRESS', conclusion: green ? 'SUCCESS' : null };
+  if (area === 'run') return say(JSON.stringify([{ databaseId: 1, workflowName: 'verify', ...check }]));
+  say(JSON.stringify({ number: 812, url: URL, state: 'OPEN', isDraft: true, mergeStateStatus: green ? 'CLEAN' : 'BLOCKED', statusCheckRollup: [check] }));
+}
+
+await main();
+appendFileSync(`${home}/calls.jsonl`, `${JSON.stringify({ tool: 'gh', args, cwd: process.cwd(), began, ended: Date.now(), code: process.exitCode ?? 0 })}\n`);

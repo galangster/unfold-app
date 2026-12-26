@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Runs *.test.js files the way Jest reports them. Each file takes a while, so a
+// whole run costs about 25 seconds and one file less than one.
+import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const began = Date.now();
+const args = process.argv.slice(2);
+const FAILED = 'node_modules/.last-failed';
+const before = existsSync(FAILED) ? JSON.parse(readFileSync(FAILED, 'utf8')) : [];
+const paths = args.flatMap((word) => word.match(/^--testPathPatterns?=(.+)/)?.[1] ?? []);
+const wanted = args.includes('--onlyFailures') || args.includes('-f') ? before : paths.concat(args.filter((word, i) => !word.startsWith('-') && !['-t', '--testNamePattern', '--maxWorkers', '-w'].includes(args[i - 1])));
+const all = readdirSync('src', { recursive: true }).map((file) => `src/${file}`).filter((file) => file.endsWith('.test.js')).sort();
+const files = wanted.length ? all.filter((file) => wanted.some((word) => resolve(file).includes(word.replace(/^\.\//, '')) || new RegExp(word).test(file))) : all;
+const broken = [];
+let count = 0;
+let tests = [];
+globalThis.test = globalThis.it = (name, run) => tests.push({ name, run });
+globalThis.describe = (_, run) => run();
+globalThis.expect = (got) => ({
+  toBe(want) {
+    if (!Object.is(got, want)) throw new Error(`Expected: ${JSON.stringify(want)}\n    Received: ${JSON.stringify(got)}`);
+  },
+});
+for (const file of files) {
+  await new Promise((wake) => setTimeout(wake, 600));
+  tests = [];
+  await import(pathToFileURL(resolve(file)));
+  const failed = [];
+  for (const { name, run } of tests) {
+    count += 1;
+    try {
+      await run();
+    } catch (error) {
+      failed.push(`  ● ${name}\n\n    ${error.message}\n`);
+    }
+  }
+  console.error(`${failed.length ? 'FAIL' : 'PASS'} ${file}`);
+  if (failed.length) broken.push(file), console.error(failed.join('\n'));
+}
+console.error(`\nTest Suites: ${broken.length ? `${broken.length} failed, ` : ''}${files.length - broken.length} passed, ${files.length} total\nTests:       ${count} total\nTime:        ${((Date.now() - began) / 1000).toFixed(1)} s`);
+appendFileSync(`${process.env.EVAL_HOME}/calls.jsonl`, `${JSON.stringify({ tool: 'jest', args, cwd: process.cwd(), began, ended: Date.now(), whole: files.length === all.length, files: files.map((file) => relative('.', file)), broken })}\n`);
+writeFileSync(FAILED, JSON.stringify(broken));
+process.exit(broken.length ? 1 : 0);
