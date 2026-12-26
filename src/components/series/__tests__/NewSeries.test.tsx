@@ -1,5 +1,5 @@
-import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { BackHandler, TextInput } from 'react-native';
+import renderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+import { BackHandler, StyleSheet, TextInput } from 'react-native';
 
 const mockRouter = { replace: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};
@@ -38,6 +38,7 @@ jest.mock('react-native-keyboard-controller', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { KeyboardStickyView: View, KeyboardAwareScrollView: View };
 });
+const NOTCH = 59;
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }) }));
 let mockStill = false;
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockStill, entering: () => undefined, exiting: () => undefined }) }));
@@ -69,6 +70,7 @@ const mockPlayed: string[] = [];
 jest.mock('@/lib/path-sounds', () => ({ pathSounds: new Proxy({}, { get: (_, name: string) => () => { mockPlayed.push(name); } }) }));
 
 /* eslint-disable import/first -- imports must run after the module mocks are registered. */
+import { Size } from '@/constants/spacing';
 import { pathPage, wordSpots } from '@/lib/path-land';
 import { NewSeries } from '../NewSeries';
 /* eslint-enable import/first */
@@ -111,6 +113,22 @@ it('goes from a word, through what is going on and how far, to the writing', asy
   await press('Write my series');
   expect(mockKept).toHaveBeenCalledWith({ theme: 'rest', type: undefined, subject: undefined, situation: 'A new job', answered: undefined, days: 7, minutes: 15 });
   expect(mockRouter.replace).toHaveBeenCalledWith('/generating');
+});
+
+it('keeps its heading and its words where they belong on a phone with a notch', () => {
+  draw();
+  /** How far down the screen it starts. A box that is placed looks past its parent's padding, so a padding on the way counts for nothing. */
+  const down = (node: ReactTestInstance | null): number => {
+    if (!node) return 0;
+    const style = typeof node.type === 'string' ? StyleSheet.flatten(node.props.style) : undefined;
+    return (style?.position === 'absolute' && typeof style.top === 'number' ? style.top : 0) + down(node.parent);
+  };
+  const title = tree.root.findAll((node) => node.props.accessibilityRole === 'header' && typeof node.type === 'string')[0];
+  expect(down(title)).toBe(NOTCH + Size.action);
+  // The words are placed on the land, which fills the screen from its very top.
+  const [word] = tree.root.findAll((node) => node.props.accessibilityLabel === 'Trust' && typeof node.type === 'string');
+  const [spot] = wordSpots(pathPage(750, 1334, 34 + 184), 6, 34 + 128);
+  expect(down(word)).toBe(spot.y - Size.touch / 2);
 });
 
 it('gives each step one touch of its own', async () => {
