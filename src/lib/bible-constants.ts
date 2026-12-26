@@ -448,6 +448,12 @@ export function citationBookName(bookName: string): string {
   return trimmed === 'Psalms' ? 'Psalm' : trimmed;
 }
 
+/** The Bible open at a place. */
+export const readerHref = ({ bookId, chapter, verse }: { bookId: number; chapter: number; verse?: number }) => ({
+  pathname: '/(tabs)/(bible)/reader' as const,
+  params: { bookId: String(bookId), chapter: String(chapter), ...(verse ? { verse: String(verse) } : {}) },
+});
+
 /**
  * Canonical scripture-reference format: "Psalm 46:10", "Psalm 23:1-6",
  * "John 3", "1 Corinthians 13:4". The single normalization point for every

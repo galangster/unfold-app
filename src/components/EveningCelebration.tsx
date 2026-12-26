@@ -36,7 +36,7 @@ interface EveningCelebrationProps {
   onDismiss: () => void;
   /** Tonight's line, drawn by the caller (getEveningCelebrationMessage). */
   message: string;
-  /** Days read in a row: each is one gold star. */
+  /** Days read: each is one gold star. */
   kept?: number;
 }
 

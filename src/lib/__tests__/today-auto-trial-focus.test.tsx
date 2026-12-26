@@ -33,7 +33,6 @@ const mockTodayStoreState: Record<string, unknown> = {
   clearResumeContext: jest.fn(),
   updateUser: jest.fn(),
   updateDevotionalDays: jest.fn(),
-  streakCurrent: 0,
   streakLastReadDate: null,
   addCheckIn: jest.fn(),
   markMiddayCheckInCompleted: jest.fn(),
@@ -52,15 +51,11 @@ const mockTodayStoreState: Record<string, unknown> = {
   markDayAsRevealed: jest.fn(),
   isReturningUser: () => false,
   dismissedMiddayCardDate: null,
-  dismissedEveningCardDate: null,
   dismissedBridgeCardDate: null,
-  dismissedRememberThisCardDate: null,
   highlights: [],
   bibleHighlights: [],
   setDismissedMiddayCardDate: jest.fn(),
-  setDismissedEveningCardDate: jest.fn(),
   setDismissedBridgeCardDate: jest.fn(),
-  setDismissedRememberThisCardDate: jest.fn(),
   checkIns: [],
   generationSession: { status: 'idle', devotionalId: null, title: null, error: null },
   clearGenerationSession: jest.fn(),
@@ -154,9 +149,15 @@ jest.mock('@/components/home/TodayCardStack', () => ({
   },
 }));
 jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
-jest.mock('@/components/home/BentoGrid', () => ({ BentoGrid: () => null }));
-jest.mock('@/components/StreakBox', () => ({ StreakBox: () => null }));
-jest.mock('@/components/StreakCelebration', () => ({ StreakCelebration: () => null }));
+jest.mock('@/components/home/useLookers', () => ({ useLookers: () => new Set() }));
+type MockBoxes = { resume: unknown; onResume: () => void; remembered: unknown; onRemembered: () => void; offersEvening: boolean };
+let mockBoxes: MockBoxes | null = null;
+jest.mock('@/components/home/TodayBoxes', () => ({
+  TodayBoxes: (props: MockBoxes) => {
+    mockBoxes = props;
+    return null;
+  },
+}));
 let mockCheckInSheetProps: Record<string, unknown> | null = null;
 let mockCheckInSheetMounts = 0;
 jest.mock('@/components/CheckInSheet', () => ({
@@ -1263,6 +1264,25 @@ describe('Today midday check-in', () => {
     expect(mockTodayStoreState.addCheckIn).toHaveBeenCalledWith(expect.objectContaining({ devotionalId: 'today-series', dayNumber: 4, timeOfDay: 'midday' }));
   });
 
+  it('offers the evening past its window, until midnight or until the day is handed over', async () => {
+    await openFromMiddayNotification(new Date(2026, 8, 28, 22, 0), new Date(2026, 8, 28, 8, 0));
+    expect(mockBoxes!.offersEvening).toBe(true);
+
+    moveClockTo(new Date(2026, 8, 28, 23, 45));
+    expect(mockBoxes!.offersEvening).toBe(true);
+    // The reading is yesterday's now, and the evening would ask for today's first.
+    moveClockTo(new Date(2026, 8, 29, 0, 1));
+    expect(mockBoxes!.offersEvening).toBe(false);
+  });
+
+  it('stops offering the evening once the day is handed over', async () => {
+    mockTodayStoreState.getCheckIn = (_series: string, day: number, time: string) => (
+      day === 3 && time === 'evening' ? { id: 'evening-3' } : undefined
+    );
+    await openFromMiddayNotification(new Date(2026, 8, 28, 22, 0), new Date(2026, 8, 28, 8, 0));
+    expect(mockBoxes!.offersEvening).toBe(false);
+  });
+
   it('keeps the day it opened on when midnight passes with the sheet open', async () => {
     await openFromMiddayNotification(new Date(2026, 8, 28, 23, 59), new Date(2026, 8, 28, 23, 30));
 
@@ -1372,7 +1392,7 @@ describe('Today midday check-in', () => {
   });
 });
 
-// Opening a saved line or a resume card is history, not a series choice. A
+// Opening a saved line or what was left open is history, not a series choice. A
 // switch here unarchived the old series and moved the server's generation
 // target off the reader's live series.
 describe('Today keeps the current series when opening history', () => {
@@ -1444,7 +1464,8 @@ describe('Today keeps the current series when opening history', () => {
     }];
     await renderToday();
 
-    act(() => stackCard('remember-this')!.onPress!());
+    expect(mockBoxes!.remembered).not.toBeNull();
+    act(() => mockBoxes!.onRemembered());
 
     expect(mockTodayStoreState.setCurrentDevotional).not.toHaveBeenCalled();
     expect(mockRouterPush).toHaveBeenLastCalledWith({
@@ -1458,18 +1479,19 @@ describe('Today keeps the current series when opening history', () => {
     });
   });
 
-  it('offers a resume card only for the current series and resumes without switching', async () => {
+  it('offers what was left open only for the current series and resumes without switching', async () => {
     // A reflection written on a paused series from the library.
     mockTodayStoreState.resumeContext = { route: 'journal', devotionalId: 'earlier-series', dayNumber: 3, devotionalTitle: 'Earlier Series' };
     await renderToday();
-    expect(stackCard('resume')).toBeUndefined();
+    expect(mockBoxes!.resume).toBeNull();
 
     mockTodayStoreState.resumeContext = { route: 'journal', devotionalId: 'today-series', dayNumber: 1, devotionalTitle: 'Today Series' };
     await act(async () => {
       tree!.update(<HomeScreen />);
       await Promise.resolve();
     });
-    act(() => stackCard('resume')!.onPress!());
+    expect(mockBoxes!.resume).toMatchObject({ journal: true });
+    act(() => mockBoxes!.onResume());
 
     expect(mockTodayStoreState.setCurrentDevotional).not.toHaveBeenCalled();
     expect(mockRouterPush).toHaveBeenLastCalledWith({

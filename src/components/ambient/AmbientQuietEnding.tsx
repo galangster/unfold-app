@@ -45,7 +45,7 @@ export function AmbientQuietEnding({
   kept,
 }: {
   visible: boolean;
-  /** Days read in a row: each is one gold star in tonight's sky. */
+  /** Days read: each is one gold star in tonight's sky. */
   kept?: number;
   onClose: () => void;
 }) {

@@ -32,7 +32,7 @@ export const Glowing = {
   behindWords: { dark: 0.16, light: 0.34 },
   /** Behind one passage of larger words, such as a closing prayer. Quiet words on it still hold 4.5 to 1. */
   passage: { dark: 0.3, light: 0.55 },
-  /** Around a mark: a streak's sun, a finished check. */
+  /** Around a mark: the sun, a finished check. */
   mark: { dark: 0.42, light: 0.6 },
   /** The sun of a finished day. */
   sun: { dark: 0.5, light: 0.85 },

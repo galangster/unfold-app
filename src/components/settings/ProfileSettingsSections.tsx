@@ -8,7 +8,7 @@ import { AppText as Text } from '@/components/ui/AppText';
 import { SETTINGS_SECTIONS, SETTINGS_TITLES, type SettingsSection } from '@/components/settings/settings-sections';
 import { useRouter } from 'expo-router';
 import * as Application from 'expo-application';
-import { BookOpenTextIcon, CircleIcon, FireIcon, NoteIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
+import { BookOpenTextIcon, CircleIcon, NoteIcon, ShieldCheckIcon, TrashIcon } from '@/components/icons';
 import { Spacing, Page } from '@/constants/spacing';
 import { useTheme } from '@/lib/theme';
 import { YEAR_KEEP_WORDS, useYearChoice } from '@/lib/church-year-choice';
@@ -99,9 +99,6 @@ export function ProfileSettingsSections({ only }: ProfileSettingsSectionsProps) 
       <>
         <RemindersSection />
         <NewsRow />
-        <View style={getSettingsCardStyle(colors)}>
-          <SettingsRow icon={FireIcon} label="Your streak" detail="Freezes, and weekends off" last onPress={() => router.push('/streak-settings')} />
-        </View>
       </>
     ),
     appearance: (
