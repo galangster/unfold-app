@@ -10,12 +10,17 @@ import UnfoldStreakWidget from '@/widgets/ios/UnfoldStreak';
 import UnfoldTodayWidget from '@/widgets/ios/UnfoldToday';
 import UnfoldDashboardWidget from '@/widgets/ios/UnfoldDashboard';
 import UnfoldVerseWidget from '@/widgets/ios/UnfoldVerse';
+import UnfoldPrayersWidget from '@/widgets/ios/UnfoldPrayers';
+import { useJournalLock } from '@/lib/journal-lock';
+import { forgetPrayed, markPrayed, prayedOn } from '@/lib/prayed-today';
+import { gatherPrayers } from '@/lib/prayers';
 import { useUnfoldStore } from '@/lib/store';
 import type { BibleTranslation } from '@/lib/bible-db';
 import { loadDayWords } from '@/lib/load-day-words';
 import { heartProps } from '@/lib/widget-heart';
 import { hourVerses } from '@/lib/widget-hours';
 import { lampProps } from '@/lib/widget-lamp';
+import { dayKey, prayersProps, type PrayersProps } from '@/lib/widget-prayers';
 import { widgetSky, type WidgetSky } from '@/lib/widget-sky';
 import { buildWidgetTimelineEntries, getWidgetSeriesFields, widgetPassages, type WidgetStateSlice } from '@/lib/widget-timeline';
 
@@ -50,7 +55,8 @@ let lastWidgetSyncFingerprint: string | null = null;
  * rule deterministic-twin-paths-must-share-one-helper). UnfoldVerse, "The
  * hours", also gets its week of verses in the translation the reader reads, and
  * UnfoldToday, "Your sky", the picture the series draws. UnfoldStreak, "The
- * lamp", and UnfoldDashboard, "By heart", have a push of their own.
+ * lamp", UnfoldDashboard, "By heart", and UnfoldPrayers, "Prayer lights", have a
+ * push of their own.
  */
 function pushTimelineToWidgets(entries: ReturnType<typeof buildWidgetTimelineEntries>, sky: WidgetSky | null): void {
   // iOS stores the props as a property list, which has no null, so without a sky there is no key.
@@ -72,6 +78,41 @@ async function pushHeart(): Promise<void> {
     UnfoldDashboardWidget.updateTimeline([{ date: new Date(), props }]);
   } catch (error) {
     logger.log('[Widgets] by heart error (non-fatal):', error);
+  }
+}
+
+/** What of it can be seen, in an order of its own, since iOS gives the keys back in any. */
+const seenIn = ({ canOpen, lights = [], prayed = [], prayedOn: day = '' }: Partial<PrayersProps>) =>
+  JSON.stringify([canOpen, lights.map(({ id, words, day: written, isAnswered = false }) => [id, words, written, isAnswered]), day, [...prayed].sort()]);
+
+/**
+ * "Prayer lights" goes both ways: lamps touched on the widget count as prayed
+ * for in the app, and the widget gets the prayers and those the app knows were
+ * prayed for today. While the journal has a lock, no words of it leave the app.
+ */
+export async function syncPrayerLights(): Promise<void> {
+  try {
+    const isPrivate = () => useJournalLock.getState().enabled;
+    const [stored] = await UnfoldPrayersWidget.getTimeline().catch((error: unknown) => {
+      // Without what was touched there, a push would lose it. Words behind a lock still have to go.
+      if (!isPrivate()) throw error;
+      return [];
+    });
+    const before = stored?.props;
+    const tapped = before?.prayedOn;
+    if (tapped) for (const id of before.prayed ?? []) markPrayed(id, tapped);
+    const today = dayKey(new Date());
+    const state = useUnfoldStore.getState();
+    const props = prayersProps(gatherPrayers(state.journalEntries ?? []), {
+      isPrivate: isPrivate(),
+      canOpen: state.user?.hasCompletedOnboarding === true,
+      today,
+      prayed: prayedOn(today),
+    });
+    if (before && seenIn(before) === seenIn(props)) return;
+    UnfoldPrayersWidget.updateTimeline([{ date: new Date(), props }]);
+  } catch (error) {
+    logger.log('[Widgets] prayer lights error (non-fatal):', error);
   }
 }
 
@@ -150,6 +191,7 @@ export function syncWidgets(): void {
   pushLamp();
   void pushBibleWords();
   void pushHeart();
+  void syncPrayerLights();
 }
 
 /** The Bible's own words take a lookup, so they follow in a push of their own. */
@@ -189,8 +231,15 @@ function pushIfChanged(): void {
  */
 export function clearWidgets(): void {
   const entries = buildWidgetTimelineEntries({ readingDuration: 5, currentDevotional: null }, new Date());
+  // A sync on the way here may have taken over what was touched on the widget.
+  forgetPrayed();
   try {
-    // First and by itself, so that nothing keeps the last reader's place on it.
+    // These two go first, each by itself, so that nothing keeps the last reader's prayers or place.
+    UnfoldPrayersWidget.updateTimeline([{ date: new Date(), props: { lights: [], canOpen: false } }]);
+  } catch (error) {
+    logger.log('[Widgets] clearing prayer lights error (non-fatal):', error);
+  }
+  try {
     const context = { devotional: null, position: null, canOpen: false };
     UnfoldStreakWidget.updateTimeline(entries.map(({ date, props }) => ({ date, props: lampProps(props, context) })));
     lastLamp = null;
