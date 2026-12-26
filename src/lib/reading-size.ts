@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+import { ADAPTIVE_REGULAR_MIN_WIDTH, onIPad } from './adaptive-layout';
+
 export type FontSize = 'small' | 'medium' | 'large' | 'xlarge' | 'xxlarge';
 
 /**
@@ -18,4 +21,16 @@ export const READING_BODY_SIZES: readonly number[] = Object.values(FONT_SIZE_VAL
 export function fontSizeForBody(body: number): FontSize {
   const match = (Object.keys(FONT_SIZE_VALUES) as FontSize[]).find((size) => FONT_SIZE_VALUES[size].body === body);
   return match ?? 'medium';
+}
+
+/**
+ * How much larger a teaching stands on a page as wide as an open iPhone Duo,
+ * in points. The phone's web view used to enlarge it there by about this much
+ * without being asked, and it is the size people have read it at. An iPad and
+ * Android never did.
+ */
+const WIDE_PAGE_EXTRA = 4;
+
+export function widePageExtra(pageWidth: number): number {
+  return Platform.OS === 'ios' && !onIPad() && pageWidth >= ADAPTIVE_REGULAR_MIN_WIDTH ? WIDE_PAGE_EXTRA : 0;
 }

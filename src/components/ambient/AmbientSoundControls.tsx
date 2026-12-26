@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { showDialog } from '@/lib/dialog';
 import {
   AccessibilityInfo,
@@ -38,13 +38,12 @@ import {
 } from '@/components/icons';
 import { AmbientText } from './AmbientText';
 import { useSheetPlacement } from '@/hooks/useSheetPlacement';
-import { Move } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { SheetHandle } from '@/components/ui/SheetHandle';
 import { TapAway } from '@/components/ui/TapAway';
 import { PressFade } from '@/components/ui/PressFade';
 import { Spinner } from '@/components/ui/Spinner';
-import { SHEET_RETURN, SHEET_RUBBER_BAND, SHEET_SLIDE_IN, shouldDismissSheet } from '@/components/ui/sheet-motion';
+import { SHEET_CLEARANCE, SHEET_RETURN, SHEET_RUBBER_BAND, SHEET_SLIDE_IN, sheetLeave, shouldDismissSheet } from '@/components/ui/sheet-motion';
 import {
   AMBIENT_TRACKS,
   formatTrackDuration,
@@ -484,6 +483,8 @@ export function AmbientSoundSheet({
   const placement = useSheetPlacement();
   const reducedMotion = useReducedMotion();
   const translateY = useSharedValue(height);
+  /** The speed of the drag that closes the sheet. */
+  const thrown = useRef(0);
   const animationGeneration = useRef(0);
   const grabbedAt = useRef(0);
   const title = useRef<View>(null);
@@ -494,6 +495,17 @@ export function AmbientSoundSheet({
     setTimerPanel(shown);
     if (shown) setTimerRunning(useAmbientAudioState.getState().timerStatus === 'running');
   }, []);
+  const sheetHeight = Math.min(
+    height - insets.top - 12,
+    (!timerPanel ? SHEET.songs : timerRunning ? SHEET.timerRunning : SHEET.timer) * Math.min(fontScale, 1.5) + insets.bottom,
+  );
+  // The sheet slides its own height, like every other one.
+  const travel = sheetHeight + SHEET_CLEARANCE;
+  // Read when a slide begins, so that the timer's other height doesn't start one.
+  const travelNow = useRef(travel);
+  useLayoutEffect(() => {
+    travelNow.current = travel;
+  }, [travel]);
   const [selectedDuration, setSelectedDuration] = useState(15);
   const timerMinutes = useAmbientAudioState((state) => state.timerMinutes);
   const choose = useAmbientSoundActions();
@@ -543,15 +555,17 @@ export function AmbientSoundSheet({
       onClose();
       return;
     }
-    translateY.value = withTiming(height, Move.leave, (finished) => {
+    const leave = sheetLeave(translateY.value, travelNow.current, thrown.current);
+    thrown.current = 0;
+    translateY.value = withTiming(travelNow.current, leave, (finished) => {
       if (finished) runOnJS(finishClose)(generation);
     });
-  }, [finishClose, height, onClose, reducedMotion, translateY]);
+  }, [finishClose, onClose, reducedMotion, translateY]);
 
   const openSheet = useCallback(() => {
     const generation = ++animationGeneration.current;
     cancelAnimation(translateY);
-    translateY.value = reducedMotion ? 0 : height;
+    translateY.value = reducedMotion ? 0 : travelNow.current;
     if (reducedMotion) {
       focusTitle();
       return;
@@ -559,7 +573,7 @@ export function AmbientSoundSheet({
     translateY.value = withTiming(0, SHEET_SLIDE_IN, (finished) => {
       if (finished) runOnJS(finishOpen)(generation);
     });
-  }, [finishOpen, focusTitle, height, reducedMotion, translateY]);
+  }, [finishOpen, focusTitle, reducedMotion, translateY]);
 
   useEffect(() => {
     if (visible && contained) {
@@ -569,8 +583,12 @@ export function AmbientSoundSheet({
         cancelAnimation(translateY);
       };
     }
+  }, [visible, contained, openSheet, translateY]);
+
+  // Out of sight while closed, also after the phone turns or folds.
+  useLayoutEffect(() => {
     if (!visible) translateY.value = height;
-  }, [visible, contained, height, openSheet, translateY]);
+  }, [visible, height, translateY]);
 
   const pan = React.useMemo(
     () =>
@@ -590,8 +608,10 @@ export function AmbientSoundSheet({
           const tapped = Math.abs(gesture.dx) < 4 && Math.abs(gesture.dy) < 4;
           // PanResponder speeds are points per millisecond.
           const velocity = gesture.vy * 1000;
-          if (tapped || shouldDismissSheet(gesture.dy, velocity)) close();
-          else if (reducedMotion) translateY.value = 0;
+          if (tapped || shouldDismissSheet(gesture.dy, velocity)) {
+            thrown.current = velocity;
+            close();
+          } else if (reducedMotion) translateY.value = 0;
           else
             translateY.value = withSpring(0, { ...SHEET_RETURN, velocity });
         },
@@ -602,23 +622,18 @@ export function AmbientSoundSheet({
     [close, reducedMotion, translateY],
   );
 
-  const sheetHeight = Math.min(
-    height - insets.top - 12,
-    (!timerPanel ? SHEET.songs : timerRunning ? SHEET.timerRunning : SHEET.timer) * Math.min(fontScale, 1.5) + insets.bottom,
-  );
-
   const contents = (
     <View collapsable={false} style={styles.modalRoot}>
       <SheetMotionLayer
         translateY={translateY}
-        height={height}
+        height={travel}
         backdrop
         style={[StyleSheet.absoluteFill, styles.backdrop]}
       />
       <TapAway label="Close sound settings" onPress={close} />
       <SheetMotionLayer
         translateY={translateY}
-        height={height}
+        height={travel}
         onEscape={close}
         style={{
           position: 'absolute',
