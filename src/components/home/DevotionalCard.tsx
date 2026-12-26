@@ -1,5 +1,4 @@
 import { Arrive } from '@/lib/arrive';
-import { FeelingDoor } from '@/components/FeelingDoor';
 import { AnimatedText } from '@/components/ui/AnimatedText';
 import { getDailyGenerationNotice } from '@/lib/daily-generation-messages';
 /**
@@ -43,6 +42,7 @@ import { useCompletedDayReflection } from './use-completed-day-reflection';
 import type { DevotionalCardState } from './compute-devotional-state';
 import { DayLand } from '@/components/light/DayLand';
 import { DaySky } from '@/components/light/DaySky';
+import { useOnScreen } from './useOnScreen';
 import { landEffect } from '@/components/light/land-shaders';
 import { landAfter, landFor } from '@/lib/day-lands';
 import { Unveil } from '@/components/light/Unveil';
@@ -219,7 +219,6 @@ function FirstTimeEmptyState({ onCreateNew }: { onCreateNew: () => void }) {
           onPress={onCreateNew}
           style={[styles.emptyCta, { shadowColor: colors.accent }]}
         />
-        <FeelingDoor style={styles.emptyDoor} />
       </Animated.View>
     </View>
   );
@@ -259,7 +258,7 @@ interface SkyRoom {
 }
 
 /** Every state without a reading to open: the same sky, one title, one quiet line and what can be done. */
-function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = false, title, line, children }: {
+function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = false, justRead = false, title, line, children }: {
   room: SkyRoom;
   /** Days in the series. Without a series the sky has no stars yet. */
   total?: number;
@@ -268,6 +267,8 @@ function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = fal
   dawn: 'waits' | 'rests';
   /** Every day was read, so the stars have become their picture. */
   whole?: boolean;
+  /** The last day was read today. */
+  justRead?: boolean;
   title: string;
   line: string;
   children?: React.ReactNode;
@@ -286,6 +287,7 @@ function QuietScene({ room, total = 0, daysRead = 0, next = 0, dawn, whole = fal
         dawn={dawn}
         whole={whole}
         landDay={room.landDay}
+        justRead={justRead}
         label={keptLabel(daysRead, total)}
         progress={total > 0 ? (daysRead / total) * 100 : 0}
       />
@@ -319,7 +321,6 @@ function ReturningEmptyState({
       <View style={styles.heroFollowCard}>
         <DoorsCard />
       </View>
-      <FeelingDoor style={styles.emptyDoor} />
     </View>
   );
 }
@@ -598,13 +599,13 @@ function JourneyCompleteState({ seriesTitle, subtitle, firstDaysTitle, onCreateN
         daysRead={room.readDays?.length ?? total}
         dawn="rests"
         whole={pictured}
+        justRead={room.landDay === undefined}
         title={firstDaysTitle ?? picture ?? seriesTitle}
         line={firstDaysTitle && picture ? picture : subtitle}
       />
       <View style={styles.heroFollowCard}>
         <DoorsCard onChooseOther={onCreateNew} />
       </View>
-      <FeelingDoor style={styles.emptyDoor} />
     </View>
   );
 }
@@ -700,8 +701,8 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
   const continueFraming = continueDayNumber === dayData.dayNumber
     ? framing
     : dayFraming(state.weeks, continueDayNumber, totalDays);
-  // The button names the day it opens, and says "again" once that day is read.
-  const ctaText = `Read ${continueFraming.short.toLowerCase()}${isAfter ? ' again' : ''}`;
+  // The line over the button names the day. Once it is read the button does, and says "again".
+  const ctaText = isAfter ? `Read ${continueFraming.short.toLowerCase()} again` : 'Begin today’s reading';
   const accessibilityLabel = `${ctaText}. ${seriesTitle}, ${continueFraming.spoken}.${lockedNote}`;
 
   // One line stays from the day that was read. Without one, its title does.
@@ -723,6 +724,7 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
         daysCompleted={daysCompleted}
         next={hasCompletedToday ? dayData.dayNumber + 1 : dayData.dayNumber}
         dawn={isAfter ? 'rests' : 'waits'}
+        justRead={isAfter}
         label={weekProgressLabel(state.weeks, daysCompleted, totalDays) ?? keptLabel(daysCompleted, totalDays)}
         progress={state.progress}
       />
@@ -760,7 +762,7 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
               maxFontSizeMultiplier={TextCap.display}
             />
             <Text style={[styles.heroSmall, { color: colors.textMuted }]} maxFontSizeMultiplier={TextCap.label}>
-              {dayUnderTitle(state.dayLabel, framing, back && daysCompleted > 0)}
+              {dayUnderTitle(state.dayLabel, framing, back && daysCompleted > 0, dayData.scriptureReference)}
             </Text>
           </>
         )}
@@ -810,7 +812,6 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
                 />
               ) : null}
             </View>
-            {isAfter ? <FeelingDoor /> : null}
             {back && !isAfter ? <WaysBackIn back={back} lastRead={readDays?.at(-1)} isCompact={width < 390} /> : null}
           </View>
         )}
@@ -820,9 +821,9 @@ function MainCard({ state, announceReady = false, seriesKey, identityKey, screen
 }
 
 /** A day that has been open for a while is offered, never counted as missed. */
-function dayUnderTitle(dayLabel: string, framing: { short: string; label: string }, isBack: boolean | null | undefined = false) {
+function dayUnderTitle(dayLabel: string, framing: { short: string; label: string }, isBack: boolean | null | undefined = false, passage?: string) {
   if (isBack) return `${framing.short}, right where you left it.`;
-  return dayLabel === 'Overdue' ? `${framing.short} is still here.` : framing.label;
+  return dayLabel === 'Overdue' ? `${framing.short} is still here.` : [framing.label, passage].filter(Boolean).join(' · ');
 }
 
 /** After weeks the last day may have faded, and after months a new series may fit better. After a few days neither is needed. */
@@ -844,7 +845,7 @@ function HeroWords({ children }: { children: React.ReactNode }) {
 }
 
 /** The sky over the words: the same series always draws the same picture. */
-function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, next, dawn, whole = false, landDay, label, progress }: {
+function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, next, dawn, whole = false, landDay, justRead = false, label, progress }: {
   width: number;
   height: number;
   seriesKey: string;
@@ -857,10 +858,12 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   dawn: 'waits' | 'rests';
   whole?: boolean;
   landDay?: number;
+  /** Today's reading is done: the land stays as the sunrise left it, its lines flowing. */
+  justRead?: boolean;
   label: string;
   progress: number;
 }) {
-  const { reducedMotion } = useAccessibleAnimation();
+  const { entering, reducedMotion } = useAccessibleAnimation();
   const place = useRef<View>(null);
   const shown = useSharedValue(1);
   const { begun, dayOf, onOpenDay } = useContext(Stars);
@@ -870,9 +873,19 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   const touchable = useMemo(() => touchSky(figure, kept.map((read, day) => read || day === next - 1), Boolean(whole), skyGeometry(width, height).place),
     [figure, height, kept, next, whole, width]);
   const latest = readDays ? readDays.at(-1) ?? 0 : daysCompleted;
-  const awake = landDay !== undefined;
+  const waiting = dawn === 'waits' && total > 0;
+  const awake = waiting || justRead || landDay !== undefined;
+  // The page opens on its words and stars, and the land of a day still to be read comes after them.
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    if (!waiting || opened) return;
+    const timer = setTimeout(() => setOpened(true), OPENS_AFTER);
+    return () => clearTimeout(timer);
+  }, [opened, waiting]);
   const lastLand = dawn === 'rests' && latest > 0 ? landFor(seriesKey, latest) : null;
-  const land = lastLand && awake ? landAfter(seriesKey, landDay, lastLand) : lastLand;
+  const land = waiting ? (opened ? landFor(seriesKey, next) : null)
+    : lastLand && landDay !== undefined ? landAfter(seriesKey, landDay, lastLand) : lastLand;
+  const { ref: sky, seen, onLayout: look } = useOnScreen(true);
   // The tour's light comes to rest on the star the next day will light.
   const tourSpot = useTourSpot('sky', total > 0 && !whole ? touchable.stars[next - 1] : undefined);
   const tellPlace = useCallback((done?: () => void) => {
@@ -888,6 +901,7 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
   useEffect(() => watchSky(tellPlace), [tellPlace]);
   return (
     <View {...tourSpot} style={styles.heroSky}>
+    <View ref={sky} onLayout={look} collapsable={false}>
     <View
       ref={place}
       collapsable={false}
@@ -901,10 +915,15 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
       } : null)}
       onLayout={() => tellPlace()}
     >
-      <DaySky width={width} height={height} figure={figure} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined} open={land !== null && landEffect(land) !== null}>
-        {/* The land the last sun came up over, with a little of its light. Once the series is finished its lines go on. */}
-        {land ? <DayLand key={land} name={land} width={width} height={height} over still={!awake || reducedMotion} quiet={!awake} /> : null}
+      <DaySky width={width} height={height} figure={figure} kept={kept} next={next - 1} dawn={dawn} whole={whole ? shown : undefined} open={land !== null ? landEffect(land) !== null : waiting}>
+        {/* The land today's sun will come up over, then the one the last sun came up over. Its lines rest while it is scrolled away. */}
+        {land ? (
+          <Animated.View key={land} entering={waiting ? entering(Arrive.page()) : undefined} style={StyleSheet.absoluteFill}>
+            <DayLand name={land} width={width} height={height} over still={!awake || reducedMotion || !seen} quiet={!awake} waiting={waiting} />
+          </Animated.View>
+        ) : null}
       </DaySky>
+    </View>
     </View>
       {dayOf && onOpenDay && total > 0 ? <StarTouch key={seriesKey} width={width} height={height} {...touchable} dayOf={dayOf} onOpen={onOpenDay} /> : null}
     </View>
@@ -917,6 +936,9 @@ function HeroSky({ width, height, seriesKey, total, readDays, daysCompleted, nex
 const CHROME = 200;
 /** A title on two lines, its day and the button. */
 const WORDS_MIN_HEIGHT = 200;
+
+/** How long the land of a day still to be read waits for the page to stand (ms). */
+const OPENS_AFTER = 300;
 
 const NO_STARS: SeriesStars = {};
 
@@ -1128,7 +1150,6 @@ const styles = StyleSheet.create({
     ...Glow.strong,
   },
 
-  emptyDoor: { marginTop: Spacing['3'] },
   heroReturns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 
   heroFollowCard: {

@@ -84,17 +84,21 @@ function NextPlace({ star, color }: { star: SkyPlace; color: string }) {
 }
 
 /**
- * The last of the light comes up after the land has. The land is drawn by the
+ * The light behind the land comes up after the land has. The land is drawn by the
  * graphics chip, a frame or more after the rest, and would let it through until then.
  */
-function LastLight({ after, children }: { after: boolean; children: ReactNode }) {
+function LandLight({ after, ready, low = false, children }: { after: boolean; /** The land is there. */ ready: boolean; /** Lies along the horizon. */ low?: boolean; children: ReactNode }) {
   const up = useSharedValue(after ? 0 : 1);
   useEffect(() => {
+    if (after && !ready) {
+      up.value = 0;
+      return;
+    }
     // A fade is not movement: skipped, it would let the light through again.
     up.value = withTiming(1, { ...LightMove.rise, reduceMotion: ReduceMotion.Never });
     return () => cancelAnimation(up);
-  }, [up]);
-  const coming = useAnimatedStyle(() => ({ opacity: up.value, transform: [{ scaleY: 0.4 }] }));
+  }, [after, ready, up]);
+  const coming = useAnimatedStyle(() => ({ opacity: up.value, transform: [{ scaleY: low ? 0.4 : 1 }] }));
   return <Animated.View testID="last-light" style={coming}>{children}</Animated.View>;
 }
 
@@ -217,16 +221,18 @@ export function DaySky({ width, column = width, height, above = 0, figure, kept,
       {dawn === 'none' ? null : (
         <View style={[styles.star, { left: width * -0.35, top: horizon - height * 0.44 }]}>
           {dawn === 'waits' ? (
-            <Breathing from={0.72} grow={0.06}>
-              <LightPool width={width * 1.7} height={height * 0.96} color={light} strength={Glowing.sun[mode]} />
-              <View style={[styles.star, { left: width * 0.4, top: height * 0.31 }]}>
-                <LightPool width={width * 0.9} height={height * 0.34} color={light} strength={Glowing.sun[mode]} />
-              </View>
-            </Breathing>
+            <LandLight after={open} ready={children != null}>
+              <Breathing from={0.72} grow={0.06}>
+                <LightPool width={width * 1.7} height={height * 0.96} color={light} strength={Glowing.sun[mode]} />
+                <View style={[styles.star, { left: width * 0.4, top: height * 0.31 }]}>
+                  <LightPool width={width * 0.9} height={height * 0.34} color={light} strength={Glowing.sun[mode]} />
+                </View>
+              </Breathing>
+            </LandLight>
           ) : (
-            <LastLight after={open}>
+            <LandLight low after={open} ready={children != null}>
               <LightPool width={width * 1.7} height={height * 0.96} color={light} strength={Glowing.passage[mode]} />
-            </LastLight>
+            </LandLight>
           )}
         </View>
       )}

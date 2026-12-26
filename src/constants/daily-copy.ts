@@ -144,20 +144,10 @@ export function completionCopy(
 
 /**
  * Bold titles of the Today card stack, and the bridge card's loading line.
- * Evening and midday titles stay questions: the card's spoken label reads
+ * The midday title stays a question: the card's spoken label reads
  * the title straight into the body.
  */
 export const TODAY_CARD_COPY = {
-  evening: [
-    'How has your day been?',
-    'How did today go?',
-    'What did today hold?',
-    'How was your day, honestly?',
-    'What has today been like?',
-    'How are you ending the day?',
-    'What happened today?',
-    'How did the day treat you?',
-  ],
   midday: [
     'What’s happening in your life?',
     'What’s going on for you?',
@@ -190,27 +180,15 @@ export const TODAY_CARD_COPY = {
     'A few words linking yesterday to today will appear here when they are ready.',
     'A short note from yesterday into today’s reading will appear here when it is ready.',
   ],
-  rememberThis: [
-    'A line worth carrying',
-    'From your highlights',
-    'Something you saved',
-    'A line you kept',
-    'Back from your highlights',
-    'You marked this',
-    'Worth reading again',
-    'A highlight to revisit',
-  ],
 } as const;
 
 /** Today's card copy, one draw per field. */
 export function todayCardCopy(variation: CopyVariation): Record<keyof typeof TODAY_CARD_COPY, string> {
   return {
-    evening: drawCopy(TODAY_CARD_COPY.evening, variation, 'card-evening-title'),
     midday: drawCopy(TODAY_CARD_COPY.midday, variation, 'card-midday-title'),
     bridge: drawCopy(TODAY_CARD_COPY.bridge, variation, 'card-bridge-title'),
     bridgeLoading: drawCopy(TODAY_CARD_COPY.bridgeLoading, variation, 'card-bridge-loading-title'),
     bridgeLoadingBody: drawCopy(TODAY_CARD_COPY.bridgeLoadingBody, variation, 'card-bridge-loading-body'),
-    rememberThis: drawCopy(TODAY_CARD_COPY.rememberThis, variation, 'card-remember-this-title'),
   };
 }
 

@@ -126,12 +126,9 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ getState: () => ({ index: 1, routes: [] }) }),
 }));
 
-const mockSetDismissedRememberThisCardDate = jest.fn();
 const mockStoreState = {
   setCurrentDevotional: jest.fn(),
   devotionals: [{ id: 'devotional-1', title: 'Quiet Path Series' }],
-  dismissedRememberThisCardDate: null as string | null,
-  setDismissedRememberThisCardDate: mockSetDismissedRememberThisCardDate,
 };
 
 jest.mock('@/lib/store', () => ({
@@ -176,7 +173,7 @@ function flattenStyle(style: unknown) {
 function stackCardFixture(overrides: Partial<TodayCardStackCard> = {}): TodayCardStackCard {
   return {
     id: 'today-stack-resume',
-    kind: 'resume',
+    kind: 'midday',
     priority: 500,
     eyebrow: 'Resume where you left off',
     title: 'Quiet Path Series · Day 2: Strength for the Middle',
@@ -193,19 +190,18 @@ function stackCardFixture(overrides: Partial<TodayCardStackCard> = {}): TodayCar
 describe('dismissible Today/Home surfaces', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockStoreState.dismissedRememberThisCardDate = null;
   });
 
   it.each([
     {
       name: 'resume',
       label: 'Dismiss resume stack card',
-      card: stackCardFixture({ kind: 'resume', priority: 500, dismissAccessibilityLabel: 'Dismiss resume stack card' }),
+      card: stackCardFixture({ kind: 'midday', priority: 500, dismissAccessibilityLabel: 'Dismiss resume stack card' }),
     },
     {
       name: 'evening',
       label: 'Dismiss evening stack card',
-      card: stackCardFixture({ id: 'today-stack-evening', kind: 'evening', priority: 400, title: 'Wind down with today’s reading', dismissAccessibilityLabel: 'Dismiss evening stack card' }),
+      card: stackCardFixture({ id: 'today-stack-evening', kind: 'bridge', priority: 400, title: 'Wind down with today’s reading', dismissAccessibilityLabel: 'Dismiss evening stack card' }),
     },
     {
       name: 'midday',
@@ -225,7 +221,7 @@ describe('dismissible Today/Home surfaces', () => {
     {
       name: 'saved echo',
       label: 'Dismiss saved echo stack card',
-      card: stackCardFixture({ id: 'today-stack-remember-this-highlight-1', kind: 'remember-this', priority: 80, title: 'A line worth carrying', dismissAccessibilityLabel: 'Dismiss saved echo stack card' }),
+      card: stackCardFixture({ id: 'today-stack-remember-this-highlight-1', kind: 'app-feedback', priority: 80, title: 'A line worth carrying', dismissAccessibilityLabel: 'Dismiss saved echo stack card' }),
     },
     {
       name: 'Day 1 review',
@@ -260,7 +256,7 @@ describe('dismissible Today/Home surfaces', () => {
         cards={[
           stackCardFixture({
             id: 'today-stack-evening',
-            kind: 'evening',
+            kind: 'bridge',
             title: 'Wind down with today’s reading',
             dismissAccessibilityLabel: 'Dismiss evening stack card',
             onDismiss: jest.fn(),
@@ -289,11 +285,11 @@ describe('dismissible Today/Home surfaces', () => {
     const renderSource = source.slice(renderStart);
     const heroIndex = renderSource.indexOf('<DevotionalCard');
     const stackIndex = renderSource.indexOf('<TodayCardStack');
-    const bentoIndex = renderSource.indexOf('<BentoGrid');
+    const boxesIndex = renderSource.indexOf('<TodayBoxes');
 
     expect(heroIndex).toBeGreaterThan(-1);
     expect(stackIndex).toBeGreaterThan(heroIndex);
-    expect(bentoIndex).toBeGreaterThan(stackIndex);
+    expect(boxesIndex).toBeGreaterThan(stackIndex);
     expect(renderSource).not.toContain('slotType={');
     expect(renderSource).not.toContain('<RememberThisCard');
     expect(renderSource).not.toContain('day1ReviewWrapper');
@@ -303,19 +299,16 @@ describe('dismissible Today/Home surfaces', () => {
     const sourcePath = path.join(__dirname, '..', '..', '..', 'app', '(tabs)', '(today)', 'index.tsx');
     const source = fs.readFileSync(sourcePath, 'utf8');
 
-    expect(source).toContain("kind: 'resume',\n        priority: 500");
-    expect(source).toContain("kind: 'evening',\n        priority: 400");
+    // What was left open, a kept line and the evening are boxes under the stack, not cards in it.
+    expect(source).not.toMatch(/kind: '(resume|evening|remember-this)'/);
     expect(source).toContain("kind: 'midday',\n        priority: 300");
     expect(source).toContain("kind: 'bridge',\n        priority: 200");
     expect(source).toContain("kind: 'bridge-loading',\n        priority: 100");
-    expect(source).toContain("kind: 'remember-this',\n        priority: 80");
     expect(source).toContain("kind: 'day1-review',\n        priority: 70");
     expect(source).toContain("kind: 'premium-nudge',\n        priority: 50");
     expect(source).toContain('clearResumeContext();');
     expect(source).toContain('setDismissedMiddayCardDate(todayDate);');
-    expect(source).toContain('setDismissedEveningCardDate(todayDate);');
     expect(source).toContain('setDismissedBridgeCardDate(todayDate);');
-    expect(source).toContain('setDismissedRememberThisCardDate(todayDate);');
     expect(source).toContain('setHasSeenDay1Review();');
     expect(source).toContain('nudgeDismiss();');
     expect(source).toContain('nudgeAction();');
@@ -324,17 +317,14 @@ describe('dismissible Today/Home surfaces', () => {
 
   it('documents Phase 6 relationship-based Today spacing in named tokens', () => {
     const homePath = path.join(__dirname, '..', '..', '..', 'app', '(tabs)', '(today)', 'index.tsx');
-    const bentoPath = path.join(__dirname, '..', 'BentoGrid.tsx');
     const homeSource = fs.readFileSync(homePath, 'utf8');
-    const bentoSource = fs.readFileSync(bentoPath, 'utf8');
 
     expect(homeSource).toContain('const TODAY_RELATIONSHIP_SPACING = {');
     expect(homeSource).toContain("heroToOptionalStack: Spacing['5']");
-    expect(homeSource).toContain("heroToBento: Spacing['5']");
-    expect(homeSource).toContain("optionalStackToBento: Spacing['4']");
-    expect(homeSource).toContain('hasOptionalTodayStack ? styles.bentoAfterOptionalStack : styles.bentoAfterHero');
+    expect(homeSource).toContain("heroToBoxes: Spacing['10']");
+    expect(homeSource).toContain("optionalStackToBoxes: Spacing['10']");
+    expect(homeSource).toContain('hasOptionalTodayStack ? styles.boxesAfterOptionalStack : styles.boxesAfterHero');
     expect(homeSource).toContain('const activeCurrentDayData = currentDevotional?.days.find');
     expect(homeSource).toContain('hasReadToday && activeCurrentDayData && !activeCurrentDayData.isRead');
-    expect(bentoSource).not.toContain('marginTop: Spacing');
   });
 });
