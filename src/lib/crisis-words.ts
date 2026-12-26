@@ -422,7 +422,8 @@ const APOSTROPHES = /[‘’ʼ`´＇]| ́/g;
  * The words with plain spacing, as lines and as one line. A line break can
  * split a phrase, and it can also part a phrase from words that would excuse
  * it. An odd space or an invisible character must not hide one. The server's `plainSpacing` and
- * `stripInvisibles` do the same before its check.
+ * `stripInvisibles` do the same before its check. Without a line break to take
+ * out, both are the same words, and they are read once.
  */
 function plainSpacing(text: string): string[] {
   const lines = text
@@ -436,7 +437,8 @@ function plainSpacing(text: string): string[] {
     .replace(/[ \t]+/g, ' ')
     .replace(APOSTROPHES, "'")
     .toLowerCase();
-  return [lines, lines.replace(/(?<!\n) ?\n ?(?!\n)/g, ' ')];
+  const oneLine = lines.replace(/(?<!\n) ?\n ?(?!\n)/g, ' ');
+  return oneLine === lines ? [lines] : [lines, oneLine];
 }
 
 /** The text forms to search, and each spelled-out run as letters alone. */
@@ -521,23 +523,30 @@ export type CrisisMentions = { selfHarm: boolean; abuse: boolean; assault: boole
 
 export const NO_CRISIS: CrisisMentions = { selfHarm: false, abuse: false, assault: false };
 
+/** Asks whether one part of a text, a turn or a paragraph, names something. */
+type AskPart = (about: 'selfHarm' | 'abuse' | 'assault', part: string, names: () => boolean) => boolean;
+const askEachTime: AskPart = (_about, _part, names) => names();
+
 export function crisisMentions(text: string): CrisisMentions {
   if (!text) return NO_CRISIS;
   const spaced = plainSpacing(text);
   return { ...namesHarm(spaced), assault: namesAssault(spaced) };
 }
 
-function namesHarm(spaced: readonly string[]): Pick<CrisisMentions, 'selfHarm' | 'abuse'> {
+function namesHarm(spaced: readonly string[], ask: AskPart = askEachTime): Pick<CrisisMentions, 'selfHarm' | 'abuse'> {
   return {
     selfHarm: spaced.some((lower) => {
       // Only the self-harm words have near misses, such as "die to self".
       const cleared = (form: string) => NEAR_MISSES.reduce((rest, phrase) => rest.replace(phrase, ' . '), form.replace(SPLIT_MYSELF, '$1 myself'));
-      return names(cleared(lower), SELF_HARM_WORDS)
-        || paragraphs(lower).some((part) => wideForms(part).map(cleared).some((form) => OTHER_FORMS.test(form) || ANOTHER_PERSON.test(form)))
-        || says(cleared(lower), SELF_HARM_PATTERNS);
+      const whole = cleared(lower);
+      return names(whole, SELF_HARM_WORDS)
+        || paragraphs(lower).some((part) => ask('selfHarm', part, () => (
+          wideForms(part).map(cleared).some((form) => OTHER_FORMS.test(form) || ANOTHER_PERSON.test(form))
+        )))
+        || says(whole, SELF_HARM_PATTERNS);
     }),
     abuse: spaced.some((lower) => names(lower, ABUSE_WORDS)
-      || paragraphs(lower).some((part) => wideForms(part).some((form) => ABUSE_FORMS.test(form)))
+      || paragraphs(lower).some((part) => ask('abuse', part, () => wideForms(part).some((form) => ABUSE_FORMS.test(form))))
       || says(lower, ABUSE_PATTERNS)),
   };
 }
@@ -577,8 +586,18 @@ export function namesCrisis(mentions: CrisisMentions): boolean {
 const checkedChats = new Map<string, CrisisMentions>();
 const CHECKED_CHATS_MAX = 8;
 
+/**
+ * What each turn and paragraph of the last conversation named. A new message
+ * leaves the ones before it as they were, so only its own words are read again
+ * for these. What can reach from one turn into the next is still read whole.
+ */
+let checkedParts = new Map<string, boolean>();
+
 /** What a reader deletes must not stay in memory either. */
-export const forgetCheckedChats = () => checkedChats.clear();
+export const forgetCheckedChats = () => {
+  checkedChats.clear();
+  checkedParts.clear();
+};
 
 /**
  * The crisis words in everything the reader wrote in a conversation. The
@@ -592,14 +611,22 @@ export function conversationCrisis(
   const key = JSON.stringify(turns);
   const known = checkedChats.get(key);
   if (known) return known;
+  const parts = new Map<string, boolean>();
+  const ask: AskPart = (about, part, names) => {
+    const partKey = `${about}:${part}`;
+    const named = parts.get(partKey) ?? checkedParts.get(partKey) ?? names();
+    parts.set(partKey, named);
+    return named;
+  };
   const spaced = plainSpacing(turns.join('\n\n'));
-  const harm = namesHarm(spaced);
+  const harm = namesHarm(spaced, ask);
   const mentions = {
     ...harm,
     selfHarm: harm.selfHarm || spaced.some((lower) => names(lower, SELF_HARM_WORDS)),
     // Turn by turn: a book or film named in a later turn must not excuse an earlier one.
-    assault: turns.some((turn) => namesAssault(plainSpacing(turn))),
+    assault: turns.some((turn) => ask('assault', turn, () => namesAssault(plainSpacing(turn)))),
   };
+  checkedParts = parts;
   if (checkedChats.size >= CHECKED_CHATS_MAX) checkedChats.delete(checkedChats.keys().next().value!);
   checkedChats.set(key, mentions);
   return mentions;
