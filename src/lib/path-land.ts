@@ -101,6 +101,9 @@ export const WORD_SETS: readonly (readonly PathWord[])[] = [
   ],
 ];
 
+/** How far over a finger the light is held. */
+export const LIFTED = 30;
+
 export const pathWord = (id: ThemeCategory | undefined) => WORD_SETS.flat().find((word) => word.id === id);
 
 // ─── Where everything stands ─────────────────────────────────────────────────

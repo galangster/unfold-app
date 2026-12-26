@@ -273,6 +273,13 @@ describe('SupportSection bug report request', () => {
     expect(mockPush).toHaveBeenCalledWith('/how-it-works');
   });
 
+  it('shows what is new again', () => {
+    let tree!: ReturnType<typeof renderer.create>;
+    act(() => { tree = renderer.create(<SupportSection />); });
+    act(() => { pressableAncestor(tree.root.findByProps({ children: 'What’s new' })).props.onPress(); });
+    expect(mockPush).toHaveBeenCalledWith('/whats-new');
+  });
+
   it('does not create or send diagnostics when the reader backs out', async () => {
     const tree = createSection();
     await report(tree, 'Not now');

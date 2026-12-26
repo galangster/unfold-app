@@ -152,7 +152,7 @@ const Name = memo(function Name({ item, index, left, top, width, height, open, n
  * It is drawn in one pass, and the finger is followed without leaving the UI
  * thread.
  */
-export function Lamp({ items, lane, quiet, gone, onRect }: {
+export function Lamp({ items, lane, quiet, gone, opens = false, onRect }: {
   items: readonly LampItem[];
   /** The part of the window it stands in the middle of: one page of an open folding phone. */
   lane: { left: number; width: number };
@@ -160,6 +160,8 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   quiet: boolean;
   /** Something else stands where it does. It leaves and comes back at once. */
   gone: boolean;
+  /** Its places come up by themselves, once each time this turns true. */
+  opens?: boolean;
   /** Where the lamp and its label are on screen, for the first-run tour. */
   onRect: (rect: { x: number; y: number; width: number; height: number }) => void;
 }) {
@@ -416,6 +418,9 @@ export function Lamp({ items, lane, quiet, gone, onRect }: {
   const close = moves.letBe;
   const toggle = () => { if (isOpen) close(); else moves.light(); };
   useEffect(() => { if (gone && isOpen) close(); }, [close, gone, isOpen]);
+  const showItself = useRef(moves.light);
+  useEffect(() => { showItself.current = moves.light; }, [moves]);
+  useEffect(() => { if (opens) showItself.current(); }, [opens]);
   useEffect(() => {
     if (!isOpen) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });

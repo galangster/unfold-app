@@ -13,6 +13,7 @@ import {
   InfoIcon,
   ShareNetworkIcon,
   SparkleIcon,
+  SunHorizonIcon,
 } from '@/components/icons';
 import { useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
@@ -35,6 +36,7 @@ import { AppFeedbackSheet } from '@/components/AppFeedbackSheet';
 import { Button } from '@/components/ui/Button';
 import { Touch } from '@/lib/haptics';
 import { useTodayTour } from '@/lib/today-tour';
+import { WELCOME_CHAPTERS } from '@/lib/whats-new';
 
 /** Enough of a long Support ID to recognize it. The clipboard always gets the full ID. */
 function shortenSupportId(id: string): string {
@@ -197,6 +199,9 @@ export function SupportSection() {
             router.navigate('/(tabs)/(today)');
           }}
         />
+        {WELCOME_CHAPTERS.length ? (
+          <SettingsRow icon={SunHorizonIcon} label="What’s new" onPress={() => { Touch.tap(); router.push('/whats-new'); }} />
+        ) : null}
         <SettingsRow icon={ChatDotsIcon} label="Send feedback" onPress={() => setShowFeedback(true)} />
         <SettingsRow icon={ShareNetworkIcon} label="Share Unfold" onPress={() => { void handleShareApp(); }} />
         <View

@@ -297,6 +297,7 @@ const RULES: Rule[] = [
   [re('(?:share|recommend|send|tell (?:a friend|someone|people) about) (?:this |the )?(?:app|unfold)(?: (?:with|to) .+)?'), 'app.share'],
   [re('(?:report|file|send) (?:a |an )?(?:bug|problem|issue|feedback|bug report)|(?:contact|talk to|email) (?:support|the team|help)|give feedback|the app (?:is|keeps) (?:broken|crashing|not working)'), 'support.open'],
   [re('(?:how does (?:unfold|this app|the app|this) work|explain (?:unfold|this app|the app)|how (?:do i use|to use) (?:unfold|this app|the app|this))'), 'how.open'],
+  [re('what(?:[\'’]?s| is) new(?: (?:in|with) (?:unfold|this app|the app|this version))?|(?:show me |see )?what (?:has )?changed in (?:unfold|this app|the app)|show me what(?:[\'’]?s| is) new'), 'new.open'],
   [re(`(?:${OPEN}|change|adjust) (?:my |the )?(?:app )?(companion|readings?|reminders?|notifications?|appearance|display|premium|subscription|support|data|privacy) (?:settings|preferences)`), 'settings.open', (match): ActionArgs => ({ section: SETTINGS_GROUPS[match[1].toLowerCase()] })],
   [re(`(?:${OPEN}|change) ${MY}(?:app )?(?:settings|preferences)`), 'settings.open'],
   [re(`(?:${OPEN}|go|take me|back)(?: back)?(?: to)? ?(?:the )?(?:today|home screen|home page|home tab|today tab|today page|today screen)`), 'today.open'],

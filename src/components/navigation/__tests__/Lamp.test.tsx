@@ -101,6 +101,18 @@ describe('Lamp', () => {
     expect(isOpen()).toBe(false);
   });
 
+  it('shows its places by itself when asked to, once', () => {
+    const { rerender } = render(lamp({ gone: true }));
+    expect(isOpen()).toBe(false);
+    rerender(lamp({ opens: true }));
+    expect(isOpen()).toBe(true);
+    down();
+    lift();
+    expect(isOpen()).toBe(false);
+    rerender(lamp({ opens: true, items: items(1) }));
+    expect(isOpen()).toBe(false);
+  });
+
   it('takes a quick flick for the same thing', () => {
     render(lamp());
     down();

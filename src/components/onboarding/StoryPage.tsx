@@ -17,7 +17,7 @@ import { AppearsWhen } from './AppearsWhen';
 /** Room for a long verse, so nothing moves when one takes the words' place. */
 const WORDS_ROOM = 212;
 /** How long a verse stays (ms): long enough to be read twice without hurry. */
-const readFor = (verse: BibleVerse) => Math.max(7000, 3200 + verse.text.length * 85);
+export const readFor = (text: string) => Math.max(7000, 3200 + text.length * 85);
 
 /**
  * One page of the story at the start: words under the field of lights, and the
@@ -63,7 +63,7 @@ export function StoryPage({ headline, gold, line, verse, onVerseOver, onAnother,
     turned.value = withTiming(verse ? 1 : 0, { duration: reducedMotion ? 0 : Narrative.linger, easing: Ease.loop });
     if (!verse) return;
     AccessibilityInfo.announceForAccessibility(`${verse.reference}. ${verse.text}`);
-    const over = setTimeout(() => onVerseOver?.(), readFor(verse));
+    const over = setTimeout(() => onVerseOver?.(), readFor(verse.text));
     return () => clearTimeout(over);
   }, [onVerseOver, reducedMotion, turned, verse]);
 

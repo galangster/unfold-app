@@ -9,6 +9,8 @@ import { SCENE_FADES, startSceneSound, type SceneSound } from '@/lib/scene-sound
 
 /** Long enough for the next screen to take it over (ms). */
 const HANDED_ON = 1500;
+/** How long after the last screen has gone the phone is free for another sound (ms). */
+export const PATH_LETS_GO = HANDED_ON + SCENE_FADES;
 /** `open` is eleven and a half seconds long, with its room (ms). */
 const OPENING_LASTS = 12000;
 

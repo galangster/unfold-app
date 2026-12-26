@@ -231,4 +231,5 @@ export const PLACE_ACTIONS: CompanionActionDefinition[] = [
     'Tell us what happened, or what you wish it did.', { pathname: '/(tabs)/(you)/settings', params: { section: 'support' } },
   ),
   place({ id: 'how.open', group: 'help', icon: 'help', title: 'How Unfold works', example: 'How does Unfold work?' }, 'Here’s how it all fits together.', { pathname: '/how-it-works' }),
+  place({ id: 'new.open', group: 'help', icon: 'help', title: 'What’s new in Unfold', example: 'What’s new in Unfold?' }, 'Here’s everything that’s new.', { pathname: '/whats-new' }),
 ];
