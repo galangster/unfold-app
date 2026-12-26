@@ -30,7 +30,7 @@ function picture(wide: number, tall: number, bar: readonly [number, number, numb
   return surface.makeImageSnapshot();
 }
 
-function draw(name: Reveal, [wide, tall]: readonly [number, number], { told, g, open, fade = 0 }: { told: number; g: number; open: number; fade?: number }) {
+function draw(name: Reveal, [wide, tall]: readonly [number, number], { told, g, open, fade = 0, come = open, lands = 2 }: { told: number; g: number; open: number; fade?: number; come?: number; lands?: number }) {
   const waits = [4, 24, 34, 30] as const;
   const reads = [4, 26, 34, 32] as const;
   const points = (box: readonly number[]) => box.map((side) => side * EACH);
@@ -38,7 +38,7 @@ function draw(name: Reveal, [wide, tall]: readonly [number, number], { told, g, 
     u_size: [wide * EACH, tall * EACH], u_t: [24], u_px: [EACH], u_line: [0.78, 0.65, 0.36], u_light: [0.78, 0.65, 0.36],
     u_page: PAGE.map((part) => part / 255), u_paper: [0], u_has: [1, 1], u_ink: INK.map((part) => part / 255),
     u_cx: [(wide * EACH) / 2], u_told: [told], u_g: [g], u_open: [open], u_fade: [fade], u_from: [(wide * EACH) / 2, tall * EACH * 0.6],
-    u_finger: [(wide * EACH) / 2, tall * EACH * 0.6], u_held: [0], u_rise: [0, open * 2 * EACH],
+    u_finger: [(wide * EACH) / 2, tall * EACH * 0.6], u_held: [0], u_rise: [0, come * 2 * EACH], u_lands: [0, lands * EACH],
     u_title: [19 * EACH, 27 * EACH, 14 * EACH, 2 * EACH], u_name: points(waits), u_pair: [g, g], u_lean: [0], u_beat: [0],
     u_sheet: [tall * EACH * 0.42, tall * EACH * 0.86], u_drops: Array(3).fill([0, 0, 1]).flat(), u_moreDrops: Array(3).fill([0, 0, 1]).flat(),
     u_chunks: [...points(waits), ...Array(12).fill(0)], u_places: [60, 240, 1, 0, ...Array(12).fill(0)],
@@ -92,6 +92,35 @@ describe.each(NAMES)('the way %s', (name) => {
         expect([x, y, Math.abs(at(x, y) - (ink ? INK[0] : PAGE[0])) <= 3]).toEqual([x, y, true]);
       }
     }
+  });
+
+  it('shows the title once while it is on its way', () => {
+    // The light has uncovered the page, and the title has yet to come down to it.
+    const { at } = draw(name, PHONE, { told: 1, g: 1, open: 0.97, come: 0 });
+    for (let x = 6; x < 32; x += 1) {
+      expect(at(x, 27)).toBeGreaterThan(INK[0] - 40);
+      expect(at(x, 31)).toBeLessThan(INK[0] / 3);
+      expect(at(x, 36)).toBeGreaterThan(INK[0] - 40);
+    }
+  });
+
+  it('shows the title once while the reading fades up over it', () => {
+    const early = draw(name, PHONE, { told: 1, g: 0, open: 0, fade: 0.3 }).at;
+    const late = draw(name, PHONE, { told: 1, g: 0, open: 0, fade: 0.7 }).at;
+    for (let x = 6; x < 32; x += 1) {
+      // Only the title that waits lies in the first of these rows, and only the one on the page in the second.
+      // The lamp's title lies further down, among the words of the page.
+      if (name !== 'lamp') expect(early(x, 25)).toBeGreaterThan(early(x, 31) + 15);
+      expect(early(x, 31)).toBeLessThan(INK[0] / 4);
+      expect(late(x, 31)).toBeGreaterThan(late(x, 25) + 15);
+      expect(late(x, 25)).toBeLessThan(INK[0] / 4);
+    }
+  });
+
+  it('waits for a title that lies about, however short its way', () => {
+    const { at } = draw(name, PHONE, { told: 1, g: 0, open: 0, fade: 0.4, lands: 0 });
+    // Any other title already lies in its place, and the page crosses over it.
+    for (let x = 6; x < 32; x += 1) expect(at(x, 28) < INK[0] / 4).toBe(name === 'lamp');
   });
 
   it('asks nothing of a phone that a phone does not do', () => {
