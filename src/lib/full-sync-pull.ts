@@ -898,6 +898,10 @@ function applyMainStoreChanges(
       const generationMode = (row?.generationMode ?? item.generationMode) as Devotional['generationMode'];
       return createdAt === item.createdAt && generationMode === item.generationMode ? item : { ...item, createdAt, generationMode };
     });
+    // Most pulls bring nothing for the series. The same list then draws no screen again and saves nothing.
+    if (devotionals.length === previousDevotionals.length && devotionals.every((item, index) => item === previousDevotionals[index])) {
+      devotionals = previousDevotionals;
+    }
 
     return {
       devotionals,
