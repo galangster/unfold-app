@@ -7,7 +7,7 @@ import { AppState } from 'react-native';
 import { InterFontFamily, SourceSerifFontFamily, FontSize } from '@/constants/fonts';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ReadingMargin } from './reading-margins';
+import { DEFAULT_READING_MARGIN, type ReadingMargin } from './reading-margins';
 import type { ThemeCategory, DevotionalType } from '../constants/devotional-types';
 import type { CompanionMemory } from './companion-notes';
 import type { CompanionPersonality } from './companion-personality';
@@ -905,6 +905,8 @@ interface UnfoldState {
   readerBrightness: number | null;
   /** One page or two in a devotional, for each way this device is held. Kept on this device. */
   readingPages: ReadingPagesChoice;
+  /** The space beside the words of a devotional. The Bible has its own. Kept on this device. */
+  readingMargin: ReadingMargin;
 
   // Bible Reader Actions
   addBibleHighlight: (highlight: Omit<BibleHighlight, 'id' | 'createdAt'>) => void;
@@ -917,6 +919,7 @@ interface UnfoldState {
   updateBibleReaderSettings: (updates: Partial<BibleReaderSettings>) => void;
   setReaderBrightness: (value: number | null) => void;
   setReadingPages: (hold: WindowHold, pages: ReadingPages) => void;
+  setReadingMargin: (margin: ReadingMargin) => void;
 
   // Notebook
   notes: Note[];
@@ -1078,6 +1081,7 @@ const initialState = {
   } as BibleReaderSettings,
   readerBrightness: null as number | null,
   readingPages: DEFAULT_READING_PAGES,
+  readingMargin: DEFAULT_READING_MARGIN,
 };
 
 // WR-23: session-scoped flags are reset on every launch (see
@@ -2570,6 +2574,8 @@ export const useUnfoldStore = create<UnfoldState>()(
       setReaderBrightness: (value) => set({ readerBrightness: value }),
 
       setReadingPages: (hold, pages) => set((state) => ({ readingPages: { ...state.readingPages, [hold]: pages } })),
+
+      setReadingMargin: (margin) => set({ readingMargin: margin }),
 
       // Notebook actions
       addNote: (note) => {

@@ -6,6 +6,8 @@ export interface VerseTarget {
   verse: number;
   /** The reader asked for this verse, so light falls on it. */
   found: boolean;
+  /** Someone sent it. It is not where the reader was reading, until they read on from it. */
+  sent?: boolean;
 }
 
 export interface ReaderPlace {
@@ -58,7 +60,8 @@ export function followRoute(before: ReaderPlace, route: {
   if (isNewChapter) place.jumps += 1;
   const verse = route.verse ?? (isNewChapter ? route.savedVerse() : null);
   if (verse === null) return isNewChapter ? { ...place, target: null } : place;
-  return goTo(place, verse, route.verse !== null && (route.verse > 1 || isSent));
+  const there = goTo(place, verse, route.verse !== null && (route.verse > 1 || isSent));
+  return isSent && there.target ? { ...there, target: { ...there.target, sent: true } } : there;
 }
 
 /** The reader picked a verse of the chapter that is already open, or its top. */

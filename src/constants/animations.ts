@@ -97,6 +97,13 @@ export const Ease = {
   steady: Easing.linear,
 } as const;
 
+/**
+ * A sheet going back down. `start` is how fast it sets off against its average
+ * speed: about half after a tap, so that the first frame is not a jump, and as
+ * fast as the finger was after a flick.
+ */
+export const easeAway = (start: number) => Easing.bezier(0.35, 0.35 * start, 0.75, 0.95);
+
 /** Timed moves by job, for `withTiming`. Entrances and exits are in lib/arrive. */
 export const Move = {
   /** A control answering a finger. */

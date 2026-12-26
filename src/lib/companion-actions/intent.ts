@@ -230,6 +230,7 @@ const RULES: Rule[] = [
   [re('(?:make|set|increase|enlarge|bump up) (?:the |my )?(?:text|font|words|letters|font size|text size|type)(?: size)?(?: a (?:bit|little))?(?: much)? ?(?:bigger|larger|up)?|(?:bigger|larger) (?:text|font|words|letters)|i can[\'’]?t (?:read|see) (?:this|the text|the words)(?: well)?'), 'look.size', (_m, whole): ActionArgs => (/bigger|larger|increase|enlarge|up\b|can/i.test(whole) ? { step: 1 } : {})],
   [re('(?:make|decrease|reduce|shrink) (?:the |my )?(?:text|font|words|letters|font size|text size|type)(?: size)?(?: a (?:bit|little))? ?(?:smaller|down)?|smaller (?:text|font|words|letters)'), 'look.size', () => ({ step: -1 })],
   [re(`(?:${SET}) (?:the |my )?(?:text|font) size`), 'look.size'],
+  [re(`(?:(?:${SET}) (?:the |my )?|(?:increase|decrease|reduce|shrink|widen|narrow) (?:the |my (?=page|reading|side|devotional))?)(?:page |reading |side |devotional )?margins(?: (?:in|of) (?:my |the )?(?:readings?|devotionals?))?(?: to)?(?: (?:a (?:bit|little)|much))?(?: (?:bigger|larger|wider|wide|smaller|narrower|narrow|medium))?(?: (?:in|of) (?:my |the )?(?:readings?|devotionals?))?|(?:bigger|larger|wider|wide|smaller|narrower|narrow) margins`), 'look.margins', (_m, whole): ActionArgs => (/bigger|larger|wide|increase/i.test(whole) ? { value: 'wide' } : /small|narrow|decrease|reduce|shrink/i.test(whole) ? { value: 'narrow' } : /medium/i.test(whole) ? { value: 'medium' } : {})],
   [re(`(?:${OFF}) (?:the |all |app )?(?:sounds?|sound effects|audio|noises?)|be quiet`), 'look.sound', flag(false)],
   [re(`(?:${ON}) (?:the |app )?(?:sounds?|sound effects|audio)`), 'look.sound', flag(true)],
   [re(`(?:${OFF}) (?:the |all |app )?(?:vibrations?|vibrating|haptics?|haptic feedback)|(?:do not|don[\'’]?t|stop) vibrat(?:e|ing)`), 'look.touch', flag(false)],
@@ -376,6 +377,7 @@ const WISH_NEEDS: Record<string, RegExp> = {
   'series.resume': APP_WORDS, 'premium.cancel': /\b(?:free|premium|subscription|membership)\b/i,
   'evening.open': /\bwind\b/i, 'stay.open': /\bpray|\bpassage\b/i,
   'look.theme': /\b(?:mode|theme|app|screen|phone|ipad)\b/i, 'look.accent': /\b(?:accent|app)\b/i,
+  'look.margins': /\b(?:pages?|readings?|side|devotionals?|bigger|larger|wide[rn]?|smaller|narrow(?:er)?|medium)\b/i,
   'bible.open': /\d|\bbible\b/i,
   'companion.turn': /\byou\b/i, 'companion.tone': /\byour?\b/i, 'companion.manner': /\byour?\b/i, 'companion.rename': /\byour?\b/i,
 };

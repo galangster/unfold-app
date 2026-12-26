@@ -1,5 +1,5 @@
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { BackHandler, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 
 const mockRouter = { replace: jest.fn() };
 let mockFocused = true;
@@ -30,7 +30,8 @@ jest.mock('react-native-gesture-handler', () => {
   return { Gesture: { Pan: () => made(mockHand), Tap: () => made(mockTouch), Race: () => ({}) }, GestureDetector: ({ children }: { children: unknown }) => children };
 });
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardStickyView: jest.requireActual<typeof import('react-native')>('react-native').View }));
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: 0 }) }));
+let mockRight = 0;
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 59, bottom: 34, left: 0, right: mockRight }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false, entering: () => undefined, exiting: () => undefined }) }));
 jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true, colors: jest.requireActual('@/constants/colors').DarkColors }) }));
 jest.mock('@/lib/haptics');
@@ -79,6 +80,7 @@ beforeEach(() => {
   mockForegrounded = true;
   mockAllowed = true;
   mockPicked = false;
+  mockRight = 0;
   mockPolicy = 'granted';
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((_: string, back: () => unknown) => { pressBack = back; return { remove: mockNoBack }; }) as never);
 });
@@ -119,6 +121,21 @@ it('opens the door that is touched, and turns when the side is', () => {
   expect(tower().accessibilityValue.text).toBe('2 of 5');
   act(() => mockTouch.onEnd({ x: 375 }));
   expect(button('Walk through')).toBeTruthy();
+});
+
+it('stands clear of the strip a closed iPhone Duo keeps for its clock, door and words on one line', () => {
+  mockRight = 84;
+  draw();
+  pass(6000);
+  press('Every door');
+  const doors = tree.root.findByType(ScrollView).props.contentContainerStyle;
+  expect(doors).toMatchObject({ paddingLeft: 0, paddingRight: 84 });
+  act(() => { pressBack(); });
+  const title = tree.root.findAllByType(View).find((node) => StyleSheet.flatten(node.props.style)?.marginRight === 84);
+  expect(title).toBeTruthy();
+  act(() => mockTouch.onEnd({ x: (750 - 84) / 2 }));
+  expect(button('Walk through')).toBeTruthy();
+  expect(mockScene.frame().middle).toBe((750 - 84) / 2);
 });
 
 it('tells of the door that opens, also while the tower still turns', () => {

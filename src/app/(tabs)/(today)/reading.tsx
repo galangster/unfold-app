@@ -12,7 +12,9 @@ import { View, AccessibilityInfo, StyleSheet, Keyboard, ScrollView, UIManager, t
 import { ReaderText as Text } from '@/components/reading/ReaderText';
 import { useAdaptiveLayout } from '@/hooks/useAdaptiveLayout';
 import { useKeyboardFoldedPanes } from '@/hooks/useKeyboardFoldedPanes';
-import { adaptiveFrameStyle, adaptivePaneLane, READING_PROGRESS_BAR_HEIGHT, readerPageTop, readingMeasure, stacksReaderHeader } from '@/lib/adaptive-layout';
+import { adaptiveFrameStyle, adaptivePaneLane, READING_PROGRESS_BAR_HEIGHT, readerPageTop, stacksReaderHeader } from '@/lib/adaptive-layout';
+import { DEVOTIONAL_MARGINS, readingMeasure, readingPaneWidth } from '@/lib/reading-margins';
+import { widePageExtra } from '@/lib/reading-size';
 import { hasReadingPagesChoice, resolveReadingPanes, windowHold } from '@/lib/reading-pages';
 import { FacingPanes } from '@/components/ui/FacingPanes';
 import { PressFade } from '@/components/ui/PressFade';
@@ -117,7 +119,7 @@ import {
   type ReaderSection,
 } from '@/components/reading/DevotionalContent';
 import { ReflectionQuestionNav, type ReflectionKeyboardToolbarState } from '@/components/reading/ReflectionQuestionNav';
-import { READER_PAGE_PADDING, ReflectionFacingPage } from '@/components/reading/ReflectionFacingPage';
+import { ReflectionFacingPage } from '@/components/reading/ReflectionFacingPage';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { MoreFromThisDaySheet } from '@/components/reading/MoreFromThisDaySheet';
 import { chooseEnding, hadHardDay, lineToCarry, type OneThing } from '@/lib/reading-ending';
@@ -589,7 +591,10 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
   // Below 440pt (382pt on a closed iPhone Duo) "Day 12 of 14" only fits on one line without the empty countdown slot.
   const readerHeaderStacks = stacksReaderHeader(adaptiveLayout, facingPanes);
   const compactReaderHeader = !readerHeaderStacks && readerPaneWidth - insets.left - insets.right < 440;
-  const readableWidth = readingMeasure(adaptiveLayout, facingPanes);
+  const readingMargin = useUnfoldStore((s) => s.readingMargin);
+  const pageSide = DEVOTIONAL_MARGINS[readingMargin].side;
+  const readableWidth = readingMeasure(adaptiveLayout, facingPanes, readingMargin);
+  const bodyExtra = widePageExtra(readingPaneWidth(adaptiveLayout, facingPanes));
   const readingFrameStyle = adaptiveFrameStyle(readableWidth);
   // The raised desk keeps the reader header and progress line, so the way
   // back stays in reach. Only the reading scroll area folds away.
@@ -1050,7 +1055,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
 
   // The target placement, not the one-commit journal handoff, so pairing
   // starts or ends one reflow.
-  const readerLayoutKey = `${readableWidth}:${wantsReflectionFacing ? 'facing' : 'inline'}:${adaptiveLayout.fontScale}:${fontSize}:${user?.readingFont ?? ''}`;
+  const readerLayoutKey = `${readableWidth}:${wantsReflectionFacing ? 'facing' : 'inline'}:${adaptiveLayout.fontScale}:${fontSize}:${bodyExtra}:${user?.readingFont ?? ''}`;
   if (readerLayoutKeyRef.current !== readerLayoutKey) {
     if (readerLayoutKeyRef.current !== '') {
       const started = beginReaderLayoutGeneration({
@@ -2922,7 +2927,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               ref={scrollViewRef}
               style={{ flex: 1 }}
               contentContainerStyle={{
-                paddingHorizontal: READER_PAGE_PADDING,
+                paddingHorizontal: pageSide,
                 paddingTop: readerPageTop(sideRail !== null),
                 paddingBottom: KEYBOARD_CLEARANCE,
               }}
@@ -2945,7 +2950,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               scrollEventThrottle={16}
             >
               {sideRail ? (
-                <View style={{ position: 'absolute', top: Spacing['3'], left: READER_PAGE_PADDING }}>{dayIndicator}</View>
+                <View style={{ position: 'absolute', top: Spacing['3'], left: pageSide }}>{dayIndicator}</View>
               ) : null}
               <View
                 ref={readingContentRef}
@@ -2956,6 +2961,8 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <DevotionalContent
                 day={currentDayData}
                 fontSize={fontSize}
+                bodyExtra={bodyExtra}
+                pageSide={pageSide}
                 isBookmarked={isCurrentDayBookmarked}
                 onToggleBookmark={handleToggleBookmark}
                 bookmarks={bookmarks}
@@ -3141,6 +3148,7 @@ export function ReadingScreen({ hostTab = '(today)' }: { hostTab?: TabGroup } = 
               <PassageUnfolds
                 from={unfolded}
                 readableWidth={readableWidth}
+                pageSide={pageSide}
                 onClosed={closeUnfolded}
                 onOpenBible={openPassage}
                 onMore={openPassageSheet}

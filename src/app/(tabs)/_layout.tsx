@@ -16,6 +16,7 @@ import { useLampStand } from '@/hooks/useLampStand';
 import { foldsSideRail } from '@/lib/side-rail';
 import { useTheme } from '@/lib/theme';
 import { useUIState } from '@/lib/ui-state';
+import { ListeningBar } from '@/components/listening/ListeningBar';
 import { atItsStart, titleForVisibleTab } from '@/lib/visible-tabs';
 import { useUnfoldStore } from '@/lib/store';
 import { COMPANION_FALLBACK_NAME, resolveCompanionDisplayName } from '@/lib/support-clarity';
@@ -206,6 +207,7 @@ export default function TabLayout() {
         />
       </Tabs>
       <NoteDraftDock />
+      <ListeningBar />
       <WelcomeBack />
     </View>
   );

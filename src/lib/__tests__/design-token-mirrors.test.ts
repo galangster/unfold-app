@@ -17,7 +17,7 @@ const rgb = (hex: string) => {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255].join(',');
 };
 
-const WIDGETS = ['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard', 'UnfoldVerse'];
+const WIDGETS = ['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard', 'UnfoldVerse', 'UnfoldPrayers'];
 
 describe('bun run sync:tokens', () => {
   const now = { dark: DarkColors, light: LightColors, accents: ACCENT_THEMES };

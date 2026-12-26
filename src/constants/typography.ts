@@ -219,7 +219,7 @@ export const InText = {
  * where the space is tighter. 0 means no limit, for a page that reflows.
  */
 export const TextCap = {
-  /** Drawn text, such as the letters on a cover. */
+  /** Drawn text, such as the letters on a cover, and a page with no room left for more. */
   fixed: 1,
   /** A label in a card that cannot get taller. */
   label: 1.14,

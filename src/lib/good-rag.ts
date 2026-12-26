@@ -8,7 +8,11 @@ export function wrapEnding(html: string): string {
   return html.slice(0, start) + tail;
 }
 
+// iOS enlarges long lines on a wide page by itself but passes over inline
+// blocks, which left the last two words of every paragraph smaller. The page
+// says its own sizes.
 export const readingWrapCSS = `
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   p, li, blockquote, .pull-quote { text-wrap: pretty; overflow-wrap: anywhere; widows: 2; orphans: 2; }
   h1, h2, h3, .section-header, .pull-quote { text-wrap: balance; }
   .word-pair { display: inline-block; max-width: 100%; text-wrap: wrap; }
