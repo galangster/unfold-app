@@ -15,7 +15,6 @@ animationChain.duration = jest.fn(() => animationChain);
 animationChain.delay = jest.fn(() => animationChain);
 animationChain.easing = jest.fn(() => animationChain);
 
-jest.mock('@/components/FeelingDoor', () => ({ FeelingDoor: 'FeelingDoor' }));
 jest.mock('react-native-reanimated', () => {
   const { View, Text } = require('react-native');
   return {
@@ -305,17 +304,33 @@ describe('DevotionalCard journey-complete next steps', () => {
     expect(tree.root.findAllByProps({ accessibilityLabel: '1 of 1 day complete.' }).length).toBeGreaterThan(0);
   });
 
-  it('ends with "How are you?"', () => {
-    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} />);
-    expect(tree.root.findAllByType('FeelingDoor' as any)).toHaveLength(1);
+  /** What the sky is given to hold: its land. */
+  const landIn = (tree: ReturnType<typeof renderInAct>) => tree.root.findByType(DaySky).props.children.props.children.props;
+
+  it('keeps the last land as the sunrise left it on the day the series is finished', () => {
+    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} seriesId="series" totalDays={3} readDays={[1, 2, 3]} />);
+    expect(landIn(tree)).toMatchObject({ name: landFor('series', 3), still: false, quiet: false });
   });
 
-  /** What the sky is given to hold: its land. */
-  const landIn = (tree: ReturnType<typeof renderInAct>) => tree.root.findByType(DaySky).props.children.props;
+  it('brings up the land of a day still to be read once the page stands, with its sun still under the horizon', () => {
+    jest.useFakeTimers();
+    try {
+      const state: DevotionalCardState = { type: 'unread', dayData: makeDayData({ dayNumber: 4 }), seriesTitle: 'Faith Foundations', totalDays: 7, daysCompleted: 3, progress: 43, dayLabel: 'Today', onContinue: jest.fn() } as never;
+      const tree = renderInAct(<DevotionalCard state={state} seriesId="series" totalDays={7} readDays={[1, 2, 3]} />);
+      const sky = () => tree.root.findByType(DaySky).props;
+      expect(sky().children).toBeNull();
+      expect(sky().open).toBe(true);
+      act(() => { jest.advanceTimersByTime(400); });
+      expect(landIn(tree)).toMatchObject({ name: landFor('series', 4), waiting: true, still: false, quiet: false });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
-  it('keeps the last land, still, on the day the series is finished', () => {
-    const tree = renderInAct(<DevotionalCard state={journeyCompleteState()} seriesId="series" totalDays={3} readDays={[1, 2, 3]} />);
-    expect(landIn(tree)).toMatchObject({ name: landFor('series', 3), still: true, quiet: true });
+  it('keeps the land as the sunrise left it once the day is read', () => {
+    const state = makeCompleteTodayState({ reflectionStatus: 'complete' });
+    const tree = renderInAct(<DevotionalCard state={state} seriesId="series" totalDays={7} readDays={[state.dayData.dayNumber]} />);
+    expect(landIn(tree)).toMatchObject({ name: landFor('series', state.dayData.dayNumber), waiting: false, still: false, quiet: false });
   });
 
   it('stands the picture over another moving land each day after that', () => {
@@ -582,16 +597,6 @@ describe('DevotionalCard journey-complete next steps', () => {
     expect(tree.root.findAll((node: any) => node.props.testID === 'home-reflect-composer')).toHaveLength(0);
     expect(tree.root.findByProps({ testID: 'home-devotional-cta' })).toBeTruthy();
     expect(findByLabel(tree, "Reflect on today's reading").length).toBeGreaterThan(0);
-  });
-
-  it('leads to "How are you?" only once the day is read and nothing is left to write', () => {
-    const doors = (state: DevotionalCardState) =>
-      renderInAct(<DevotionalCard state={state} />).root.findAllByType('FeelingDoor' as any).length;
-
-    expect(doors(makeCompleteTodayState({ reflectionStatus: 'complete' }))).toBe(1);
-    expect(doors(makeTomorrowLockedState({ completedDayData: null }))).toBe(1);
-    expect(doors(makeCompleteTodayState({ reflectionStatus: 'empty' }))).toBe(0);
-    expect(doors(makeCompleteTodayState({ reflectionStatus: 'started' }))).toBe(0);
   });
 
   it('autosaves the typed draft after the debounce/maxWait window elapses', () => {
@@ -1427,7 +1432,6 @@ describe('DevotionalCard meaningful motion', () => {
     const tree = renderInAct(<DevotionalCard state={makeUnreadState()} />);
     const cta = tree.root.findAllByProps({ testID: 'home-devotional-cta' })[0];
     expect(cta.props).toMatchObject({ variant: 'primary', size: 'lg', lit: true, fullWidth: true });
-    expect(tree.root.findAllByType('FeelingDoor' as any)).toHaveLength(0);
     expect(findByLabel(tree, "Reflect on today's reading")).toHaveLength(0);
   });
 

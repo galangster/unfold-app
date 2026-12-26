@@ -131,7 +131,7 @@ import { getTodayStackSwipeDismissal, hasTodayStackHorizontalIntent } from '@/li
 function fixtureCard(overrides: Partial<TodayCardStackCard> = {}): TodayCardStackCard {
   return {
     id: 'resume-card',
-    kind: 'resume',
+    kind: 'midday',
     priority: 100,
     eyebrow: 'Resume',
     title: 'Return to today’s reading',
@@ -174,9 +174,9 @@ describe('today-card-stack helper', () => {
   it('orders cards by priority while keeping ties stable', () => {
     const ordered = orderTodayStackCards([
       fixtureCard({ id: 'low', kind: 'bridge', priority: 1 }),
-      fixtureCard({ id: 'high-a', kind: 'resume', priority: 10 }),
+      fixtureCard({ id: 'high-a', kind: 'midday', priority: 10 }),
       fixtureCard({ id: 'high-b', kind: 'midday', priority: 10 }),
-      fixtureCard({ id: '', kind: 'evening', priority: 999 }),
+      fixtureCard({ id: '', kind: 'bridge', priority: 999 }),
     ]);
 
     expect(ordered.map((card) => card.id)).toEqual(['high-a', 'high-b', 'low']);
@@ -184,7 +184,7 @@ describe('today-card-stack helper', () => {
 
   it('models top card, total count, and visible back card count', () => {
     const model = buildTodayCardStackModel([
-      fixtureCard({ id: 'resume', kind: 'resume', priority: 90 }),
+      fixtureCard({ id: 'resume', kind: 'midday', priority: 90 }),
       fixtureCard({ id: 'midday', kind: 'midday', priority: 70 }),
       fixtureCard({ id: 'bridge', kind: 'bridge', priority: 40 }),
       fixtureCard({ id: 'premium', kind: 'premium-nudge', priority: 5 }),
@@ -264,7 +264,7 @@ describe('TodayCardStack fixture shell', () => {
         colors={mockTestColors}
         cards={[
           fixtureCard({ id: 'bridge', kind: 'bridge', priority: 40, title: 'Bridge note' }),
-          fixtureCard({ id: 'resume', kind: 'resume', priority: 100, title: 'Resume reading' }),
+          fixtureCard({ id: 'resume', kind: 'midday', priority: 100, title: 'Resume reading' }),
           fixtureCard({ id: 'premium', kind: 'premium-nudge', priority: 5, title: 'Premium path' }),
         ]}
       />,
@@ -321,7 +321,7 @@ describe('TodayCardStack fixture shell', () => {
         colors={mockTestColors}
         reducedMotionOverride
         cards={[
-          fixtureCard({ id: 'resume', kind: 'resume', priority: 100 }),
+          fixtureCard({ id: 'resume', kind: 'midday', priority: 100 }),
           fixtureCard({ id: 'midday', kind: 'midday', priority: 80 }),
         ]}
       />,
