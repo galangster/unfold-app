@@ -42,7 +42,8 @@ float day_z(float day) { return u_near + (0.9 - u_near) * (day < 1.0 ? 0.12993 *
 // The top of one of the six rows of hills, the furthest first.
 float ridge(float x, float i) {
   float d = i / 5.0;
-  float v = abs(x);
+  // Past a phone's width the sides stop climbing, so a wide page never cuts them off flat.
+  float v = min(abs(x), 1.0) + 0.18 * (1.0 - exp(-max(abs(x) - 1.0, 0.0) / 0.18));
   float roll = sin(x * (2.1 + d * 0.9) + i * 1.7 + u_t * 0.05) * 0.5 + sin(x * (4.6 - d) - i * 0.9) * 0.24;
   float s1 = 1.0 - abs(fract(x * (0.56 + 0.13 * i) + i * 0.37 + 0.13) * 2.0 - 1.0);
   float s2 = 1.0 - abs(fract(x * (1.7 + 0.21 * i) + i * 0.61) * 2.0 - 1.0);
