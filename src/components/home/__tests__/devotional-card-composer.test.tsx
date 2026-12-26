@@ -146,7 +146,7 @@ const mockStoreState: MockStoreState = {
 
 const mockFlushStore = jest.fn();
 jest.mock('@/lib/store', () => ({
-  flushUnfoldStorePersist: () => mockFlushStore(),
+  flushUnfoldStoreOnLeaving: () => mockFlushStore(),
   useUnfoldStore: (selector: (state: typeof mockStoreState) => unknown) => selector(mockStoreState),
 }));
 

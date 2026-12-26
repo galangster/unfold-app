@@ -33,6 +33,38 @@ describe('createDebouncedJSONStorage (WR-23)', () => {
     jest.useRealTimers();
   });
 
+  it('reports a save on its own time that failed, and keeps the value for the next one', () => {
+    const { inner, data } = makeInner();
+    const onSaveFailed = jest.fn();
+    const storage = createDebouncedJSONStorage<Stored>(inner, { onSaveFailed });
+    jest.mocked(inner.setItem).mockImplementationOnce(() => { throw new Error('full'); });
+    storage.setItem('k', value({ count: 1 }));
+    expect(() => jest.advanceTimersByTime(STORE_PERSIST_DEBOUNCE_MS)).not.toThrow();
+    expect(onSaveFailed).toHaveBeenCalledTimes(1);
+    expect(storage.flushPendingWrites()).toBe(true);
+    expect(JSON.parse(data.get('k')!)).toEqual(value({ count: 1 }));
+  });
+
+  it.each(['throws', 'rejects'])('never saves an older value again that %s behind a newer one', async (how) => {
+    const data = new Map<string, string>();
+    let letFirstEnd = () => {};
+    const setItem = jest.fn((name: string, text: string): Promise<void> => { data.set(name, text); return Promise.resolve(); })
+      .mockImplementationOnce(() => new Promise<void>((resolve) => { letFirstEnd = resolve; }))
+      .mockImplementationOnce(() => {
+        if (how === 'throws') throw new Error('full');
+        return Promise.reject(new Error('full'));
+      });
+    const storage = createDebouncedJSONStorage<Stored>({ getItem: () => null, setItem, removeItem: () => {} });
+    for (const count of [1, 2, 3]) {
+      storage.setItem('k', value({ count }));
+      storage.flushPendingWrites();
+    }
+    letFirstEnd();
+    await storage.flushPendingWritesAsync();
+    expect(storage.hasPendingWrites()).toBe(false);
+    expect(JSON.parse(data.get('k')!)).toEqual(value({ count: 3 }));
+  });
+
   it('coalesces a burst of writes into one serialization of the last value', () => {
     const { inner, data } = makeInner();
     const storage = createDebouncedJSONStorage<Stored>(inner);

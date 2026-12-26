@@ -42,7 +42,7 @@ import { CrisisResourcesCard } from '@/components/journal/CrisisResourcesCard';
 import { useCrisisMentions } from '@/hooks/useCrisisMentions';
 import { namesCrisis } from '@/lib/crisis-words';
 import { useTheme } from '@/lib/theme';
-import { flushUnfoldStorePersist, useUnfoldStore, JournalMode, SoapResponses } from '@/lib/store';
+import { flushUnfoldStoreOnLeaving, useUnfoldStore, JournalMode, SoapResponses } from '@/lib/store';
 import { followSetupReading } from '@/lib/followed-reading';
 import { isLockedNow } from '@/lib/journal-lock';
 import { isOnline } from '@/lib/network-error-handler';
@@ -530,7 +530,7 @@ function WritingPage({ hostTab }: { hostTab?: TabGroup }) {
       // The store registered its own persist flush at module load, so it ran
       // BEFORE this one; the writes just made above would otherwise sit in the
       // 1000 ms coalescing window (WR-23) and die with a force-kill.
-      flushUnfoldStorePersist();
+      flushUnfoldStoreOnLeaving();
     });
 
     return () => subscription.remove();

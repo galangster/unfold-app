@@ -623,7 +623,7 @@ export function rotateDeviceId(): string {
 /**
  * Zustand-compatible storage adapter using MMKV.
  */
-export const mmkvStorage: StateStorage = {
+export const mmkvStorage: StateStorage & { contains: (name: string) => boolean } = {
   getItem: (name: string): string | null => {
     return mmkv.getString(name) ?? null;
   },
@@ -635,6 +635,9 @@ export const mmkvStorage: StateStorage = {
   removeItem: (name: string): void => {
     mmkv.delete(name);
   },
+
+  /** Whether there is a value, without the cost of reading it. */
+  contains: (name: string): boolean => mmkv.contains(name),
 };
 
 /**

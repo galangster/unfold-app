@@ -77,7 +77,7 @@ import { cacheDirectory, deleteAsync, documentDirectory, readDirectoryAsync } fr
 // RS13-1: import the canonical keys — don't repeat the string literals here.
 import { OUTBOX_KEY } from '@/lib/sync-outbox';
 import { DEVOTIONAL_PULL_CURSOR_KEY } from '@/lib/devotional-pull-cursor';
-import { DAMAGED_LIBRARY_KEY } from '@/lib/damaged-library';
+import { DAMAGED_LIBRARY_KEY, LIBRARY_CHANGES_KEY } from '@/lib/damaged-library';
 import { LAST_PULLED_AT_KEY } from '@/lib/full-sync-pull';
 import { USER_PROFILE_CONFLICT_KEY } from '@/lib/user-profile-sync';
 import {
@@ -136,6 +136,7 @@ export const FULL_RESET_MMKV_KEYS: readonly string[] = [
   LISTENING_STORAGE_KEY,
   FEATURE_ANNOUNCEMENTS_KEY,
   'unfold-storage',
+  LIBRARY_CHANGES_KEY,
   'unfold-companion-chat',
   COMPANION_LOOK_STORAGE_KEY,
   '@unfold_companion_daily',

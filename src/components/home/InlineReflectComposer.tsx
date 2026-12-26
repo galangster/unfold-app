@@ -15,7 +15,7 @@ import { createAutosaveController, shouldFlushAutosaveOnAppState } from '@/lib/a
 import { dropJournalDraft, keepJournalDraft } from '@/lib/writing-drafts';
 import { reflectionComposerPlaceholder } from '@/constants/daily-copy';
 import { rebaseJournalDraft } from '@/lib/journal-entry-merge';
-import { flushUnfoldStorePersist } from '@/lib/store';
+import { flushUnfoldStoreOnLeaving } from '@/lib/store';
 import { copyVariationFor } from '@/lib/copy-variation';
 import {
   captureSyncSession,
@@ -142,7 +142,7 @@ export function InlineReflectComposer({
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (!shouldFlushAutosaveOnAppState(nextState)) return;
       // The store's own flush ran before this one, so write these words out too.
-      if (autosave.flush()) flushUnfoldStorePersist();
+      if (autosave.flush()) flushUnfoldStoreOnLeaving();
     });
     return () => subscription.remove();
   }, [autosave]);

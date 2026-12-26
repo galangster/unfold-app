@@ -401,7 +401,10 @@ describe('full user-data sync', () => {
 
   it('keeps the old cursor when a reset begins while the pulled rows are written', async () => {
     mmkvStorage.setItem(LAST_PULLED_AT_KEY, '2026-07-01T11:00:00.000Z');
-    serveSync({ pull: () => ({ timestamp: '2026-07-01T12:00:00.000Z', changes: {} }) });
+    serveSync({ pull: () => ({ timestamp: '2026-07-01T12:00:00.000Z', changes: { notes: [{
+      id: 'pulled-note', updatedAt: '2026-07-01T11:30:00.000Z', deleted: false,
+      data: { title: 'Pulled', content: '<p>Words</p>', category: 'general', createdAt: '2026-07-01T11:30:00.000Z' },
+    }] } }) });
     const write = jest.mocked(mmkvStorage.setItem).getMockImplementation()!;
     let resetToken: number | undefined;
     jest.mocked(mmkvStorage.setItem).mockImplementation((key: string, value: string) => {

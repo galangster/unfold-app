@@ -64,6 +64,17 @@ describe('a saved library that cannot be read', () => {
     expect(mockDisk.get('unfold-storage-damaged')).toBe(damaged);
   });
 
+  it('keeps the changes saved since beside the damaged copy', async () => {
+    await launchWith(null);
+    mockDisk.set(LIBRARY, '{"state":');
+    mockDisk.set('unfold-storage-changes', '{"for":"x"}');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { setDamagedLibraryAside } = require('../damaged-library') as typeof import('../damaged-library');
+    setDamagedLibraryAside(LIBRARY);
+
+    expect(mockDisk.get('unfold-storage-damaged')).toBe('{"state":\n{"for":"x"}');
+  });
+
   it('still recovers when the disk is too full for the copy', async () => {
     mockFailWritesTo = 'unfold-storage-damaged';
     const store = await launchWith('{"state":');

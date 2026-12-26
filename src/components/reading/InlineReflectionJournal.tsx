@@ -16,7 +16,7 @@ import { Corner } from '@/constants/radius';
 import { Spacing, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { beat, Delay, stagger } from '@/constants/animations';
 import {
-  flushUnfoldStorePersist,
+  flushUnfoldStoreOnLeaving,
   flushUnfoldStorePersistAsync,
   useUnfoldStore,
   FontSize,
@@ -650,7 +650,7 @@ export function InlineReflectionJournal({
         autoSaveControllerRef.current?.flush();
         // The store's persist flush (registered at module load) ran before
         // this one, so land the response just written (WR-23 debounce).
-        flushUnfoldStorePersist();
+        flushUnfoldStoreOnLeaving();
       }
     });
 
