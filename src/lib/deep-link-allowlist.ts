@@ -16,7 +16,8 @@
  *     emit `unfold://(tabs)/(today)` via widgetURL. "The lamp" (UnfoldStreak)
  *     also links to the roots of the Bible, Companion, Journal and Devotional
  *     tabs, to the reader (src/lib/widget-lamp.ts), and to `unfold://` until
- *     the reader is through the welcome.
+ *     the reader is through the welcome. "Prayer lights" (UnfoldPrayers) links
+ *     to the wall of prayers, which is behind the Journal lock, or to `unfold://`.
  *   - Notification taps never travel as URLs (expo-notifications response
  *     listener → router.replace in src/lib/push-notification-helpers.ts), so
  *     they bypass this layer entirely.

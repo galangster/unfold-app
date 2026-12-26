@@ -89,6 +89,13 @@ describe('deep-link allowlist — legitimate producers', () => {
     for (const url of urls) expect(resolveExternalDeepLink(url)).toMatchObject({ allowed: true });
   });
 
+  it('opens the wall of prayers, and no single prayer', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../../widgets/ios/UnfoldPrayers.tsx'), 'utf-8');
+    expect([...source.matchAll(/'(unfold:[^']*)'/g)].map(([, url]) => url)).toEqual(['unfold://(tabs)/(journal)/prayers', 'unfold://']);
+    expectAllowed('unfold://(tabs)/(journal)/prayers', '/prayers');
+    expectRejected('unfold://(tabs)/(journal)/prayers?id=p1', 'unknown-param');
+  });
+
   it('does not collapse private group-only tab routes into the public root', () => {
     for (const url of [
       'unfold://(tabs)',

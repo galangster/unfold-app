@@ -28,6 +28,19 @@ jest.mock('@/widgets/ios/UnfoldDashboard', () => ({
   },
 }));
 const mockHeart = jest.fn((): object => jest.requireActual('@/lib/widget-heart').heartProps('BSB', undefined));
+jest.mock('@/widgets/ios/UnfoldPrayers', () => ({
+  __esModule: true,
+  default: { updateTimeline: jest.fn(), getTimeline: jest.fn(async () => []) },
+}));
+const mockLock = { enabled: false };
+jest.mock('@/lib/journal-lock', () => ({ useJournalLock: { getState: () => mockLock } }));
+const mockPrayed: Record<string, string[]> = {};
+jest.mock('@/lib/prayed-today', () => ({
+  prayerDay: jest.requireActual('@/lib/prayed-today').prayerDay,
+  forgetPrayed: () => Object.keys(mockPrayed).forEach((day) => delete mockPrayed[day]),
+  prayedOn: (day: string) => mockPrayed[day] ?? [],
+  markPrayed: (id: string, day: string) => { mockPrayed[day] = [...new Set([...(mockPrayed[day] ?? []), id])]; },
+}));
 jest.mock('@/widgets/ios/UnfoldVerse', () => ({
   __esModule: true,
   default: { updateTimeline: jest.fn() },
@@ -73,7 +86,7 @@ jest.mock('@/lib/store', () => ({
 }));
 
 // ── Imports AFTER all mocks ───────────────────────────────────────────────────
-import { syncWidgets, clearWidgets, resetWidgetSyncFingerprintForTesting } from '@/lib/widget-bridge';
+import { syncPrayerLights, syncWidgets, clearWidgets, resetWidgetSyncFingerprintForTesting } from '@/lib/widget-bridge';
 import { setDayWords } from '@/lib/day-words';
 import { heartProps } from '@/lib/widget-heart';
 import { loadDayWords } from '@/lib/load-day-words';
@@ -82,6 +95,7 @@ import UnfoldStreakDefault from '@/widgets/ios/UnfoldStreak';
 import UnfoldTodayDefault from '@/widgets/ios/UnfoldToday';
 import UnfoldDashboardDefault from '@/widgets/ios/UnfoldDashboard';
 import UnfoldVerseDefault from '@/widgets/ios/UnfoldVerse';
+import UnfoldPrayersDefault from '@/widgets/ios/UnfoldPrayers';
 
 // Access mock functions from the already-mocked modules
 function updateTimelineMocks(): jest.Mock[] {
@@ -493,6 +507,86 @@ describe('The lamp', () => {
     expect(JSON.stringify(lamp.mock.calls)).not.toContain('null');
     syncWidgets();
     expect(sent()[1]).toMatchObject({ canOpen: true, leftOff: { chapter: 'Psalm 23' } });
+  });
+});
+
+describe('Prayer lights', () => {
+  const widget = UnfoldPrayersDefault as unknown as { updateTimeline: jest.Mock; getTimeline: jest.Mock };
+  const sent = () => widget.updateTimeline.mock.calls.map(([entries]) => entries[0].props);
+  const entries = [{ id: 'e1', devotionalId: 'd1', dayNumber: 1, prayerRequests: [
+    { id: 'p1', text: 'Mom', isAnswered: false, createdAt: '2026-10-02T10:00:00Z' },
+    { id: 'p2', text: 'Work', isAnswered: false, createdAt: '2026-10-01T10:00:00Z' },
+  ] }];
+  const stored = (props: object) => widget.getTimeline.mockResolvedValue([{ props }]);
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 7, 14, 0) });
+    Object.assign(mockStoreState, { journalEntries: entries, user: { readingDuration: 5, hasCompletedOnboarding: true } });
+    Object.keys(mockPrayed).forEach((day) => delete mockPrayed[day]);
+    mockLock.enabled = false;
+    widget.updateTimeline.mockReset();
+    widget.getTimeline.mockResolvedValue([]);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    Object.assign(mockStoreState, { journalEntries: undefined });
+  });
+
+  it('hands a touched lamp to the app, on the day it was touched, and leaves the widget alone', async () => {
+    await syncPrayerLights();
+    const [first] = sent();
+    stored({ prayed: ['p1'], prayedOn: '2026-10-07', lights: first.lights, canOpen: true });
+    await syncPrayerLights();
+    expect(mockPrayed).toEqual({ '2026-10-07': ['p1'] });
+    expect(sent()).toHaveLength(1);
+    stored({ ...first, prayed: ['p2'], prayedOn: '2026-10-06' });
+    await syncPrayerLights();
+    expect(mockPrayed['2026-10-06']).toEqual(['p2']);
+    expect(sent()[1].prayed).toEqual(['p1']);
+  });
+
+  it('brightens a lamp that was prayed for in the app, and keeps the one touched on the widget', async () => {
+    mockPrayed['2026-10-07'] = ['p2'];
+    stored({ lights: [], canOpen: true, prayed: ['p1'], prayedOn: '2026-10-07' });
+    await syncPrayerLights();
+    expect(sent()[0]).toMatchObject({ prayedOn: '2026-10-07', prayed: ['p2', 'p1'] });
+  });
+
+  it('takes the words off the widget when the journal gets a lock', async () => {
+    await syncPrayerLights();
+    stored(sent()[0]);
+    mockLock.enabled = true;
+    await syncPrayerLights();
+    expect(sent()[1].lights.map(({ words }: { words: string }) => words)).toEqual(['', '']);
+    expect(JSON.stringify(sent()[1])).not.toContain('Mom');
+  });
+
+  it('is emptied at a full reset, also when another widget fails, and sends no null', async () => {
+    updateTimelineMocks()[0].mockImplementationOnce(() => { throw new Error('no widget extension'); });
+    clearWidgets();
+    expect(sent()).toEqual([{ lights: [], canOpen: false }]);
+    await syncPrayerLights();
+    expect(JSON.stringify(widget.updateTimeline.mock.calls)).not.toContain('null');
+  });
+
+  it('leaves nothing of what was touched on it after a full reset', async () => {
+    stored({ lights: [], canOpen: true, prayed: ['p1'], prayedOn: '2026-10-07' });
+    await syncPrayerLights();
+    clearWidgets();
+    expect(mockPrayed).toEqual({});
+  });
+
+  it('takes the words away behind a lock even when it cannot be read', async () => {
+    mockLock.enabled = true;
+    widget.getTimeline.mockRejectedValueOnce(new Error('no app group'));
+    await syncPrayerLights();
+    expect(sent()).toHaveLength(1);
+    expect(JSON.stringify(sent())).not.toContain('Mom');
+  });
+
+  it('is non-fatal when the widget cannot be read', async () => {
+    widget.getTimeline.mockRejectedValueOnce(new Error('no app group'));
+    await expect(syncPrayerLights()).resolves.toBeUndefined();
+    expect(sent()).toEqual([]);
   });
 });
 
