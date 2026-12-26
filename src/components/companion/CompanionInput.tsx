@@ -1,12 +1,13 @@
 /**
- * CompanionInput — pill-shaped input bar with send/stop + voice input.
+ * CompanionInput — the message field: what the companion can do, the words,
+ * the microphone, and one round button that sends or stops.
  *
  * BEHAVIOR:
- *   - Empty field, not streaming → show mic button (STT)
- *   - Text entered, not streaming → show send arrow (accent)
- *   - Streaming → show stop button (neutral: stopping is not an error)
- *   - Multiline: grows up to 5 lines (~120px), then scrolls internally
- *   - Voice recording replaces the entire input bar with waveform UI
+ *   - One line: a pill, with the words in the middle beside the buttons
+ *   - More: the words take the whole width and the buttons their own row below,
+ *     until the field is empty again. The buttons never move under a finger.
+ *   - Past a few lines the words scroll, and soften at the top
+ *   - A recording takes the field's place
  */
 import { memo, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import {
@@ -14,18 +15,27 @@ import {
   View,
   TextInput,
   StyleSheet,
-  Platform,
   Linking,
+  useWindowDimensions,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { AppText as Text } from '@/components/ui/AppText';
-import { ArrowUpIcon, PlusIcon, StopIcon, MicrophoneIcon } from '@/components/icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useAccessibleAnimation } from '@/hooks/useAccessibility';
+import { PlusIcon, MicrophoneIcon } from '@/components/icons';
+import { alpha } from '@/components/ui';
+import { ComposerSendButton } from './ComposerSendButton';
 import { useTheme } from '@/lib/theme';
-import { accentFillInk } from '@/constants/contrast';
-import { Corner, Radius } from '@/constants/radius';
+import { solidOver } from '@/constants/contrast';
+import { Move } from '@/constants/animations';
+import { Tint } from '@/constants/tint';
+import { Corner } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke } from '@/constants/spacing';
 import { PressScale } from '@/components/ui/PressScale';
 import { Button } from '@/components/ui/Button';
 import { VoiceInputBar, type VoiceInputOutcome } from '@/components/VoiceInputBar';
+import { COMPOSER_EDGE, composerMeasures } from '@/lib/companion-composer';
 import { COMPANION_MESSAGE_MAX_CHARS } from '@/lib/companion-limits';
 import { passageOpening } from '@/lib/ask-companion';
 import { companionDraftKey, companionRecordingSlot, holdCompanionDraftForSend, readCompanionDraft, startCompanionRecording, writeCompanionDraft } from '@/lib/companion-drafts';
@@ -35,8 +45,15 @@ import { dayIndexFor } from '@/lib/variation-bag';
 import { useCalendarNow } from '@/hooks/useCalendarNow';
 import { Touch } from '@/lib/haptics';
 import { TextCap, Type } from '@/constants/typography';
+import { CHAT_GUTTER } from '@/lib/companion-layout';
 
 const COMPANION_MESSAGE_COUNTER_THRESHOLD = 3500;
+/** Beside the words where no button stands, in line with the round corners. */
+const WORDS_INSET = Spacing['4'];
+
+/** A long reference would be cut off beside the buttons. The passage itself stands above. */
+const REFERENCE_THAT_FITS = 15;
+const askAbout = (reference: string) => `Ask about ${reference.length <= REFERENCE_THAT_FITS ? reference : 'this passage'}`;
 
 /** Why the last recording ended. One line, cleared by the next try or edit. */
 type VoiceNotice = VoiceInputOutcome | 'denied';
@@ -64,12 +81,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionVisual: {
-    width: Size.small,
-    height: Size.small,
-    borderRadius: Radius.full,
+  bar: {
+    paddingHorizontal: CHAT_GUTTER,
+    paddingVertical: Spacing['2'],
+  },
+  field: {
+    borderWidth: Stroke.line,
+    borderRadius: Corner.fieldRound,
+  },
+  focus: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: Stroke.line,
+    borderRadius: Corner.fieldRound,
+    // Over the field's own line, not inside it.
+    margin: -Stroke.line,
+  },
+  words: { justifyContent: 'center' },
+  input: { ...Type.line.text.base },
+  topEdge: { position: 'absolute', top: 0, left: 0, right: 0, height: Spacing['6'] },
+  actions: {
+    position: 'absolute',
+    bottom: COMPOSER_EDGE,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+  },
+  leading: { left: COMPOSER_EDGE },
+  trailing: { right: COMPOSER_EDGE },
+  counter: {
+    ...Type.line.text.xs,
+    marginRight: Spacing['1.5'],
+    fontVariant: ['tabular-nums'],
   },
 });
 
@@ -90,14 +131,15 @@ interface Props {
   prompt?: string;
   /** Words to put in the field, once for each `at`. */
   putBack?: { text: string; at: number } | null;
-  /** The side rail stands at this bar's edge, so the field keeps clear of it. */
-  besideRail?: boolean;
 }
+
+/** Less is the bounce of a field at rest. */
+const SCROLLED = Spacing['1'];
 
 // Memoized: the companion screen re-renders on every streaming token flush —
 // the input bar's props (stable callbacks + isStreaming/fontScale) only change
 // at stream or text-size boundaries, so the memo skips token-flush rerenders.
-export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId, passageReference, onWritingChange, onOpenActions, prompt, putBack, besideRail = false }: Props) {
+export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isStreaming, fontScale = 1, conversationId, passageReference, onWritingChange, onOpenActions, prompt, putBack }: Props) {
   const { colors, isDark } = useTheme();
   const draftKey = companionDraftKey(conversationId);
   const [shown, setShown] = useState(() => ({ draftKey, text: readCompanionDraft(draftKey) }));
@@ -127,6 +169,27 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
   }, [draftKey]);
   const inputRef = useRef<TextInput>(null);
 
+  const { height: windowHeight } = useWindowDimensions();
+  const measures = composerMeasures(fontScale, windowHeight);
+  // Once the words have wrapped they keep the whole width, or the last word
+  // of a line would send the field back and forth between its two shapes.
+  const [wrappedDraft, setWrappedDraft] = useState<string | null>(null);
+  const wrapped = wrappedDraft === draftKey;
+  if (wrapped && text === '') setWrappedDraft(null);
+  // Words above the first line on show fade out. The true first line never does.
+  const [isScrolled, setIsScrolled] = useState(false);
+  const handleWordsLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+    if (layout.height > measures.wraps) setWrappedDraft(draftKey);
+  };
+
+  const { reducedMotion } = useAccessibleAnimation();
+  const focus = useSharedValue(0);
+  const setFocused = (focused: boolean) => {
+    const target = focused ? 1 : 0;
+    focus.value = reducedMotion ? target : withTiming(target, Move.arrive);
+  };
+  const focusStyle = useAnimatedStyle(() => ({ opacity: focus.value }));
+
   // One placeholder per local day from the bag. The day moves at midnight
   // and on resume, so a tab left mounted overnight shows the next day's.
   const calendarNow = useCalendarNow();
@@ -135,7 +198,7 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     () => companionInputPlaceholder({ seed: copySeed(), dayIndex: placeholderDay }),
     [placeholderDay],
   );
-  const placeholder = prompt ?? (passageReference ? `Ask about ${passageReference}` : dailyPlaceholder);
+  const placeholder = prompt ?? (passageReference ? askAbout(passageReference) : dailyPlaceholder);
 
   useEffect(() => {
     if (!putBack) return;
@@ -215,16 +278,11 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
     setTimeout(() => inputRef.current?.focus(), 100);
   }, [setText, recordingToken]);
 
+  const fieldFill = solidOver(colors.inputBackground, colors.background);
+  const isRecordingShown = isVoiceMode && isRecording;
+
   return (
-    <View
-      style={{
-        backgroundColor: colors.background,
-        borderTopWidth: Stroke.hair,
-        borderTopColor: colors.border,
-        paddingHorizontal: besideRail ? Spacing['4'] : Spacing['2'],
-        paddingVertical: Spacing['2'],
-      }}
-    >
+    <View style={styles.bar}>
       {/* The recording takes the field's place: one place to put words at a time. */}
       {isVoiceMode && (
         <View>
@@ -270,134 +328,119 @@ export const CompanionInput = memo(function CompanionInput({ onSend, onStop, isS
         </View>
       )}
       <View
-        style={{
-          display: isVoiceMode && isRecording ? 'none' : 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.inputBackground,
-          borderWidth: Stroke.line,
-          borderColor: colors.border,
-          // A pill at one line. Fixed, so taller text stays inside the corners.
-          borderRadius: Corner.fieldRound,
-          paddingLeft: onOpenActions ? Spacing['0'] : Spacing['4'],
-          paddingRight: Spacing['0.5'],
-          minHeight: Size.touch,
-        }}
+        // Anywhere in the field starts writing, also between the buttons.
+        onStartShouldSetResponder={() => true}
+        onResponderRelease={() => inputRef.current?.focus()}
+        style={[
+          styles.field,
+          {
+            display: isRecordingShown ? 'none' : 'flex',
+            backgroundColor: colors.inputBackground,
+            borderColor: colors.border,
+          },
+        ]}
       >
-        {onOpenActions && (
-          <PressScale
-            activeOpacity={PressOpacity.default}
-            onPress={() => {
-              Touch.tap();
-              onOpenActions();
-            }}
-            testID="companion-actions-button"
-            // One thing at a time: a reply that is coming in finishes first.
-            disabled={isStreaming}
-            accessibilityState={{ disabled: isStreaming }}
-            accessibilityLabel="What I can do"
-            accessibilityHint="Opens everything your companion can do for you"
-            accessibilityRole="button"
-            style={styles.actionFrame}
-          >
-            <PlusIcon size={IconSize.xl} color={isStreaming ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
-          </PressScale>
-        )}
-        <TextInput
-          ref={inputRef}
-          testID="companion-input"
-          value={text}
-          maxFontSizeMultiplier={Math.min(TextCap.app, Math.max(TextCap.fixed, fontScale))}
-          onChangeText={setText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.textMuted}
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
-          multiline
-          scrollEnabled
-          // No maxLength: voice input appends programmatically and can pass
-          // the cap regardless — the counter + over-limit send guard (which
-          // preserves the draft) are the single enforcement path.
-          textAlignVertical="center"
-          keyboardAppearance={isDark ? 'dark' : 'light'}
-          returnKeyType="default"
-          blurOnSubmit={false}
-          onSubmitEditing={handleSend}
-          style={{
-            flex: 1,
-            ...Type.line.text.base,
-            color: colors.text,
-            // iOS multiline TextInput adds its own top inset; extra padding
-            // plus the old flex-end row sat the placeholder ~8pt low in the
-            // 44pt pill. Center the row and drop iOS padding so empty /
-            // 1-line sit on the mic's optical center. Parent still grows
-            // with the field, so 5-line + counter stay usable.
-            paddingTop: Platform.OS === 'ios' ? 0 : Spacing['2'],
-            paddingBottom: Platform.OS === 'ios' ? 0 : Spacing['2'],
-            maxHeight: 120,
-          }}
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.focus, { borderColor: alpha(colors.accent, Tint.bold) }, focusStyle]}
         />
-
-        {showCharacterCounter && (
-          <Text
-            key={`counter-font-scale-${fontScale}`}
-            style={{
-              ...Type.line.text.xs,
-              color: isOverMessageLimit ? colors.error : colors.textMuted,
-              marginLeft: Spacing['1.5'],
-              minWidth: 74,
-              textAlign: 'right',
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            {`${messageLength.toLocaleString()} / ${COMPANION_MESSAGE_MAX_CHARS.toLocaleString()}`}
-          </Text>
+        {onOpenActions && (
+          <View style={[styles.actions, styles.leading]}>
+            <PressScale
+              activeOpacity={PressOpacity.default}
+              onPress={() => {
+                Touch.tap();
+                onOpenActions();
+              }}
+              testID="companion-actions-button"
+              // One thing at a time: a reply that is coming in finishes first.
+              disabled={isStreaming}
+              accessibilityState={{ disabled: isStreaming }}
+              accessibilityLabel="What I can do"
+              accessibilityHint="Opens everything your companion can do for you"
+              accessibilityRole="button"
+              style={styles.actionFrame}
+            >
+              <PlusIcon size={IconSize.xl} color={isStreaming ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
+            </PressScale>
+          </View>
         )}
+        <View
+          style={[
+            styles.words,
+            wrapped
+              ? { marginHorizontal: WORDS_INSET, marginBottom: Size.touch + COMPOSER_EDGE }
+              : {
+                minHeight: measures.oneLine,
+                marginLeft: onOpenActions ? COMPOSER_EDGE + Size.touch : WORDS_INSET,
+                marginRight: COMPOSER_EDGE + Size.touch * 2,
+              },
+          ]}
+        >
+          <TextInput
+            ref={inputRef}
+            testID="companion-input"
+            value={text}
+            maxFontSizeMultiplier={Math.min(TextCap.app, Math.max(TextCap.fixed, fontScale))}
+            onChangeText={setText}
+            onLayout={handleWordsLayout}
+            onScroll={({ nativeEvent: { contentOffset } }) => setIsScrolled(contentOffset.y > SCROLLED)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            placeholder={placeholder}
+            placeholderTextColor={colors.textMuted}
+            selectionColor={colors.accent}
+            cursorColor={colors.accent}
+            multiline
+            scrollEnabled
+            // No maxLength: voice input appends programmatically and can pass
+            // the cap regardless — the counter + over-limit send guard (which
+            // preserves the draft) are the single enforcement path.
+            textAlignVertical="center"
+            keyboardAppearance={isDark ? 'dark' : 'light'}
+            returnKeyType="default"
+            blurOnSubmit={false}
+            onSubmitEditing={handleSend}
+            style={[
+              styles.input,
+              {
+                color: colors.text,
+                paddingTop: measures.padding,
+                // The buttons' row below brings its own room.
+                paddingBottom: wrapped ? Spacing['1'] : measures.padding,
+                // A placeholder that needs more room ends in an ellipsis and never makes the empty field taller.
+                maxHeight: text === '' ? measures.oneLine : measures.tallest,
+              },
+            ]}
+          />
+          {isScrolled && text !== '' && (
+            <LinearGradient pointerEvents="none" colors={[fieldFill, alpha(fieldFill, 0)]} style={styles.topEdge} />
+          )}
+        </View>
 
-        {/* The mic stays beside send, so a reader can add to what is written. */}
-        {isStreaming ? null : (
+        <View style={[styles.actions, styles.trailing]}>
+          {showCharacterCounter && (
+            <Text
+              key={`counter-font-scale-${fontScale}`}
+              style={[styles.counter, { color: isOverMessageLimit ? colors.error : colors.textMuted }]}
+            >
+              {`${messageLength.toLocaleString()} / ${COMPANION_MESSAGE_MAX_CHARS.toLocaleString()}`}
+            </Text>
+          )}
+          {/* The mic stays beside send, so a reader can add to what is written. */}
           <PressScale
             activeOpacity={PressOpacity.default}
             onPress={handleMicPress}
+            disabled={isStreaming}
+            accessibilityState={{ disabled: isStreaming }}
             accessibilityLabel="Voice input"
             accessibilityRole="button"
             style={styles.actionFrame}
           >
-            <View style={[styles.actionVisual, { backgroundColor: colors.buttonBackground }]}>
-              <MicrophoneIcon size={IconSize.lg} color={colors.textMuted} weight={IconWeight.base} />
-            </View>
+            <MicrophoneIcon size={IconSize.xl} color={isStreaming ? colors.textHint : colors.textMuted} weight={IconWeight.base} />
           </PressScale>
-        )}
-        {isStreaming ? (
-          <PressScale
-            activeOpacity={PressOpacity.default}
-            onPress={handleStop}
-            accessibilityLabel="Stop generating"
-            accessibilityRole="button"
-            style={styles.actionFrame}
-          >
-            <View style={[styles.actionVisual, { backgroundColor: colors.text }]}>
-              <StopIcon size={IconSize.sm} color={colors.background} weight={IconWeight.on} />
-            </View>
-          </PressScale>
-        ) : canSend ? (
-          <PressScale
-            activeOpacity={PressOpacity.default}
-            onPress={handleSend}
-            testID="companion-send"
-            accessibilityLabel="Send message"
-            accessibilityRole="button"
-            style={styles.actionFrame}
-          >
-            <View style={[styles.actionVisual, { backgroundColor: colors.accent }]}>
-              <ArrowUpIcon
-                size={IconSize.lg}
-                color={accentFillInk(colors.accent, colors.contrastText ?? colors.background)}
-                weight={IconWeight.small}
-              />
-            </View>
-          </PressScale>
-        ) : null}
+          <ComposerSendButton canSend={canSend} isStreaming={isStreaming} onSend={handleSend} onStop={handleStop} />
+        </View>
       </View>
     </View>
   );
