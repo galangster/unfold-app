@@ -25,7 +25,7 @@ typography:
 spacing:
   scale: [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 80, 96, 128, 160, 192]
 radii:
-  scale: [0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 999]
+  scale: [0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 26, 999]
 ---
 
 # Unfold Design Context
@@ -215,7 +215,7 @@ Screens ask for a value by what it is for. The size scales below and above only 
 |---|---|
 | Corners | `Corner.card`, `Corner.button`, `Corner.field`, `Corner.sheet` … (`constants/radius`) |
 | A color laid over the page | `alpha(color, Tint.soft)`; `Veil` for how much a surface hides (`constants/tint`) |
-| Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`) |
+| Lines, icon weight, control heights, page margin | `Stroke`, `IconWeight`, `Size`, `Page.gutter` (`constants/spacing`); in the companion chat `CHAT_GUTTER` (`lib/companion-layout`) |
 | What sits on top, how wide it grows, how far a tap reaches | `Layer`, `Measure`, `Reach` (`constants/spacing`) |
 | A mark or drawing held at one strength | `Tint` for a wash, `Veil` for something quieter (`constants/tint`) |
 | Vibration | `Touch.tap()`, `Touch.kept()`, `Touch.lit()` … (`lib/haptics`), see Touch below |
@@ -262,6 +262,7 @@ Source: `src/constants/radius.ts`.
 | `lg` | 16 |
 | `xl` | 20 |
 | `2xl` | 24 |
+| `pill` | 26 |
 | `full` | 999 |
 
 ## Depth

@@ -29,11 +29,12 @@ import {
   SparkleIcon,
 } from '@/components/icons';
 import { useTheme } from '@/lib/theme';
+import { CHAT_GUTTER } from '@/lib/companion-layout';
 import { Tracking } from '@/constants/fonts';
 import { Type } from '@/constants/typography';
 import { Corner } from '@/constants/radius';
 import { Duration, Ease, Delay } from '@/constants/animations';
-import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Page, Gap, Measure } from '@/constants/spacing';
+import { Spacing, PressOpacity, IconSize, IconWeight, Size, Stroke, Gap, Measure } from '@/constants/spacing';
 import { useUnfoldStore } from '@/lib/store';
 import { companionGreeting } from '@/constants/daily-copy';
 import { companionStarters, type StarterKind } from '@/lib/companion-starters';
@@ -168,7 +169,7 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme, faceSize = 0,
         onLayout={measure('page')}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: Page.gutter,
+          paddingHorizontal: CHAT_GUTTER,
           paddingVertical: PADDING,
         }}
         showsVerticalScrollIndicator={false}
@@ -224,12 +225,10 @@ export function CompanionEmptyState({ onSelectStarter, todayTheme, faceSize = 0,
                     minHeight: Size.touch,
                   }}
                 >
-                  <Icon
-                    size={IconSize.xl}
-                    color={colors.accent}
-                    weight={IconWeight.base}
-                    style={{ marginRight: Spacing['3'] }}
-                  />
+                  {/* As wide as the light on the row that leads back to today's reading, so all their words line up. */}
+                  <View style={{ width: IconSize['2xl'], marginRight: Spacing['3'], alignItems: 'center' }}>
+                    <Icon size={IconSize.xl} color={colors.accent} weight={IconWeight.base} />
+                  </View>
                   <Text
                     style={{
                       ...Type.block.text.subhead,

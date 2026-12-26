@@ -36,6 +36,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: jest.requireActual('react-native').View },
+  useAnimatedStyle: (style: () => unknown) => style(),
   Easing: { bezier: () => (value: number) => value, out: (fn: unknown) => fn, in: (fn: unknown) => fn, inOut: (fn: unknown) => fn, cubic: 'cubic' },
   useSharedValue: (value: unknown) => ({ value }),
   withSpring: (value: unknown) => value,
@@ -104,7 +107,7 @@ jest.mock('@/components/companion/StepAside', () => ({ StepAside: ({ children }:
 jest.mock('@/components/companion/CompanionPresence', () => ({ CompanionPresence: ({ children }: { children: unknown }) => children }));
 jest.mock('@/components/companion/CompanionEmptyState', () => ({ CompanionEmptyState: () => null }));
 jest.mock('@/components/companion/ScrollToLatestButton', () => ({ ScrollToLatestButton: () => null }));
-jest.mock('@/components/companion/MessageListTopFade', () => ({ MessageListTopFade: () => null }));
+jest.mock('@/components/companion/MessageListFade', () => ({ MessageListFade: () => null }));
 jest.mock('@/components/companion/UserMessageBubble', () => ({ UserMessageBubble: () => null }));
 jest.mock('@/components/companion/CompanionMessageContent', () => ({
   CompanionMessageContent: ({ message, onRetry }: { message: Message; onRetry?: () => void }) => {
