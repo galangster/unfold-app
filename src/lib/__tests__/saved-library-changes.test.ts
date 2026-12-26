@@ -68,6 +68,32 @@ describe('saving only what changed in the library', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
+  it.each(['a small save', 'a whole save'])('saves the words in the background after %s failed on a full disk', (kind) => {
+    const { disk, app, state } = begun();
+    const last = write(state, 'n3', 'Said once and never again');
+    disk.killAfter(0);
+    app.setItem(WHOLE, at(last));
+    expect(() => (kind === 'a small save' ? app.flushPendingWrites() : app.writeWhole())).toThrow(Killed);
+    expect(app.hasPendingWrites()).toBe(true);
+    disk.killAfter(Number.POSITIVE_INFINITY);
+    app.writeWhole();
+    expect(load(disk)?.state).toEqual(last);
+    expect(loadWithOldApp(disk).state).toEqual(last);
+  });
+
+  it('does not put a failed save over newer words', () => {
+    const { disk, app, state } = begun();
+    disk.killAfter(0);
+    app.setItem(WHOLE, at(write(state, 'n3', 'First')));
+    expect(() => app.flushPendingWrites()).toThrow(Killed);
+    const newer = write(state, 'n3', 'Second');
+    app.setItem(WHOLE, at(newer));
+    disk.killAfter(Number.POSITIVE_INFINITY);
+    app.flushPendingWrites();
+    app.writeWhole();
+    expect(load(disk)?.state).toEqual(newer);
+  });
+
   it('saves a sentence without writing the library again', () => {
     const { disk, app, state } = begun();
     const next = write(state, 'n7', 'A sentence.');

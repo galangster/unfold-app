@@ -163,6 +163,16 @@ export function createDebouncedJSONStorage<S>(
     return write;
   };
 
+  /** A save that failed, such as on a full disk, waits for the next flush or the background. */
+  const keepIfFailed = <T>(write: { name: string; value: StorageValue<S> }, save: () => T): T => {
+    try {
+      return save();
+    } catch (error) {
+      pending ??= write;
+      throw error;
+    }
+  };
+
   const trackOperation = (operation: Promise<void>): Promise<void> => {
     const tracked = operation.finally(() => {
       if (inFlightOperation === tracked) inFlightOperation = null;
@@ -217,7 +227,7 @@ export function createDebouncedJSONStorage<S>(
       const text = textOfChanges(write);
       if (text !== null) {
         stored = null;
-        inner.setItem(changesKey, text);
+        keepIfFailed(write, () => inner.setItem(changesKey, text));
         stored = asStored(write.name, write.value);
         return null;
       }
@@ -232,7 +242,7 @@ export function createDebouncedJSONStorage<S>(
     return startOperation(() => {
       stored = null;
       whole = null;
-      const result = inner.setItem(write.name, serialized);
+      const result = keepIfFailed(write, () => inner.setItem(write.name, serialized));
       if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
         return Promise.resolve(result).then(() => { stored = written; });
       }
