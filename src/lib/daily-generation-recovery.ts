@@ -25,6 +25,16 @@ export const DAILY_GENERATION_POLL_BACKOFF_MAX_MS = 60_000;
 export const DAILY_GENERATION_FAILED_POLLS_BEFORE_NOTICE = 3;
 /** How long a refused submit waits for the queued read the server needs. */
 export const DAILY_GENERATION_READ_SYNC_TIMEOUT_MS = 5_000;
+/**
+ * Waits before a day the server called not ready is asked for again. Each ask
+ * spends the small daily generation budget, so they grow. The last one repeats.
+ */
+export const DAILY_GENERATION_NOT_READY_DELAYS_MS = [2, 10, 30, 60].map((minutes) => minutes * 60_000);
+/**
+ * After this many automatic asks in vain, the timed checks wait for tomorrow. A
+ * calendar refusal also holds back the asks on a return to the app.
+ */
+export const DAILY_GENERATION_NOT_READY_MAX_ASKS = 8;
 
 export type DailyGenerationRecoveryState =
   | { status: 'idle'; discovered?: true }
@@ -58,7 +68,9 @@ export interface DailyGenerationRecoveryDependencies {
 }
 
 export interface DailyGenerationRecoveryController {
+  /** An automatic check. It respects a recent "not ready" from the server. */
   start: () => Promise<void>;
+  /** The reader's own check. It always asks the server for the day. */
   checkAgain: () => Promise<void>;
   retry: () => Promise<void>;
   setOnline: (online: boolean) => Promise<void>;
@@ -103,6 +115,9 @@ const retryFlights = new Map<string, RetryFlight>();
 const demandFlights = new Map<string, SubmissionFlight>();
 const demandAttempts = new Set<string>();
 const knownJobs = new Map<string, GenerationJobResponse>();
+// Shared by Today and the reader, so moving between them asks nothing twice.
+type NotReadyAnswer = { at: number; until: number; refusals: number; byCalendar: boolean };
+const notReadyAnswers = new Map<string, NotReadyAnswer>();
 
 // A server refusal applies to the series, not just the screen or day that
 // asked. It survives a Today → reader handoff, but never crosses identities.
@@ -196,6 +211,11 @@ function isTransientRequestFailure(error: unknown): boolean {
   return !(error instanceof ApiError) || error.status >= 500;
 }
 
+/** The request said nothing about the day or its job. */
+function isRequestUnanswered(error: unknown): boolean {
+  return isTransientRequestFailure(error) || (error instanceof ApiError && error.status === 429);
+}
+
 function nextPollDelayMs(failedPolls: number): number {
   return Math.min(DAILY_GENERATION_POLL_INTERVAL_MS * 2 ** failedPolls, DAILY_GENERATION_POLL_BACKOFF_MAX_MS);
 }
@@ -214,6 +234,36 @@ function isQueuedReadOf(change: SyncPushChange, devotionalId: string, dayNumber:
     && change.data.devotionalId === devotionalId
     && change.data.dayNumber === dayNumber
     && change.data.isRead === true;
+}
+
+/** A new date on the phone, or a clock set back, makes an old answer worthless. */
+function isAnswerFromToday(answer: NotReadyAnswer, now: number): boolean {
+  return now >= answer.at && new Date(now).toDateString() === new Date(answer.at).toDateString();
+}
+
+/** A new date may open the day, so no wait goes past midnight. */
+function notReadyUntil(refusals: number, now: number): number {
+  const delays = DAILY_GENERATION_NOT_READY_DELAYS_MS;
+  const midnight = new Date(now).setHours(24, 0, 0, 0);
+  if (refusals >= DAILY_GENERATION_NOT_READY_MAX_ASKS) return midnight;
+  return Math.min(now + delays[Math.min(Math.max(refusals, 1), delays.length) - 1], midnight);
+}
+
+/**
+ * Only automatic asks lengthen the wait. A tap leaves the next one where it was.
+ * Once a day was refused, an ask that fails on the way counts like a refusal,
+ * since the server may have charged it to the same budget. It says nothing
+ * about a new date's calendar, though.
+ */
+function rememberNotReady(identityKey: string, error: unknown, now: number, automatic: boolean): void {
+  const last = notReadyAnswers.get(identityKey);
+  const refused = error instanceof ApiError && error.code === 'DAY_NOT_READY';
+  if (!refused && !(last && isRequestUnanswered(error))) return;
+  const byCalendar = refused ? error.reason === 'ahead_of_calendar' : last!.byCalendar && isAnswerFromToday(last!, now);
+  const earlier = last && last.byCalendar === byCalendar && isAnswerFromToday(last, now) ? last : undefined;
+  const refusals = (earlier?.refusals ?? 0) + (automatic ? 1 : 0);
+  const until = !automatic && earlier && earlier.until > now ? earlier.until : notReadyUntil(refusals, now);
+  notReadyAnswers.set(identityKey, { at: now, until, refusals, byCalendar });
 }
 
 function jobMatchesDay(job: GenerationJobResponse, devotionalId: string, dayNumber: number): boolean {
@@ -244,6 +294,9 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
   let checkFlight: Promise<void> | null = null;
   let retryFlight: Promise<void> | null = null;
   let pollToken = 0;
+  let readerAsked = false;
+  // A check the page made by itself later on: the card changes only for news.
+  let quiet = false;
 
   const isCurrentScope = () => access.revision === revision && deps.isSessionCurrent(session);
   const isCurrent = () => !cancelled && isCurrentScope();
@@ -290,15 +343,36 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
 
   const markRequestFailure = (error: unknown, jobId?: string, issuedAt?: number) => {
     if (recordReadOnly(error, issuedAt) || stopFailureRecovery()) return;
+    // A check that never reached an answer leaves the last one standing.
+    if (!jobId && isRequestUnanswered(error)) {
+      if (notReadyAnswers.has(identityKey)) {
+        checkLater();
+        if (quiet) return;
+      }
+    }
     if (!(error instanceof ApiError)) {
       markConnectionLost(jobId);
       return;
     }
     if (error.code === 'DAY_NOT_READY') {
       publish({ status: 'blocked', reason: isWaitingOnRead(error) ? 'read-sync-pending' : 'day-not-ready' });
+      checkLater();
       return;
     }
     publish({ status: 'service-error', ...(jobId ? { jobId } : {}) });
+  };
+
+  // One quiet check while the page stays open. Any other check, going offline
+  // or leaving the page replaces it.
+  const checkLater = () => {
+    const token = ++pollToken;
+    const now = deps.now();
+    const answer = notReadyAnswers.get(identityKey);
+    const today = answer && isAnswerFromToday(answer, now) ? answer : undefined;
+    const until = today && today.until > now ? today.until : notReadyUntil(today?.refusals ?? 0, now);
+    void deps.sleep(until - now).then(() => {
+      if (isCurrent() && online && token === pollToken) void check(true);
+    });
   };
 
   const markInvalid = (jobId: string) => {
@@ -345,9 +419,19 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
     })();
   };
 
-  const issueSubmission = (): SubmissionFlight => ({
+  // The answer is noted once per request, however many pages share it.
+  const issueSubmission = (automatic = !readerAsked): SubmissionFlight => ({
     issuedAt: deps.now(),
-    promise: deps.submitGenerationJob({ devotionalId, dayNumber, jobType: 'day', session }),
+    promise: deps.submitGenerationJob({ devotionalId, dayNumber, jobType: 'day', session }).then(
+      (submitted) => {
+        notReadyAnswers.delete(identityKey);
+        return submitted;
+      },
+      (error: unknown) => {
+        rememberNotReady(identityKey, error, deps.now(), automatic);
+        throw error;
+      },
+    ),
   });
 
   async function demandBatchedJob(job: GenerationJobResponse): Promise<void> {
@@ -392,6 +476,7 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
     }
 
     knownJobs.set(identityKey, job);
+    notReadyAnswers.delete(identityKey);
     if (access.refusal != null && job.status !== 'complete') {
       // A job may still finish. Keep observing without promoting or retrying it.
       showReadOnly();
@@ -447,10 +532,10 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
     markInvalid(job.jobId);
   }
 
-  const submitShared = (): SubmissionFlight => {
+  const submitShared = (automatic: boolean): SubmissionFlight => {
     const existing = submissionFlights.get(identityKey);
     if (existing) return existing;
-    const flight = issueSubmission();
+    const flight = issueSubmission(automatic);
     submissionFlights.set(identityKey, flight);
     void flight.promise.finally(() => {
       if (submissionFlights.get(identityKey) === flight) submissionFlights.delete(identityKey);
@@ -472,7 +557,7 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
       markConnectionLost(currentState.status === 'running' || currentState.status === 'slow' ? currentState.jobId : undefined);
       return;
     }
-    publish({ status: 'checking', operation: 'discover' });
+    if (!quiet) publish({ status: 'checking', operation: 'discover' });
 
     try {
       const discovered = await deps.findDayJob(devotionalId, dayNumber, session);
@@ -532,8 +617,18 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
         return;
       }
 
+      // A read of the day before can land at any moment, so only the calendar's
+      // answer is worth remembering.
+      const answer = notReadyAnswers.get(identityKey);
+      if (answer?.byCalendar && !readerAsked && isAnswerFromToday(answer, deps.now()) && answer.until > deps.now()) {
+        publish({ status: 'blocked', reason: 'day-not-ready' });
+        checkLater();
+        return;
+      }
+
       const queuedRead = readSyncAttempted ? undefined : findQueuedPreviousRead();
-      const submission = submitShared();
+      // The re-check after a saved read belongs to the ask before it.
+      const submission = submitShared(!readerAsked && !readSyncAttempted);
       try {
         const submitted = await submission.promise;
         if (!isCurrent()) return;
@@ -586,15 +681,29 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
     }
   };
 
-  const checkAgain = (): Promise<void> => {
+  function check(later = false): Promise<void> {
     if (checkFlight) return checkFlight;
     pollToken += 1;
+    quiet = later;
     const flight = discover();
     checkFlight = flight;
     void flight.finally(() => {
-      if (checkFlight === flight) checkFlight = null;
+      if (checkFlight !== flight) return;
+      checkFlight = null;
+      readerAsked = false;
+      quiet = false;
     }).catch(() => undefined);
     return flight;
+  }
+
+  const checkAgain = (): Promise<void> => {
+    // Also turns an automatic check already on its way into the reader's own.
+    readerAsked = true;
+    if (checkFlight && quiet) {
+      quiet = false;
+      publish({ status: 'checking', operation: 'discover' });
+    }
+    return check();
   };
 
   const retry = (): Promise<void> => {
@@ -651,7 +760,7 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
   };
 
   return {
-    start: checkAgain,
+    start: () => check(),
     checkAgain,
     retry,
     setOnline: async (nextOnline) => {
@@ -661,7 +770,7 @@ export function createDailyGenerationRecovery(options: ControllerOptions): Daily
         pollToken += 1;
         markConnectionLost(currentState.status === 'running' || currentState.status === 'slow' ? currentState.jobId : undefined);
       } else if (reconnected) {
-        await checkAgain();
+        await check();
       }
     },
     cancel: () => {
@@ -677,6 +786,7 @@ export function resetDailyGenerationRecoveryForTesting(): void {
   demandFlights.clear();
   demandAttempts.clear();
   knownJobs.clear();
+  notReadyAnswers.clear();
   seriesAccess.clear();
   accessListeners.clear();
 }

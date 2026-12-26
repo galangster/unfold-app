@@ -24,9 +24,9 @@ jest.mock('@react-native-community/netinfo', () => ({
 
 jest.mock('@/lib/generation-api', () => ({
   ApiError: class ApiError extends Error {
-    constructor(message: string, status: number, code: string) {
+    constructor(message: string, status: number, code: string, _jobId?: string, reason?: string) {
       super(message);
-      Object.assign(this, { status, code });
+      Object.assign(this, { status, code, reason });
     }
   },
   findDayJob: (...args: unknown[]) => mockFindDayJob(...args),
@@ -375,6 +375,29 @@ describe('useGeneratedDayWatch', () => {
       await Promise.resolve();
     });
     expect(mockFindDayJob).toHaveBeenCalledTimes(3);
+    act(() => tree?.unmount());
+  });
+
+  it('does not submit again on a return while the server’s not-ready answer is fresh', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 6, 13, 0, 0, 30) });
+    mockFindDayJob.mockResolvedValue(null);
+    mockSubmitGenerationJob.mockRejectedValue(
+      new ApiError("Day 2 isn't ready yet.", 425, 'DAY_NOT_READY', undefined, 'ahead_of_calendar'),
+    );
+    const onValue = jest.fn();
+    let tree: { unmount: () => void } | undefined;
+    await act(async () => { tree = renderer.create(<Probe onDay={jest.fn()} onValue={onValue} />); });
+    expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
+
+    for (let i = 0; i < 2; i += 1) {
+      await act(async () => {
+        jest.advanceTimersByTime(11_000);
+        mockOnAppState?.('active');
+      });
+    }
+
+    expect(mockFindDayJob.mock.calls.length).toBeGreaterThan(1);
+    expect(mockSubmitGenerationJob).toHaveBeenCalledTimes(1);
     act(() => tree?.unmount());
   });
 
