@@ -108,6 +108,14 @@ it('offers the series when a late sync brings it, then restores the reader as th
   expect(result.current).toBeNull();
 });
 
+it('offers the series when a later sync brings only the profile', () => {
+  const { result } = renderHook(() => useReturningReader());
+  act(() => applyPulledUserData(pulled(null)));
+  expect(result.current).toBeNull();
+  act(() => applyPulledUserData(pulled()));
+  expect(result.current).toMatchObject({ name: 'Sam', series: { id: 'd1' } });
+});
+
 it('brings back the choice about news, and leaves it unmade where there was none', () => {
   const restored = (settings: object) => {
     act(() => applyPulledUserData(pulled({ ...profile, settings: { ...profile.settings, ...settings } })));

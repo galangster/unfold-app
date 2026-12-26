@@ -245,7 +245,22 @@ describe('saving only what changed in the library', () => {
     old.setItem(WHOLE, at(written));
     old.flushPendingWrites();
 
-    expect(load(disk)).toEqual(at(written));
+    const onLost = jest.fn();
+    expect(load(disk, onLost)).toEqual(at(written));
+    // What only the changes held has to come from the server.
+    expect(onLost).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the library when reading the changes throws', () => {
+    const { disk, app, state } = begun();
+    app.setItem(WHOLE, at(write(state, 'n1', 'Lost.')));
+    app.flushPendingWrites();
+    const { getItem } = disk.storage;
+    disk.storage.getItem = (key) => { if (key === CHANGES) throw new Error('native'); return getItem(key); };
+
+    const onLost = jest.fn();
+    expect(load(disk, onLost)).toEqual(at(state));
+    expect(onLost).toHaveBeenCalledTimes(1);
   });
 
   it('opens the library and says so when the changes cannot be read', () => {

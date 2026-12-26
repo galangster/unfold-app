@@ -24,7 +24,8 @@
  * A state with all the same parts as the one in storage needs no write: opening
  * the app, or changing only what isn't saved, writes nothing. Store updates
  * replace what they change, so the same objects mean the same library. A saved
- * list changed in place would go unsaved; development builds and tests throw on it.
+ * list changed in place would go unsaved, or put a later change on the wrong
+ * item; development builds and tests throw on it.
  *
  * With `changesKey`, a save writes only what differs from the last whole write,
  * under a key of its own. One sentence in a long library is then a few hundred
@@ -37,8 +38,9 @@
  * for. Changes with another id are ignored, which makes every order of events
  * safe: a kill between the whole write and the removal of the changes leaves
  * changes that are already in it, and a whole write by an older app version,
- * which knows nothing of the changes and writes no id, makes them void. The
- * whole write keeps the old format, so an older version reads it as before.
+ * which knows nothing of the changes and writes no id, makes them void. Void
+ * changes are reported as lost too: what only they held is then asked for again.
+ * The whole write keeps the old format, so an older version reads it as before.
  */
 import type { StateStorage, PersistStorage, StorageValue } from 'zustand/middleware';
 import { applyChanges, findChanges, type Changes } from './saved-changes';
@@ -68,6 +70,8 @@ export type WholeWritingStorage<S> = DebouncedPersistStorage<S> & {
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
 const CHANGED_IN_PLACE = 'Saved state was changed in place, so the change would not be saved. Replace the object instead.';
+
+const MADE_FOR_ANOTHER = 'The saved changes were made for another whole write';
 
 /** The last whole write. */
 type Whole<S> = { id: string; name: string; value: StorageValue<S>; size: number; text?: string };
@@ -118,7 +122,7 @@ export function createDebouncedJSONStorage<S>(
     maxWaitMs?: number;
     /** Saves only what changed, under this key. Takes a storage that is synchronous and has `contains`. */
     changesKey?: string;
-    /** The changes were made for the state that was read, and could not be read themselves. */
+    /** There were changes that could not be laid over the state that was read. */
     onChangesLost?: (error: unknown) => void;
   } = {},
 ): WholeWritingStorage<S> {
@@ -259,14 +263,20 @@ export function createDebouncedJSONStorage<S>(
 
   /** The state that was read, with the changes saved since. */
   const withChanges = (name: string, { savedAs: id, ...value }: WholeText<S>, raw: string): StorageValue<S> => {
-    if (!changesKey || !inner.contains || !id) return value;
+    if (!changesKey || !inner.contains) return value;
+    if (!id) {
+      if (inner.contains(changesKey)) onChangesLost?.(new Error(MADE_FOR_ANOTHER));
+      return value;
+    }
     // A copy, as in `parse`.
     whole = { id, name, value: { ...value, state: { ...value.state } }, size: raw.length, ...(__DEV__ && { text: raw }) };
-    const text = inner.getItem(changesKey);
-    if (typeof text !== 'string') return value;
     try {
+      // Inside, since a read that throws must cost the changes and not the library.
+      const text = inner.getItem(changesKey);
+      if (typeof text !== 'string') return value;
       const saved = JSON.parse(text) as ChangesText;
-      return saved.for === id ? { ...value, state: applyChanges(value.state, saved.changes) as S } : value;
+      if (saved.for !== id) throw new Error(MADE_FOR_ANOTHER);
+      return { ...value, state: applyChanges(value.state, saved.changes) as S };
     } catch (error) {
       onChangesLost?.(error);
       return value;
@@ -284,7 +294,7 @@ export function createDebouncedJSONStorage<S>(
         whole = null;
         if (raw == null) return null;
         const parsed = JSON.parse(raw) as WholeText<S>;
-        const value = isObject(parsed) && isObject(parsed.state) && parsed.savedAs ? withChanges(name, parsed, raw) : parsed;
+        const value = isObject(parsed) && isObject(parsed.state) ? withChanges(name, parsed, raw) : parsed;
         // A copy: loading may put repaired parts into the state it is given.
         stored = value && isObject(value.state) ? asStored(name, { ...value, state: { ...value.state } }) : null;
         return value;

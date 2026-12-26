@@ -899,7 +899,8 @@ function applyMainStoreChanges(
       return createdAt === item.createdAt && generationMode === item.generationMode ? item : { ...item, createdAt, generationMode };
     });
     // Most pulls bring nothing for the series. The same list then draws no screen again and saves nothing.
-    if (devotionals.length === previousDevotionals.length && devotionals.every((item, index) => item === previousDevotionals[index])) {
+    // A profile is the exception: useReturningReader looks for one only when it gets a new list.
+    if (!changes.users?.length && devotionals.length === previousDevotionals.length && devotionals.every((item, index) => item === previousDevotionals[index])) {
       devotionals = previousDevotionals;
     }
 
@@ -1357,7 +1358,9 @@ export async function pullAllUserData(options: PullAllUserDataOptions = {}): Pro
     // Last, so a choice made on this phone settles before another device's is followed.
     followNewestSeries();
     // Rows behind the cursor are never asked for again, so an older version of
-    // the app, which reads only the whole library, has to find them there.
+    // the app, which reads only the whole library, has to find them there. What
+    // this phone sent itself waits for the next whole write; void changes make
+    // the next sync ask for everything.
     if (hasOtherParts(before, useUnfoldStore.getState())) saveUnfoldStoreWhole();
     await Promise.all([flushUnfoldStorePersistAsync(), flushCompanionChatPersistAsync()]);
     assertSyncSessionCurrent(session, 'sync pull');
