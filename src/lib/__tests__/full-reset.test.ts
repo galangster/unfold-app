@@ -174,6 +174,8 @@ import {
 import { USER_PROFILE_CONFLICT_KEY } from '../user-profile-sync';
 import { COPY_MEMORY_KEY_PREFIX, rememberCarriedCues, takeCompletionOrdinal } from '../copy-variation';
 import { DELETED_SERIES_KEY, rememberDeletedSeries } from '../deleted-series';
+import { LISTENING_DEFAULTS, LISTENING_STORAGE_KEY, useListeningChoices } from '../listening/choices';
+import { useListening } from '../listening/player';
 import {
   mmkvStorage,
   rotateDeviceId,
@@ -339,6 +341,15 @@ describe('performFullLocalReset', () => {
   it('forgets the profile snapshot the server refused as older', () => {
     expect(USER_PROFILE_CONFLICT_KEY).toEqual(expect.any(String));
     expect(FULL_RESET_MMKV_KEYS).toContain(USER_PROFILE_CONFLICT_KEY);
+  });
+
+  it('forgets how someone listened to a reading, and stops one that is being heard', async () => {
+    useListeningChoices.setState({ way: 'flame', pace: 0.85, music: false });
+    useListening.setState({ status: 'paused' });
+    await performFullLocalReset();
+    expect(useListeningChoices.getState()).toEqual(LISTENING_DEFAULTS);
+    expect(useListening.getState().status).toBe('idle');
+    expect(FULL_RESET_MMKV_KEYS).toContain(LISTENING_STORAGE_KEY);
   });
 
   it('sweeps every rate-limit key by prefix through the live key list and leaves other keys', async () => {
