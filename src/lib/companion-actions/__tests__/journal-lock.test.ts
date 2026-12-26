@@ -25,7 +25,7 @@ describe('locking the journal from the chat', () => {
   it('locks it, and can take that back', async () => {
     expect(await lock({ on: true })).toMatchObject({
       state: 'done', detail: 'On', undo: { id: 'journal.lock', args: { on: false } },
-      text: expect.stringMatching(/^It locks when you leave the app.*I can’t look in your entries, prayers or notebook, only at highlights and Bible notes\./),
+      text: expect.stringMatching(/^It locks when you leave the app.*I can’t look in your entries, prayers or notebook\./),
     });
     expect(setJournalLock).toHaveBeenCalledWith(true);
   });
