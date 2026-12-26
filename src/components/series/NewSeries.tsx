@@ -346,7 +346,7 @@ export function NewSeries() {
         <View accessible={false} style={[styles.land, { top: page.horizon, bottom: foot }]} />
       </GestureDetector>
 
-      <View pointerEvents="box-none" style={[styles.page, { paddingTop: insets.top }]}>
+      <View pointerEvents="box-none" style={[styles.page, { top: insets.top }]}>
         {going ? <View style={styles.header} /> : <ScreenHeader onBack={back} />}
         {going ? null : stop === 'word' ? (
           <WordPage key="word" heading={heading} words={words} spots={spots} chosen={theme ?? null} onChoose={choose} width={width} top={insets.top + Size.action} />

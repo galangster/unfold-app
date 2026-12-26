@@ -30,7 +30,8 @@ jest.mock('@/components/VoiceInputBar', () => {
   };
 });
 jest.mock('@/components/ui', () => ({ alpha: (color: string) => color }));
-jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: false, colors: { accent: '#D4AF37', inputBackground: '#FFF', border: '#DDD', text: '#111', textHint: '#777', textMuted: '#666', error: '#F00', buttonBackground: '#F4F4F4' } }) }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: false, colors: { accent: '#D4AF37', background: '#FFF', inputBackground: '#FFF', border: '#DDD', text: '#111', textHint: '#777', textMuted: '#666', error: '#F00', buttonBackground: '#F4F4F4' } }) }));
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false }) }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   return {
@@ -258,7 +259,7 @@ describe('CompanionInput with the chat store', () => {
     expect(conversations()).toHaveLength(2);
     // Nothing to send until the reader asks something.
     expect(shownText()).toBe('');
-    expect(tree.root.findAllByProps({ accessibilityLabel: 'Send message' })).toHaveLength(0);
+    expect(tree.root.findByProps({ accessibilityLabel: 'Send message' }).props.disabled).toBe(true);
     expect(tree.root.findByType(TextInput).props.placeholder).toBe('Ask about Psalm 13:1-2');
 
     // Another passage takes its place, and the words stay.

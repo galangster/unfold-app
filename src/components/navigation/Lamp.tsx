@@ -27,7 +27,7 @@ import { TextCap, Type } from '@/constants/typography';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { Touch } from '@/lib/haptics';
 import { FACE, fingerFrom, LAMP_REACH, LAMP_RISE, LAMP_SIGN, LAMP_SINK, LAMP_SLIDE, LAMP_WARM, LAMP_WIDTH, lampPlaces, lightOn, PLACE_FOOT, placeOver, placeRoom, placeUnder, SIGN_DROP } from '@/lib/lamp';
-import { lampRead } from '@/lib/lamp-read';
+import { lampHeard, lampRead } from '@/lib/lamp-read';
 import { LampSound, loadLampSounds } from '@/lib/lamp-sounds';
 import { useTheme } from '@/lib/theme';
 import { useTodayTour } from '@/lib/today-tour';
@@ -445,7 +445,7 @@ export function Lamp({ items, lane, quiet, gone, opens = false, onRect }: {
       u_press: Math.max(0, press.value),
       u_quiet: low,
       u_tour: tour.value,
-      u_read: lampRead.value,
+      u_read: lampRead.value || lampHeard.value,
       u_light_at: [x.value, up.value],
       u_to: ends,
       u_near: near.map((one) => Math.max(0, one.value)),

@@ -54,6 +54,8 @@ export function DoorStage({ scene, page, said, covered }: {
   // What it draws on keeps the size it was made with, so a folded or turned phone gets a new one.
   const size = `${width} ${height}`;
   const context = drawn?.size === size ? drawn.on : null;
+  // Its view is gone, so it can't be used again should the phone come back to that size.
+  if (drawn && !context) setDrawn(null);
   const shrunk = Math.min(1, DENSITY / PixelRatio.get());
   const inks = useMemo(() => ({
     line: channels(colors.accent) as unknown as Channels,
@@ -63,11 +65,18 @@ export function DoorStage({ scene, page, said, covered }: {
   }), [colors.accent, colors.background, light]);
 
   // ── What it draws with ──
+  // Making a painter asks the graphics chip many things, and iOS answers none while the app isn't in front: all of
+  // the app would stand still until then. So one is begun, or made anew in other colors, only while the screen is seen.
+  const [begun, setBegun] = useState<{ on: ExpoWebGLRenderingContext; inks: typeof inks; page: PathPage } | null>(null);
+  if (seen && context && (begun?.on !== context || begun.inks !== inks || begun.page !== page)) setBegun({ on: context, inks, page });
+  const draws = begun?.on === context ? begun : null;
+  // What the drawing says of its own size has lost a dot to rounding on the largest iPhones.
+  const dots = shrunk * PixelRatio.get();
   useEffect(() => {
-    if (!context) return;
+    if (!draws) return;
     let made: DoorPainter;
     try {
-      made = new DoorPainter(context, page, inks, context.drawingBufferWidth, context.drawingBufferHeight);
+      made = new DoorPainter(draws.on, draws.page, draws.inks, Math.round(draws.page.width * dots), Math.round(draws.page.height * dots));
     } catch (error) {
       logger.warn('[doors] this phone can’t draw them', error);
       setReady(true);
@@ -78,7 +87,7 @@ export function DoorStage({ scene, page, said, covered }: {
       setPainter(null);
       made.dispose();
     };
-  }, [context, inks, page]);
+  }, [dots, draws]);
 
   // Another tower is drawn with the same painter, which only needs the doors it doesn't have yet.
   useEffect(() => {
@@ -111,10 +120,10 @@ export function DoorStage({ scene, page, said, covered }: {
   }, [painter, scene]);
 
   useEffect(() => {
-    if (ready) return;
+    if (ready || !seen) return;
     const timer = setTimeout(() => setReady(true), PATIENCE);
     return () => clearTimeout(timer);
-  }, [ready]);
+  }, [ready, seen]);
 
   // ── The clock ──
   useEffect(() => {

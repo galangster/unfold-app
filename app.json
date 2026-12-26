@@ -108,39 +108,86 @@
           "widgets": [
             {
               "name": "UnfoldStreak",
-              "displayName": "Streak",
-              "description": "Your daily reading streak at a glance",
-              "supportedFamilies": [
-                "systemSmall",
-                "accessoryCircular"
-              ]
-            },
-            {
-              "name": "UnfoldToday",
-              "displayName": "Today's Reading",
-              "description": "Today's devotional with scripture preview",
-              "supportedFamilies": [
-                "systemMedium"
-              ]
-            },
-            {
-              "name": "UnfoldDashboard",
-              "displayName": "Devotional",
-              "description": "Your devotional journey at a glance",
-              "supportedFamilies": [
-                "systemLarge"
-              ]
-            },
-            {
-              "name": "UnfoldVerse",
-              "displayName": "Today's Verse",
-              "description": "See today's verse from your series on your Lock Screen.",
+              "displayName": "The lamp",
+              "description": "One light, and the way back to where you left off.",
               "ios": {
                 "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
                   "accessoryInline",
                   "accessoryRectangular",
                   "accessoryCircular"
-                ]
+                ],
+                "contentMarginsDisabled": true
+              },
+              "android": null
+            },
+            {
+              "name": "UnfoldToday",
+              "displayName": "Your sky",
+              "description": "Every day you read adds a star to a picture from scripture.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryInline",
+                  "accessoryRectangular",
+                  "accessoryCircular"
+                ],
+                "contentMarginsDisabled": true
+              },
+              "android": null
+            },
+            {
+              "name": "UnfoldDashboard",
+              "displayName": "By heart",
+              "description": "A verse that hides a few more words as you learn it.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryInline",
+                  "accessoryRectangular",
+                  "accessoryCircular"
+                ],
+                "contentMarginsDisabled": true
+              },
+              "android": null
+            },
+            {
+              "name": "UnfoldVerse",
+              "displayName": "The hours",
+              "description": "The light of your day, with a verse for each part of it.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryInline",
+                  "accessoryRectangular",
+                  "accessoryCircular"
+                ],
+                "contentMarginsDisabled": true
+              },
+              "android": null
+            },
+            {
+              "name": "UnfoldPrayers",
+              "displayName": "Prayer lights",
+              "description": "A lamp for each of your prayers. Tap it as you pray.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge",
+                  "accessoryInline",
+                  "accessoryRectangular",
+                  "accessoryCircular"
+                ],
+                "contentMarginsDisabled": true
               },
               "android": null
             }

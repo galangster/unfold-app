@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useRouter, useSegments } from 'expo-router';
+import { useIsFocused, useRouter, useSegments } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FirstWelcome } from '@/components/onboarding/FirstWelcome';
 import { ReaderText } from '@/components/reading/ReaderText';
@@ -128,10 +128,12 @@ export default function WelcomeScreen() {
     };
   }, [user?.hasCompletedOnboarding, focusedPath, router]);
 
+  // Setup goes on once this page is the one in front. A verse someone sent opens over it, and stays.
+  const isInFront = useIsFocused();
   useEffect(() => {
-    if (user?.hasCompletedOnboarding || !hasOnboardingDraft) return;
+    if (user?.hasCompletedOnboarding || !hasOnboardingDraft || !isInFront) return;
     router.replace('/onboarding');
-  }, [user?.hasCompletedOnboarding, hasOnboardingDraft, router]);
+  }, [user?.hasCompletedOnboarding, hasOnboardingDraft, isInFront, router]);
 
   const arrivedUnderThumb = () => (
     offerSince.current - mountedAt.current > SWAP_GUARD_MS && Date.now() - offerSince.current < SWAP_GUARD_MS

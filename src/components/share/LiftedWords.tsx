@@ -13,13 +13,32 @@ const WAY = 2;
 const GOLD_BY = 0.4;
 const SMALLEST = 0.18;
 
-/** A long passage is set smaller, so it stays above the light. */
-export function sizeFor(count: number): TextStyle {
-  if (count <= 24) return Typography.displayLg;
-  return count <= 48 ? Typography.displayMd : Typography.bodyMd;
+/** The sizes the words can have, and how far each may grow with the reader's own text size. */
+const SIZES: readonly { style: TextStyle; grows: number }[] = [
+  { style: Typography.displayLg, grows: TextCap.body },
+  { style: Typography.displayLg, grows: TextCap.fixed },
+  { style: Typography.displayMd, grows: TextCap.body },
+  { style: Typography.displayMd, grows: TextCap.fixed },
+  { style: Typography.bodyMd, grows: TextCap.body },
+  { style: Typography.bodyMd, grows: TextCap.fixed },
+  { style: Typography.uiMd, grows: TextCap.fixed },
+];
+export const SMALLEST_SIZE = SIZES.length - 1;
+/** Past the smallest size, every step leaves this many more words out at the end. */
+const FEWER = 8;
+
+/** A long passage starts smaller. The page goes on to the next size while the words don't fit above the light. */
+export function sizeFor(count: number): number {
+  if (count <= 24) return 0;
+  return count <= 48 ? 2 : 4;
 }
 
-const Word = memo(function Word({ word, order, taken, light, middle, top, still, style }: {
+/** Whether a passage of `count` words can take less room than it does at `size`. */
+export function canShrink(size: number, count: number): boolean {
+  return size < SMALLEST_SIZE || count >= (size - SMALLEST_SIZE + 2) * FEWER;
+}
+
+const Word = memo(function Word({ word, order, taken, light, middle, top, still, style, grows }: {
   word: string;
   /** When it goes, 0 for the last word and 1 for the first. */
   order: number;
@@ -32,6 +51,7 @@ const Word = memo(function Word({ word, order, taken, light, middle, top, still,
   top: number;
   still: boolean;
   style: TextStyle;
+  grows: number;
 }) {
   const { colors } = useTheme();
   const place = useSharedValue({ x: 0, y: 0, width: 0, height: 0 });
@@ -50,7 +70,7 @@ const Word = memo(function Word({ word, order, taken, light, middle, top, still,
   });
   return (
     <AnimatedText
-      maxFontSizeMultiplier={TextCap.body}
+      maxFontSizeMultiplier={grows}
       onLayout={({ nativeEvent: { layout } }) => { place.value = layout; }}
       style={[style, { color: colors.text }, going]}
     >
@@ -60,16 +80,20 @@ const Word = memo(function Word({ word, order, taken, light, middle, top, still,
 });
 
 /** A verse whose words go into the light one after another, the last ones first, as it is lifted through them. */
-export function LiftedWords({ text, taken, light, top, width, still }: {
+export function LiftedWords({ text, size, taken, light, top, width, still }: {
   text: string;
+  /** One of `SIZES`, by its place there, or a step past the last. */
+  size: number;
   taken: SharedValue<number>;
   light: SharedValue<number>;
   top: number;
   width: number;
   still: boolean;
 }) {
-  const words = text.split(/\s+/).filter(Boolean);
-  const style = sizeFor(words.length);
+  const all = text.split(/\s+/).filter(Boolean);
+  const { style, grows } = SIZES[Math.min(size, SMALLEST_SIZE)];
+  const words = size > SMALLEST_SIZE ? all.slice(0, (SMALLEST_SIZE - size) * FEWER) : all;
+  if (words.length < all.length) words[words.length - 1] += '…';
   return (
     <View accessible accessibilityLabel={text} style={[styles.words, { width }]}>
       {words.map((word, i) => (
@@ -84,6 +108,7 @@ export function LiftedWords({ text, taken, light, top, width, still }: {
           top={top}
           still={still}
           style={style}
+          grows={grows}
         />
       ))}
     </View>

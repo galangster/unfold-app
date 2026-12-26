@@ -10,6 +10,9 @@
  * prefix of the output for the full string). Sole exception: the decade rule
  * ('90s) uses right context and may settle one chunk later.
  *
+ * Bold and italic marks don't count as that character: **"I'm tired"** opens
+ * and closes like the same words without them.
+ *
  * Display-only. Never apply at store/sync/API time: stored content must stay
  * byte-identical for model history, cloud sync, and text-match relocation.
  */
@@ -23,12 +26,12 @@ export function smartQuotes(text: string): string {
       .replace(/'(?=\d\ds\b)/g, '’')
       // opening single: at start or after whitespace / opening bracket /
       // opening double quote / dash
-      .replace(/(^|[\s([{“—–-])'/g, '$1‘')
+      .replace(/(^|[\s([{“—–-])([*_]*)'/g, '$1$2‘')
       // every remaining single is an apostrophe or a closer
       .replace(/'/g, '’')
       // opening double: at start or after whitespace / opening bracket /
       // opening single quote / dash
-      .replace(/(^|[\s([{‘—–-])"/g, '$1“')
+      .replace(/(^|[\s([{‘—–-])([*_]*)"/g, '$1$2“')
       // every remaining double closes
       .replace(/"/g, '”')
   );

@@ -1,12 +1,11 @@
 /** The journal, prayers, notes and what was saved. */
 import { appendJournalContent } from '@/lib/companion-journal';
-import { getTodayReaderDayNumber } from '@/lib/devotional-day-access';
 import { hasPages } from '@/lib/exported-pages';
 import { isLockedNow, openJournal } from '@/lib/journal-lock';
+import { todayInJournal } from '@/lib/journal-today';
 import { DAYS_KEPT } from '@/lib/note-merge';
 import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
-import { currentSeries } from './readings';
 import type { ActionHref, ActionOutcome, CompanionActionDefinition } from './types';
 import { tidy } from './values';
 
@@ -18,11 +17,7 @@ const journalTab = (segment: string): ActionHref => ({ pathname: '/(tabs)/(journ
 const noteHref = (noteId: string): ActionHref => ({ pathname: '/(tabs)/(journal)/note-detail', params: { noteId } });
 
 /** The day a journal entry written now belongs to. */
-function todayInJournal(now: Date): { devotionalId: string; dayNumber: number } | null {
-  const series = currentSeries();
-  if (!series) return null;
-  return { devotionalId: series.id, dayNumber: getTodayReaderDayNumber(series, now) };
-}
+const today = (now: Date) => todayInJournal(state().devotionals, state().currentDevotionalId, now);
 
 const journalHref = (day: { devotionalId: string; dayNumber: number }): ActionHref => ({
   pathname: '/(tabs)/(today)/journal',
@@ -61,7 +56,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
     example: 'Start a journal entry',
     run: (_args, { now, gate }) => {
       if (!gate()) return notYet('Journal');
-      const day = todayInJournal(now);
+      const day = today(now);
       const href = day ? journalHref(day) : { pathname: '/(tabs)/(journal)/note-detail', params: { startEditing: 'true' } };
       return {
         state: 'opened', go: true, text: 'A quiet page, just for you.', title: day ? 'Today’s journal' : 'New note',
@@ -85,7 +80,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
           detail: 'Your next message goes in', keep: 'Never mind', mood: 'listening',
         };
       }
-      const day = todayInJournal(now);
+      const day = today(now);
       if (!day) {
         const noteId = saveNote(written, 'general');
         return {
@@ -173,7 +168,7 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
           detail: 'Your next message becomes the prayer', keep: 'Never mind', form: 'flame', mood: 'praying',
         };
       }
-      const day = todayInJournal(now);
+      const day = today(now);
       if (!day) {
         const noteId = saveNote(prayer, 'prayer');
         return {
@@ -190,6 +185,17 @@ export const WRITING_ACTIONS: CompanionActionDefinition[] = [
         open: { label: 'Open', href: journalHref(day) }, form: 'flame', mood: 'praying',
       };
     },
+  },
+  {
+    id: 'prayer.open',
+    group: 'journal',
+    icon: 'pray',
+    title: 'See all my prayers',
+    example: 'Show my prayers',
+    run: () => ({
+      state: 'opened', go: true, text: 'Every prayer you’ve written, and the ones that were answered.', title: 'Prayers',
+      open: { label: 'Open', href: { pathname: '/(tabs)/(journal)/prayers' } }, form: 'flame', mood: 'praying',
+    }),
   },
   {
     id: 'prayer.answered',

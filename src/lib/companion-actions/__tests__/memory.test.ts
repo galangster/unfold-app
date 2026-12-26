@@ -6,6 +6,7 @@ jest.mock('expo-file-system', () => ({ File: jest.fn(), Directory: jest.fn(), Pa
 jest.mock('expo-file-system/legacy', () => ({ documentDirectory: '', cacheDirectory: '' }));
 
 import { companionMemory, forgetEverything, forgetNotes, rememberNotes, restoreNote, setRemembering } from '@/lib/companion-memory';
+import { useJournalLock } from '@/lib/journal-lock';
 import { useUnfoldStore } from '@/lib/store';
 import { hearAction } from '../intent';
 import { MEMORY_ACTIONS, settleAsked } from '../memory';
@@ -69,12 +70,20 @@ describe('the look at their highlights and notes', () => {
     rememberNotes(['You sing.'], 1);
     const outcome = run('memory.notes', { on: false });
     expect(companionMemory()).toMatchObject({ on: true, readsNotes: false });
-    expect(outcome.text).toContain('I still see your journal');
+    expect(outcome.text).toContain('your journal unless it’s locked');
     expect(texts()).toEqual(['You sing.']);
     setRemembering(false);
     expect(companionMemory()).toMatchObject({ on: false, readsNotes: false });
     run(outcome.undo!.id, outcome.undo!.args);
     expect(companionMemory().readsNotes).toBe(true);
+  });
+
+  it('promises the notebook only once the journal is open', () => {
+    useJournalLock.setState({ enabled: true, opened: false });
+    expect(run('memory.notes', { on: true }).text).toContain('your notebook once you open your journal');
+    useJournalLock.setState({ opened: true });
+    expect(run('memory.notes', { on: true }).text).toBe('You can ask me about anything you’ve marked or written.');
+    useJournalLock.setState({ enabled: false, opened: false });
   });
 
   it.each([[true, {}], [false, {}], [true, { on: 'false' }], [false, { on: 'true' }]])('opens its page and changes nothing where nobody said which way: %s, %p', (was, args) => {

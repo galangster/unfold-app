@@ -40,8 +40,8 @@ export function ThoughtProvider({ place, isOn, children }: { place: PlaceOfThoug
 export const usePlaceOfThought = () => useContext(ThoughtContext);
 
 const GLIDE = { duration: Narrative.reveal, easing: Ease.glide } as const;
-/** Off the words at once, since they arrive where it was. */
-const RISE = { duration: Narrative.reveal, easing: Ease.out } as const;
+/** Off the words at once: the reader's own, as it comes, and the answer, which arrives where it was. */
+const SWIFT = { duration: Narrative.reveal, easing: Ease.out } as const;
 const NOWHERE = { left: 0, down: 0 } as const;
 
 export function PlaceOfThought({ place, page, height }: Thought & { height: number }) {
@@ -80,15 +80,15 @@ export function ThinksInPlace({ place, size, children }: { place: PlaceOfThought
   useAnimatedReaction(() => place.value, (at, before) => {
     if (at === null) {
       if (!before) return;
-      down.value = withTiming(0, RISE);
-      aside.value = withDelay(Delay.md, withTiming(0, GLIDE));
+      down.value = withTiming(0, SWIFT);
+      aside.value = withTiming(0, GLIDE);
       return;
     }
     const from = measure(slot);
     if (from === null) return;
     goes.value = { left: at.x - from.pageX, down: at.y - from.pageY - size / 2 };
     if (!before) {
-      aside.value = withTiming(1, GLIDE);
+      aside.value = withTiming(1, SWIFT);
       down.value = withDelay(Delay.md, withTiming(1, GLIDE));
     }
   }, [size]);

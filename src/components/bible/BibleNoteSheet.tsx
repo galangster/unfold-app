@@ -148,7 +148,7 @@ export function BibleNoteSheet({ highlight, onClose, onSave, onDelete }: BibleNo
       style={styles.sheet}
     >
       <GestureDetector gesture={panGesture}>
-        <SheetHandle />
+        <SheetHandle testID="bible-note-sheet-grabber" />
       </GestureDetector>
 
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">

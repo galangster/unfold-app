@@ -858,7 +858,7 @@ export function CheckInSheet({
   }, []);
 
   const sheetMotion = useSheetMotion({ visible, reducedMotion });
-  const { slideOut, translateY } = sheetMotion;
+  const { slideOut, translateY, thrown } = sheetMotion;
 
   const hasDraft = !showCelebration && !notSaved && (typedDraft.trim().length > 0 || note.trim().length > 0);
   const mustAskFirst = hasDraft || (!!notSaved?.words && !notSaved.copied);
@@ -887,9 +887,12 @@ export function CheckInSheet({
 
   const handleDragDismiss = useCallback(() => {
     // The sheet may still have to ask about unsaved words, so it returns to rest first.
-    if (mustAskFirst) translateY.value = 0;
+    if (mustAskFirst) {
+      translateY.value = 0;
+      thrown.value = 0;
+    }
     handleClose();
-  }, [handleClose, mustAskFirst, translateY]);
+  }, [handleClose, mustAskFirst, thrown, translateY]);
   const dragGesture = useSheetDrag(sheetMotion, handleDragDismiss);
 
   return (
@@ -898,6 +901,7 @@ export function CheckInSheet({
       transparent
       animationType="none"
       statusBarTranslucent
+      onShow={sheetMotion.onShow}
       onRequestClose={handleClose}
     >
       <GestureHandlerRootView style={styles.modalContainer}>

@@ -94,10 +94,11 @@ export function Doors({ from }: {
   const [words, setWords] = useState(0);
   const room = useMemo(() => ({
     page,
-    middle: wide ? width * BESIDE : width / 2,
+    // A closed iPhone Duo keeps a strip for its clock, and the door stands over its words and button beside it.
+    middle: wide ? width * BESIDE : (width + insets.left - insets.right) / 2,
     top: insets.top + (wide ? Spacing[4] : Size.action + heading + Spacing[2]),
     bottom: height - insets.bottom - (wide ? Spacing[16] : PATH_FOOT + words),
-  }), [heading, height, insets.bottom, insets.top, page, wide, width, words]);
+  }), [heading, height, insets.bottom, insets.left, insets.right, insets.top, page, wide, width, words]);
 
   // ── The tower ──
   const arrived = useRef(() => {});
@@ -268,7 +269,7 @@ export function Doors({ from }: {
             <View style={wide ? { marginLeft: lane.marginLeft - Page.gutter } : null}>
               <ScreenHeader onBack={back} spansPages={wide} />
             </View>
-            <View pointerEvents="none" onLayout={({ nativeEvent: { layout } }) => setAbove(layout.height)} style={wide ? lane : styles.head}>
+            <View pointerEvents="none" onLayout={({ nativeEvent: { layout } }) => setAbove(layout.height)} style={wide ? lane : [styles.head, { marginLeft: insets.left, marginRight: insets.right }]}>
               {stage === 'open' ? (
                 <Animated.View key="words" exiting={exiting(Leave.quick())}>
                   <Unveil stands text={door.words} after={Narrative.sweep} style={[Typography.onboardingHeadline, aligned, { color: colors.text }]} />

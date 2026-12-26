@@ -64,3 +64,13 @@ export function compositeHex(foreground: string, background: string, opacity: nu
     .join('')
     .toUpperCase()}`;
 }
+
+const RGBA_COLOR = /^rgba\((\d+), ?(\d+), ?(\d+), ?([\d.]+)\)$/;
+
+/** The solid color a see-through fill makes on the page, for a fade that has to end in it. */
+export function solidOver(fill: string, background: string): string {
+  const parts = RGBA_COLOR.exec(fill);
+  if (!parts || !HEX_COLOR.test(background)) return fill;
+  const hex = parts.slice(1, 4).map((channel) => Number(channel).toString(16).padStart(2, '0')).join('');
+  return compositeHex(`#${hex}`, background, Number(parts[4]));
+}

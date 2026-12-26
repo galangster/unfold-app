@@ -220,6 +220,8 @@ export const PassLight = {
   beyond: 0.1,
   /** It waits a little dimmer than it is in the hand. */
   waits: 0.62,
+  /** Nothing that is read stands closer to it than this (points). */
+  clear: 52,
   /** A finger this close holds it (points). */
   reach: 96,
   /** Moved less than this, a finger only touched it (points). */
@@ -477,6 +479,37 @@ export const YearMove = {
   returns: { duration: 1800, easing: Ease.glide },
   /** A day has to stay at the top this long before its verse comes (ms). */
   rests: 260,
+} as const;
+
+/** The wall of prayers (`components/prayers`). */
+export const Lamps = {
+  /** The lamps come up, one after another. */
+  wakes: { duration: 2600, easing: Ease.steady },
+  /** Up to one lamp, and back to the wall. */
+  nears: { duration: 1600, easing: Ease.glide },
+  /** The words under it come once the other lamps have gone (ms). */
+  words: 600,
+  /** Along the wall to the next one. */
+  turns: { duration: 1400, easing: Ease.glide },
+  /** The lamp goes up to make room for the keyboard. */
+  raises: { duration: 900, easing: Ease.glide },
+  /** A new prayer takes its light. */
+  kindles: { duration: 2200, easing: Ease.glide },
+  /** A lamp becomes a window. The drawing has its own pace inside this. */
+  answers: { duration: 4600, easing: Ease.steady },
+  unanswers: { duration: 1600, easing: Ease.steady },
+  /** The wall has opened onto the morning, and its light is widest. */
+  opens: 1900,
+  /** The window is there, and the page asks how it was answered. */
+  asks: 3500,
+  /** The light grows while someone prays, and settles once they let go. */
+  holds: { duration: 1800, easing: Ease.out },
+  letsGo: { duration: 1400, easing: Ease.loop },
+  /** A finger this long on the lamp is a hold (ms), and one this long was a prayer. */
+  takes: 160,
+  prays: 1200,
+  /** How long the Amen stays. */
+  amen: 3200,
 } as const;
 
 /** What a finger does in a way to study (components/methods). */

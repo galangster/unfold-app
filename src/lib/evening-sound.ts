@@ -27,6 +27,9 @@ export interface EveningSound {
 }
 export interface Beds { quiet: number; full: number }
 
+/** Under the verse the sky is at its fullest. */
+export const VERSE_BEDS: Beds = { quiet: 0, full: 1 };
+
 /** The sound of one evening. After an interruption it goes on `from` where it was, without arriving again. */
 export function startEveningSound(from?: Beds): EveningSound {
   const sound = startSceneSound({
@@ -52,7 +55,7 @@ export function startEveningSound(from?: Beds): EveningSound {
     },
     kept: (order) => sound.strike(EVENING_SOUNDS.kept[order]),
     verse() {
-      bed(0, 1);
+      bed(VERSE_BEDS.quiet, VERSE_BEDS.full);
       sound.strike(EVENING_SOUNDS.verse);
     },
     night() {

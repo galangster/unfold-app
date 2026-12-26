@@ -21,7 +21,6 @@ import { Type } from '@/constants/typography';
 import { useHiddenTabBar } from '@/hooks/useHiddenTabBar';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
 import { useBibleChapter } from '@/hooks/useBibleChapter';
-import { READER_PAGE_PADDING } from '@/lib/adaptive-layout';
 import type { VersePassage } from '@/lib/bible-api';
 import { formatScriptureReference } from '@/lib/bible-constants';
 import { layoutChapter, type BibleBlock } from '@/lib/bible-layout';
@@ -43,6 +42,8 @@ interface PassageUnfoldsProps {
   from: UnfoldFrom;
   /** The widest a line of the reading gets. */
   readableWidth: number;
+  /** The space beside the words of the reading. */
+  pageSide: number;
   onClosed: () => void;
   onOpenBible: () => void;
   /** Saving, copying and explaining the passage. */
@@ -69,7 +70,7 @@ const blocksWhere = (blocks: readonly BibleBlock[], keep: (verse: number) => boo
  * words stay where they are, and the verses before and after come out of it.
  * It fills whatever holds the reading, which on two pages is one of them.
  */
-export function PassageUnfolds({ from, readableWidth, onClosed, onOpenBible, onMore, onFailed }: PassageUnfoldsProps) {
+export function PassageUnfolds({ from, readableWidth, pageSide, onClosed, onOpenBible, onMore, onFailed }: PassageUnfoldsProps) {
   const { colors, isDark } = useTheme();
   const { light, mode } = useLight();
   const { reducedMotion } = useAccessibleAnimation();
@@ -97,9 +98,10 @@ export function PassageUnfolds({ from, readableWidth, onClosed, onOpenBible, onM
       if (width > 0) setPage((known) => ({ x, y, width, height, opened: known?.opened ?? width }));
     });
   }, []);
-  // The words no longer lie on their own once the device is turned or folded.
-  const turned = page !== null && page.width !== page.opened;
-  const wide = page ? Math.min(page.width, readableWidth) - READER_PAGE_PADDING * 2 : 0;
+  // The words no longer lie on their own once the device is turned or folded, or the margins change.
+  const [openedMeasure] = useState(readableWidth);
+  const turned = page !== null && (page.width !== page.opened || readableWidth !== openedMeasure);
+  const wide = page ? Math.min(page.width - pageSide * 2, readableWidth) : 0;
   const words = page && !turned
     ? { left: from.left - page.x, top: from.top - page.y, width: from.width }
     : { left: page ? (page.width - wide) / 2 : 0, top: Size.action, width: wide };
@@ -216,7 +218,7 @@ export function PassageUnfolds({ from, readableWidth, onClosed, onOpenBible, onM
               <Animated.View pointerEvents="none" style={[styles.pool, { left: (words.width - poolWidth) / 2, top: (wordsHeight - POOL_HEIGHT) / 2 }, shown]}>
                 <LightPool width={poolWidth} height={POOL_HEIGHT} color={light} strength={Glowing.passage[mode]} />
               </Animated.View>
-              {isOpen ? <Animated.View style={shown}><MarginThread now top={0} bottom={wordsHeight} left={-Math.min(words.left, READER_PAGE_PADDING) / 2} delay={AFTER_VEIL} /></Animated.View> : null}
+              {isOpen ? <Animated.View style={shown}><MarginThread now top={0} bottom={wordsHeight} left={-Math.min(words.left, pageSide) / 2} delay={AFTER_VEIL} /></Animated.View> : null}
               <ScriptureVerseBlock passage={passage} textStyle={textStyle} mutedColor={colors.textMuted} isDark={isDark} />
             </View>
             <Animated.View style={[styles.after, after]}>{chapterOf((verse) => verse > last)}</Animated.View>

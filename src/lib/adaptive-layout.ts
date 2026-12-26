@@ -285,13 +285,6 @@ export function adaptiveFrameStyle(maxWidth: number): AdaptiveFrameStyle {
   };
 }
 
-/** The widest a line of a reading gets, on one page or on its own of two that face each other. */
-export function readingMeasure(layout: Pick<AdaptiveLayout, 'readableMaxWidth'>, panes: AdaptivePanes | null): number {
-  return panes?.axis === 'row'
-    ? Math.min(panes.first - READER_PAGE_PADDING * 2, ADAPTIVE_READABLE_MEASURE)
-    : layout.readableMaxWidth;
-}
-
 /** The reader's header is one row of buttons, or two where the day and the buttons don't fit beside each other. */
 export function stacksReaderHeader(layout: Pick<AdaptiveLayout, 'fontScale' | 'width'>, panes: AdaptivePanes | null): boolean {
   return layout.fontScale > 1.2 || (panes?.axis === 'row' ? panes.first : layout.width) < 375;

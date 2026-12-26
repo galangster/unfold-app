@@ -35,9 +35,10 @@ jest.mock('react-native-reanimated', () => ({
 
 function setup(startAt = 0, reducedMotion = false) {
   const translateY = { value: startAt };
+  const thrown = { value: 0 };
   const onDismiss = jest.fn();
   function Probe() {
-    useSheetDrag({ translateY: translateY as never, reducedMotion }, onDismiss);
+    useSheetDrag({ translateY: translateY as never, thrown: thrown as never, reducedMotion }, onDismiss);
     return null;
   }
   act(() => { renderer.create(<Probe />); });
@@ -48,16 +49,18 @@ function setup(startAt = 0, reducedMotion = false) {
     mockHandlers.end?.({ translationY: translation, velocityY });
     return held;
   };
-  return { translateY, onDismiss, drag };
+  return { translateY, thrown, onDismiss, drag };
 }
 
 describe('useSheetDrag', () => {
   beforeEach(() => mockSpring.mockClear());
 
   it('dismisses on a short quick flick', () => {
-    const { drag, onDismiss } = setup();
+    const { drag, onDismiss, thrown } = setup();
     drag(20, 900);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    // The slide out goes on at that speed.
+    expect(thrown.value).toBe(900);
   });
 
   it('keeps the sheet when a long drag ends with a flick back up', () => {

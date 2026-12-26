@@ -68,6 +68,10 @@ interface DevotionalContentProps {
   onUnfold?: (from: UnfoldFrom) => void;
   day: DevotionalDay;
   fontSize: FontSize;
+  /** What a wide page adds to the teaching's text size (`widePageExtra`). */
+  bodyExtra?: number;
+  /** The space beside the page. */
+  pageSide?: number;
   isBookmarked?: boolean;
   onToggleBookmark?: (scripture: DisplayedScripture) => void;
   bookmarks?: Bookmark[];
@@ -172,6 +176,8 @@ function ReaderSectionHeader({ label, textColor, typography }: { label: string; 
 export function DevotionalContent({
   day,
   fontSize,
+  bodyExtra,
+  pageSide,
   isBookmarked,
   onToggleBookmark,
   bookmarks,
@@ -581,6 +587,8 @@ export function DevotionalContent({
         <DevotionalWebView
           day={day}
           fontSize={fontSize}
+          bodyExtra={bodyExtra}
+          pageSide={pageSide}
           onHighlightsChanged={onHighlightsChanged}
           onHighlightFailed={onHighlightFailed}
           onHighlightsLost={onHighlightsLost}

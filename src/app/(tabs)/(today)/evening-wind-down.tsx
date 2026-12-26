@@ -39,6 +39,7 @@ import { useUnfoldStore } from '@/lib/store';
 import { resolveRitualCompletion } from '@/lib/ritual-session';
 import { getDeviceTimezone } from '@/lib/device-timezone';
 import { eveningOf } from '@/lib/evening-input';
+import { endWelcome } from '@/lib/welcome-back';
 import type { EveningLight } from '@/lib/evening-words';
 import { useJournalLock } from '@/lib/journal-lock';
 import { useScreenReaderEnabled } from '@/hooks/useScreenReaderEnabled';
@@ -256,6 +257,8 @@ export default function EveningWindDownScreen() {
   /** Records the evening. False if it can't end yet. */
   const keepEvening = useCallback(() => {
     if (!gate()) return false;
+    // No welcome back plays right after goodnight.
+    endWelcome();
     if (currentDevotional && currentDay) {
       const store = useUnfoldStore.getState();
       const clock = resolveRitualCompletion({

@@ -71,7 +71,7 @@ export function openPrayerOf(entries: readonly Pick<JournalEntry, 'prayerRequest
 
 /**
  * The reader's own prayer under the fourth light, in their words. A Psalm
- * answers it, on the phone itself: nobody else gets to read what they asked for.
+ * answers it, picked on the phone: the evening doesn't send what they asked for to the AI.
  */
 const withTheirs = (lights: readonly EveningLight[], openPrayer?: string): EveningLight[] => (
   lights.map((light, index) => (index === CARRIED && openPrayer ? { ...PSALMS[index], label: openPrayer, own: true, plain: PSALMS[index].label } : light))
