@@ -28,8 +28,9 @@ uniform float4 u_lights[5]; // where, how bright, how much of a star
 uniform float4 u_ways[5];   // where it came from, its circle, its thread
 
 float sq(float x) { return x * x; }
-float h1(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
-float h2(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+// Kept small: Metal may add a number before its whole part is taken off, and beside 43758 a star's place comes in blocks.
+float h1(float n) { return fract(sin(n * 12.9898 + 3.7) * 91.7); }
+float h2(float2 p) { return fract(sin(dot(p, float2(12.9898, 78.233))) * 91.7); }
 
 half4 main(float2 p) {
   float glow = 0.0; float line = 0.0; float core = 0.0;
