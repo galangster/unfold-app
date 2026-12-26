@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler';
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeldLight } from '@/components/light/HeldLight';
 import { LightWords } from '@/components/light/LightWords';
 import { calmly, share } from '@/components/light/sunrise';
-import { LiftedWords } from '@/components/share/LiftedWords';
+import { canShrink, LiftedWords, sizeFor, SMALLEST_SIZE } from '@/components/share/LiftedWords';
 import { AppText as Text } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { CloseButton } from '@/components/ui/CloseButton';
@@ -46,12 +46,30 @@ export default function PassLightScreen() {
   return <AlwaysDarkTheme><PassLightPage /></AlwaysDarkTheme>;
 }
 
+/** The verse at one size, unseen until the page finds that it fits. */
+function WordsAtOneSize({ top, fits, children }: { top: number; fits: (tall: number) => boolean; children: ReactNode }) {
+  const shown = useSharedValue(0);
+  const showing = useAnimatedStyle(() => ({ opacity: shown.value }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (fits(layout.height)) shown.value = withTiming(1, { duration: PassLight.comes / 2, easing: Ease.glide });
+      }}
+      style={[styles.words, { top }, showing]}
+      testID="pass-light-words"
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 function PassLightPage() {
   const { colors } = useTheme();
   const { reducedMotion } = useAccessibleAnimation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   // `text` and `translation` are the reader's own, for a picture of the verse.
   const params = useLocalSearchParams<{ bookId: string; chapter: string; verses: string; text: string; translation: string }>();
   const { bookId, chapter } = resolveBibleReaderLocation(params);
@@ -71,8 +89,17 @@ function PassLightPage() {
   }, [bookId, chapter, picked, verses]);
 
   const [stage, setStage] = useState<Stage>('held');
-  const rest = height * PassLight.rests;
+  // With large text on a small phone the foot of the page is tall, and the light waits above it.
+  const [footHeight, setFootHeight] = useState(0);
+  // No size of the verse left enough room in this window, so the lines around it stop growing too.
+  const page = `${width} ${height} ${fontScale}`;
+  const [tightPage, setTightPage] = useState('');
+  const tight = tightPage === page;
   const top = height * PassLight.lifted;
+  const aboveFoot = height - footHeight - PassLight.clear;
+  // The way up stays long enough to lift the light along.
+  const lowest = top + PassLight.reach;
+  const rest = Math.max(lowest, Math.min(height * PassLight.rests, aboveFoot));
   const light = useSharedValue(rest);
   const strength = useSharedValue(0);
   const took = useSharedValue(rest);
@@ -203,6 +230,23 @@ function PassLightPage() {
   const quieter = useAnimatedStyle(() => ({ opacity: 1 - calmly(share(taken.value, 0, PassLight.hushed)) }));
   const wordsTop = Math.max(insets.top + Size.action + Spacing['6'], height * PassLight.words);
   const wordsWidth = Math.min(Measure.page, width - Page.gutter * 2);
+  const count = text.split(/\s+/).length;
+  const firstSize = sizeFor(count);
+  const fitsIn = `${whole} ${count} ${page} ${Math.round(rest)} ${footHeight > 0} ${tight}`;
+  const [fit, setFit] = useState({ fitsIn, size: firstSize });
+  const size = fit.fitsIn === fitsIn ? fit.size : firstSize;
+  /** Goes on to the next size, or stops the lines around the verse from growing, when it doesn't fit. */
+  const fits = (tall: number) => {
+    if (!whole || !footHeight) return false;
+    const isTooTall = wordsTop + tall > rest - PassLight.clear;
+    if (!tight && (aboveFoot < lowest || (isTooTall && size === SMALLEST_SIZE))) {
+      setTightPage(page);
+      return false;
+    }
+    if (!isTooTall || !canShrink(size, count)) return true;
+    setFit({ fitsIn, size: size + 1 });
+    return false;
+  };
   const sent = stage === 'sent' || stage === 'copied';
 
   return (
@@ -223,12 +267,13 @@ function PassLightPage() {
         </View>
       ) : (
         <>
-          <View pointerEvents="none" style={[styles.words, { top: wordsTop }]}>
-            <LiftedWords text={whole ? text : ''} taken={taken} light={light} top={wordsTop} width={wordsWidth} still={reducedMotion} />
+          {/* Every size is laid out anew, since a phone reports no layout that comes out as tall as the last. */}
+          <WordsAtOneSize key={`${fitsIn} ${size}`} top={wordsTop} fits={fits}>
+            <LiftedWords text={whole ? text : ''} size={size} taken={taken} light={light} top={wordsTop} width={wordsWidth} still={reducedMotion} />
             <Animated.View style={quieter}>
-              <Text style={[styles.reference, { color: colors.textMuted }]}>{whole ? `${reference} BSB` : ''}</Text>
+              <Text maxFontSizeMultiplier={tight ? TextCap.fixed : TextCap.app} style={[styles.reference, { color: colors.textMuted }]}>{whole ? `${reference} BSB` : ''}</Text>
             </Animated.View>
-          </View>
+          </WordsAtOneSize>
 
           <GestureDetector gesture={carrying}>
             <View
@@ -246,11 +291,13 @@ function PassLightPage() {
           <Animated.View
             pointerEvents={stage === 'held' ? 'box-none' : 'none'}
             entering={reducedMotion ? undefined : Arrive.soft(PassLight.comes / 2)}
+            onLayout={({ nativeEvent: { layout } }) => setFootHeight(layout.height)}
+            testID="pass-light-foot"
             style={[styles.foot, { paddingBottom: insets.bottom + Spacing['2'] }]}
           >
             <Animated.View pointerEvents="box-none" style={quieter}>
-              <Text pointerEvents="none" maxFontSizeMultiplier={TextCap.control} style={[styles.hint, { color: colors.text }]}>Lift the light to send this verse</Text>
-              <Text pointerEvents="none" maxFontSizeMultiplier={TextCap.control} style={[styles.note, { color: colors.textMuted }]}>
+              <Text pointerEvents="none" maxFontSizeMultiplier={tight ? TextCap.fixed : TextCap.control} style={[styles.hint, { color: colors.text }]}>Lift the light to send this verse</Text>
+              <Text pointerEvents="none" maxFontSizeMultiplier={tight ? TextCap.fixed : TextCap.control} style={[styles.note, { color: colors.textMuted }]}>
                 {from ? 'They see the verse and your first name.' : 'They see the verse, and not who sent it.'}
               </Text>
               <View style={styles.choices}>

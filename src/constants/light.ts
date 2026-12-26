@@ -220,6 +220,8 @@ export const PassLight = {
   beyond: 0.1,
   /** It waits a little dimmer than it is in the hand. */
   waits: 0.62,
+  /** Nothing that is read stands closer to it than this (points). */
+  clear: 52,
   /** A finger this close holds it (points). */
   reach: 96,
   /** Moved less than this, a finger only touched it (points). */
