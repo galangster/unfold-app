@@ -65,7 +65,7 @@ jobs:
   # React Native's Flow-typed sources, so it fails on every file.
   # jest.sequencer.js decides which files each part gets.
   tests:
-    name: Unit tests ${{ matrix.part }} of 4
+    name: Unit tests ${{ matrix.part }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -85,7 +85,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Unit tests
-        run: bun run test --shard=${{ matrix.part }}/4 --maxWorkers=100%
+        run: bun run test --shard=${{ matrix.part }}/${{ strategy.job-total }} --maxWorkers=100%
 
   # The one check GitHub requires before a merge. It passes only when all of
   # the above did: a job that failed, was cancelled or was skipped fails it.

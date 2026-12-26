@@ -1,6 +1,6 @@
 /**
  * Compiles the app's worklets as the phone gets them. It takes a while for all
- * of them, so `react-compiler-worklets-*.test.ts` share them out: Jest runs
+ * of them, so `react-compiler-worklets*.test.ts` share them out: Jest runs
  * files side by side.
  */
 import { readdirSync, readFileSync } from 'node:fs';
