@@ -461,7 +461,7 @@ function QuotedPassage({
           accessibilityLabel={`Open ${label}`}
           style={styles.quoteReference}
         >
-          <Text style={[styles.quoteReferenceLabel, { color: colors.accent }]}>{label}</Text>
+          <Text style={[styles.quoteReferenceLabel, { color: colors.accent }]}>{withRangeDash(label)}</Text>
         </PressScale>
       )}
     </View>
@@ -471,6 +471,9 @@ function QuotedPassage({
 function plainWords(segments: readonly TextSegment[]): string {
   return segments.map((seg) => (seg.type === 'verse' ? seg.reference : seg.content)).join('');
 }
+
+/** 19:5-8 is set as 19:5–8. Only for the eye: the reference itself keeps its hyphen. */
+const withRangeDash = (label: string) => label.replace(/(\d)-(?=\d)/g, '$1–');
 
 /** A reference in running text. Beside words it quotes, it says which Bible they are from. */
 function VersePill({ reference, quotation, onPress, style }: {
@@ -482,7 +485,7 @@ function VersePill({ reference, quotation, onPress, style }: {
   const label = labelReference(reference, useQuotedTranslation(quotation, reference));
   return (
     <Text onPress={onPress} accessibilityRole="button" accessibilityLabel={`Open ${label}`} style={style}>
-      {VERSE_PILL_PAD}{label}{VERSE_PILL_PAD}
+      {VERSE_PILL_PAD}{withRangeDash(label)}{VERSE_PILL_PAD}
     </Text>
   );
 }

@@ -17,6 +17,8 @@ export const Radius = {
   '2xl': 24,
   /** Small interactive chips/icon wells — formalizes the de facto 10 used across settings rows. */
   chip: 10,
+  /** Half of `Size.field`: a field on one line is a pill, and stays round at the corners as it grows. */
+  pill: 26,
   full: 999,
 } as const;
 
@@ -41,7 +43,7 @@ export const Corner = {
   fieldLarge: Radius.lg,
   field: Radius.md,
   /** The message field in the companion. */
-  fieldRound: Radius['2xl'],
+  fieldRound: Radius.pill,
 
   /** The main button on a screen: fully round. */
   buttonMain: Radius.full,

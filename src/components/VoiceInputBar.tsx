@@ -24,6 +24,7 @@ import { Type, Typography } from '@/constants/typography';
 import { Duration, Ease } from '@/constants/animations';
 import { Corner, Radius } from '@/constants/radius';
 import { Spacing, PressOpacity, IconSize, IconWeight, Stroke, Size } from '@/constants/spacing';
+import { COMPOSER_EDGE } from '@/lib/companion-composer';
 import { useTheme } from '@/lib/theme';
 import { accentFillInk } from '@/constants/contrast';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
@@ -58,7 +59,7 @@ const BAR_STATIC_SCALES = [0.38, 0.72, 1, 0.55, 0.88] as const;
 const FINAL_RESULT_FLUSH_MS = 200;
 const HIT_TARGET = Size.touch;
 const MIC_VISUAL = 36;
-const ACTION_VISUAL = 34;
+const ACTION_VISUAL = Size.compact;
 const INLINE_MIC_INSET = 8;
 /** Enough to follow a thought without pushing the screen away. */
 const HEARD_LINES = 4;
@@ -507,13 +508,13 @@ export function VoiceInputBar({ value, onChangeText, accentColor, inline, showsV
     <Animated.View
       entering={reducedMotion ? undefined : Arrive.soft()}
       exiting={reducedMotion ? undefined : Leave.quick()}
-      style={[styles.recordingBar, named && styles.fullRow, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, Tint.edge) }]}
+      style={[styles.recordingBar, named && styles.fullRow, showsValue && styles.inPlace, { backgroundColor: colors.inputBackground, borderColor: alpha(accent, Tint.edge) }]}
     >
       {/* What was heard, first and large enough to read while speaking. Past a
           few lines it scrolls, and the latest words stay in view. */}
       <ScrollView
         ref={heardScrollRef}
-        style={styles.heardArea}
+        style={[styles.heardArea, showsValue && styles.heardInPlace]}
         onContentSizeChange={() => heardScrollRef.current?.scrollToEnd({ animated: false })}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -610,6 +611,15 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing['2.5'],
     gap: Spacing['2'],
   },
+  /** It stands where the companion's field was: the same corners, and the buttons on the same spots. */
+  inPlace: {
+    marginTop: 0,
+    borderRadius: Corner.fieldRound,
+    paddingHorizontal: COMPOSER_EDGE,
+    paddingTop: Spacing['3'],
+    paddingBottom: COMPOSER_EDGE,
+  },
+  heardInPlace: { marginHorizontal: Spacing['3'] },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',

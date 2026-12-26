@@ -3,7 +3,7 @@
  * The reader's turns sit in bubbles; replies are open text on the page.
  * Phase 2: rich text with verse pills, blockquotes, scripture tap sheet.
  */
-import React, { useCallback, useDeferredValue, useEffect, useRef, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useMemo, useState } from 'react';
 import {
   FlatList,
   ListRenderItemInfo,
@@ -38,7 +38,8 @@ import {
   NotePencil,
   SidebarSimpleIcon,
 } from '@/components/icons';
-import {
+import Animated, {
+  useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
@@ -67,10 +68,13 @@ import { StepAside } from '@/components/companion/StepAside';
 import { CompanionPassageStart } from '@/components/companion/CompanionPassageStart';
 import { CompanionInput } from '@/components/companion/CompanionInput';
 import { UserMessageBubble } from '@/components/companion/UserMessageBubble';
+import { useTurnRoom } from '@/components/companion/useTurnRoom';
+import { CHAT_FOOT } from '@/lib/companion-turn-room';
+import { CHAT_GUTTER } from '@/lib/companion-layout';
 import { useHoldPlace } from '@/components/companion/useHoldPlace';
 import { CompanionMessageContent } from '@/components/companion/CompanionMessageContent';
 import { CompanionActions } from '@/components/companion/CompanionActions';
-import { MessageListTopFade } from '@/components/companion/MessageListTopFade';
+import { MessageListFade } from '@/components/companion/MessageListFade';
 import { ScrollToLatestButton } from '@/components/companion/ScrollToLatestButton';
 import { SuggestionChips } from '@/components/companion/SuggestionChips';
 import { CompanionActionsSheet } from '@/components/companion/CompanionActionsSheet';
@@ -101,7 +105,7 @@ import { usePassageAskedAbout } from '@/lib/ask-companion';
 import { companionDayLabel } from '@/lib/companion-day-label';
 import { computeCompanionStatusSlotHeight } from '@/lib/companion-status-slot';
 import { Move } from '@/constants/animations';
-import { useSideRail, useTabBarContentHeight } from '@/hooks/useSideRail';
+import { useTabBarContentHeight } from '@/hooks/useSideRail';
 import { Touch } from '@/lib/haptics';
 
 // ── Message item ───────────────────────────────────────────────────────────
@@ -272,10 +276,14 @@ const MemoScriptureTapSheet = React.memo(ScriptureTapSheet);
 const MemoPremiumFeatureSheet = React.memo(PremiumFeatureSheet);
 
 /** How far up a reader scrolls before the way back to the newest turn shows. */
-const SCROLL_TO_LATEST_DISTANCE = 320;
+const SCROLL_TO_LATEST_DISTANCE = 160;
+/** Taller than a hardware keyboard's shortcut bar, which stays when a message goes out. */
+const ON_SCREEN_KEYBOARD = 120;
 /** Tries at a searched-for row, and the wait for rows to lay out between them. */
 const SEEK_TRIES = 12;
 const SEEK_RETRY_MS = 100;
+/** After a reply is complete: its last words and its actions have their place by then. */
+const SETTLE_MS = 600;
 const INITIAL_ROWS = 15;
 
 const LIMIT_REACHED = `Today's ${FREE_COMPANION_DAILY_LIMIT} messages are used. More tomorrow, or upgrade.`;
@@ -336,7 +344,6 @@ export default function CompanionScreen() {
   const { bottom: overReading } = useFloatingPlace();
   const lampHeight = useTabBarContentHeight() + insets.bottom;
   const tabBarHeight = heard ? overReading : lampHeight;
-  const sideRail = useSideRail();
 
   // Keep a fixed suggestion band so its appearance does not shift the list.
   const statusSlotHeight = computeCompanionStatusSlotHeight(fontScale);
@@ -510,7 +517,7 @@ export default function CompanionScreen() {
 
   // The list is inverted, so its offset is the distance from the newest turn.
   const [awayFromLatest, setAwayFromLatest] = useState(false);
-  const { maintainVisibleContentPosition, onScrollBeginDrag, onOffset, follow } = useHoldPlace();
+  const { positionFor, onScrollBeginDrag, onOffset, hold, settle, follow, leave, isFollowing, isMoved, offset } = useHoldPlace();
   const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     setAwayFromLatest(event.nativeEvent.contentOffset.y > SCROLL_TO_LATEST_DISTANCE);
     onOffset(event.nativeEvent.contentOffset.y);
@@ -524,7 +531,8 @@ export default function CompanionScreen() {
     setAwayFromLatest(false);
     setActionsMessageId(null);
     follow();
-  }, [activeConversationId, follow]);
+    onOffset(0);
+  }, [activeConversationId, follow, onOffset]);
 
   // What the companion can do itself it hears and does on the phone, with no reply to wait for.
   const companionActions = useCompanionActions({
@@ -551,6 +559,76 @@ export default function CompanionScreen() {
     [choose, keep, undo, open, scrollToLatest],
   );
 
+  const [writing, setWriting] = useState(false);
+  const { markSaid, sentId, room, overflow, isLaidOut, onPageLayout, onRowHeight } = useTurnRoom({
+    messages, conversationId: activeConversationId, foot: tabBarHeight, writing,
+  });
+  // What the newest row gains from here on moves the rows above it.
+  const isPast = room === 0 || overflow > 0;
+
+  // A message goes to the top of the page. What was said before gives way to
+  // it in one soft step, and never rushes past.
+  const pageOpacity = useSharedValue(1);
+  const pageStyle = useAnimatedStyle(() => ({ opacity: pageOpacity.value }));
+  const newestId = messages.at(-1)?.id;
+  const newestRowRef = useRef<View>(null);
+  const shownRef = useRef({ sentId, newestId, room, overflow });
+  useLayoutEffect(() => {
+    const shown = shownRef.current;
+    shownRef.current = { sentId, newestId, room, overflow };
+    const here = offset();
+    // Nobody has moved the page, and it is where the app left it. A screen reader moves it without a finger.
+    const isAtLatest = !isMoved() && here <= SCROLL_TO_LATEST_DISTANCE;
+    const scrollTo = (at: number, animated = false) => listRef.current?.scrollToOffset({ offset: at, animated });
+    // Android carries this out before the new rows are there, so it hears it again after.
+    const isEarly = Platform.OS === 'android';
+    const stand = (at: number) => {
+      scrollTo(at);
+      if (isEarly) requestAnimationFrame(() => scrollTo(at));
+    };
+    if (sentId && shown.sentId !== sentId) {
+      follow();
+      // The rows can report their heights before the list says where it is.
+      onOffset(0);
+      stand(0);
+      if (reducedMotion) return;
+      pageOpacity.value = 0;
+      pageOpacity.value = withTiming(1, Move.settle);
+    } else if (shown.newestId !== newestId) {
+      // What the companion adds by itself, such as a card, takes over the room
+      // that was left. The words above stand where they stood, but the list
+      // holds the end of the row that gave the room away, and has to be put back.
+      // What finds no room there glides into view for a reader who is at the end.
+      if (room > 0 && here <= shown.room + CHAT_FOOT) {
+        const over = Math.max(0, (newestRowRef.current?.offsetHeight ?? 0) - room);
+        stand(isAtLatest ? over : here);
+        if (over === 0 || !isAtLatest) return;
+        const glide = () => scrollTo(0, !reducedMotion);
+        if (isEarly) requestAnimationFrame(glide);
+        else glide();
+      } else if (isFollowing() && here <= SCROLL_TO_LATEST_DISTANCE) scrollToLatest();
+    } else if (shown.room !== room && !isPast) {
+      // The keyboard, or a field that empties, changes the room and the page by
+      // the same height, so the words stay where they are at the same offset.
+      // A reply that finds room again shows whole.
+      if (!isMoved() && here <= shown.overflow + SCROLL_TO_LATEST_DISTANCE) stand(0);
+      else if (isStreaming) stand(here);
+    }
+  }, [sentId, newestId, room, overflow, isPast, isStreaming, follow, onOffset, isFollowing, isMoved, offset, scrollToLatest, pageOpacity, reducedMotion]);
+
+  // Past its room a reply goes on below, and the words being read stay still.
+  // The list holds them from the first words on, since much can arrive in one
+  // step, and until its last words and its actions have their place.
+  const canOutgrow = isLaidOut && room > 0;
+  useEffect(() => {
+    if (isStreaming) {
+      if (canOutgrow) hold();
+      return;
+    }
+    const timer = setTimeout(settle, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [isStreaming, canOutgrow, hold, settle]);
+
   const handleSend = useCallback(
     (text: string) => {
       const trimmed = text.trim();
@@ -570,15 +648,16 @@ export default function CompanionScreen() {
         if (outcome === 'sent') followWithAction(trimmed, takeAsked());
         return outcome;
       };
+      const at = Date.now();
       if (!takeAction(trimmed) && !runWithQuota(answer, trimmed)) return false;
+      markSaid(at);
 
-      setTimeout(() => {
-        scrollToLatest();
-      }, 100);
+      // The reply gets the whole page. A hardware keyboard keeps its place in the field.
+      if ((Keyboard.metrics()?.height ?? 0) > ON_SCREEN_KEYBOARD) Keyboard.dismiss();
 
       return true;
     },
-    [sendMessage, runWithQuota, isStreaming, scrollToLatest, takeAction, followWithAction, takeAsked]
+    [sendMessage, runWithQuota, isStreaming, markSaid, takeAction, followWithAction, takeAsked]
   );
   const handleOpenActions = useCallback(() => {
     Keyboard.dismiss();
@@ -586,14 +665,14 @@ export default function CompanionScreen() {
   }, []);
   const handleStartAction = useCallback((id: string) => {
     if (isStreaming) return;
+    markSaid(Date.now());
     startAction(id);
-    scrollToLatest();
-  }, [isStreaming, startAction, scrollToLatest]);
+  }, [isStreaming, startAction, markSaid]);
   const handleKeepReply = useCallback((content: string) => {
     if (isStreaming) return;
+    markSaid(Date.now());
     keepReply(plainReply(content));
-    scrollToLatest();
-  }, [isStreaming, keepReply, scrollToLatest]);
+  }, [isStreaming, keepReply, markSaid]);
   const handleEdit = useCallback((text: string) => {
     setActionsMessageId(null);
     setPutBack({ text, at: Date.now() });
@@ -611,9 +690,9 @@ export default function CompanionScreen() {
   // The hook returns 'noop' while a stream is in flight, so no guard here.
   const handleRetry = useCallback(
     (companionId: string) => {
-      runWithQuota(() => thenFollow(regenerateReply({ companionId })));
+      if (runWithQuota(() => thenFollow(regenerateReply({ companionId }))) && messagesRef.current.at(-1)?.id === companionId) scrollToLatest();
     },
-    [regenerateReply, runWithQuota, thenFollow]
+    [regenerateReply, runWithQuota, thenFollow, scrollToLatest]
   );
   const handleSendAgain = useCallback(() => {
     runWithQuota(() => thenFollow(answerLastMessage()));
@@ -653,8 +732,10 @@ export default function CompanionScreen() {
   const seekRef = useRef<{ index: number; triesLeft: number; timer?: ReturnType<typeof setTimeout> } | null>(null);
   const seek = useCallback(() => {
     const sought = seekRef.current;
-    if (sought) listRef.current?.scrollToIndex({ index: sought.index, viewPosition: 0.5, animated: false });
-  }, []);
+    if (!sought) return;
+    leave();
+    listRef.current?.scrollToIndex({ index: sought.index, viewPosition: 0.5, animated: false });
+  }, [leave]);
   const handleSeekFailed = useCallback(({ index, averageItemLength }: { index: number; averageItemLength: number }) => {
     const sought = seekRef.current;
     if (!sought || sought.triesLeft === 0) return;
@@ -733,6 +814,8 @@ export default function CompanionScreen() {
       // Only what was just said moves, or what the reader can press. Other messages come up still.
       const moves = index < 2 || isThisStreaming || item.id === actionsMessageId || Boolean(item.action);
       return (
+        <View style={isLastMessage && room > 0 ? { minHeight: room } : undefined}>
+        <View ref={isLastMessage ? newestRowRef : undefined} onLayout={({ nativeEvent: { layout } }) => onRowHeight(item.id, layout.height)}>
         <MessageItem
           item={item}
           isFirstInGroup={isFirstInGroup}
@@ -755,15 +838,16 @@ export default function CompanionScreen() {
           onEdit={handleEdit}
           retryDisabled={onRetry !== undefined && isStreaming}
         />
+        </View>
+        </View>
       );
     },
-    [activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress, handleSendAgain, handleOpenEarlierChat, actionHandlers, companionActions.workingId, companionActions.isAnswering, handleKeepReply, handleEdit]
+    [room, onRowHeight, activeRequestCompanionId, isStreaming, isSearching, calendarNow, screenReaderOn, actionsMessageId, handleToggleActions, fontScale, isFocused, drawerOpen, reducedMotion, handleVersePress, handleSendAgain, handleOpenEarlierChat, actionHandlers, companionActions.workingId, companionActions.isAnswering, handleKeepReply, handleEdit]
   );
 
   const keyExtractor = useCallback((item: CompanionMessage) => item.id, []);
 
   const isEmpty = messages.length === 0;
-  const [writing, setWriting] = useState(false);
   const passageAskedAbout = usePassageAskedAbout(activeConversationId);
   const openingPassage = isEmpty ? passageAskedAbout : null;
   // Before a conversation the companion comes down to its greeting, where
@@ -846,8 +930,7 @@ export default function CompanionScreen() {
           zIndex: Layer.above,
           paddingTop: TOOLBAR_PADDING_TOP,
           paddingBottom: Spacing[2],
-          paddingLeft: Spacing['4'],
-          paddingRight: Spacing['4'],
+          paddingHorizontal: CHAT_GUTTER,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -963,6 +1046,7 @@ export default function CompanionScreen() {
       </View>
 
       {/* Each scroll container owns keyboard dismissal and touch handling. */}
+      <View style={{ flex: 1 }} onLayout={onPageLayout}>
       {isEmpty ? (
         <View style={{ flex: 1, overflow: 'hidden' }}>
           <View style={[{ flex: 1 }, askFrameStyle]}>
@@ -974,9 +1058,10 @@ export default function CompanionScreen() {
             </StepAside>
           )}
           </View>
+          <MessageListFade edge="bottom" />
         </View>
       ) : (
-        <View style={{ flex: 1 }}>
+        <Animated.View style={[{ flex: 1 }, pageStyle]}>
           <FlatList
             // Each conversation gets its own list, so one never opens at the
             // place another was scrolled to.
@@ -992,24 +1077,28 @@ export default function CompanionScreen() {
             initialNumToRender={initialRows}
             maxToRenderPerBatch={10}
             windowSize={11}
-            removeClippedSubviews
+            // iOS finds the row to hold among the views on screen, in order. Clipping takes rows out and puts them back last.
+            removeClippedSubviews={false}
             onScroll={handleScroll}
             onScrollBeginDrag={onScrollBeginDrag}
-            maintainVisibleContentPosition={maintainVisibleContentPosition}
-            scrollEventThrottle={100}
+            maintainVisibleContentPosition={positionFor(isPast || isStreaming)}
+            // Every frame: Android drops what comes sooner, also the last word on where the list came to stand.
+            scrollEventThrottle={16}
             contentContainerStyle={{
               // Inverted: this is the top, where text fades under the header.
               paddingBottom: Spacing['6'],
-              paddingTop: Spacing['2'],
+              paddingTop: CHAT_FOOT,
               ...askFrameStyle,
             }}
           />
-          <MessageListTopFade />
+          <MessageListFade edge="top" />
+          <MessageListFade edge="bottom" />
           {awayFromLatest && (
             <ScrollToLatestButton onPress={scrollToLatest} reducedMotion={reducedMotion} />
           )}
-        </View>
+        </Animated.View>
       )}
+      </View>
 
       {/* Status slot — reserved band above the input hosting suggestion chips
           (WR-17). Kept outside the FlatList
@@ -1070,7 +1159,6 @@ export default function CompanionScreen() {
         onOpenActions={handleOpenActions}
         prompt={last?.action?.state === 'asking' ? last.action.title : undefined}
         putBack={putBack}
-        besideRail={sideRail != null}
       />
       </View>
       </View>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AccessibilityInfo, Linking, Text, TextInput } from 'react-native';
+import { AccessibilityInfo, Linking, StyleSheet, Text, TextInput } from 'react-native';
 import {
   COMPANION_GREETINGS,
   COMPANION_GREETINGS_WITH_NAME,
@@ -51,6 +51,7 @@ jest.mock('@/lib/theme', () => ({
     isDark: false,
     colors: {
       accent: '#D4AF37',
+      background: '#FFFFFF',
       backgroundElevated: '#FFFFFF',
       backgroundPure: '#FFFFFF',
       border: '#DDDDDD',
@@ -64,6 +65,7 @@ jest.mock('@/lib/theme', () => ({
   }),
 }));
 
+jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: false }) }));
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
 
@@ -133,6 +135,45 @@ function pressSend(tree: any) {
     tree.root.findByProps({ accessibilityLabel: 'Send message' }).props.onPress();
   });
 }
+
+describe('CompanionInput shape', () => {
+  const chat = (conversationId: string) => (
+    <CompanionInput onSend={jest.fn()} onStop={jest.fn()} isStreaming={false} conversationId={conversationId} />
+  );
+  const wordsBottom = (tree: any) => StyleSheet.flatten(tree.root.findByType(TextInput).parent.props.style)?.marginBottom ?? 0;
+  const layOutWords = (tree: any, height: number) =>
+    act(() => tree.root.findByType(TextInput).props.onLayout({ nativeEvent: { layout: { height } } }));
+
+  it('gives wrapped words a row above the buttons, and each chat its own shape', () => {
+    let tree: any;
+    act(() => { tree = mount(chat('a')); });
+    enterText(tree, 'Two lines of words');
+    expect(wordsBottom(tree)).toBe(0);
+    layOutWords(tree, 72);
+    expect(wordsBottom(tree)).toBeGreaterThan(40);
+    act(() => tree.update(chat('b')));
+    expect(wordsBottom(tree)).toBe(0);
+  });
+
+  it('goes back to one line once the words are gone', () => {
+    const tree = renderInput(jest.fn());
+    enterText(tree, 'Two lines of words');
+    layOutWords(tree, 72);
+    enterText(tree, '');
+    expect(wordsBottom(tree)).toBe(0);
+  });
+
+  it('fades the top line only when there are words above it', () => {
+    const tree = renderInput(jest.fn());
+    const fades = () => tree.root.findAll((node: any) => node.props.pointerEvents === 'none' && node.props.colors).length;
+    enterText(tree, 'Many lines');
+    expect(fades()).toBe(0);
+    act(() => tree.root.findByType(TextInput).props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 40 } } }));
+    expect(fades()).toBeGreaterThan(0);
+    act(() => tree.root.findByType(TextInput).props.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 0 } } }));
+    expect(fades()).toBe(0);
+  });
+});
 
 describe('CompanionInput send clearing', () => {
   it('preserves the draft when the screen send guard rejects', () => {
@@ -222,21 +263,39 @@ describe('CompanionInput send clearing', () => {
     expect(input.props.maxFontSizeMultiplier).toBe(1.8);
   });
 
-  it('centers the empty field in the 44pt pill so the placeholder is not low', () => {
+  const wordsStyle = (tree: any) => StyleSheet.flatten(tree.root.findByType(TextInput).parent.props.style);
+  const wordsTall = (tree: any, height: number) => act(() => {
+    tree.root.findByType(TextInput).props.onLayout({ nativeEvent: { layout: { height } } });
+  });
+
+  it('stands one line in the middle of the pill, beside the buttons', () => {
     const tree = renderInput(jest.fn(() => true));
-    const input = tree.root.findByType(TextInput);
-    expect(input.parent.props.style).toEqual(
-      expect.objectContaining({
-        alignItems: 'center',
-        minHeight: 44,
-      }),
-    );
-    expect(input.props.style).toEqual(
-      expect.objectContaining({
-        paddingTop: 0,
-        paddingBottom: 0,
-      }),
-    );
+    const input = StyleSheet.flatten(tree.root.findByType(TextInput).props.style);
+    expect(input.paddingTop).toBe(input.paddingBottom);
+    expect(wordsStyle(tree)).toEqual(expect.objectContaining({ justifyContent: 'center', minHeight: 50 }));
+  });
+
+  it('gives longer words the whole width, and keeps it until the field is empty', () => {
+    const tree = renderInput(jest.fn(() => true));
+    enterText(tree, 'Words that need a second line');
+    wordsTall(tree, 47);
+    expect(wordsStyle(tree).marginBottom).toBeUndefined();
+    wordsTall(tree, 66);
+    expect(wordsStyle(tree)).toEqual(expect.objectContaining({ marginHorizontal: 16, marginBottom: 47 }));
+    // One line again at the new width: the field must not go back and forth.
+    wordsTall(tree, 40);
+    expect(wordsStyle(tree).marginBottom).toBe(47);
+    enterText(tree, '');
+    expect(wordsStyle(tree).marginBottom).toBeUndefined();
+  });
+
+  it('keeps one button in place, which sends only when there are words', () => {
+    const onSend = jest.fn(() => true);
+    const tree = renderInput(onSend);
+    const send = () => tree.root.findByProps({ accessibilityLabel: 'Send message' }).props;
+    expect(send().disabled).toBe(true);
+    enterText(tree, 'Hello');
+    expect(send().disabled).toBe(false);
   });
 
   it.each([
@@ -380,8 +439,8 @@ describe('CompanionInput after a recording that added nothing', () => {
     const tree = renderInput(jest.fn(() => true));
     const fieldHidden = () => {
       let node = tree.root.findByType(TextInput).parent;
-      while (node && !node.props.style?.display) node = node.parent;
-      return node?.props.style.display === 'none';
+      while (node && !StyleSheet.flatten(node.props.style)?.display) node = node.parent;
+      return StyleSheet.flatten(node?.props.style)?.display === 'none';
     };
     startRecording(tree);
     // The microphone is not on yet, and may never be.
@@ -401,7 +460,7 @@ describe('CompanionInput after a recording that added nothing', () => {
     act(() => {
       tree.update(<CompanionInput onSend={jest.fn()} onStop={jest.fn()} isStreaming conversationId="conversation-b" />);
     });
-    expect(tree.root.findAllByProps({ accessibilityLabel: 'Voice input' })).toHaveLength(0);
+    expect(tree.root.findByProps({ accessibilityLabel: 'Voice input' }).props.disabled).toBe(true);
   });
 
   it('says when there are unsent words, and when there are none', () => {
