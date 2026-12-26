@@ -50,7 +50,7 @@ public class UnfoldEditorModule: Module {
         view.setColorScheme(scheme)
       }
 
-      Events("onChangeHtml", "onScriptureRefs", "onEditorFocus", "onEditorBlur", "onEditorSelectionChange")
+      Events("onChangeHtml", "onScriptureRefs", "onScripturePress", "onEditorFocus", "onEditorBlur", "onEditorSelectionChange")
 
       // --- Day 5: bridge proof (getHtml / focus / blur) ---
 

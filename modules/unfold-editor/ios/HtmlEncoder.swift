@@ -471,6 +471,10 @@ enum HtmlEncoder {
       // Filter out zero-width spaces (Proton list item artifacts)
       text = text.replacingOccurrences(of: "\u{200B}", with: "")
       text = escape(text)
+      // The decoder's line break inside a paragraph.
+      if !suppressInlineFormatting {
+        text = text.replacingOccurrences(of: "\u{2028}", with: "<br>")
+      }
 
       // Wrap text in inline tags based on attributes (innermost first).
       // Inside code blocks, all inline formatting is suppressed — the
@@ -505,6 +509,11 @@ enum HtmlEncoder {
         }
       }
       output += text
+    }
+    // HTML draws nothing for a break at the end, so an empty last line takes one more.
+    if !suppressInlineFormatting,
+       nsString.substring(with: NSRange(location: NSMaxRange(range) - 1, length: 1)) == "\u{2028}" {
+      output += "<br>"
     }
     return output
   }

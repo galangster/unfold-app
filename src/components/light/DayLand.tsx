@@ -19,6 +19,8 @@ import type { Rippling } from './useRipples';
 const AFTERGLOW = { land: 0.6, sky: 0.3 };
 /** On Today the land is only remembered. */
 const REMEMBERED = 0.5;
+/** Before the reading the sun is still under the horizon, and the land has only what comes over it. */
+const WAITING = 0.75;
 /** The light goes from the first part of the land to the last (ms). */
 const TOLD = [500, 5000] as const;
 /** Once the sun is a star the lines are faint and slow, and half as often looks the same (seconds). */
@@ -83,9 +85,10 @@ const Stone = memo(function Stone({ block, lit }: { block: Block; lit: Lit }) {
  * What a finished day's sun comes up over: lines that never stop flowing. The
  * sun lights them as it rises, and once it is a star they go on quietly in what
  * is left of its light. `over` starts there, `still` holds the lines where they
- * are, and `quiet` is how Today remembers a day: the land alone, faint.
+ * are, and `quiet` is how Today remembers a day: the land alone, faint. `waiting`
+ * is the land of a day still to be read: its light is there, and the sun isn't up.
  */
-export const DayLand = memo(function DayLand({ name, width, column = width, height, above = 0, over = false, still = false, hurried = false, quiet = false, touches }: {
+export const DayLand = memo(function DayLand({ name, width, column = width, height, above = 0, over = false, still = false, hurried = false, quiet = false, waiting = false, touches }: {
   name: LandName;
   /** The sky it stands in, as `DaySky` has it. */
   width: number;
@@ -98,6 +101,7 @@ export const DayLand = memo(function DayLand({ name, width, column = width, heig
   /** The reader has seen enough: go to the end. */
   hurried?: boolean;
   quiet?: boolean;
+  waiting?: boolean;
   /** A finger on it, from `useRipples`. */
   touches?: readonly Rippling[];
 }) {
@@ -130,7 +134,7 @@ export const DayLand = memo(function DayLand({ name, width, column = width, heig
   }, [hurried, over, skip, still, time]);
 
   const rest = sunRest(horizon, above);
-  const kept = quiet ? REMEMBERED : 1;
+  const kept = quiet ? REMEMBERED : waiting ? WAITING : 1;
   const lands = useDerivedValue(() => lightAt(now.value).land * kept);
   // On paper the sun is as gold as the lines, so there they are drawn deeper.
   const lightColor = useMemo(() => {
@@ -162,10 +166,10 @@ export const DayLand = memo(function DayLand({ name, width, column = width, heig
       ...fixed,
       ...hand.value,
       // The light stays where the sun came to rest.
-      u_sun: [width / 2, lightHeight(risen(now.value), horizon, rest)],
+      u_sun: [width / 2, lightHeight(waiting ? 0 : risen(now.value), horizon, rest)],
       u_t: seconds.value,
       u_lit: from.land * kept,
-      u_sky: quiet ? 0 : from.sky,
+      u_sky: quiet || waiting ? 0 : from.sky,
       u_told: told * told * (3 - 2 * told),
     };
   });

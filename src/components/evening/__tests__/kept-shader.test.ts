@@ -21,8 +21,8 @@ beforeAll(async () => {
 });
 
 const LIGHTS = PAGE.rests.flatMap(({ x, y }) => [x, y, 1, 0]);
-/** How light it is around a place. */
-function lightAt(x: number, y: number, given: Record<string, readonly number[]> = {}) {
+/** How light every point of a square around a place is. */
+function square(x: number, y: number, side: number, given: Record<string, readonly number[]> = {}, drawnBy = effect) {
   const all: Record<string, readonly number[]> = {
     u_size: [PAGE.width, PAGE.height], u_t: [9], u_px: [1], u_line: [1, 1, 1], u_light: [1, 1, 1], u_page: [0, 0, 0], u_paper: [0],
     u_warm: [1, 1, 1], u_cool: [1, 1, 1], u_coolLine: [1, 1, 1],
@@ -35,22 +35,23 @@ function lightAt(x: number, y: number, given: Record<string, readonly number[]> 
     expect(value).toHaveLength(width[type] * Number(many ?? 1));
     return value;
   });
-  const surface = kit.MakeSurface(9, 9)!;
+  const surface = kit.MakeSurface(side, side)!;
   const canvas = surface.getCanvas();
   const paint = new kit.Paint();
-  const shader = effect.makeShader(uniforms);
+  const shader = drawnBy.makeShader(uniforms);
   paint.setShader(shader);
-  canvas.translate(4 - x, 4 - y);
+  canvas.translate((side - 1) / 2 - x, (side - 1) / 2 - y);
   canvas.drawPaint(paint);
   surface.flush();
-  const pixels = canvas.readPixels(0, 0, { width: 9, height: 9, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB })!;
-  let sum = 0;
-  for (let i = 0; i < 81; i++) sum += Number(pixels[i * 4]);
+  const pixels = canvas.readPixels(0, 0, { width: side, height: side, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB })!;
+  const light = Array.from({ length: side * side }, (_, i) => Number(pixels[i * 4]));
   shader.delete();
   paint.delete();
   surface.delete();
-  return sum / 81;
+  return light;
 }
+/** How light it is around a place. */
+const lightAt = (x: number, y: number, given?: Record<string, readonly number[]>) => square(x, y, 9, given).reduce((sum, light) => sum + light, 0) / 81;
 
 it('draws each light where the page has it', () => {
   for (const { x, y } of PAGE.rests) {
@@ -63,6 +64,22 @@ it('is dark behind the words, and black once the day is over', () => {
   const around = (given: Record<string, readonly number[]>) => [0, 1, 2, 3, 4, 5].reduce((sum, step) => sum + lightAt(120 + step * 30, 545, given), 0);
   expect(around({ ...stars, u_hushed: [1] })).toBeLessThan(around(stars) * 0.75);
   expect(lightAt(PAGE.pole.x, PAGE.pole.y, { u_told: [0], u_sleep: [1] })).toBeLessThan(1);
+});
+
+it('draws the same stars where the graphics add a number before its whole part is taken off', () => {
+  const chance = /float h1\(float n\) \{ return fract\((.+)\); \}/.exec(code)![1];
+  const place = 'float an = (a - u_turn) / 6.28318 * k + h1(id) * k;';
+  expect(code).toContain(place);
+  const early = kit.RuntimeEffect.Make(
+    code.replace(place, `float n = id; float y = ${chance}; float an = ((a - u_turn) / 6.28318 * k + y * k) - floor(y) * k;`),
+    (error) => { throw new Error(error); },
+  )!;
+  const stars = { u_trail: [1], u_dark: [1], u_turn: [2.1] };
+  const [x, y] = [PAGE.pole.x + 70, PAGE.pole.y - 70];
+  const [fine, rough] = [square(x, y, 101, stars), square(x, y, 101, stars, early)];
+  expect(Math.max(...fine) - Math.min(...fine)).toBeGreaterThan(100);
+  expect(Math.max(...fine.map((light, i) => Math.abs(light - rough[i])))).toBeLessThan(10);
+  early.delete();
 });
 
 it('keeps to what every phone draws alike', () => {

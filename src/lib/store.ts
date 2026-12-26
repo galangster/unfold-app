@@ -846,13 +846,9 @@ interface UnfoldState {
 
   // Card dismiss tracking (date strings — reset daily)
   dismissedMiddayCardDate: string | null;
-  dismissedEveningCardDate: string | null;
   dismissedBridgeCardDate: string | null;
-  dismissedRememberThisCardDate: string | null;
   setDismissedMiddayCardDate: (date: string) => void;
-  setDismissedEveningCardDate: (date: string) => void;
   setDismissedBridgeCardDate: (date: string) => void;
-  setDismissedRememberThisCardDate: (date: string) => void;
 
   // Premium nudge system
   nudgeImpressions: NudgeImpression[];
@@ -1024,9 +1020,7 @@ const initialState = {
   hasSeenFeatureOnboarding: false,
   hasSeenScriptureHighlightHint: false,
   dismissedMiddayCardDate: null as string | null,
-  dismissedEveningCardDate: null as string | null,
   dismissedBridgeCardDate: null as string | null,
-  dismissedRememberThisCardDate: null as string | null,
   // Server-side generation tracking
   pendingJobId: null as string | null,
   // Premium nudge system
@@ -2282,9 +2276,7 @@ export const useUnfoldStore = create<UnfoldState>()(
 
       // Card dismiss tracking
       setDismissedMiddayCardDate: (date) => set({ dismissedMiddayCardDate: date }),
-      setDismissedEveningCardDate: (date) => set({ dismissedEveningCardDate: date }),
       setDismissedBridgeCardDate: (date) => set({ dismissedBridgeCardDate: date }),
-      setDismissedRememberThisCardDate: (date) => set({ dismissedRememberThisCardDate: date }),
 
       // Premium nudge system
       recordNudgeImpression: (type) =>

@@ -240,11 +240,13 @@ const EXTRA_ALIASES: Record<string, number> = {
   'ps': 19,
   'pr': 20,
   'ec': 21,
+  'ecc': 21,
   'ss': 22,
   'is': 23,
   'isa': 23,
   'je': 24,
   'la': 25,
+  'ez': 26,
   'eze': 26,
   'da': 27,
   'ho': 28,
@@ -272,9 +274,12 @@ const EXTRA_ALIASES: Record<string, number> = {
   'php': 50,
   'col': 51,
   '1th': 52,
+  '1thes': 52,
   '2th': 53,
+  '2thes': 53,
   '1ti': 54,
   '2ti': 55,
+  'tit': 56,
   'tt': 56,
   'phm': 57,
   'heb': 58,
@@ -442,6 +447,12 @@ export function citationBookName(bookName: string): string {
   const trimmed = bookName.trim();
   return trimmed === 'Psalms' ? 'Psalm' : trimmed;
 }
+
+/** The Bible open at a place. */
+export const readerHref = ({ bookId, chapter, verse }: { bookId: number; chapter: number; verse?: number }) => ({
+  pathname: '/(tabs)/(bible)/reader' as const,
+  params: { bookId: String(bookId), chapter: String(chapter), ...(verse ? { verse: String(verse) } : {}) },
+});
 
 /**
  * Canonical scripture-reference format: "Psalm 46:10", "Psalm 23:1-6",

@@ -38,6 +38,7 @@ const editorRef = useRef<UnfoldEditorRef>(null);
 |---|---|---|
 | `onChangeHtml` | `{ html: string }` | 200ms native-side |
 | `onScriptureRefs` | `{ refs: ScriptureRef[] }` | Same window as onChangeHtml |
+| `onScripturePress` | `{ rawText: string }` | A tap on a reference above the note |
 | `onEditorFocus` | `{}` | — |
 | `onEditorBlur` | `{}` | — |
 | `onEditorSelectionChange` | `SelectionState` | 16ms throttle (60fps cap) |

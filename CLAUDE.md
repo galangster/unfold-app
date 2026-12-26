@@ -20,6 +20,30 @@ Preserve these codebase-wide invariants when relevant:
 
 Verify documentation claims against the source revision under review. `SYSTEM-MAP.md` describes TestFlight build 218 and is historical context; current code and tests are authoritative.
 
+## Folders, installs and waiting
+
+Agents lost the most time to these between December 21 and 25, 2026.
+`evals/agents` tests them.
+
+- Leave the main checkout as it is: no edit, branch switch or commit there.
+  Start with
+  `git worktree add --no-track .worktrees/<name> -b <branch> origin/main`.
+- Run `bun install` first in any worktree without `node_modules`, before a test,
+  a type check or a commit. The hooks refuse commits of `src` and pushes without
+  it, and a test can run on the main checkout's packages unnoticed.
+- Name the folder in each command: `cd <worktree> && …`. The shell may have
+  moved since the last one.
+- Test one file by its whole path: `bun run test src/lib/__tests__/<name>.test.ts`.
+  A bare word also matches folder names. `bun test` is another runner and fails.
+- After a whole run with failures, run just the files that failed until they
+  pass, then stop: `bun run test <file> <file>`. GitHub runs everything again on
+  the pull request.
+- Never stand still in front of GitHub's checks. Start
+  `gh pr checks <number> --watch` as a background command, with no `timeout`,
+  `sleep` or loop, and do the next piece of work. Its result comes by itself
+  when it ends, also when nothing else is left to do; report the checks then,
+  not while they are pending. If it says there are no checks yet, start it again.
+
 ## Design system
 
 [DESIGN.md](DESIGN.md) names every token and shared part. Build a screen from
@@ -38,6 +62,10 @@ Run the named gates before you commit. Contract section 11 governs a push.
 ```bash
 bun run typecheck && bun run lint --quiet && bun run test
 ```
+
+If the whole test run had failures, a run that lists each of the files that
+failed as passed completes the test gate. The pull request's own checks still
+have to pass.
 
 Before you submit a build for App Review, run the release smoke in
 `docs/RELEASE-SMOKE.md`.
