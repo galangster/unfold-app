@@ -26,6 +26,7 @@ import { Spacing, IconSize, IconWeight, Size, Reach } from '@/constants/spacing'
 import { Duration, Ease } from '@/constants/animations';
 import { useTheme } from '@/lib/theme';
 import { isJournalLocked, useJournalLock } from '@/lib/journal-lock';
+import { canPass } from '@/lib/light-link';
 import { savedHref } from '@/lib/saved-link';
 import { useUnfoldStore } from '@/lib/store';
 import { planHighlightApplication, planHighlightRemoval } from '@/lib/bible-highlight-overlap';
@@ -96,7 +97,7 @@ export default function BibleReaderScreen() {
   const adaptiveLayout = useAdaptiveLayout();
   const router = useRouter();
   const guardedBack = useGuardedBack();
-  const params = useLocalSearchParams<{ bookId: string; chapter: string; verse?: string; visit?: string; fromSearch?: string }>();
+  const params = useLocalSearchParams<{ bookId: string; chapter: string; verse?: string; visit?: string; fromSearch?: string; passed?: string; passedBy?: string; at?: string }>();
   // P3-4: clamp to the canon (1–66) and to the book's real chapter count so an
   // out-of-range deep link lands on the nearest real chapter, not an empty query.
   const { bookId, chapter } = resolveBibleReaderLocation(params);
@@ -170,11 +171,12 @@ export default function BibleReaderScreen() {
   const routeVerse = params.visit ? `${verse} ${params.visit}` : verse;
   const [lastPlace, setPlace] = useState(NOWHERE);
   let place = lastPlace;
-  if (place.number !== number || place.routeVerse !== routeVerse) {
+  if (place.number !== number || place.routeVerse !== routeVerse || place.arrived !== (params.at ?? place.arrived)) {
     place = followRoute(lastPlace, {
       number,
       routeVerse,
       verse: resolveTargetVerse(verse, undefined),
+      arrived: params.at,
       savedVerse: () => resolveInitialVerseAnchor({ bookId, chapter, history: useUnfoldStore.getState().bibleReadingHistory }),
     });
     setPlace(place);
@@ -293,6 +295,19 @@ export default function BibleReaderScreen() {
   const showToast = useCallback((message: string) => setToast((last) => ({ message, made: (last?.made ?? 0) + 1 })), []);
   const hideToast = useCallback(() => setToast(null), []);
 
+  // Said once for each light, and when its verse can be seen: a new phone has the Bible to load first,
+  // and whoever turned to another page by then isn't told of this one. That page keeps the route's words, but not the arrival.
+  const light = useRef<{ arrived?: string; reference?: string; said?: boolean }>({});
+  const { passed, passedBy } = params;
+  useEffect(() => {
+    if (passed === undefined || !book || !place.arrived) return;
+    const { reference } = quoteVerses(book.name, chapter, passed.split(',').map(Number), () => '');
+    if (light.current.arrived !== place.arrived) light.current = { arrived: place.arrived, reference };
+    if (!isDbReady || light.current.said) return;
+    light.current.said = true;
+    if (light.current.reference === reference) showToast(passedBy ? `${reference}, from ${passedBy}` : reference);
+  }, [book, chapter, isDbReady, passed, passedBy, place.arrived, showToast]);
+
   const handleHighlight = useCallback((color: BibleHighlightColor) => {
     if (!verses || selectedVerses.size === 0 || !book) return;
 
@@ -351,6 +366,11 @@ export default function BibleReaderScreen() {
       book.name, chapter, selectedVerses, (v) => verses.find((vr) => vr.verse === v)?.text ?? '',
     );
 
+    if (canPass(selectedVerses, selectedTexts)) {
+      router.push({ pathname: '/pass-light', params: { bookId: String(bookId), chapter: String(chapter), verses: Array.from(selectedVerses).join(), text: selectedTexts, translation: bibleReaderSettings.translation } });
+      clearSelection();
+      return;
+    }
     router.push({
       pathname: '/share-card',
       params: {
@@ -361,7 +381,7 @@ export default function BibleReaderScreen() {
       },
     });
     clearSelection();
-  }, [verses, selectedVerses, book, chapter, bibleReaderSettings.translation, router, clearSelection]);
+  }, [verses, selectedVerses, book, bookId, chapter, bibleReaderSettings.translation, router, clearSelection]);
 
   const handleRemoveHighlight = useCallback(() => {
     const plan = planHighlightRemoval({

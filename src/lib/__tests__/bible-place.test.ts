@@ -10,6 +10,18 @@ describe('where the Bible reader opens', () => {
     expect(open(NOWHERE, 1000, 16, 4)).toMatchObject({ jumps: 1, target: { verse: 16, found: true } });
   });
 
+  it('puts light on the first verse only when someone sent it', () => {
+    const route = { number: 1000, routeVerse: '1', verse: 1, savedVerse: () => null };
+    expect(followRoute(NOWHERE, route).target?.found).not.toBe(true);
+    const once = followRoute(NOWHERE, { ...route, arrived: '100' });
+    expect(once).toMatchObject({ arrived: '100', target: { verse: 1, found: true } });
+    // Touching the light again goes there again, and turning a page doesn't.
+    const again = followRoute(once, { ...route, arrived: '200' });
+    expect(again.target?.key).not.toBe(once.target?.key);
+    expect(followRoute({ ...again, turning: [1001] }, { ...route, number: 1001, arrived: '200' }).target).toBeNull();
+    expect(followRoute({ ...again, turning: [1001] }, { ...route, number: 1001, arrived: '300' }).target).toMatchObject({ verse: 1, found: true });
+  });
+
   it('opens where the reader stopped when the route names no verse', () => {
     expect(open(NOWHERE, 1000, undefined, 4).target).toMatchObject({ verse: 4, found: false });
     expect(open(NOWHERE, 1000).target).toBeNull();

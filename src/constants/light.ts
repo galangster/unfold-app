@@ -209,6 +209,36 @@ export const Verses = {
   widest: 1.9,
 } as const;
 
+/** A verse handed to someone as a light (`app/pass-light`). Times in ms, places as a share of the page's height. */
+export const PassLight = {
+  /** Where the words begin on a tall window. */
+  words: 0.14,
+  /** Where it waits for a finger, and where it has all the words. */
+  rests: 0.7,
+  lifted: 0.36,
+  /** How far above the page it goes once it is sent. */
+  beyond: 0.1,
+  /** It waits a little dimmer than it is in the hand. */
+  waits: 0.62,
+  /** A finger this close holds it (points). */
+  reach: 96,
+  /** Moved less than this, a finger only touched it (points). */
+  touch: 8,
+  /** The first points of the way take no words. */
+  slack: 40,
+  /** From this share of the words on, letting go sends it. */
+  enough: 0.55,
+  /** By this share, everything but the words is out of the way. */
+  hushed: 0.25,
+  comes: 2000,
+  wakes: 700,
+  goes: 1100,
+  returns: 1200,
+  leaves: 1700,
+  /** The words after it wait until it has passed them. */
+  follows: 700,
+} as const;
+
 /** The road through a series (`DayRoad`). */
 export const Road = {
   /** The light runs both ways from the day being read, until the whole road is lit. */
