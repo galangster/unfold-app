@@ -6,21 +6,23 @@
  * still in the pose it was asked for.
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, type AppStateStatus, View } from 'react-native';
-import { useFrameCallback, useSharedValue, type FrameInfo } from 'react-native-reanimated';
-import { Canvas, Picture, Skia, type SkPicture } from '@shopify/react-native-skia';
+import { AppState, type AppStateStatus, PixelRatio, View } from 'react-native';
+import { useFrameCallback, useSharedValue, type FrameInfo, type SharedValue } from 'react-native-reanimated';
+import { Canvas, Fill, FilterMode, ImageShader, MipmapMode, Shader, Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
 import { useLowPowerMode } from '@/hooks/useLowPowerMode';
 import { useAccessibleAnimation } from '@/hooks/useAccessibility';
-import { companionLayout, HEAD, VIEWBOX, type CompanionExpression } from '@/lib/companion-avatar-model';
+import { companionLayout, HEAD, type CompanionExpression } from '@/lib/companion-avatar-model';
 import type { CompanionForm } from '@/lib/companion-forms';
 import {
   createCompanionLife,
   FORM,
+  isCompanionResting,
   MOOD,
   react,
   REACTION,
   stepCompanionLife,
   stillCompanionLife,
+  type CompanionBetween,
   type CompanionLife,
   type CompanionMood,
   type CompanionReaction,
@@ -28,7 +30,9 @@ import {
 } from '@/lib/companion-life';
 import { COMPANION_HALOS, COMPANION_TONE_NAMES, useCompanionLook, type CompanionHalo, type CompanionTone } from '@/lib/companion-look';
 import { useCompanionSignal } from '@/lib/companion-signal';
-import { createCompanionPaintKit, paintCompanion, type CompanionPaintKit, type CompanionPaintLook } from './companion-paint';
+import { useTheme } from '@/lib/theme';
+import { COMPANION_REACH, COMPANION_SHADER, companionUniforms, SHAPES_PICTURE, type CompanionCanvas } from './companion-shader';
+import { noShapes, useShapesPicture } from './useShapesPicture';
 
 export type CompanionIdleStyle = 'calm' | 'joyful' | 'inviting' | 'listening' | 'off';
 
@@ -53,27 +57,28 @@ export interface CompanionAvatarProps {
   responds?: boolean;
   /** Says hello when it first appears. */
   greets?: boolean;
-  /** Its own light on the page. Leave out where the page is already lit for it. */
-  glow?: number;
+  /**
+   * Two shapes with a finger between them, set each frame, for choosing one.
+   * Set to null it goes on into `form`, from where it is and at the speed it had.
+   */
+  between?: SharedValue<{ from: CompanionForm; to: CompanionForm; k: number } | null>;
   /** For choosing a look. Otherwise it wears the reader's own. */
   tone?: CompanionTone;
   halo?: CompanionHalo;
 }
 
-/** Room around the head for its light, in model units. */
-const MARGIN = 26;
 /** How long it stays what a signal made it. */
 const HOLD_MS = 3400;
-/** Sixty pictures a second at most, thirty when it is small. */
+/** Sixty pictures a second while it does something, thirty while it only breathes or is small. */
 const FRAME_SECONDS = 1 / 62;
-const SMALL_FRAME_SECONDS = 1 / 32;
+const RESTING_FRAME_SECONDS = 1 / 32;
 const SMALL = 48;
 
-type Simulation = {
-  life: CompanionLife; kit: CompanionPaintKit; waited: number; heard: number;
-  /** The last pictures handed to the canvas, oldest first. */
-  shown: [SkPicture | null, SkPicture | null, SkPicture | null];
-};
+const PICTURE = { x: 0, y: 0, ...SHAPES_PICTURE };
+const SAMPLING = { filter: FilterMode.Linear, mipmap: MipmapMode.None };
+
+type Uniforms = ReturnType<typeof companionUniforms>;
+type Simulation = { life: CompanionLife; waited: number; heard: number };
 type Heard = { count: number; reaction: number; fromX: number };
 
 function useIsAppActive(): boolean {
@@ -85,15 +90,9 @@ function useIsAppActive(): boolean {
   return appState == null || appState === 'active';
 }
 
-function draw(life: CompanionLife, look: CompanionPaintLook, kit: CompanionPaintKit, unit: number, x: number, y: number, side: number): SkPicture {
-  'worklet';
-  const recorder = Skia.PictureRecorder();
-  const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, side, side));
-  canvas.translate(x, y);
-  canvas.scale(unit, unit);
-  paintCompanion(canvas, life, look, kit);
-  return recorder.finishRecordingAsPicture();
-}
+let effect: SkRuntimeEffect | null = null;
+/** Made when the first companion is drawn, and kept. */
+const companionEffect = () => (effect ??= Skia.RuntimeEffect.Make(COMPANION_SHADER));
 
 const ENERGY: Record<CompanionIdleStyle, number> = { calm: 0, joyful: 1, inviting: 1, listening: 0, off: -1 };
 
@@ -111,7 +110,7 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   listeningLevel = 0,
   responds = false,
   greets = false,
-  glow = 0,
+  between,
   tone,
   halo,
 }: CompanionAvatarProps) {
@@ -123,11 +122,18 @@ export const CompanionAvatar = memo(function CompanionAvatar({
   const live = mayAnimate && active && isAppActive;
 
   const own = useCompanionLook();
-  const layout = useMemo(() => companionLayout(size), [size]);
-  const unit = layout.viewScale;
-  const side = size + MARGIN * 2 * unit;
-  const headX = layout.stageLeft + (HEAD.cx - VIEWBOX.x + MARGIN) * unit;
-  const headY = (HEAD.cy - VIEWBOX.y + MARGIN) * unit;
+  const { isDark } = useTheme();
+  const shapes = useShapesPicture();
+  // The body stands where it always has in its frame. Its light reaches past it.
+  const { unit, side, left, top, middleX, middleY } = useMemo(() => {
+    const { viewScale, stageLeft, headCenterX, headCenterY } = companionLayout(size);
+    const radius = HEAD.r * viewScale;
+    const reach = Math.ceil(radius * COMPANION_REACH);
+    const x = stageLeft + headCenterX;
+    const fromLeft = Math.floor(x - reach);
+    const fromTop = Math.floor(headCenterY - reach);
+    return { unit: radius, side: reach * 2 + 1, left: fromLeft, top: fromTop, middleX: x - fromLeft, middleY: headCenterY - fromTop };
+  }, [size]);
 
   // What a signal has made of it, until it lets go.
   const [moment, setMoment] = useState<{ form?: CompanionForm; mood?: CompanionMood } | null>(null);
@@ -143,52 +149,47 @@ export const CompanionAvatar = memo(function CompanionAvatar({
     () => ({ form: FORM[wishedForm], mood: MOOD[wishedMood], thinking, talking, energy: ENERGY[idleStyle], gazeX, gazeY, voice }),
     [wishedForm, wishedMood, thinking, talking, idleStyle, gazeX, gazeY, voice],
   );
-  const look = useMemo<CompanionPaintLook>(
-    () => ({ tone: COMPANION_TONE_NAMES.indexOf(tone ?? own.tone), halo: COMPANION_HALOS.indexOf(halo ?? own.halo), talking, glow }),
-    [tone, halo, own.tone, own.halo, talking, glow],
+  const canvas = useMemo<CompanionCanvas>(
+    () => ({ x: middleX, y: middleY, unit, dots: unit * PixelRatio.get(), isPaper: !isDark, tone: COMPANION_TONE_NAMES.indexOf(tone ?? own.tone), halo: COMPANION_HALOS.indexOf(halo ?? own.halo) }),
+    [middleX, middleY, unit, isDark, tone, halo, own.tone, own.halo],
   );
 
-  const still = useCallback(
-    () => draw(stillCompanionLife(wish), look, createCompanionPaintKit(), unit, headX, headY, side),
-    [wish, look, unit, headX, headY, side],
-  );
+  const still = useCallback(() => companionUniforms(stillCompanionLife(wish), canvas), [wish, canvas]);
   const [first] = useState(still);
-  const picture = useSharedValue<SkPicture>(first);
+  const uniforms = useSharedValue<Uniforms>(first);
   const simulation = useSharedValue<Simulation | null>(null);
   const wished = useSharedValue(wish);
-  const looked = useSharedValue(look);
+  const drawnOn = useSharedValue(canvas);
   const heard = useSharedValue<Heard>({ count: 0, reaction: 0, fromX: 0 });
   const seed = useRef(1 + Math.floor(Math.random() * 100000)).current;
 
   useEffect(() => { wished.value = wish; }, [wish, wished]);
-  useEffect(() => { looked.value = look; }, [look, looked]);
+  useEffect(() => { drawnOn.value = canvas; }, [canvas, drawnOn]);
 
-  const pause = size <= SMALL ? SMALL_FRAME_SECONDS : FRAME_SECONDS;
+  const isSmall = size <= SMALL;
   const onFrame = useCallback((frame: FrameInfo) => {
     'worklet';
     const now = wished.value;
     if (simulation.value === null) {
-      simulation.value = { life: createCompanionLife(now.form, now.mood, now.thinking, seed), kit: createCompanionPaintKit(), waited: 0, heard: 0, shown: [null, null, null] };
+      simulation.value = { life: createCompanionLife(now.form, now.mood, now.thinking, seed), waited: 0, heard: 0 };
     }
     const running = simulation.value;
+    const finger = between?.value ?? null;
+    const isNew = heard.value.count !== running.heard;
     running.waited += (frame.timeSincePreviousFrame ?? 16) / 1000;
-    if (running.waited < pause) return;
+    const isSlow = isSmall || (finger === null && !isNew && isCompanionResting(running.life, now));
+    if (running.waited < (isSlow ? RESTING_FRAME_SECONDS : FRAME_SECONDS)) return;
     // After time away it carries on, rather than catching up.
     const dt = Math.min(0.05, running.waited);
     running.waited = 0;
-    if (heard.value.count !== running.heard) {
+    if (isNew) {
       running.heard = heard.value.count;
       react(running.life, heard.value.reaction, heard.value.fromX);
     }
-    stepCompanionLife(running.life, now, dt);
-    // The canvas may still hold the last one, so the one before it is let go.
-    running.shown[0]?.dispose();
-    running.shown[0] = running.shown[1];
-    running.shown[1] = running.shown[2];
-    const next = draw(running.life, looked.value, running.kit, unit, headX, headY, side);
-    running.shown[2] = next;
-    picture.value = next;
-  }, [headX, headY, heard, looked, pause, picture, seed, side, simulation, unit, wished]);
+    const held: CompanionBetween | null = finger === null ? null : { from: FORM[finger.from], to: FORM[finger.to], k: finger.k };
+    stepCompanionLife(running.life, now, dt, held);
+    uniforms.value = companionUniforms(running.life, drawnOn.value);
+  }, [between, drawnOn, heard, isSmall, seed, simulation, uniforms, wished]);
   const frames = useFrameCallback(onFrame, false);
 
   useEffect(() => {
@@ -196,12 +197,12 @@ export const CompanionAvatar = memo(function CompanionAvatar({
     return () => frames.setActive(false);
   }, [frames, live]);
 
-  // Off screen it keeps the picture it had, unless it has become something else.
+  // Off screen it keeps the pose it had, unless it has become something else.
   const drawn = useRef<typeof still | null>(null);
   useEffect(() => {
-    if (!live && (drawn.current !== still || !mayAnimate)) picture.value = still();
+    if (!live && (drawn.current !== still || !mayAnimate)) uniforms.value = still();
     drawn.current = still;
-  }, [live, mayAnimate, picture, still]);
+  }, [live, mayAnimate, still, uniforms]);
 
   const say = useCallback((reaction: CompanionReaction, fromX = 0) => {
     heard.value = { count: heard.value.count + 1, reaction: REACTION[reaction], fromX };
@@ -221,11 +222,19 @@ export const CompanionAvatar = memo(function CompanionAvatar({
     say('greet');
   }, [greets, live, say]);
 
+  const picture = shapes ?? noShapes();
+  const source = companionEffect();
   return (
     <View pointerEvents="none" style={{ width: size, height: size, overflow: 'visible' }}>
-      <Canvas style={{ position: 'absolute', left: -MARGIN * unit, top: -MARGIN * unit, width: side, height: side }}>
-        <Picture picture={picture} />
-      </Canvas>
+      {source && picture && (shapes || wish.form === FORM.pearl) ? (
+        <Canvas style={{ position: 'absolute', left, top, width: side, height: side }}>
+          <Fill>
+            <Shader source={source} uniforms={uniforms}>
+              <ImageShader image={picture} fit="none" rect={PICTURE} sampling={SAMPLING} />
+            </Shader>
+          </Fill>
+        </Canvas>
+      ) : null}
     </View>
   );
 });

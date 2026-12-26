@@ -10,11 +10,6 @@ export const COMPANION_EXPRESSIONS = ['gentle', 'thoughtful', 'encouraging', 'we
 
 export type CompanionExpression = (typeof COMPANION_EXPRESSIONS)[number];
 
-/** While it thinks it is three equal pearls: how small, how far apart, how high they bob. */
-export const COMPANION_SPHERE_SCALE = 0.27;
-export const COMPANION_SPLIT_X = 17.5;
-export const COMPANION_THINKING_Y = -3.8;
-
 export type CompanionLayout = {
   /** Points for each unit it is drawn in. */
   viewScale: number;

@@ -9,16 +9,15 @@ jest.mock('react-native-reanimated', () => ({
   useSharedValue: (value: unknown) => jest.requireActual('react').useRef({ value }).current,
   useFrameCallback: () => jest.requireActual('react').useRef({ setActive: mockSetActive }).current,
 }));
-jest.mock('@shopify/react-native-skia', () => ({ Canvas: () => null, Picture: () => null, Skia: {} }));
-jest.mock('../companion-paint', () => ({ createCompanionPaintKit: () => ({}), paintCompanion: jest.fn() }));
+jest.mock('@shopify/react-native-skia', () => ({
+  Canvas: () => null, Fill: () => null, Shader: () => null, ImageShader: () => null, FilterMode: {}, MipmapMode: {},
+  Skia: { Color: () => [0, 0, 0, 1], RuntimeEffect: { Make: () => ({}) } },
+}));
+jest.mock('../useShapesPicture', () => ({ useShapesPicture: () => null, noShapes: () => ({}) }));
+jest.mock('@/lib/theme', () => ({ useTheme: () => ({ isDark: true }) }));
 jest.mock('@/hooks/useAccessibility', () => ({ useAccessibleAnimation: () => ({ reducedMotion: mockReduced }) }));
 jest.mock('@/hooks/useLowPowerMode', () => ({ useLowPowerMode: () => mockSaving }));
 
-beforeAll(() => {
-  const { Skia } = jest.requireMock('@shopify/react-native-skia');
-  Skia.XYWHRect = () => ({});
-  Skia.PictureRecorder = () => ({ beginRecording: () => ({ translate: () => {}, scale: () => {} }), finishRecordingAsPicture: () => ({ dispose: () => {} }) });
-});
 beforeEach(() => { mockSetActive.mockClear(); mockReduced = false; mockSaving = false; });
 const isMoving = () => mockSetActive.mock.calls.at(-1)?.[0];
 

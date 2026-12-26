@@ -1,83 +1,49 @@
 /**
  * What makes the companion seem alive: one small simulation that runs on the
- * UI thread, once a frame, for the whole character.
+ * UI thread for the whole character.
  *
  * It breathes, looks about, blinks when it looks somewhere new, and now and
  * then does something of its own. It never repeats a loop. Everything it is
- * asked for (a mood, a shape, a reaction) is something it moves toward from
+ * asked for (a feeling, a shape, a reaction) is something it moves toward from
  * where it is, so nothing it does ever snaps.
  *
- * No drawing here. `companion-paint.ts` draws the state this leaves behind.
+ * No drawing here. `companion-shader.ts` draws the state this leaves behind.
+ * Units are the pearl's radius, with y going up.
  */
-import { COMPANION_FORM_SHAPES, COMPANION_FORMS, OUTLINE_POINTS, type CompanionForm } from './companion-forms';
+import { COMPANION_FEELINGS, COMPANION_MOODS, HANDS, MOVES, SIGN, type CompanionMood, type Feeling } from './companion-feelings';
+import { COMPANION_FORM_SHAPES, COMPANION_FORMS, type CompanionForm } from './companion-forms';
+import { COMPANION_TONE_NAMES } from './companion-look';
 
-export const COMPANION_MOODS = [
-  'gentle',
-  'thoughtful',
-  'encouraging',
-  'welcome',
-  'joyful',
-  'tender',
-  'wonder',
-  'sleepy',
-  'praying',
-  'playful',
-  'listening',
-] as const;
+export { COMPANION_MOODS, type CompanionMood };
 
-export type CompanionMood = (typeof COMPANION_MOODS)[number];
-
-export const COMPANION_REACTIONS = ['greet', 'poke', 'nod', 'cheer', 'bow', 'letGo', 'hug', 'spin', 'dizzy'] as const;
-
+export const COMPANION_REACTIONS = ['greet', 'poke', 'nod', 'cheer', 'bow', 'letGo', 'hug', 'spin', 'dizzy', 'peekaboo'] as const;
 export type CompanionReaction = (typeof COMPANION_REACTIONS)[number];
 
-/** What a face is made of. One row per mood, in this order. */
-export const DIALS = [
-  'w', 'h', 'lid', 'tilt', 'squint', 'gap', 'asym', 'gazeY', 'shutLeft', 'shutRight', 'arc', 'glint', 'pupil', 'blush', 'smile', 'open',
-] as const;
-
-/** Where each of them sits in a row. */
-export const DIAL = Object.fromEntries(DIALS.map((name, index) => [name, index])) as Record<(typeof DIALS)[number], number>;
-
-/**
- * `arc` bends a closed eye: up for delight, down for rest or prayer.
- * `tilt` lifts the inner corners of the lids.
- */
-const MOOD_DIALS: Record<CompanionMood, readonly number[]> = {
-  //            w    h     lid   tilt   sqnt  gap  asym  gazeY  shL shR arc glint pupil blush smile open
-  gentle:      [8.2, 10.6, 0.06, 0,     0.02, 7.4, 0,    -0.06, 0, 0, -1, 0.7,  0.5,  0.12, 0.16, 0],
-  thoughtful:  [8,   10.2, 0.24, 0.35,  0.08, 7.6, 0.1,  0.02,  0, 0, -1, 0.55, 0.35, 0.1,  0.06, 0],
-  encouraging: [8.6, 10.2, 0.02, 0.1,   0.2,  7.4, 0,    0.02,  0, 0, 1,  0.85, 0.6,  0.4,  0.42, 0],
-  welcome:     [8.9, 11.4, 0,    0.1,   0.08, 7.8, 0,    -0.08, 0, 0, 1,  0.95, 0.7,  0.4,  0.55, 0],
-  joyful:      [8.8, 10.8, 0,    0,     0.1,  7.8, 0,    -0.04, 1, 1, 1,  0.95, 0.7,  0.85, 0.9,  0],
-  tender:      [8.7, 10.8, 0.1,  0.6,   0.1,  7.4, 0,    0.05,  0, 0, 1,  1,    0.95, 0.6,  0.26, 0],
-  wonder:      [9.6, 12.6, 0,    0,     0,    8,   0,    -0.12, 0, 0, -1, 1,    1,    0.3,  0,    0.75],
-  sleepy:      [8.2, 10.4, 0.56, 0.2,   0.03, 7.6, 0,    0.08,  0, 0, -1, 0.35, 0.4,  0.3,  0.12, 0],
-  praying:     [8.2, 10.4, 0.1,  0.2,   0,    7.8, 0,    0.1,   1, 1, -1, 0.4,  0.5,  0.3,  0.2,  0],
-  playful:     [8.8, 11,   0,    -0.25, 0.08, 7.6, 0,    -0.04, 0, 1, 1,  0.95, 0.6,  0.5,  0.75, 0],
-  listening:   [8.8, 11.6, 0,    0.3,   0,    7.6, 0.04, -0.08, 0, 0, -1, 0.95, 0.8,  0.2,  0.18, 0],
-};
-const FACES = COMPANION_MOODS.map((mood) => MOOD_DIALS[mood]);
-const SHAPES = COMPANION_FORMS.map((form) => COMPANION_FORM_SHAPES[form]);
+const FEELINGS: readonly Feeling[] = COMPANION_MOODS.map((mood) => COMPANION_FEELINGS[mood]);
+/** The hour each feeling's light turns toward, by its place among the tones. */
+const TINTS = FEELINGS.map(({ tint }) => (tint ? COMPANION_TONE_NAMES.indexOf(tint) : -1));
+const FACES = COMPANION_FORMS.map((form) => COMPANION_FORM_SHAPES[form].face);
+const HALOED = COMPANION_FORMS.map((form) => (COMPANION_FORM_SHAPES[form].halo ? 1 : 0));
 
 export const FORM = Object.fromEntries(COMPANION_FORMS.map((form, i) => [form, i])) as Record<CompanionForm, number>;
 export const MOOD = Object.fromEntries(COMPANION_MOODS.map((mood, i) => [mood, i])) as Record<CompanionMood, number>;
 
 /** Small things it does. Zero is nothing. */
-const DOES = {
-  none: 0, peek: 1, hop: 2, spin: 3, haloTip: 4, sway: 5, stretch: 6, marvel: 7, nod: 8, giggle: 9, dizzy: 10, greet: 11, cheer: 12, bow: 13, letGo: 14, hug: 15, yawn: 16, wink: 17, muse: 18,
+export const DOES = {
+  none: 0, glance: 1, hop: 2, spin: 3, tip: 4, sway: 5, stretch: 6, marvel: 7, nod: 8, giggle: 9, dizzy: 10, greet: 11, cheer: 12, bow: 13, letGo: 14, hug: 15, yawn: 16, wink: 17, muse: 18, peekaboo: 19,
 } as const;
 /** Seconds each takes. */
-const TAKES = [0, 2.6, 1.7, 1.25, 1.5, 3.2, 1.8, 1.9, 0.9, 0.95, 1.9, 1.5, 1.9, 2, 1.1, 2.1, 2.4, 1.1, 2.8];
-const REACTION_DOES: Record<CompanionReaction, number> = {
-  greet: DOES.greet, poke: DOES.giggle, nod: DOES.nod, cheer: DOES.cheer, bow: DOES.bow, letGo: DOES.letGo, hug: DOES.hug, spin: DOES.spin, dizzy: DOES.dizzy,
+const TAKES = [0, 2.6, 1.3, 1.6, 1.8, 3.4, 2, 2.1, 1.1, 1, 2.3, 2.3, 2, 2.2, 1.8, 2.6, 2.6, 1.3, 2.8, 2.6];
+export const REACTION: Record<CompanionReaction, number> = {
+  greet: DOES.greet, poke: DOES.giggle, nod: DOES.nod, cheer: DOES.cheer, bow: DOES.bow, letGo: DOES.letGo, hug: DOES.hug, spin: DOES.spin, dizzy: DOES.dizzy, peekaboo: DOES.peekaboo,
 };
-export const REACTION = Object.fromEntries(COMPANION_REACTIONS.map((name) => [name, REACTION_DOES[name]])) as Record<CompanionReaction, number>;
 
-const LIVELY: readonly number[] = [DOES.peek, DOES.hop, DOES.spin, DOES.haloTip, DOES.sway, DOES.marvel, DOES.wink, DOES.peek, DOES.stretch];
-const CALM: readonly number[] = [DOES.peek, DOES.muse, DOES.sway, DOES.haloTip, DOES.peek, DOES.wink, DOES.hop, DOES.stretch, DOES.marvel, DOES.spin];
+const LIVELY: readonly number[] = [DOES.glance, DOES.hop, DOES.wink, DOES.tip, DOES.sway, DOES.marvel, DOES.spin, DOES.glance, DOES.stretch, DOES.peekaboo];
+const CALM: readonly number[] = [DOES.glance, DOES.muse, DOES.sway, DOES.tip, DOES.glance, DOES.wink, DOES.hop, DOES.stretch, DOES.marvel];
 const DROWSY: readonly number[] = [DOES.yawn, DOES.sway, DOES.sway];
-const CLOSE: readonly number[] = [DOES.sway, DOES.nod, DOES.haloTip];
+const CLOSE: readonly number[] = [DOES.sway, DOES.nod, DOES.tip];
+/** The feelings it may play in. In any other it stays with what it feels. */
+const LIGHT_HEARTED = (['gentle', 'thoughtful', 'encouraging', 'welcome', 'joyful', 'playful', 'delighted', 'cheeky', 'curious', 'proud'] as const).map((mood) => MOOD[mood] as number);
 
 /** What the companion is asked to be. Written from React, read each frame. */
 export type CompanionWish = {
@@ -87,77 +53,125 @@ export type CompanionWish = {
   talking: boolean;
   /** 0 rests between the things it does, 1 hardly rests, -1 does nothing of its own. */
   energy: number;
-  /** Where to look, from -1 to 1 each way, or null to look about. */
+  /** Where to look, -1 to 1 from left to right and from top to bottom, or null to look about. */
   gazeX: number | null;
   gazeY: number | null;
   /** How loud the reader is speaking, 0 to 1. */
   voice: number;
 };
 
+/** Two shapes with a finger between them, and how far it has gone. */
+export type CompanionBetween = { from: number; to: number; k: number };
+
+/** The eyes as they are drawn, for the two unlike each other. */
+const EYE = { height: 0.212, shut: 0.022 } as const;
+/** Three small pearls, while it finds its words: how large, how far apart. */
+const PEARLS = { size: 0.27, apart: 0.79 } as const;
+/** Where its hands wait when there is nothing to do with them. */
+const HAND = { x: 0.76, y: -0.44 } as const;
+/** x, y and size of each hand, by what a feeling does with them. */
+const AWAY = [[-HAND.x, HAND.y, 0], [HAND.x, HAND.y, 0]] as const;
+const HAND_PLACES: Record<number, readonly (readonly [x: number, y: number, size: number])[]> = {
+  [HANDS.none]: AWAY,
+  [HANDS.pray]: [[-0.12, -0.62, 0.18], [0.12, -0.62, 0.18]],
+  [HANDS.chin]: [AWAY[0], [0.34, -0.72, 0.18]],
+  [HANDS.peek]: [[-0.5, -0.58, 0.17], [0.5, -0.58, 0.17]],
+};
+const HALO_Y = 1.42;
+const HALO_WIDTH = 0.66;
+/** Seconds one shape takes to become another. */
+export const CHANGE_SECONDS = 1.15;
+
 export type CompanionLife = {
   time: number;
   seed: number;
-  // Shape
+  // Shape. `change` goes from 0 to 1 between `from` and `form`.
   form: number;
-  before: number;
-  /** 0 to 1 while the halo passes over it, 1 once it is done. */
+  from: number;
   change: number;
-  hoopY: number;
-  /** 1 where the halo was already there to pass over it, 0 where it has to appear. */
-  hoop: number;
-  from: number[];
-  points: number[];
-  faceX: number;
-  faceY: number;
-  faceScale: number;
-  faceSpread: number;
+  changeSpeed: number;
+  /** It was asked to go back, or on to another, before it got there. */
+  turnsBack: boolean;
+  next: number;
+  /** How much of the flame's flicker it has. */
+  flicker: number;
+  sway: number;
+  face: number[];
   // Body
   x: number;
   y: number;
-  rotate: number;
+  goesX: number;
+  goesY: number;
+  turn: number;
   scaleX: number;
   scaleY: number;
-  /** Breath, voice and wobble, on top of what it is doing. */
-  breathX: number;
-  breathY: number;
-  float: number;
+  stretchX: number;
+  stretchY: number;
   squash: number;
   squashSpeed: number;
   push: number;
   pushSpeed: number;
+  yaw: number;
+  pitch: number;
+  bowed: number;
   // Halo
   halo: number;
   haloY: number;
+  haloLift: number;
   haloSpeed: number;
-  haloRotate: number;
-  // Face
-  yaw: number;
-  spin: number;
-  pitch: number;
-  gazeX: number;
-  gazeY: number;
+  haloTurn: number;
+  haloWidth: number;
+  // Eyes: height, bend, lid, tilt
+  left: number[];
+  right: number[];
+  drawnLeft: number[];
+  drawnRight: number[];
+  eyeWidth: number;
+  lowerLid: number;
+  /** What stands in the eyes, and how much of it is there. */
+  sign: number;
+  signed: number;
+  tears: number;
+  glint: number;
+  blush: number;
   lookX: number;
   lookY: number;
   nextLook: number;
-  /** The small, quick shifts eyes make even while they rest on something. */
-  dartX: number;
-  dartY: number;
-  nextDart: number;
-  /** Where the head has turned to. The eyes go first and it comes after. */
+  /** The eyes jump to what they look at. The head comes after. */
+  gazeX: number;
+  gazeY: number;
   headX: number;
   headY: number;
-  dials: number[];
-  /** How closed the lids are, 0 to 1. The right one runs a breath behind. */
   blink: number;
-  blinkRight: number;
-  /** How closed they are for the halo to pass. */
-  cover: number;
-  /** How wide its pupils are. */
-  pupil: number;
   blinkAt: number;
-  blinkAgain: boolean;
-  /** Now and then the lids only come partway. */
-  blinkDepth: number;
+  // The feeling it is in
+  mood: number;
+  moodAt: number;
+  feltPitch: number;
+  feltTurn: number;
+  feltX: number;
+  feltY: number;
+  feltStretchX: number;
+  feltStretchY: number;
+  haloFelt: number[];
+  feltFlare: number;
+  tint: number;
+  tintBy: number;
+  // Light
+  glow: number;
+  rings: number;
+  flare: number;
+  /** x, y and size of each hand. */
+  handLeft: number[];
+  handRight: number[];
+  /** 1 while it is three small pearls, and how large it is then. */
+  split: number;
+  size: number;
+  voice: number;
+  burstAt: number;
+  burst: number;
+  burstSeed: number;
+  burstSize: number;
   // Doing
   does: number;
   since: number;
@@ -165,56 +179,19 @@ export type CompanionLife = {
   last: number;
   pokes: number;
   pokedAt: number;
-  // Thinking: the pearl as three
-  split: number;
-  splitLeft: number;
-  splitRight: number;
-  voice: number;
-  /** When light last left it, and how much. */
-  burstAt: number;
-  burstSeed: number;
-  burstSize: number;
 };
 
-/** Where the halo rests, from the middle of the head. */
-const TOP = -30.8;
-
-/** Seconds the halo takes to pass over it. */
-export const CHANGE_SECONDS = 0.78;
-
-export function createCompanionLife(form: number, mood: number, thinking: boolean, seed: number): CompanionLife {
+/** Slow at both ends, with no corner in its speed. */
+function ease(t: number): number {
   'worklet';
-  const shape = SHAPES[form];
-  return {
-    time: 0, seed,
-    form, before: form, change: 1, hoopY: TOP, hoop: 0, from: shape.outline.slice(), points: shape.outline.slice(),
-    faceX: shape.face.x, faceY: shape.face.y, faceScale: shape.face.scale, faceSpread: shape.face.spread,
-    x: 0, y: 0, rotate: 0, scaleX: 1, scaleY: 1, breathX: 1, breathY: 1, float: 0, squash: 0, squashSpeed: 0, push: 0, pushSpeed: 0,
-    halo: shape.halo && !thinking ? 1 : 0, haloY: 0, haloSpeed: 0, haloRotate: 0,
-    yaw: 0, spin: 0, pitch: 0, gazeX: 0, gazeY: 0, lookX: 0, lookY: 0, nextLook: 1.4, dartX: 0, dartY: 0, nextDart: 0.6, headX: 0, headY: 0,
-    dials: FACES[mood].slice(), blink: 0, blinkRight: 0, cover: 0, pupil: FACES[mood][DIAL.pupil], blinkAt: 1.6, blinkAgain: false, blinkDepth: 1,
-    does: 0, since: 0, nextDoes: 1.2, last: 0, pokes: 0, pokedAt: -10,
-    split: thinking ? 1 : 0, splitLeft: thinking ? 1 : 0, splitRight: thinking ? 1 : 0, voice: 0,
-    burstAt: -10, burstSeed: 0, burstSize: 0,
-  };
-}
-
-function random(life: CompanionLife): number {
-  'worklet';
-  life.seed = (life.seed * 16807) % 2147483647;
-  return life.seed / 2147483647;
+  const p = t < 0 ? 0 : t > 1 ? 1 : t;
+  return p * p * p * (p * (p * 6 - 15) + 10);
 }
 
 /** Part of the way there, whatever the frame rate. */
 function toward(from: number, to: number, rate: number, dt: number): number {
   'worklet';
   return from + (to - from) * (1 - Math.exp(-rate * dt));
-}
-
-function smooth(t: number): number {
-  'worklet';
-  const p = t < 0 ? 0 : t > 1 ? 1 : t;
-  return p * p * (3 - 2 * p);
 }
 
 /** Rises and falls again between two moments of a gesture. */
@@ -228,17 +205,43 @@ function swell(q: number, from: number, to: number): number {
 /** Goes up, holds, and comes back. */
 function hold(q: number, up: number, down: number): number {
   'worklet';
-  return smooth(q / up) * (1 - smooth((q - down) / (1 - down)));
+  return ease(q / up) * (1 - ease((q - down) / (1 - down)));
 }
 
-/** The right eye is a hair behind the left. */
-const BLINK_LAG = 0.014;
-
-/** Lids drop fast, touch, and lift more slowly. */
-function blinked(p: number): number {
+function random(life: CompanionLife): number {
   'worklet';
-  if (p <= 0 || p >= 1) return 0;
-  return p < 0.3 ? smooth(p / 0.3) : p < 0.4 ? 1 : 1 - smooth((p - 0.4) / 0.6);
+  life.seed = (life.seed * 16807) % 2147483647;
+  return life.seed / 2147483647;
+}
+
+function burst(life: CompanionLife, size: number): void {
+  'worklet';
+  life.burstAt = life.time;
+  life.burstSeed = 1 + Math.floor(random(life) * 50);
+  life.burstSize = size;
+}
+
+export function createCompanionLife(form: number, mood: number, thinking: boolean, seed: number): CompanionLife {
+  'worklet';
+  const shape = thinking ? 0 : form;
+  const feels = FEELINGS[mood];
+  const lookX = feels.look ? feels.look[0] : 0;
+  const lookY = feels.look ? feels.look[1] : 0;
+  return {
+    time: 0, seed,
+    form: shape, from: shape, change: 1, changeSpeed: 0, turnsBack: false, next: -1, flicker: shape === 1 ? 1 : 0, sway: 0, face: FACES[shape].slice(),
+    x: 0, y: 0, goesX: feels.lift[0], goesY: feels.lift[1], turn: feels.turn, scaleX: 1, scaleY: 1, stretchX: feels.stretch[0], stretchY: feels.stretch[1],
+    squash: 0, squashSpeed: 0, push: 0, pushSpeed: 0, yaw: 0, pitch: 0, bowed: 0,
+    halo: 0, haloY: HALO_Y, haloLift: feels.lift[1] + feels.halo[0], haloSpeed: 0, haloTurn: feels.halo[1] - feels.turn * 0.6, haloWidth: HALO_WIDTH,
+    left: feels.left.slice(), right: feels.right.slice(), drawnLeft: [0, 0, 0, 0], drawnRight: [0, 0, 0, 0],
+    eyeWidth: feels.eyeWidth, lowerLid: feels.lowerLid, sign: feels.sign, signed: feels.sign ? 1 : 0, tears: feels.tears, glint: feels.glint, blush: feels.blush,
+    lookX, lookY, nextLook: 1, gazeX: lookX, gazeY: lookY, headX: lookX, headY: lookY, blink: 0, blinkAt: 1.6,
+    mood, moodAt: 0, feltPitch: feels.pitch, feltTurn: feels.turn, feltX: feels.lift[0], feltY: feels.lift[1], feltStretchX: feels.stretch[0], feltStretchY: feels.stretch[1],
+    haloFelt: feels.halo.slice(), feltFlare: feels.flare, tint: Math.max(0, TINTS[mood]), tintBy: feels.tintBy,
+    glow: 1, rings: 1, flare: 0, handLeft: HAND_PLACES[feels.hands][0].slice(), handRight: HAND_PLACES[feels.hands][1].slice(), split: thinking ? 1 : 0, size: 1, voice: 0,
+    burstAt: -9, burst: -1, burstSeed: 1, burstSize: 1,
+    does: 0, since: 0, nextDoes: 2, last: 0, pokes: 0, pokedAt: -9,
+  };
 }
 
 export function react(life: CompanionLife, reaction: number, from: number): void {
@@ -250,8 +253,8 @@ export function react(life: CompanionLife, reaction: number, from: number): void
     // Poked over and over, it gets dizzy.
     life.pokes = life.time - life.pokedAt < 1.1 ? life.pokes + 1 : 1;
     life.pokedAt = life.time;
-    life.squashSpeed -= 3.4;
-    life.pushSpeed -= fromX * 60;
+    life.squashSpeed -= 3;
+    life.pushSpeed -= fromX * 2.6;
     if (life.pokes >= 4) {
       next = DOES.dizzy;
       life.pokes = 0;
@@ -263,260 +266,448 @@ export function react(life: CompanionLife, reaction: number, from: number): void
   life.since = 0;
 }
 
-function burst(life: CompanionLife, size: number): void {
+/** Another shape. It can be asked at any moment: on its way it turns back, or finishes softly and goes on. */
+function changeShape(life: CompanionLife, wanted: number, dt: number): void {
   'worklet';
-  life.burstAt = life.time;
-  life.burstSeed = Math.floor(random(life) * 1000);
-  life.burstSize = size;
+  if (life.change >= 1) {
+    if (wanted === life.form) return;
+    life.from = life.form;
+    life.form = wanted;
+    life.change = 0;
+    life.changeSpeed = 0;
+    life.turnsBack = false;
+    life.next = -1;
+    life.squashSpeed -= 0.45;
+  } else if (wanted === life.form || wanted === life.from) {
+    life.turnsBack = wanted === life.from;
+    life.next = -1;
+  } else {
+    life.next = wanted;
+  }
+  const pace = (life.next >= 0 ? 1.7 : 1) * (life.turnsBack ? -1 : 1);
+  life.changeSpeed = toward(life.changeSpeed, pace, 16, dt);
+  life.change += (life.changeSpeed * dt) / CHANGE_SECONDS;
+  if (life.turnsBack ? life.change > 0 : life.change < 1) return;
+  const became = life.turnsBack ? life.from : life.form;
+  life.form = became;
+  life.from = became;
+  life.change = 1;
+  if (life.next >= 0 && life.next !== became) {
+    life.form = life.next;
+    life.change = 0;
+    life.changeSpeed = 0;
+    life.turnsBack = false;
+  }
+  life.next = -1;
 }
 
-export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: number): void {
+/** Held between two shapes, it follows the finger. Let go, it goes on from there at the speed it had. */
+function holdBetween(life: CompanionLife, held: CompanionBetween, dt: number): void {
+  'worklet';
+  const k = Math.max(0, Math.min(1, held.k));
+  if (life.from === held.to && life.form === held.from) {
+    // The same two, the other way round.
+    life.change = 1 - life.change;
+    life.changeSpeed = -life.changeSpeed;
+  } else if (life.from !== held.from || life.form !== held.to) {
+    life.change = k;
+    life.changeSpeed = 0;
+  }
+  life.from = held.from;
+  life.form = held.to;
+  life.next = -1;
+  life.turnsBack = false;
+  const was = life.change;
+  // Just short of there, so letting go still finishes it.
+  life.change = Math.min(0.9999, toward(was, k, 28, dt));
+  life.changeSpeed = toward(life.changeSpeed, ((life.change - was) / dt) * CHANGE_SECONDS, 20, dt);
+}
+
+/** Moves the four numbers of an eye toward what a feeling asks. */
+function openEye(eye: number[], to: readonly number[], dt: number): void {
+  'worklet';
+  for (let i = 0; i < 4; i += 1) eye[i] = toward(eye[i], to[i], 13, dt);
+}
+
+/** An eye as it is drawn: shut it is one line, and lids close over it as it blinks. */
+function drawEye(out: number[], eye: readonly number[], shut: number): void {
+  'worklet';
+  const open = eye[0] > 0.35 ? 1 : 0;
+  const height = open ? eye[0] * EYE.height : (eye[0] / 0.1) * EYE.shut + Math.max(0, eye[0] - 0.1) * EYE.height;
+  out[0] = height * (1 - shut) + (open ? EYE.shut : height) * shut;
+  out[1] = eye[1] * (1 - shut * open) - 0.05 * shut * open;
+  out[2] = Math.min(0.8, eye[2]) * (1 - shut);
+  out[3] = eye[3] * (1 - shut);
+}
+
+function moveHand(hand: number[], x: number, y: number, size: number, side: number, dt: number): void {
+  'worklet';
+  // It comes out where it waits, not where it was last needed.
+  if (size > 0 && hand[2] < 0.02) {
+    hand[0] = side * HAND.x;
+    hand[1] = HAND.y;
+  }
+  hand[0] = toward(hand[0], size > 0 ? x : side * HAND.x, 13, dt);
+  hand[1] = toward(hand[1], size > 0 ? y : HAND.y, 13, dt);
+  hand[2] = toward(hand[2], size, size > 0 ? 13 : 10, dt);
+}
+
+/** True while it only breathes, so it can be drawn less often. */
+export function isCompanionResting(life: CompanionLife, wish: CompanionWish): boolean {
+  'worklet';
+  return life.does === 0 && life.change >= 1 && life.time - life.moodAt > 1.2 && FEELINGS[life.mood].move === MOVES.none
+    && !wish.thinking && !wish.talking && life.split < 0.01 && wish.voice < 0.02 && life.voice < 0.02 && life.blink === 0
+    && Math.abs(life.lookX - life.headX) + Math.abs(life.lookY - life.headY) < 0.05 && Math.abs(life.squashSpeed) + Math.abs(life.pushSpeed) < 0.05;
+}
+
+export function stepCompanionLife(life: CompanionLife, wish: CompanionWish, dt: number, held: CompanionBetween | null): void {
   'worklet';
   life.time += dt;
   const t = life.time;
-
-  // ── Shape ────────────────────────────────────────────────────────────────
-  const wanted = wish.thinking ? 0 : wish.form;
-  if (wanted !== life.form) {
-    life.before = life.form;
-    life.form = wanted;
-    life.from = life.points.slice();
-    // The halo it wore is the one that passes over it.
-    life.hoop = life.halo;
-    if (!wish.thinking) life.halo = 0;
-    // Into three pearls it goes the quick way, with no ceremony.
-    life.change = wish.thinking ? 0.55 : 0;
+  if (wish.mood !== life.mood) {
+    life.mood = wish.mood;
+    life.moodAt = t;
+    // It blinks into a new feeling.
+    life.blinkAt = t;
+    life.squashSpeed -= 0.5;
   }
-  const shape = SHAPES[life.form];
-  const changing = life.change < 1;
-  if (changing) {
-    life.change = Math.min(1, life.change + dt / CHANGE_SECONDS);
-    const done = life.change === 1;
-    life.hoopY = TOP + smooth(life.change) * (30 - TOP);
-    for (let i = 0; i < OUTLINE_POINTS; i += 1) {
-      const xi = i * 2;
-      const [fx, fy, tx, ty] = [life.from[xi], life.from[xi + 1], shape.outline[xi], shape.outline[xi + 1]];
-      // Whatever the halo has passed has already changed.
-      const k = done ? 1 : smooth((life.hoopY - (fy + ty) / 2) / 15 + 0.5);
-      const off = ((fy + ty) / 2 - life.hoopY) / 8;
-      life.points[xi] = (fx + (tx - fx) * k) * (done ? 1 : 1 - 0.1 * Math.exp(-off * off));
-      life.points[xi + 1] = fy + (ty - fy) * k;
-    }
-    if (done) {
-      life.before = life.form;
-      if (!wish.thinking) {
-        burst(life, 1);
-        life.squashSpeed += 1.6;
-      }
-    }
-  }
-  const faceRate = changing ? 9 : 16;
-  life.faceX = toward(life.faceX, shape.face.x, faceRate, dt);
-  life.faceY = toward(life.faceY, shape.face.y, faceRate, dt);
-  life.faceScale = toward(life.faceScale, shape.face.scale, faceRate, dt);
-  life.faceSpread = toward(life.faceSpread, shape.face.spread, faceRate, dt);
 
-  // ── Three pearls ─────────────────────────────────────────────────────────
-  const split = wish.thinking ? 1 : 0;
-  life.split = toward(life.split, split, 9, dt);
-  life.splitLeft = toward(life.splitLeft, split, wish.thinking ? 7.5 : 11, dt);
-  life.splitRight = toward(life.splitRight, split, wish.thinking ? 6.2 : 10, dt);
+  if (held !== null && !wish.thinking && held.from !== held.to) holdBetween(life, held, dt);
+  else changeShape(life, wish.thinking ? 0 : wish.form, dt);
+  const isChanging = life.change < 1;
+  const passed = ease(life.change);
+  for (let i = 0; i < 4; i += 1) life.face[i] = FACES[life.from][i] + (FACES[life.form][i] - FACES[life.from][i]) * passed;
 
   // ── What it is doing ─────────────────────────────────────────────────────
   life.since += dt;
   if (life.does !== 0 && life.since > TAKES[life.does]) {
     life.last = life.does;
     life.does = 0;
-    life.nextDoes = t + (wish.energy > 0 ? 1 + random(life) * 1.8 : 2.4 + random(life) * 3.4);
+    life.nextDoes = t + (wish.energy > 0 ? 1.4 + random(life) * 2.2 : 3.4 + random(life) * 4.6);
   }
-  if (life.does === 0 && t > life.nextDoes && wish.energy >= 0 && !wish.thinking && !wish.talking && !changing) {
-    const list = wish.mood === 7 ? DROWSY : wish.mood === 5 || wish.mood === 8 || wish.mood === 10 ? CLOSE : wish.energy > 0 ? LIVELY : CALM;
+  if (life.does === 0 && t > life.nextDoes && wish.energy >= 0 && !wish.thinking && !wish.talking && !isChanging) {
+    const list = wish.mood === MOOD.sleepy ? DROWSY : LIGHT_HEARTED.indexOf(wish.mood) < 0 ? CLOSE : wish.energy > 0 ? LIVELY : CALM;
     let pick = list[Math.floor(random(life) * list.length)];
     if (pick === life.last) pick = list[(list.indexOf(pick) + 1) % list.length];
     life.does = pick;
     life.since = 0;
   }
 
-  const q = life.does === 0 ? 0 : life.since / TAKES[life.does];
-  let [bx, by, sx, sy, tilt, spin, pitch, haloY, haloTurn, mood] = [0, 0, 0, 0, 0, 0, 0, 0, 0, wish.mood];
-  let [lookX, lookY] = [0, 0];
-  if (life.does === DOES.peek) {
-    lookX = -1.1 * swell(q, 0, 0.5) + 1.1 * swell(q, 0.42, 1);
-    bx = lookX * 1.3;
-    tilt = lookX * 2.4;
-  } else if (life.does === DOES.hop) {
-    by = -6.4 * swell(q, 0.12, 0.5) - 2.6 * swell(q, 0.56, 0.82);
-    sy = -0.07 * swell(q, 0, 0.2) + 0.04 * swell(q, 0.16, 0.44) - 0.06 * swell(q, 0.46, 0.62);
+  const does = life.does;
+  const a = life.since;
+  const q = does === 0 ? 0 : a / TAKES[does];
+  let mood = wish.mood;
+  let bx = 0;
+  let by = 0;
+  let sx = 0;
+  let sy = 0;
+  let tilt = 0;
+  let spin = 0;
+  let pitch = 0;
+  let flare = 0;
+  let lookX = 0;
+  let lookY = 0;
+  let haloLift = 0;
+  let haloTip = 0;
+  // Where each hand goes, and how large it is there.
+  let leftX = 0;
+  let leftY = 0;
+  let leftSize = 0;
+  let rightX = 0;
+  let rightY = 0;
+  let rightSize = 0;
+
+  if (does === DOES.glance) {
+    lookX = -0.8 * swell(q, 0, 0.5) + 0.8 * swell(q, 0.42, 1);
+    tilt = -lookX * 0.05;
+  } else if (does === DOES.hop) {
+    by = 0.28 * swell(q, 0.12, 0.64);
+    sy = -0.08 * swell(q, 0, 0.22) + 0.045 * swell(q, 0.15, 0.5) - 0.07 * swell(q, 0.6, 0.86);
     sx = -sy;
-  } else if (life.does === DOES.spin) {
-    spin = Math.PI * 2 * smooth((q - 0.08) / 0.84);
-    by = -7 * swell(q, 0.08, 0.92);
-    sy = -0.06 * swell(q, 0, 0.2) - 0.05 * swell(q, 0.86, 1);
-    haloTurn = 7 * Math.sin(spin);
-  } else if (life.does === DOES.haloTip) {
-    pitch = -0.34 * hold(q, 0.2, 0.7);
-    haloTurn = 9 * swell(q, 0.2, 0.62) - 6 * swell(q, 0.5, 0.92);
-    haloY = -1.6 * swell(q, 0.2, 0.62);
-  } else if (life.does === DOES.sway) {
+  } else if (does === DOES.spin) {
+    spin = Math.PI * 2 * ease((q - 0.05) / 0.85);
+    by = 0.2 * swell(q, 0.05, 0.95);
+  } else if (does === DOES.tip) {
+    lookY = 0.7 * hold(q, 0.2, 0.7);
+    haloTip = 0.2 * swell(q, 0.15, 0.6) - 0.14 * swell(q, 0.5, 0.95);
+    haloLift = 0.08 * swell(q, 0.15, 0.7);
+  } else if (does === DOES.sway) {
     const on = hold(q, 0.16, 0.84);
-    tilt = 5 * on * Math.sin(q * Math.PI * 4);
-    bx = 1.5 * on * Math.sin(q * Math.PI * 4);
-    if (q > 0.14 && q < 0.86 && wish.mood < 4) mood = 2;
-  } else if (life.does === DOES.stretch) {
-    sy = 0.1 * hold(q, 0.3, 0.6) - 0.05 * swell(q, 0.66, 0.92);
+    tilt = 0.09 * on * Math.sin(q * Math.PI * 4);
+    bx = 0.06 * on * Math.sin(q * Math.PI * 4);
+  } else if (does === DOES.stretch) {
+    sy = 0.09 * hold(q, 0.3, 0.6) - 0.04 * swell(q, 0.66, 0.95);
     sx = -sy * 0.7;
-    by = -1.6 * hold(q, 0.3, 0.6);
-    if (q > 0.14 && q < 0.66) mood = 4;
-  } else if (life.does === DOES.marvel) {
-    pitch = -0.4 * hold(q, 0.16, 0.76);
-    lookX = 0.4 * hold(q, 0.16, 0.76);
-    if (q < 0.8) mood = 6;
-  } else if (life.does === DOES.nod) {
-    pitch = 0.36 * swell(q, 0, 0.46) + 0.24 * swell(q, 0.44, 0.88);
-    by = 1.2 * swell(q, 0, 0.46) + 0.8 * swell(q, 0.44, 0.88);
-  } else if (life.does === DOES.giggle) {
-    tilt = 3.2 * Math.sin(q * Math.PI * 9) * (1 - q);
-    if (q < 0.85) mood = 4;
-  } else if (life.does === DOES.dizzy) {
-    const on = hold(q, 0.12, 0.7);
-    tilt = 9 * on * Math.sin(q * Math.PI * 6);
-    bx = 2.6 * on * Math.cos(q * Math.PI * 6);
-    haloTurn = 14 * on * Math.sin(q * Math.PI * 6 - 1);
-    lookX = 0.9 * on * Math.cos(q * Math.PI * 10);
-    pitch = 0.3 * on * Math.sin(q * Math.PI * 10);
-    if (q < 0.8) mood = 6;
-  } else if (life.does === DOES.greet) {
-    by = -7.4 * swell(q, 0.08, 0.42) - 3 * swell(q, 0.46, 0.7);
-    sy = -0.07 * swell(q, 0, 0.16) + 0.05 * swell(q, 0.1, 0.36) - 0.06 * swell(q, 0.38, 0.54);
+    if (q > 0.14 && q < 0.66) mood = MOOD.peaceful;
+  } else if (does === DOES.marvel) {
+    if (q < 0.8) mood = MOOD.wonder;
+  } else if (does === DOES.nod) {
+    pitch = -0.24 * swell(q, 0, 0.46) - 0.16 * swell(q, 0.44, 0.9);
+  } else if (does === DOES.giggle) {
+    tilt = 0.05 * Math.sin(a * 24) * (1 - q);
+    if (q < 0.88) mood = MOOD.laughing;
+  } else if (does === DOES.dizzy) {
+    bx = 0.08 * hold(q, 0.1, 0.7) * Math.cos(a * 8);
+    if (q < 0.9) mood = MOOD.dizzy;
+  } else if (does === DOES.greet) {
+    rightX = 1.13 + 0.1 * Math.sin(a * 11);
+    rightY = 0.42 + 0.05 * Math.cos(a * 11);
+    rightSize = 0.2 * hold(q, 0.16, 0.82);
+    tilt = -0.07 * hold(q, 0.2, 0.8);
+    by = 0.16 * swell(q, 0, 0.36);
+    sy = -0.06 * swell(q, 0, 0.16);
     sx = -sy;
-    tilt = 5 * swell(q, 0.1, 0.5) - 4 * swell(q, 0.45, 0.8);
-    mood = q < 0.55 ? 3 : 4;
-  } else if (life.does === DOES.cheer) {
-    spin = Math.PI * 2 * smooth((q - 0.1) / 0.42);
-    by = -12 * swell(q, 0.08, 0.54) - 4.4 * swell(q, 0.56, 0.84);
-    sy = -0.1 * swell(q, 0, 0.16) + 0.06 * swell(q, 0.1, 0.4) - 0.09 * swell(q, 0.5, 0.64);
+    if (q > 0.15 && q < 0.9) mood = MOOD.joyful;
+  } else if (does === DOES.cheer) {
+    by = 0.42 * swell(q, 0.08, 0.5) + 0.15 * swell(q, 0.52, 0.8);
+    spin = Math.PI * 2 * ease((q - 0.08) / 0.42);
+    sy = -0.1 * swell(q, 0, 0.16) + 0.05 * swell(q, 0.1, 0.4) - 0.09 * swell(q, 0.46, 0.62);
     sx = -sy;
-    mood = 4;
-    if (life.since - dt < TAKES[DOES.cheer] * 0.3 && life.since >= TAKES[DOES.cheer] * 0.3) burst(life, 1.5);
-  } else if (life.does === DOES.bow) {
-    const on = hold(q, 0.26, 0.7);
-    pitch = 0.42 * on;
-    by = 2 * on;
-    sy = -0.03 * on;
-    tilt = 0;
-    haloY = 1.2 * on;
-    if (q < 0.86) mood = 8;
-  } else if (life.does === DOES.letGo) {
-    lookX = 0.7 * Math.sin(q * Math.PI * 4) * (1 - q);
-    by = 0.8 * swell(q, 0.4, 1);
-    if (q > 0.5) mood = 5;
-  } else if (life.does === DOES.hug) {
-    const on = hold(q, 0.22, 0.72);
-    sx = 0.09 * on;
-    sy = -0.05 * on;
-    tilt = 3 * on * Math.sin(q * Math.PI * 3);
-    if (q < 0.86) mood = 4;
-    if (life.since - dt < 0.4 && life.since >= 0.4) burst(life, 0.7);
-  } else if (life.does === DOES.yawn) {
+    leftX = -1.08;
+    rightX = 1.08;
+    leftY = 0.62 + 0.08 * Math.sin(a * 9);
+    rightY = 0.62 + 0.08 * Math.sin(a * 9 + 1);
+    leftSize = 0.19 * hold(q, 0.2, 0.8);
+    rightSize = leftSize;
+    flare = swell(q, 0.2, 0.8);
+    if (q < 0.94) mood = MOOD.joyful;
+    const opens = TAKES[DOES.cheer] * 0.28;
+    if (a - dt < opens && a >= opens) burst(life, 1.4);
+  } else if (does === DOES.bow) {
+    const on = hold(q, 0.28, 0.7);
+    pitch = -0.3 * on;
+    by = -0.06 * on;
+    if (q < 0.86) mood = MOOD.praying;
+  } else if (does === DOES.letGo) {
+    // Its eyes follow something light on its way up.
+    lookX = 0.35 * Math.sin(q * Math.PI * 2) * (1 - q);
+    lookY = 0.9 * hold(q, 0.35, 0.72);
+    if (q < 0.9) mood = MOOD.tender;
+  } else if (does === DOES.hug) {
+    const on = hold(q, 0.25, 0.75);
+    leftX = -0.5;
+    rightX = 0.5;
+    leftY = -0.62;
+    rightY = -0.62;
+    leftSize = 0.23 * on;
+    rightSize = leftSize;
+    sx = 0.05 * on;
+    sy = -0.04 * on;
+    tilt = 0.05 * on * Math.sin(a * 3.2);
+    flare = 0.5 * on;
+    if (q < 0.88) mood = MOOD.joyful;
+  } else if (does === DOES.yawn) {
     sy = 0.07 * hold(q, 0.3, 0.6) - 0.05 * swell(q, 0.62, 0.95);
     sx = -sy * 0.6;
-    if (q > 0.12 && q < 0.6) mood = 8;
-    pitch = -0.2 * hold(q, 0.3, 0.6);
-  } else if (life.does === DOES.wink) {
-    tilt = 3.6 * hold(q, 0.25, 0.6);
-    if (q > 0.08 && q < 0.72) mood = 9;
-  } else if (life.does === DOES.muse) {
+    pitch = 0.14 * hold(q, 0.3, 0.6);
+  } else if (does === DOES.wink) {
+    if (q > 0.08 && q < 0.72) mood = MOOD.playful;
+  } else if (does === DOES.muse) {
     // Its eyes go up and away, wander across, and come back to the reader.
     const on = hold(q, 0.16, 0.78);
-    lookX = on * (0.75 - 1.3 * smooth((q - 0.38) / 0.24));
-    lookY = -0.8 * on;
-    tilt = lookX * 2;
-    if (q < 0.76) mood = 1;
+    lookX = on * (0.6 - 1.1 * ease((q - 0.38) / 0.24));
+    lookY = 0.6 * on;
+    tilt = -lookX * 0.05;
+  } else if (does === DOES.peekaboo) {
+    const on = ease(q / 0.18) * (1 - ease((q - 0.55) / 0.16));
+    const apart = 0.345 * (1 + 0.9 * (1 - on));
+    leftX = -apart;
+    rightX = apart;
+    leftY = -0.14 - 0.5 * (1 - on);
+    rightY = leftY;
+    leftSize = 0.24 * Math.min(1, on * 1.6);
+    rightSize = leftSize;
+    by = 0.18 * swell(q, 0.56, 0.9);
+    if (q > 0.55) mood = MOOD.delighted;
+  }
+
+  // ── What it feels ────────────────────────────────────────────────────────
+  const feels = FEELINGS[mood];
+  if (feels.move === MOVES.bounce) {
+    by += 0.07 * Math.abs(Math.sin(t * 4.6));
+    sy += 0.02 * Math.cos(t * 9.2);
+  } else if (feels.move === MOVES.laugh) {
+    by += 0.035 * Math.abs(Math.sin(t * 10));
+    tilt += 0.05 * Math.sin(t * 2.1);
+    sy += 0.025 * Math.sin(t * 20);
+  } else if (feels.move === MOVES.tremble) {
+    bx += 0.007 * Math.sin(t * 37);
+  } else if (feels.move === MOVES.float) {
+    by += 0.05 * Math.sin(t * 1.1);
+  } else if (feels.move === MOVES.doze) {
+    const z = (t % 4.2) / 4.2;
+    pitch -= 0.16 * ease(z / 0.72) * (1 - ease((z - 0.76) / 0.1));
+  } else if (feels.move === MOVES.fidget) {
+    lookX += 0.35 * Math.sin(t * 1.9) * Math.sin(t * 0.7);
+    bx += 0.012 * Math.sin(t * 6);
+  } else if (feels.move === MOVES.sob) {
+    const sob = Math.max(0, Math.sin(t * 5.2));
+    sy -= 0.03 * sob * sob * sob;
+    by -= 0.02 * sob * sob * sob;
+  } else if (feels.move === MOVES.wobble) {
+    tilt += 0.16 * Math.sin(t * 4.4);
+    bx += 0.06 * Math.cos(t * 4.4);
+  }
+  if (leftSize === 0 && rightSize === 0) {
+    const places = HAND_PLACES[feels.hands];
+    // Folded hands bow with it.
+    const down = feels.hands === HANDS.pray ? pitch * 0.55 : 0;
+    leftX = places[0][0];
+    leftY = places[0][1] + down;
+    leftSize = places[0][2];
+    rightX = places[1][0];
+    rightY = places[1][1] + down;
+    rightSize = places[1][2];
+  }
+  if (isChanging) {
+    const on = Math.sin(Math.PI * Math.max(0, Math.min(1, life.change)));
+    flare = Math.max(flare, on * 0.6);
+    by += 0.05 * on;
+    sy += 0.035 * on;
+    sx -= 0.02 * on;
+  }
+
+  openEye(life.left, feels.left, dt);
+  openEye(life.right, feels.right, dt);
+  for (let i = 0; i < 4; i += 1) life.haloFelt[i] = toward(life.haloFelt[i], feels.halo[i], 5, dt);
+  life.eyeWidth = toward(life.eyeWidth, feels.eyeWidth, 12, dt);
+  life.lowerLid = toward(life.lowerLid, feels.lowerLid, 11, dt);
+  life.blush = toward(life.blush, feels.blush, 6, dt);
+  life.glint = toward(life.glint, feels.glint, 8, dt);
+  life.tears = toward(life.tears, feels.tears, 2.6, dt);
+  life.feltPitch = toward(life.feltPitch, feels.pitch, 6, dt);
+  life.feltTurn = toward(life.feltTurn, feels.turn, 6, dt);
+  life.feltStretchX = toward(life.feltStretchX, feels.stretch[0], 8, dt);
+  life.feltStretchY = toward(life.feltStretchY, feels.stretch[1], 8, dt);
+  life.feltX = toward(life.feltX, feels.lift[0], 7, dt);
+  life.feltY = toward(life.feltY, feels.lift[1], 7, dt);
+  life.feltFlare = toward(life.feltFlare, feels.flare, 4, dt);
+  // A sign, or a color, fades away before another takes its place.
+  if (feels.sign !== SIGN.none && (life.sign === feels.sign || life.signed < 0.04)) {
+    life.sign = feels.sign;
+    life.signed = toward(life.signed, 1, 15, dt);
+  } else {
+    life.signed = toward(life.signed, 0, 15, dt);
+    if (life.signed < 0.004) life.signed = 0;
+  }
+  const tint = TINTS[mood];
+  if (tint >= 0 && (life.tint === tint || life.tintBy < 0.03)) {
+    life.tint = tint;
+    life.tintBy = toward(life.tintBy, feels.tintBy, 3.4, dt);
+  } else {
+    life.tintBy = toward(life.tintBy, 0, 5, dt);
   }
 
   // ── Eyes ─────────────────────────────────────────────────────────────────
-  const drowsy = wish.mood === 7;
   if (wish.gazeX !== null && wish.gazeY !== null) {
     life.lookX = wish.gazeX;
-    life.lookY = wish.gazeY;
+    life.lookY = -wish.gazeY;
+  } else if (feels.look) {
+    life.lookX = feels.look[0];
+    life.lookY = feels.look[1];
   } else if (t > life.nextLook) {
     // Mostly at the reader, with a glance away now and then.
-    const away = random(life) < 0.42;
-    const [oldX, oldY] = [life.lookX, life.lookY];
-    life.lookX = away ? (random(life) - 0.5) * 1.5 : (random(life) - 0.5) * 0.18;
-    life.lookY = away ? (random(life) - 0.6) * 0.9 : (random(life) - 0.5) * 0.14;
-    life.nextLook = t + (away ? 0.5 + random(life) * 1.1 : 1.3 + random(life) * 2.6);
-    if (Math.abs(life.lookX - oldX) + Math.abs(life.lookY - oldY) > 0.55 && life.blink === 0) life.blinkAt = t;
+    const isAway = wish.energy >= 0 && random(life) < 0.4;
+    const wasX = life.lookX;
+    const wasY = life.lookY;
+    life.lookX = (random(life) - 0.5) * (isAway ? 1.3 : 0.14);
+    life.lookY = isAway ? (random(life) - 0.4) * 0.8 : (random(life) - 0.5) * 0.1;
+    life.nextLook = t + (isAway ? 0.6 + random(life) * 1.1 : 1.4 + random(life) * 2.4);
+    if (Math.abs(wasX - life.lookX) + Math.abs(wasY - life.lookY) > 0.55) life.blinkAt = t;
   }
-  if (t > life.nextDart) {
-    life.dartX = (random(life) - 0.5) * 0.16;
-    life.dartY = (random(life) - 0.5) * 0.1;
-    life.nextDart = t + 0.35 + random(life) * 1.1;
-  }
-  // Eyes jump to what they look at. The head follows, a moment behind.
-  life.gazeX = toward(life.gazeX, Math.max(-1.2, Math.min(1.2, life.lookX + life.dartX + lookX)), 30, dt);
-  life.gazeY = toward(life.gazeY, Math.max(-1.2, Math.min(1.2, life.lookY + life.dartY + lookY)), 30, dt);
+  life.gazeX = toward(life.gazeX, life.lookX + lookX, 16, dt);
+  life.gazeY = toward(life.gazeY, life.lookY + lookY, 16, dt);
   life.headX = toward(life.headX, life.lookX + lookX, 6.5, dt);
   life.headY = toward(life.headY, life.lookY + lookY, 6.5, dt);
 
-  const face = FACES[mood];
-  for (let i = 0; i < face.length; i += 1) life.dials[i] = toward(life.dials[i], face[i], 14, dt);
-  // Its eyes close as the halo comes over them, and open on what it became.
-  const passing = changing ? swell(life.hoopY, -20, 22) : 0;
-
-  const blinkFor = drowsy ? 0.52 : 0.24;
-  const into = t - life.blinkAt;
-  if (into >= blinkFor + BLINK_LAG) {
-    life.blinkAgain = !life.blinkAgain && random(life) < 0.18;
-    life.blinkAt = t + (life.blinkAgain ? 0.09 : 2 + random(life) * (drowsy ? 2 : 3.8));
-    life.blinkDepth = life.blinkAgain || random(life) > 0.16 ? 1 : 0.55;
-  }
-  // They open at their own pace, also when the halo turns back halfway.
-  life.cover = Math.max(Math.min(1, passing * 1.4), toward(life.cover, 0, 18, dt));
-  // Open means open: a glance only brings a blink when the lids are fully up.
-  if (life.cover < 0.001) life.cover = 0;
-  life.blink = Math.max(life.cover, blinked(into / blinkFor) * life.blinkDepth);
-  life.blinkRight = Math.max(life.cover, blinked((into - BLINK_LAG) / blinkFor) * life.blinkDepth);
-  // Pupils open for what it loves, and are never quite still.
-  life.pupil = toward(life.pupil, life.dials[DIAL.pupil] + 0.06 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 4.3) + life.voice * 0.25, 5, dt);
-
-  life.spin = spin;
-  life.yaw = life.headX * 0.24 + spin;
-  life.pitch = toward(life.pitch, life.headY * 0.2 + pitch, 18, dt);
+  const isDrowsy = mood === MOOD.sleepy;
+  const into = (t - life.blinkAt) / (isDrowsy ? 0.5 : 0.3);
+  if (into > 1) life.blinkAt = t + (random(life) < 0.18 ? 0.1 : 1.9 + random(life) * 3.4);
+  life.blink = into <= 0 || into >= 1 ? 0 : into < 0.35 ? ease(into / 0.35) : into < 0.45 ? 1 : 1 - ease((into - 0.45) / 0.55);
+  const shut = life.blink * (1 - life.signed);
+  drawEye(life.drawnLeft, life.left, shut);
+  drawEye(life.drawnRight, life.right, shut);
 
   // ── Body ─────────────────────────────────────────────────────────────────
   // A touch leaves it wobbling for a moment.
-  life.squashSpeed += (-250 * life.squash - 13 * life.squashSpeed) * dt;
+  life.squashSpeed += (-150 * life.squash - 9.5 * life.squashSpeed) * dt;
   life.squash += life.squashSpeed * dt;
-  life.pushSpeed += (-210 * life.push - 15 * life.pushSpeed) * dt;
+  life.pushSpeed += (-120 * life.push - 11 * life.pushSpeed) * dt;
   life.push += life.pushSpeed * dt;
 
-  life.voice = toward(life.voice, wish.voice, 16, dt);
+  life.voice = toward(life.voice, wish.voice, 14, dt);
   const talk = wish.talking ? Math.sin(t * 7.1) * Math.sin(t * 2.3) : 0;
-  const breath = Math.sin((t * Math.PI * 2) / (drowsy ? 6 : 4.4));
-  const depth = drowsy ? 0.022 : 0.011;
-  life.x = toward(life.x, bx, 24, dt);
-  life.y = toward(life.y, by, 30, dt);
-  life.rotate = toward(life.rotate, tilt + life.push * 0.7, 22, dt);
-  life.scaleX = toward(life.scaleX, 1 + sx, 26, dt);
-  life.scaleY = toward(life.scaleY, 1 + sy, 26, dt);
-  const float = Math.sin(t * 1.13) * 0.55;
+  const breath = Math.sin(t * (isDrowsy || mood === MOOD.peaceful ? 0.95 : 1.42));
+  const depth = isDrowsy ? 0.022 : 0.011;
+  life.goesX = toward(life.goesX, bx + life.feltX, 18, dt);
+  life.goesY = toward(life.goesY, by + life.feltY, 24, dt);
+  life.x = life.goesX + life.push * 0.4;
+  life.y = life.goesY + 0.028 * Math.sin(t * 1.07) + talk * 0.014;
+  life.turn = toward(life.turn, tilt + life.feltTurn + life.push * 0.12, 16, dt);
+  life.stretchX = toward(life.stretchX, sx + life.feltStretchX, 18, dt);
+  life.stretchY = toward(life.stretchY, sy + life.feltStretchY, 18, dt);
+  life.bowed = toward(life.bowed, pitch, 14, dt);
+  life.yaw = life.headX * 0.34 + spin;
+  life.pitch = life.headY * 0.26 + life.feltPitch + life.bowed;
+  life.flicker = toward(life.flicker, life.form === FORM.flame && !isChanging ? 1 : 0, 3, dt);
+  life.sway = life.flicker < 0.002 ? 0 : life.flicker * (0.55 * Math.sin(t * 2.6) + 0.25 * Math.sin(t * 5.3));
+
+  // ── Three pearls ─────────────────────────────────────────────────────────
+  // It draws in until it is one of three, and the other two come out of it.
+  life.split = toward(life.split, wish.thinking ? 1 : 0, wish.thinking ? 6 : 8, dt);
+  if (life.split < 0.001) life.split = 0;
+  const apart = ease(life.split);
+  const size = 1 - (1 - PEARLS.size) * apart;
+  life.size = size;
+  life.scaleX = (1 + life.stretchX - breath * depth * 0.5 - life.squash * 0.6 + life.voice * 0.03) * size;
+  life.scaleY = (1 + life.stretchY + breath * depth + life.squash + life.voice * 0.03 + talk * 0.012) * size;
+  if (apart > 0.02) {
+    const bob = 0.13 * apart;
+    life.y += bob * Math.sin(t * 4.2);
+    const out = PEARLS.apart * ease((life.split - 0.25) / 0.75);
+    life.handLeft[0] = -out;
+    life.handRight[0] = out;
+    life.handLeft[1] = bob * Math.sin(t * 4.2 + 0.95);
+    life.handRight[1] = bob * Math.sin(t * 4.2 - 0.95);
+    life.handLeft[2] = PEARLS.size * ease(life.split * 1.6);
+    life.handRight[2] = life.handLeft[2];
+  } else {
+    moveHand(life.handLeft, leftX, leftY, leftSize, -1, dt);
+    moveHand(life.handRight, rightX, rightY, rightSize, 1, dt);
+  }
 
   // ── Halo ─────────────────────────────────────────────────────────────────
-  // It follows the body a moment late, as something that floats would.
-  const above = life.y + float;
-  life.haloSpeed += (170 * (above + haloY - life.haloY) - 15 * life.haloSpeed) * dt;
-  life.haloY += life.haloSpeed * dt;
-  life.haloRotate = toward(life.haloRotate, haloTurn - life.rotate * 0.4 + life.voice * 2, 12, dt);
-  life.halo = toward(life.halo, !changing && shape.halo && !wish.thinking ? 1 : 0, changing ? 30 : 7, dt);
+  // It says it too: it lifts, droops, or tips over one side, a moment late, as something that floats would.
+  life.haloSpeed += (90 * (life.y + life.haloFelt[0] + haloLift - life.haloLift) - 11 * life.haloSpeed) * dt;
+  life.haloLift += life.haloSpeed * dt;
+  life.haloY = HALO_Y + life.haloLift + (life.scaleY / size - 1) * 1.1 + 0.012 * Math.sin(t * 1.6);
+  life.haloTurn = toward(life.haloTurn, life.haloFelt[1] + haloTip - life.turn * 0.6 + 0.03 * Math.sin(t * 0.9) - life.headX * 0.05, 8, dt);
+  life.haloWidth = HALO_WIDTH * life.haloFelt[2];
+  // Between two shapes that both have one, it stays on.
+  const leaves = HALOED[life.from] * (1 - ease(life.change / 0.42));
+  const comes = HALOED[life.form] * ease((life.change - 0.58) / 0.42);
+  life.halo = life.haloFelt[3] * (1 - ease(life.split * 1.8)) * (HALOED[life.from] && HALOED[life.form] ? 1 : isChanging ? Math.max(leaves, comes) : HALOED[life.form]);
 
-  life.breathX = 1 - breath * depth * 0.5 + life.voice * 0.03 - life.squash * 0.7;
-  life.breathY = 1 + breath * depth + life.voice * 0.03 + life.squash + talk * 0.012;
-  life.float = float + talk * 0.4;
+  // ── Light ────────────────────────────────────────────────────────────────
+  life.flare = toward(life.flare, Math.max(flare, life.voice * 0.7), 9, dt);
+  const since = (t - life.burstAt) / 1.25;
+  life.burst = since < 1 ? since : -1;
+  life.glow = (1 + 0.35 * life.flare + 0.3 * life.feltFlare) * (0.7 + 0.3 * life.haloFelt[3]) * (1 - 0.45 * apart);
+  life.rings = (0.6 + 0.4 * life.haloFelt[3]) * (1 - apart);
 }
 
 /** A pose to hold when nothing may move. */
 export function stillCompanionLife(wish: CompanionWish): CompanionLife {
   'worklet';
-  return createCompanionLife(wish.thinking ? 0 : wish.form, wish.mood, wish.thinking, 1);
+  const life = createCompanionLife(wish.form, wish.mood, wish.thinking, 1);
+  if (wish.gazeX !== null && wish.gazeY !== null) {
+    life.lookX = wish.gazeX;
+    life.lookY = -wish.gazeY;
+    life.gazeX = life.lookX;
+    life.gazeY = life.lookY;
+    life.headX = life.lookX;
+    life.headY = life.lookY;
+  }
+  stepCompanionLife(life, wish, 0.001, null);
+  return life;
 }

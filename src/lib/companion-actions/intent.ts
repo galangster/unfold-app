@@ -56,6 +56,7 @@ const HALO_WORDS: Record<CompanionHalo, readonly string[]> = {
 const FORM_WORDS: Record<CompanionForm, readonly string[]> = {
   flame: ['flame', 'fire', 'candle'], heart: ['heart', 'love'], star: ['star'], moon: ['moon'], sun: ['sun', 'sunshine'],
   sprout: ['sprout', 'plant', 'seed', 'seedling', 'flower'], book: ['book', 'bible'], cloud: ['cloud'], bell: ['bell'],
+  lamb: ['lamb', 'sheep'], lion: ['lion'], whale: ['whale', 'fish'], crown: ['crown'], boat: ['boat', 'ship', 'ark'], door: ['door'],
   pearl: ['pearl', 'yourself', 'normal', 'you'],
 };
 const ACCENT_WORDS = Object.fromEntries(ACCENT_THEMES.map(({ id }) => [id, [id, ...({
