@@ -146,7 +146,7 @@
     "react-native-web": "^0.21.0",
     "react-native-webview": "13.16.1",
     "react-native-worklets": "0.10.1",
-    "uuid": "^11.1.0",
+    "uuid": "11.1.1",
     "zod": "4.1.11",
     "zustand": "^5.0.9"
   },
@@ -182,7 +182,11 @@
   "private": true,
   "overrides": {
     "react-dom": "19.2.3",
-    "lodash": "4.18.1"
+    "lodash": "4.18.1",
+    "domutils": "4.1.2",
+    "parse5": "8.1.1",
+    "plist": "5.2.2",
+    "uuid": "11.1.1"
   },
   "patchedDependencies": {
     "@nandorojo/galeria@2.0.0-rc.4": "patches/@nandorojo%2Fgaleria@2.0.0-rc.4.patch",
