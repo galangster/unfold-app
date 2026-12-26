@@ -116,6 +116,7 @@ import {
 import { NOTE_ORDER_KEY } from '@/lib/note-order';
 import { UNNAMED_KEY } from '@/lib/light-link';
 import { applyTouchSetting, TOUCH_ENABLED_KEY } from '@/lib/touch-setting';
+import { forgetPrayed } from '@/lib/prayed-today';
 import { WRITING_DRAFTS_KEY } from '@/lib/writing-drafts';
 import { WRITING_HELD_SINCE_KEY, WRITING_SYNC_BASES_KEY } from '@/lib/writing-sync-base';
 import {
@@ -356,6 +357,7 @@ async function runFullLocalReset(options: FullResetOptions): Promise<FullResetRe
   clearCompanionDrafts();
   clearPersonalContextEdit();
   resetJournalLock();
+  forgetPrayed();
   forgetReturn();
 
   // Voice audio is stored outside Zustand. It goes before the MMKV sweep, which

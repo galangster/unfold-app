@@ -2,6 +2,7 @@
 import { SOAP_FIELDS, SOAP_NAMES } from '@/lib/journal-entry-state';
 import { noteBlocks, plainBlocks, type NoteBlock } from '@/lib/note-blocks';
 import { isBlank } from '@/lib/note-html';
+import { howAnswered } from '@/lib/prayers';
 import type { Devotional, JournalEntry, Note } from '@/lib/store';
 
 export interface ExportedPage {
@@ -24,9 +25,14 @@ function entryBlocks(entry: JournalEntry): NoteBlock[] {
     ...SOAP_FIELDS.flatMap((field) => part(SOAP_NAMES[field], entry.soapResponses?.[field])),
     ...(entry.questionResponses ?? []).flatMap(({ question, response }) => part(question, response)),
     ...(prayers.length > 0 ? [heading('Prayer requests')] : []),
-    ...prayers.map(({ text, isAnswered }): NoteBlock => ({
-      kind: 'paragraph', item: BULLET, runs: [{ text }, ...(isAnswered ? [{ text: ' (answered)', italic: true }] : [])],
-    })),
+    ...prayers.map((prayer): NoteBlock => {
+      const how = howAnswered(prayer);
+      return {
+        kind: 'paragraph',
+        item: BULLET,
+        runs: [{ text: prayer.text }, ...(prayer.isAnswered ? [{ text: how ? ` (answered: ${how})` : ' (answered)', italic: true }] : [])],
+      };
+    }),
   ];
 }
 

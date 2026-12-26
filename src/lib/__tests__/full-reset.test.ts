@@ -64,6 +64,8 @@ jest.mock('../gift-storage', () => ({
 const mockResetJournalLock = jest.fn();
 jest.mock('../journal-lock', () => ({ JOURNAL_LOCK_KEY: 'journal-lock-enabled', resetJournalLock: () => mockResetJournalLock() }));
 
+const mockForgetPrayed = jest.fn();
+jest.mock('../prayed-today', () => ({ forgetPrayed: () => mockForgetPrayed() }));
 const mockForgetReturn = jest.fn();
 jest.mock('../welcome-back', () => ({ WELCOME_BACK_KEY: 'welcome-back', forgetReturn: () => mockForgetReturn() }));
 
@@ -333,6 +335,7 @@ describe('performFullLocalReset', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('welcome-back');
     await performFullLocalReset();
     expect(mockForgetReturn).toHaveBeenCalled();
+    expect(mockForgetPrayed).toHaveBeenCalled();
   });
 
   it('forgets the profile snapshot the server refused as older', () => {

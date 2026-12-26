@@ -108,7 +108,7 @@ export default function CompanionMemoryScreen() {
               <View style={styles.words}>
                 <Text style={[styles.label, { color: colors.text }]}>Look at my Bible highlights and notes</Text>
                 <Text style={[styles.detail, { color: colors.textMuted }]}>
-                  {readsNotes ? 'Ask what you’ve marked in Psalms, or what you wrote about grace.' : `From this ${DEVICE_WORD}, ${name} can’t see what you’ve marked in your Bible or written in your notebook. Your journal and what you mark in readings are still seen.`}
+                  {readsNotes ? 'Ask what you’ve marked in Psalms, or what you wrote about grace.' : `From this ${DEVICE_WORD}, ${name} can’t see what you’ve marked in your Bible or written in your notebook. What you mark in readings is still seen, and so is your journal unless it’s locked.`}
                 </Text>
               </View>
               <Toggle
