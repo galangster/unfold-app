@@ -1,10 +1,13 @@
+import { PixelRatio } from 'react-native';
 import renderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => ({ Easing: new Proxy({}, { get: () => () => (t: number) => t }) }));
 jest.mock('expo-gl', () => ({ GLView: 'GLView' }));
-jest.mock('@/components/light/useLight', () => ({ useLight: () => ({ light: '#ffffff' }) }));
+let mockLight = '#ffffff';
+jest.mock('@/components/light/useLight', () => ({ useLight: () => ({ light: mockLight }) }));
 jest.mock('@/components/light/LightField', () => ({ channels: () => [0, 0, 0] }));
-jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => true }));
+let mockSeen = true;
+jest.mock('@/components/light/useLightSeen', () => ({ useLightSeen: () => mockSeen }));
 jest.mock('@/lib/theme', () => {
   const colors = jest.requireActual('@/constants/colors').DarkColors;
   return { useTheme: () => ({ colors }) };
@@ -12,8 +15,10 @@ jest.mock('@/lib/theme', () => {
 const mockLoad = jest.fn(async (_name: string) => ({}));
 jest.mock('@/lib/doors/load', () => ({ loadDoor: (name: string) => mockLoad(name) }));
 const mockPainters: { has: jest.Mock; add: jest.Mock; paint: jest.Mock; dispose: jest.Mock }[] = [];
+const mockSizes: unknown[][] = [];
 jest.mock('../door-painter', () => ({
-  DoorPainter: function DoorPainter() {
+  DoorPainter: function DoorPainter(...[, , , width, height]: unknown[]) {
+    mockSizes.push([width, height]);
     const bodies = new Set<string>();
     const made = { has: jest.fn((name: string) => bodies.has(name)), add: jest.fn((name: string) => bodies.add(name)), paint: jest.fn(), dispose: jest.fn() };
     mockPainters.push(made);
@@ -42,7 +47,7 @@ const begin = async (scene: TowerScene) => {
   await act(async () => { tree.root.findByType('GLView' as never).props.onContextCreate({ drawingBufferWidth: 804, drawingBufferHeight: 1748, endFrameEXP: jest.fn() }); });
 };
 
-beforeEach(() => { jest.useFakeTimers(); mockPainters.length = 0; mockLoad.mockClear(); });
+beforeEach(() => { jest.useFakeTimers(); mockSeen = true; mockLight = '#ffffff'; mockPainters.length = 0; mockLoad.mockClear(); });
 afterEach(async () => { await act(async () => tree.unmount()); jest.useRealTimers(); });
 
 it('draws nothing more once it rests under Reduce Motion, and again when it is asked to', async () => {
@@ -82,4 +87,74 @@ it('gives everything back when it goes', async () => {
   await begin(tower(false, 5));
   await act(async () => tree.update(<></>));
   expect(mockPainters[0].dispose).toHaveBeenCalledTimes(1);
+});
+
+it('makes its painter only once the screen is seen, and keeps it when it is left', async () => {
+  const scene = tower(false, 5);
+  const draw = () => act(async () => tree.update(<DoorStage scene={scene} page={page} said={said} covered={false} />));
+  mockSeen = false;
+  await begin(scene);
+  expect(mockPainters).toHaveLength(0);
+  mockSeen = true;
+  await draw();
+  expect(mockPainters).toHaveLength(1);
+  mockSeen = false;
+  await draw();
+  mockSeen = true;
+  await draw();
+  expect(mockPainters).toHaveLength(1);
+  expect(mockPainters[0].dispose).not.toHaveBeenCalled();
+});
+
+it('takes other colors only once the screen is seen again', async () => {
+  const scene = tower(false, 5);
+  const draw = () => act(async () => tree.update(<DoorStage scene={scene} page={page} said={said} covered={false} />));
+  await begin(scene);
+  mockSeen = false;
+  mockLight = '#ffeedd';
+  await draw();
+  expect(mockPainters).toHaveLength(1);
+  expect(mockPainters[0].dispose).not.toHaveBeenCalled();
+  mockSeen = true;
+  await draw();
+  expect(mockPainters).toHaveLength(2);
+  expect(mockPainters[0].dispose).toHaveBeenCalledTimes(1);
+});
+
+it('draws every dot of the largest iPhones', async () => {
+  const dots = jest.spyOn(PixelRatio, 'get').mockReturnValue(3);
+  const large = pathPage(430, 932, 218);
+  await act(async () => { tree = renderer.create(<DoorStage scene={tower(false, 5)} page={large} said={said} covered={false} />); });
+  await act(async () => { tree.root.findByType('GLView' as never).props.onContextCreate({ drawingBufferWidth: 859, drawingBufferHeight: 1863, endFrameEXP: jest.fn() }); });
+  dots.mockRestore();
+  expect(mockSizes.at(-1)).toEqual([860, 1864]);
+});
+
+it('never goes back to a drawing whose view is gone', async () => {
+  const scene = tower(false, 5);
+  const turned = pathPage(874, 402, 100);
+  const draw = (on: typeof page) => act(async () => tree.update(<DoorStage scene={scene} page={on} said={said} covered={false} />));
+  await begin(scene);
+  await draw(turned);
+  expect(mockPainters[0].dispose).toHaveBeenCalledTimes(1);
+  await draw(page);
+  expect(mockPainters).toHaveLength(1);
+  await act(async () => { tree.root.findByType('GLView' as never).props.onContextCreate({ drawingBufferWidth: 804, drawingBufferHeight: 1748, endFrameEXP: jest.fn() }); });
+  expect(mockPainters).toHaveLength(2);
+});
+
+it('waits for a slow picture only while the screen is seen', async () => {
+  const scene = tower(false, 5);
+  const step = jest.spyOn(scene, 'step');
+  const draw = () => act(async () => tree.update(<DoorStage scene={scene} page={page} said={said} covered={false} />));
+  mockSeen = false;
+  await act(async () => { tree = renderer.create(<DoorStage scene={scene} page={page} said={said} covered={false} />); });
+  await pass(10_000);
+  mockSeen = true;
+  await draw();
+  await pass(2000);
+  expect(step).not.toHaveBeenCalled();
+  await pass(1000);
+  await pass(100);
+  expect(step).toHaveBeenCalled();
 });

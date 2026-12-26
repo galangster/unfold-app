@@ -108,6 +108,7 @@ jest.mock('@/lib/check-in-background-task', () => ({
   registerCheckInBackgroundTopup: () => mockRegisterCheckInBackgroundTopup(),
 }));
 jest.mock('@/hooks/useDailyReminderSync', () => ({ useDailyReminderSync: jest.fn() }));
+jest.mock('@/hooks/useWidgetSync', () => ({ useWidgetSync: jest.fn() }));
 jest.mock('@/hooks/useActReminderSync', () => ({ useActReminderSync: jest.fn() }));
 jest.mock('@/hooks/useStreakReconcile', () => ({ useStreakReconcile: jest.fn() }));
 jest.mock('@/hooks/useUserProfileSync', () => ({ useUserProfileSync: jest.fn() }));

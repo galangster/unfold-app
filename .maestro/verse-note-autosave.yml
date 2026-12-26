@@ -61,10 +61,24 @@ appId: com.unfoldapp.ios
       - tapOn:
           id: "bible-verse-action-note"
 
-# From here everything is load-bearing.
 - assertVisible:
     id: "bible-note-sheet"
 
+# SETUP ONLY: an earlier run may have left the very words typed below, and then
+# the last step would pass without anything being saved. Start from other words.
+- runFlow:
+    when:
+      visible: "Autosave survives swipe dismiss"
+    commands:
+      - tapOn:
+          id: "bible-note-edit"
+      - eraseText: 120
+      - inputText: "seed"
+      - tapOn:
+          id: "bible-note-save"
+- assertNotVisible: "Autosave survives swipe dismiss"
+
+# From here everything is load-bearing.
 - tapOn:
     id: "bible-note-edit"
 - assertVisible:
@@ -73,9 +87,10 @@ appId: com.unfoldapp.ios
 - inputText: "Autosave survives swipe dismiss"
 
 # Dismiss by swiping the sheet down — the path that used to lose the draft.
+# Only the handle takes the drag.
 - swipe:
     from:
-      id: "bible-note-sheet"
+      id: "bible-note-sheet-grabber"
     direction: DOWN
 - assertNotVisible:
     id: "bible-note-sheet"

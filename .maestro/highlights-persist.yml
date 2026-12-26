@@ -37,6 +37,17 @@ appId: com.unfoldapp.ios
 
 - tapOn:
     id: "bible-verse-2"
+# SETUP ONLY: an earlier run may have left this verse yellow, and tapping its
+# color again takes the highlight away. Start from a verse without one.
+- runFlow:
+    when:
+      visible: "Remove yellow highlight"
+    commands:
+      - tapOn:
+          id: "bible-highlight-color-yellow"
+      - tapOn:
+          id: "bible-verse-2"
+- assertNotVisible: "Remove yellow highlight"
 - assertVisible:
     id: "bible-highlight-color-yellow"
 - tapOn:
