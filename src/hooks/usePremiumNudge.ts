@@ -14,8 +14,6 @@ import {
   type NudgeState,
   type EligibleNudge,
 } from '@/lib/nudges';
-import { decideStreakContinuation } from '@/lib/streak-helpers';
-import { useBackFrom } from '@/lib/welcome-back';
 
 interface UsePremiumNudgeResult {
   nudge: EligibleNudge | null;
@@ -24,23 +22,13 @@ interface UsePremiumNudgeResult {
 }
 
 
-/** `now` is Today's clock, which moves at midnight and on resume while Today stays mounted. */
-export function usePremiumNudge(now: Date): UsePremiumNudgeResult {
+export function usePremiumNudge(): UsePremiumNudgeResult {
   // Store selectors — all primitives or stable references
   const premiumPolicy = usePremiumAccessPolicy();
   // Premium nudges are upsells. Suppress them not only for granted access,
   // but also while entitlement resolution is still unknown so paid users don't
   // see a brief churn/upgrade card during RevenueCat cold-start windows.
   const shouldSuppressPremiumNudges = premiumPolicy !== 'denied';
-  const streakCurrent = useUnfoldStore((s) => s.streakCurrent);
-  const streakLastReadDate = useUnfoldStore((s) => s.streakLastReadDate);
-  const streakWeekendAmnesty = useUnfoldStore((s) => s.streakWeekendAmnesty);
-  const streakFreezes = useUnfoldStore((s) => s.streakFreezes);
-  const streakGraceDaysUsedThisWeek = useUnfoldStore((s) => s.streakGraceDaysUsedThisWeek);
-  const streakWeekStart = useUnfoldStore((s) => s.streakWeekStart);
-  // Same premium source as the streak engine; 'unknown' counts as not premium.
-  const isPremiumUser = premiumPolicy === 'granted';
-  const streakJustResetFlag = useUnfoldStore((s) => s.streakJustReset);
   const justCompletedSeriesTitle = useUnfoldStore((s) => s.justCompletedSeriesTitle);
   const nudgeShownThisSession = useUnfoldStore((s) => s.nudgeShownThisSession);
 
@@ -48,32 +36,10 @@ export function usePremiumNudge(now: Date): UsePremiumNudgeResult {
   const nudgeImpressions = useUnfoldStore((s) => s.nudgeImpressions);
   const nudgeDismissals = useUnfoldStore((s) => s.nudgeDismissals);
 
-  // Detect streak loss — same decision helper as the engine, so the nudge
-  // can never disagree with what recordStreakRead/reconcileStreakState do.
-  const streakJustReset = useMemo(
-    () =>
-      streakJustResetFlag ||
-      decideStreakContinuation({
-        streakCurrent,
-        streakLastReadDate,
-        streakGraceDaysUsedThisWeek,
-        streakWeekStart,
-        streakWeekendAmnesty,
-        streakFreezes,
-        isPremium: isPremiumUser,
-      }).kind === 'reset',
-    [streakJustResetFlag, streakCurrent, streakLastReadDate, streakGraceDaysUsedThisWeek, streakWeekStart, streakWeekendAmnesty, streakFreezes, isPremiumUser]
-  );
-
-  // Nobody who has just come back is shown what they lost.
-  const isBack = useBackFrom(now) !== null;
-
   // Build context and evaluate
   const nudge = useMemo(() => {
     const ctx: NudgeContext = {
       isPremium: shouldSuppressPremiumNudges,
-      streakCurrent,
-      streakJustReset: streakJustReset && !isBack,
       seriesJustCompleted: justCompletedSeriesTitle,
     };
 
@@ -86,9 +52,6 @@ export function usePremiumNudge(now: Date): UsePremiumNudgeResult {
     return evaluateNudges(ctx, state);
   }, [
     shouldSuppressPremiumNudges,
-    streakCurrent,
-    streakJustReset,
-    isBack,
     justCompletedSeriesTitle,
     nudgeImpressions,
     nudgeShownThisSession,

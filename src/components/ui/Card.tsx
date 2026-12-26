@@ -5,7 +5,7 @@
  *
  * Variants:
  *   default  — Elevated surface with border and subtle shadow (notes, series)
- *   subtle   — Muted background with border, no shadow (streak, highlights)
+ *   subtle   — Muted background with border, no shadow (highlights)
  *   accent   — Accent-tinted background and border (premium nudges, prompts)
  *   elevated — Strong shadow, no border (floating overlays, toasts)
  */

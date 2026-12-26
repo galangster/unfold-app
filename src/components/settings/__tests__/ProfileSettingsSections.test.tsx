@@ -127,12 +127,6 @@ describe('ProfileSettingsSections', () => {
     expect(screen.getByText(/^Version/)).toBeTruthy();
   });
 
-  it('leads from the reminders to the streak', () => {
-    render(<ProfileSettingsSections only="reminders" />);
-    fireEvent.press(screen.getByLabelText('Your streak'));
-    expect(mockPush).toHaveBeenCalledWith('/streak-settings');
-  });
-
   it.each([
     ['says when Premium is back', { ok: true, data: { entitlements: { active: { 'Unfold Premium': {} } } } }, 'Premium is back'],
     ['says when there is nothing to restore', { ok: true, data: { entitlements: { active: {} } } }, 'No subscription found'],

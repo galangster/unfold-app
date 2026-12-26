@@ -33,7 +33,6 @@ const mockTodayStoreState: Record<string, unknown> = {
   clearResumeContext: jest.fn(),
   updateUser: jest.fn(),
   updateDevotionalDays: jest.fn(),
-  streakCurrent: 0,
   streakLastReadDate: null,
   addCheckIn: jest.fn(),
   markMiddayCheckInCompleted: jest.fn(),
@@ -155,8 +154,6 @@ jest.mock('@/components/home/TodayCardStack', () => ({
 }));
 jest.mock('@/components/home/GreetingRow', () => ({ GreetingRow: () => null }));
 jest.mock('@/components/home/BentoGrid', () => ({ BentoGrid: () => null }));
-jest.mock('@/components/StreakBox', () => ({ StreakBox: () => null }));
-jest.mock('@/components/StreakCelebration', () => ({ StreakCelebration: () => null }));
 let mockCheckInSheetProps: Record<string, unknown> | null = null;
 let mockCheckInSheetMounts = 0;
 jest.mock('@/components/CheckInSheet', () => ({
