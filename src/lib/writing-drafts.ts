@@ -8,8 +8,8 @@ import { mmkvStorage } from './mmkv-storage';
 
 export const WRITING_DRAFTS_KEY = 'writing-drafts-v1';
 
-/** One field of a day's entry: the page, a SOAP field, a prayer, or the answer to a question. */
-export type JournalDraftField = 'content' | 'prayer' | `soap:${string}` | `answer:${string}`;
+/** One field of a day's entry: the page, a SOAP field, a prayer begun there or on the wall of prayers, how one was answered, or the answer to a question. */
+export type JournalDraftField = 'content' | 'prayer' | 'prayer:wall' | `how:${string}` | `soap:${string}` | `answer:${string}`;
 
 /** `base` is the saved text the draft was typed over. */
 export type JournalDraft = { devotionalId: string; dayNumber: number; field: JournalDraftField; base: string; text: string };

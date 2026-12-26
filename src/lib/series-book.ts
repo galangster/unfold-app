@@ -7,6 +7,7 @@ import { finishedSeriesSummary } from './finished-series';
 import { readingWrapCSS, wrapEnding } from './good-rag';
 import { librarySeries } from './library-sky';
 import { isBlank, noteText } from './note-html';
+import { howAnswered } from './prayers';
 import { pdfCoverSubtitle } from './series-length-copy';
 import { plateBox, plateSvg, seriesPlate } from './series-plate';
 import { FIGURE, planSky } from './sky-figures';
@@ -148,7 +149,7 @@ function dayPages(day: Devotional['days'][number], entries: readonly BookEntry[]
   const wrote = entries.flatMap(({ content, soapResponses: soap, prayerRequests }) => [
     noteText(content ?? ''),
     ...(soap ? [soap.scripture, soap.observation, soap.application, soap.prayer] : []),
-    ...(prayerRequests ?? []).map(({ text }) => text),
+    ...(prayerRequests ?? []).flatMap((prayer) => [prayer.text, howAnswered(prayer)]),
   ]).filter((text) => text && !isBlank(text));
   const question = (text: string, replies: readonly { response: string }[]) => `
     <p class="question keep">${words(smartQuotes(text))}</p>

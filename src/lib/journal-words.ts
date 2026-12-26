@@ -14,7 +14,7 @@ export function entryTexts(entry: Written): string[] {
     entry.content,
     ...(entry.questionResponses ?? []).map(({ response }) => response),
     soap?.scripture, soap?.observation, soap?.application, soap?.prayer,
-    ...(entry.prayerRequests ?? []).map(({ text }) => text),
+    ...(entry.prayerRequests ?? []).flatMap((prayer) => [prayer.text, prayer.how]),
   ].map((text) => (text ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
   read.set(entry, texts);
   return texts;

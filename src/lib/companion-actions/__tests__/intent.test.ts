@@ -30,6 +30,8 @@ describe('hearing an action', () => {
     ['Add a prayer request: a job for Ana', 'prayer.add', { text: 'a job for Ana' }],
     ['add my grandfather to my prayer list', 'prayer.add', { text: 'my grandfather' }],
     ['My prayer was answered!', 'prayer.answered'],
+    ['show me my answered prayers', 'prayer.open'],
+    ['open my prayer list', 'prayer.open'],
     ['make a note: ask Pastor Dan about grace', 'note.add', { text: 'ask Pastor Dan about grace' }],
     ['Delete my last note', 'note.delete'],
     ['make a folder called Sermons', 'folder.add', { name: 'Sermons' }],

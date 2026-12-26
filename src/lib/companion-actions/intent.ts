@@ -151,7 +151,7 @@ const RULES: Rule[] = [
   [re(`${MAKE} ${MY}prayer(?:${ABOUT}(.+))? (?:to|in|on) my (?:prayers|prayer list|prayer requests|journal|list)`), 'prayer.add', after('text')],
   [re(`(?:add|put|save) (.+) (?:to|on|in) my (?:prayers|prayer list|prayer requests|list of prayers)`), 'prayer.add', after('text')],
   [re('(?:(?:god|he|the lord) (?:has )?answered (?:my|our|a) prayers?|(?:my|our|a) prayers? (?:was|were|got|has been|have been|is|are) (?:finally )?answered|mark (?:a|my|that|this|the) prayer(?: request)?(?: as)? answered)'), 'prayer.answered'],
-  [re(`${OPEN} ${MY}(?:prayers|prayer requests|prayer list)`), 'journal.open'],
+  [re(`${OPEN} ${MY}(?:(?:answered|open|past|old) )?(?:prayers|prayer requests|prayer list)|${OPEN} (?:the |my )?wall of (?:prayers?|lamps)`), 'prayer.open'],
 
   // Journal and notes
   [re(`${MAKE} (?:this |that |down )?(?:to |in |into |on )?(?:my |today['’]?s |the |a )?(?:journal|diary)(?: entry)?${SAYING}(.+)`), 'journal.add', after('text')],
@@ -310,7 +310,8 @@ const RULES: Rule[] = [
   [re(`(?:more )?(practical|direct|poetic|warmer|friendlier|personal) (?:devotionals|readings)`), 'reading.tone', (match): ActionArgs => ({ value: /direct|practical/i.test(match[1]) ? 'direct' : /poetic/i.test(match[1]) ? 'poetic' : 'warm' })],
   [re('(?:sit|be still) with (?:the |today[\'’]?s )?passage'), 'stay.open', () => ({ focus: 'passage' })],
   [re(`(?:log|note) in my (?:journal|diary) (?:that )?(i .+)|journal that (.+)|dear (?:diary|journal)\\s*[,:]\\s*(.+)`), 'journal.add', (match): ActionArgs => ({ text: (match[1] ?? match[2] ?? match[3]).trim() })],
-  [re('read my (?:old |past )?(?:journal|diary|journal entries|prayer list|prayer requests|prayers)|my prayer list|what (?:did|have) i (?:write|written) in my (?:journal|diary)'), 'journal.open'],
+  [re('read my (?:old |past )?(?:prayer list|prayer requests|prayers)|my prayer list'), 'prayer.open'],
+  [re('read my (?:old |past )?(?:journal|diary|journal entries)|what (?:did|have) i (?:write|written) in my (?:journal|diary)'), 'journal.open'],
   [re(`(?:i )?have a prayer request|(?:add|new) (?:a )?prayer`), 'prayer.add'],
   [re('(?:write down|add) a prayer for (.+)'), 'prayer.add', after('text')],
   [re('(?:one of my prayers|(?:my|a|our) prayer requests?) (?:was|got|has been|is) (?:finally )?answered'), 'prayer.answered'],

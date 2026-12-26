@@ -41,7 +41,7 @@ jest.mock('../mmkv-storage', () => {
 });
 
 import { applyPulledUserData } from '../full-sync-pull';
-import { canonicalJournalEntryId, mergeJournalEntryDuplicates, onlyFillsEmptyFields, rebaseJournalDraft } from '../journal-entry-merge';
+import { canonicalJournalEntryId, mergeJournalEntryDuplicates, mergeJournalEntryThreeWay, onlyFillsEmptyFields, rebaseJournalDraft } from '../journal-entry-merge';
 import { mmkvStorage } from '../mmkv-storage';
 import { useUnfoldStore, type JournalEntry } from '../store';
 import { migrateUnfoldStore } from '../store-migrations';
@@ -218,6 +218,38 @@ describe('mergeJournalEntryDuplicates', () => {
     ]);
   });
 
+  it('keeps the words on how a prayer was answered when a phone that never had them decides later', () => {
+    const told = { id: 'p', text: 'Healing', isAnswered: true, answeredAt: '2026-09-02T10:00:00.000Z', how: 'She walked home.', createdAt: '2026-09-01T10:00:00.000Z' };
+    const { how: _how, ...without } = told;
+    const merge = (older: object, newer: object) => mergeJournalEntryDuplicates([
+      entry({ id: DAY_ID, content: 'Day.', prayerRequests: [older as typeof told], updatedAt: '2026-09-03T10:00:00.000Z' }),
+      entry({ id: 'legacy-a', content: 'Day.', prayerRequests: [newer as typeof told], updatedAt: '2026-09-03T11:00:00.000Z' }),
+    ])[0].prayerRequests![0];
+
+    expect(merge(told, { ...without, answeredAt: '2026-09-03T10:30:00.000Z' }).how).toBe('She walked home.');
+    // Emptied by the reader, the words stay gone, also from a page saved later that never saw that.
+    const at = (howChangedAt: string, how: string) => ({ ...told, how, howChangedAt });
+    expect(merge(told, at('2026-09-03T10:30:00.000Z', '')).how).toBe('');
+    expect(merge(at('2026-09-03T10:30:00.000Z', ''), told).how).toBe('');
+    expect(merge(at('2026-09-03T09:00:00.000Z', 'She walked home, singing.'), at('2026-09-02T10:00:00.000Z', 'She walked home.')).how).toBe('She walked home, singing.');
+  });
+
+  it('keeps a line on how when another phone only marks the prayer later, and both lines when both wrote one', () => {
+    const was = { id: 'p', text: 'Healing', isAnswered: true, answeredAt: '2026-09-02T10:00:00.000Z', how: 'She slept.', howChangedAt: '2026-09-02T10:00:00.000Z', createdAt: '2026-09-01T10:00:00.000Z' };
+    const page = (prayer: object, updatedAt: string) => entry({ id: DAY_ID, content: 'Day.', prayerRequests: [prayer as typeof was], updatedAt });
+    const wrote = page({ ...was, how: 'She slept, and walked home.', howChangedAt: '2026-09-06T10:00:00.000Z' }, '2026-09-06T10:00:00.000Z');
+    const merge = (mine: JournalEntry, theirs: JournalEntry) => mergeJournalEntryThreeWay(page(was, '2026-09-02T10:00:00.000Z'), mine, theirs).prayerRequests![0];
+
+    const marked = page({ ...was, isAnswered: false, answeredAt: undefined, answerChangedAt: '2026-09-07T10:00:00.000Z' }, '2026-09-07T10:00:00.000Z');
+    expect(merge(wrote, marked)).toMatchObject({ isAnswered: false, how: 'She slept, and walked home.' });
+    expect(merge(marked, wrote)).toMatchObject({ isAnswered: false, how: 'She slept, and walked home.' });
+
+    const other = page({ ...was, how: 'The doctor called.', howChangedAt: '2026-09-07T10:00:00.000Z' }, '2026-09-07T10:00:00.000Z');
+    expect(merge(wrote, other).how).toContain('She slept, and walked home.');
+    expect(merge(wrote, other).how).toContain('The doctor called.');
+    expect(merge(wrote, page({ ...was, how: '', howChangedAt: '2026-09-07T10:00:00.000Z' }, '2026-09-07T10:00:00.000Z')).how).toBe('She slept, and walked home.');
+  });
+
   it('keeps the later prayer decision time when both copies agree on the answer', () => {
     const prayer = (isAnswered: boolean, over: { answeredAt?: string; answerChangedAt?: string }) => ({
       id: 'p', text: 'Healing', createdAt: '2026-09-01T10:00:00.000Z', isAnswered, ...over,
@@ -388,6 +420,18 @@ describe('prayer answers', () => {
     expect(cleared.isAnswered).toBe(false);
     expect(cleared.answeredAt).toBeUndefined();
     expect(cleared.answerChangedAt).toEqual(expect.any(String));
+  });
+
+  it('keeps a line on how it was answered, also while it is taken back', () => {
+    const store = useUnfoldStore.getState();
+    const id = store.addJournalEntry({ devotionalId: 'dev-1', dayNumber: 1, content: 'text', journalMode: 'freewrite' });
+    store.addPrayerRequest(id, 'Healing');
+    const prayer = () => useUnfoldStore.getState().getJournalEntry('dev-1', 1)!.prayerRequests![0];
+    useUnfoldStore.getState().togglePrayerAnswered(id, prayer().id);
+    useUnfoldStore.getState().setPrayerHow(id, prayer().id, 'She walked home.');
+    expect(prayer()).toMatchObject({ isAnswered: true, how: 'She walked home.' });
+    useUnfoldStore.getState().togglePrayerAnswered(id, prayer().id);
+    expect(prayer()).toMatchObject({ isAnswered: false, how: 'She walked home.' });
   });
 
   it('stamps a toggle past a decision time this phone\'s clock is behind', () => {
