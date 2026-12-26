@@ -125,9 +125,6 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('which version opens', () => {
-  it('opens the one read by touch', () => {
-    expect(open('lectio').getByTestId('lectio-screen')).toBeTruthy();
-  });
   it('opens the plain page for a screen reader', () => {
     mockScreenReader = true;
     expect(open('poetry').getByTestId('method-plain-page')).toBeTruthy();

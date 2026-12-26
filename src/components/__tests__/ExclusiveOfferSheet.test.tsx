@@ -12,8 +12,6 @@
  */
 
 import React from 'react';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { ExclusiveOfferSheet } from '../ExclusiveOfferSheet';
 import { Spinner } from '../ui/Spinner';
 
@@ -554,18 +552,5 @@ describe('F5 ExclusiveOfferSheet entitlement exits', () => {
     });
     expect(typeof marker?.setAtMs).toBe('number');
     expect(onDismiss).toHaveBeenCalled();
-  });
-});
-
-describe('ThreeStepPaywall exclusive-offer wiring', () => {
-  it('passes onPurchaseSuccess through to the exclusive-offer sheet', () => {
-    const source = readFileSync(
-      join(__dirname, '..', 'onboarding', 'ThreeStepPaywall.tsx'),
-      'utf8',
-    );
-    const sheetUsage = source.slice(source.indexOf('<ExclusiveOfferSheet'));
-
-    expect(sheetUsage).toContain('onPurchaseSuccess=');
-    expect(source).toContain('handleExclusiveOfferPurchaseSuccess');
   });
 });

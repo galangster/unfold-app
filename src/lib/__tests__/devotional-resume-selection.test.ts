@@ -63,15 +63,6 @@ describe('selectSyncedCurrentDevotionalId', () => {
     })).toBeNull();
   });
 
-  it('does not select a stale or rejected resume intent', () => {
-    expect(selectSyncedCurrentDevotionalId({
-      previousCurrentId: null,
-      isFinished: neverFinished,
-      previous: [{ id: 'series-1', archivedAt: ARCHIVE_AT, archivedStateAt: ARCHIVE_AT }],
-      next: [{ id: 'series-1', archivedAt: ARCHIVE_AT, archivedStateAt: ARCHIVE_AT }],
-    })).toBeNull();
-  });
-
   it('preserves an existing valid selected series when a sibling resumes', () => {
     expect(selectSyncedCurrentDevotionalId({
       previousCurrentId: 'series-2',

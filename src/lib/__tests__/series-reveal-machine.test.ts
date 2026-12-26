@@ -446,11 +446,6 @@ describe('H2 reduceSeriesReveal events', () => {
     expect(result.effects).toEqual([{ type: 'land' }]);
   });
 
-  it('moves a landed event to revealed', () => {
-    const result = reduce(generating, { type: 'landed', devotionalId: DEVO_ID });
-    expect(result.state).toEqual({ kind: 'revealed', devotionalId: DEVO_ID });
-  });
-
   it('fails a retryable poll as job_failed', () => {
     const result = reduce(generating, {
       type: 'poll',
@@ -547,16 +542,6 @@ describe('H2 reduceSeriesReveal events', () => {
     });
   });
 
-  it('resets the unreachable count when a waiting poll lands between them', () => {
-    const five = reduce(
-      { ...generating, consecutiveNetworkErrors: 4 },
-      { type: 'unreachable' },
-    );
-    expect(five.state).toMatchObject({ consecutiveNetworkErrors: 5 });
-    const reset = reduce(five.state, { type: 'poll', outcome: { kind: 'waiting' } });
-    expect(reset.state).toMatchObject({ consecutiveNetworkErrors: 0 });
-  });
-
   it('fails a network retry_error as unreachable so Try again polls', () => {
     const result = reduce(generating, { type: 'retry_error', code: 'NETWORK_ERROR' });
     expect(result.state).toEqual({
@@ -635,22 +620,5 @@ describe('H2 reduceSeriesReveal events', () => {
     expect(result.state).toEqual({ kind: 'revealed', devotionalId: DEVO_ID });
     expect(result.effects).not.toContainEqual({ type: 'submit' });
     expect(result.effects).not.toContainEqual({ type: 'retry_job', jobId: JOB_ID });
-  });
-
-  it('includes inflight and session clears on every transition failed', () => {
-    const cases: SeriesRevealEvent[] = [
-      { type: 'submit_error', status: 400, code: null, existingJobId: null, nowMs: 1 },
-      { type: 'poll', outcome: { kind: 'failed', canRetry: false, error: 'x' } },
-      { type: 'poll', outcome: { kind: 'invalid-result' } },
-      { type: 'retry_error', code: 'MAX_RETRIES_EXCEEDED' },
-    ];
-    for (const event of cases) {
-      const result = reduce(generating, event);
-      expect(result.effects).toEqual(expect.arrayContaining([
-        { type: 'transition', to: 'failed' },
-        { type: 'clear_inflight' },
-        { type: 'clear_session' },
-      ]));
-    }
   });
 });

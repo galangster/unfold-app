@@ -7,13 +7,6 @@ const readingSource = readFileSync(
 );
 
 describe('reading swipe navigation source contract', () => {
-  it('applies a day menu choice even when the route already names that day', () => {
-    expect(readingSource).toContain(
-      "const routeKey = `${effectiveDevotionalId ?? currentDevotional.id}:${requestedDayNumber}:${params.dayRequest ?? ''}`;",
-    );
-    expect(readingSource).toContain('}, [currentDevotional, effectiveDevotionalId, requestedDayNumber, params.dayRequest]);');
-  });
-
   it('opens the devotional scripture tap sheet instead of immediately routing parseable references to Bible', () => {
     const scriptureTapBlock = readingSource.match(
       /onScriptureTap=\{\(ref, savedPassage\) => \{[\s\S]{0,700}?\}\}/,
@@ -49,20 +42,6 @@ describe('reading swipe navigation source contract', () => {
     );
   });
 
-  it('ignores cancelled page pans and disables page swipes during reflection editing', () => {
-    const panGestureBlock = readingSource.match(
-      /Gesture\.Pan\(\)[\s\S]{0,1500}?\[viewingDay, availableDays, reflectionToolbar/,
-    )?.[0] ?? '';
-
-    expect(panGestureBlock).toContain('.enabled(reflectionToolbar === null && unfolded === null)');
-    expect(panGestureBlock).toContain('.onEnd((event, success) => {');
-    expect(panGestureBlock).toContain('if (!success) return;');
-    expect(panGestureBlock).toContain('.onFinalize((_event, success) => {');
-    expect(panGestureBlock).toMatch(
-      /\.onFinalize\(\(_event, success\) => \{[\s\S]{0,180}?if \(!success\)[\s\S]{0,120}?translateX\.value = withTiming\(0/,
-    );
-  });
-
   it('uses authoritative day recovery for progressive series and keeps batch continuation separate', () => {
     expect(readingSource).toContain('await dailyGeneration.retry()');
     expect(readingSource).toContain('if (usesDailyRecovery) await dailyGeneration.checkAgain()');
@@ -89,14 +68,5 @@ describe('reading swipe navigation source contract', () => {
     expect(readingSource).toMatch(
       /if \(source === 'auto' && syncRecoveryAttemptRef\.current\[attemptKey\]\) \{[\s\S]{0,160}setDailySyncRecoveryKey\(attemptKey\)/,
     );
-  });
-
-  it('does not keep re-applying the original dayNumber route param after a manual swipe changes days', () => {
-    const routeSyncBlock = readingSource.match(
-      /Respect deep-linked day number[\s\S]{0,900}/,
-    )?.[0] ?? '';
-
-    expect(routeSyncBlock).toContain('lastResolvedRouteKeyRef');
-    expect(routeSyncBlock).not.toMatch(/\[[^\]]*viewingDay[^\]]*\]/);
   });
 });

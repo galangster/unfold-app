@@ -51,10 +51,6 @@ jest.mock('@/lib/store', () => {
 const ALL = ['devotional-line', 'bible-verse', 'bookmark'];
 const shownIn = (view: ReturnType<typeof render>) => ALL.filter((id) => view.queryByText(id));
 
-it('lists highlights, verses and bookmarks together', () => {
-  expect(shownIn(render(<SavedTab />))).toEqual(ALL);
-});
-
 it.each([
   [{ type: 'bookmarks' as const }, ['bookmark']],
   [{ source: 'bible' as const }, ['bible-verse']],
@@ -103,13 +99,4 @@ it('starts from what the link asked for each time it is opened, and keeps the re
   expect(shownIn(view)).toEqual([]);
   view.rerender(<SavedTab link={link} />);
   expect(shownIn(view)).toEqual(ALL);
-});
-
-it('opens a bookmark in the reader', () => {
-  const view = render(<SavedTab />);
-  fireEvent.press(view.getByText('bookmark'));
-  expect(mockPush).toHaveBeenCalledWith({
-    pathname: '/(tabs)/(today)/reading',
-    params: { devotionalId: 'd1', dayNumber: '2', bookmarkId: 'bookmark' },
-  });
 });

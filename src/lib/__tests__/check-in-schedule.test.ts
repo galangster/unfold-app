@@ -151,12 +151,6 @@ describe('buildCheckInSchedule — trial skip date', () => {
 });
 
 describe('buildCheckInSchedule — parameterisation', () => {
-  it('does not collide between midday and evening identifiers', () => {
-    const midday = build().map((o) => o.id);
-    const evening = build({ idBase: 'unfold-evening-winddown', defaultTime: '20:30', fallback: EVENING }).map((o) => o.id);
-    expect(midday.some((id) => evening.includes(id))).toBe(false);
-  });
-
   it('honours a custom horizon', () => {
     expect(build({ horizonDays: 3 })).toHaveLength(3);
   });

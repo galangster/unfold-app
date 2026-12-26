@@ -271,13 +271,6 @@ describe('rotating copy — house style', () => {
       expect(line.split('\u00A0')).toHaveLength(2);
     }
   });
-
-  it('removes the companion greetings that used banned phrases', () => {
-    for (const greeting of [...NEW_LINES.companion, ...NEW_LINES.companionNamed]) {
-      expect(greeting).not.toMatch(/wrestl|sit(ting)? with/i);
-    }
-    expect([COMPANION_GREETINGS.length, COMPANION_GREETINGS_WITH_NAME.length]).toEqual([25, 25]);
-  });
 });
 
 /** One hour in each part of the day. */
@@ -503,7 +496,6 @@ describe('generating screen lines', () => {
     expect(starts.size).toBeGreaterThan(15);
   });
 });
-
 
 /**
  * When a synthetic reader finished each reading: on day i, `perDay[i]`

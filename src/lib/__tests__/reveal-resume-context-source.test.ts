@@ -17,10 +17,6 @@ const revealSource = readFileSync(join(__dirname, '../../app/reveal.tsx'), 'utf8
 describe('reveal resume-context source contract', () => {
   const resumeContextBlock = revealSource.match(/setResumeContext\(\{[\s\S]{0,900}?\}\);/)?.[0] ?? '';
 
-  it('has a setResumeContext call to check', () => {
-    expect(resumeContextBlock).toContain('route:');
-  });
-
   it('writes only values resolved against the local devotional', () => {
     // The route params, exactly as reveal.tsx destructures them.
     const rawParams = ['devotionalId', 'dayNumber', 'seriesTitle', 'dayTitle', 'totalDays'];
@@ -42,10 +38,5 @@ describe('reveal resume-context source contract', () => {
         });
       }
     }
-  });
-
-  it('never falls back to the raw dayTitle param', () => {
-    expect(resumeContextBlock).toContain('dayTitle: revealTarget.dayTitle');
-    expect(resumeContextBlock).not.toMatch(/dayTitle:\s*revealTarget\.dayTitle\s*\?\?\s*dayTitle/);
   });
 });

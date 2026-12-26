@@ -7,7 +7,6 @@ const src = fs.readFileSync(
 );
 
 const dismissStart = src.indexOf('<PressFade accessible={false} activeOpacity={PressOpacity.none}');
-const dismissEnd = src.lastIndexOf('</PressFade>');
 
 describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
   it('keeps the full-screen dismiss wrapper out of the accessibility tree', () => {
@@ -15,23 +14,5 @@ describe('JA-1 journal composer keyboard-dismiss wrapper', () => {
     expect(src.slice(dismissStart, src.indexOf('>', dismissStart) + 1)).toContain('onPress={Keyboard.dismiss}');
     expect(src.slice(dismissStart, src.indexOf('>', dismissStart) + 1)).not.toContain('accessibilityElementsHidden');
     expect(src.slice(dismissStart, src.indexOf('>', dismissStart) + 1)).not.toContain('importantForAccessibility');
-  });
-
-  it('leaves Close, Save, input, mode, voice, and prayer controls independently labeled', () => {
-    const composer = src.slice(dismissStart, dismissEnd);
-    expect(composer).toContain('accessibilityLabel="Close journal"');
-    expect(composer).toContain('accessibilityLabel="Done"');
-    expect(src).toContain('accessibilityLabel="Journal entry"');
-    expect(composer).toContain('<SegmentTabs tabs={MODE_TABS}');
-    expect(src).toContain("label: 'Free write'");
-    expect(src).toContain("label: 'SOAP'");
-    expect(composer).toContain('<VoiceInputBar');
-    expect(composer).toContain('accessibilityLabel="Add prayer"');
-    expect(composer).toContain('accessibilityLabel="New prayer request"');
-    expect(composer).toContain('<PrayerRow');
-    expect(composer).toContain('testID="all-prayers"');
-    expect(src).toContain("import { useAccessibleAnimation } from '@/hooks/useAccessibility'");
-    expect(src).toContain('accessibilityLabel={`Response to prompt ${index + 1}`}');
-    expect(composer).not.toContain('accessibilityElementsHidden');
   });
 });

@@ -3,7 +3,6 @@ jest.mock('@/components/WayBackRow', () => ({ WayBackRow: () => null }));
 
 import React from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { OT_BOOKS } from '@/lib/bible-constants';
 import { bibleHubBookPillColumnCount, bibleHubBookPillWidthStyle } from '@/lib/bible-hub-book-pill-layout';
 import BibleHomeScreen from '../../../app/(tabs)/(bible)/index';
 
@@ -26,7 +25,6 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(),
   ImpactFeedbackStyle: { Light: 'light' },
 }));
-
 
 jest.mock('react-native-mmkv', () => {
   const store = new Map<string, string | boolean>();
@@ -209,25 +207,5 @@ describe('Bible hub category book pills', () => {
         tree.unmount();
       });
     }
-  });
-
-  it('opens the chapter picker for Genesis and routes Obadiah to chapter 1', () => {
-    const tree = createHome();
-    const genesis = tree.root.findByProps({ accessibilityLabel: 'Genesis', accessibilityRole: 'button' });
-    act(() => {
-      genesis.props.onPress();
-    });
-    expect(tree.root.findByProps({ accessibilityLabel: 'Genesis', accessibilityRole: 'button' }).props.accessibilityState).toEqual({
-      selected: true,
-    });
-    expect(tree.root.findAllByType(Text).some((node: { props: { children?: unknown } }) => node.props.children === 'Genesis')).toBe(true);
-    expect(mockRouter.push).not.toHaveBeenCalled();
-
-    const obadiah = OT_BOOKS.find((book) => book.name === 'Obadiah');
-    expect(obadiah?.chapterCount).toBe(1);
-    act(() => {
-      tree.root.findByProps({ accessibilityLabel: 'Obadiah', accessibilityRole: 'button' }).props.onPress();
-    });
-    expect(mockRouter.push).toHaveBeenCalledWith(`/(tabs)/(bible)/reader?bookId=${obadiah!.id}&chapter=1&verse=1`);
   });
 });

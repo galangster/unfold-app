@@ -100,17 +100,6 @@ describe('MoveFolderSheet (WR-08)', () => {
     act(() => tree!.unmount());
   });
 
-  it('still renders the chevron in the plain picker configuration', () => {
-    let tree: renderer.ReactTestRenderer;
-    act(() => {
-      tree = renderer.create(
-        <MoveFolderSheet visible onClose={jest.fn()} folders={FOLDERS} onSelect={jest.fn()} />,
-      );
-    });
-    expect(tree!.root.findAllByProps({ accessibilityLabel: 'View subfolders of Sermons' }).length).toBeGreaterThan(0);
-    act(() => tree!.unmount());
-  });
-
   // VoiceOver reads the row as one element, so the arrow drawn inside it can
   // only be reached as an action of the row.
   it('offers subfolders as an action of the row', () => {

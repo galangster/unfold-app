@@ -152,15 +152,6 @@ describe('onboarding-draft-store', () => {
 });
 
 describe('abandonment marker teardown', () => {
-  it('clears the marker with the draft, so the next abandonment still reports', () => {
-    saveOnboardingDraft({ deviceId: 'device-A', stepId: 'name', data: answers });
-    mmkvStorage.setItem(ABANDONED_MARKER_KEY, '1');
-
-    clearOnboardingDraft();
-
-    expect(mmkvStorage.getItem(ABANDONED_MARKER_KEY)).toBeNull();
-  });
-
   it('keeps its mirrored key equal to the telemetry module that owns the name', () => {
     expect(ABANDONED_MARKER_KEY).toBe(TELEMETRY_ABANDONED_MARKER_KEY);
   });

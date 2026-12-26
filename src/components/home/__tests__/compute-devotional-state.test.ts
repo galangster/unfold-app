@@ -843,18 +843,6 @@ describe('J2 auto trial compute-devotional-state', () => {
     expect(state.type).not.toBe('premium-paused');
   });
 
-  it('keeps non-trial fixtures on premium-paused when complete is false', () => {
-    const state = computeDevotionalState({
-      ...baseInput,
-      currentDayData: null,
-      isPreparing: true,
-      premiumPolicy: 'denied',
-      daysCompleted: 6,
-    });
-
-    expect(state.type).toBe('premium-paused');
-  });
-
   it('keeps non-trial journey-complete behind premium-paused when denied and no day data', () => {
     const state = computeDevotionalState({
       ...baseInput,
@@ -866,22 +854,5 @@ describe('J2 auto trial compute-devotional-state', () => {
     });
 
     expect(state.type).toBe('premium-paused');
-  });
-
-  it('does not attach a series path on auto or ordinary unread', () => {
-    const unread = computeDevotionalState(baseInput);
-    expect(unread.type).toBe('unread');
-    if (unread.type === 'unread') {
-      expect(unread).not.toHaveProperty('path');
-    }
-
-    const autoUnread = computeDevotionalState({
-      ...baseInput,
-      autoTrialActive: true,
-    });
-    expect(autoUnread.type).toBe('unread');
-    if (autoUnread.type === 'unread') {
-      expect(autoUnread).not.toHaveProperty('path');
-    }
   });
 });

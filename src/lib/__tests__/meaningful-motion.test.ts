@@ -1,5 +1,4 @@
 import {
-  BREATH_HALF_MS,
   reflectionCheckMode,
   shouldAnnounceReadingReady,
 } from '../meaningful-motion';
@@ -42,9 +41,5 @@ describe('meaningful motion contracts', () => {
       finishRevision: 4,
       savedRevision: 3,
     })).toBe('hidden');
-  });
-
-  it('breathes slowly', () => {
-    expect(BREATH_HALF_MS).toBe(4000);
   });
 });

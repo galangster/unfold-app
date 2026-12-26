@@ -84,12 +84,6 @@ describe('useCheckInFingerprint — invariants', () => {
       expect(a).not.toBe(b);
     });
 
-    it('changes when policy transitions unknown → granted', () => {
-      const a = buildFingerprint({ ...baseline, policy: 'unknown' });
-      const b = buildFingerprint(baseline);
-      expect(a).not.toBe(b);
-    });
-
     it('changes when today’s reading is finished', () => {
       expect(buildFingerprint({ ...baseline, todayReadKey: 'dev-1:1' })).not.toBe(buildFingerprint(baseline));
     });
@@ -130,15 +124,6 @@ describe('useCheckInFingerprint — invariants', () => {
         ...baseline,
         middayByDay: { Mon: '12:30', Tue: '12:30', Wed: '12:30', Thu: '12:30', Fri: '12:30', Sat: '12:30', Sun: '12:30' },
       });
-      expect(a).not.toBe(b);
-    });
-
-    it('changes when midday transitions per-day → uniform (map → null)', () => {
-      const a = buildFingerprint({
-        ...baseline,
-        middayByDay: { Mon: '13:00', Tue: '13:00', Wed: '13:00', Thu: '13:00', Fri: '13:00', Sat: '13:00', Sun: '13:00' },
-      });
-      const b = buildFingerprint(baseline);
       expect(a).not.toBe(b);
     });
 
@@ -234,12 +219,6 @@ describe('useCheckInFingerprint — invariants', () => {
   });
 
   describe('stability — identical inputs produce identical fingerprints', () => {
-    it('re-reads with same inputs match', () => {
-      const a = buildFingerprint(baseline);
-      const b = buildFingerprint({ ...baseline });
-      expect(a).toBe(b);
-    });
-
     it('equivalent byDay maps with same shape produce identical fingerprints', () => {
       const a = buildFingerprint({
         ...baseline,

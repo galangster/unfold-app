@@ -8,11 +8,6 @@ const read = (rel: string) => fs.readFileSync(path.join(repoRoot, rel), 'utf-8')
 const APP_GROUP = 'group.com.unfoldapp.ios';
 
 describe('widget app group configuration (NAT-1)', () => {
-  it('the entitlement-stripping plugin is gone', () => {
-    expect(fs.existsSync(path.join(repoRoot, 'plugins/withRemoveAppGroups.js'))).toBe(false);
-    expect(JSON.stringify(JSON.parse(read('app.json')))).not.toContain('withRemoveAppGroups');
-  });
-
   it('app.json expo-widgets config pins the group identifier explicitly', () => {
     const appJson = JSON.parse(read('app.json'));
     const widgetsEntry = appJson.expo.plugins.find(

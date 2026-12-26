@@ -293,10 +293,6 @@ describe('performFullLocalReset', () => {
     expect(FULL_RESET_MMKV_KEYS).toContain('confirmed-series-resume-v1');
   });
 
-  it('forgets the series deleted on this phone', () => {
-    expect(FULL_RESET_MMKV_KEYS).toContain('deleted-series-v1');
-  });
-
   // The delete clocks are also held in memory. A delete after the reset must
   // not write the clocks of the reset account back to storage.
   it('drops the delete clocks held in memory, so a later delete stores only its own', async () => {

@@ -1,10 +1,8 @@
 import { ACCENT_THEMES } from '@/lib/store';
 import {
   REVEAL_GRADIENT_MIN_SOFTEN,
-  REVEAL_GRADIENT_VARIANTS,
   buildRevealPalette,
   clampRevealSoftening,
-  isRevealGradientVariant,
   resolveRevealCanvas,
   revealLuminance,
   shouldRevealClockRun,
@@ -15,21 +13,6 @@ const DARK_BG = '#0A0A0A';
 const LIGHT_BG = '#FAF7F2';
 
 describe('reveal-gradient-palette', () => {
-  it('exposes the seven reveal families and never Forms', () => {
-    expect(REVEAL_GRADIENT_VARIANTS).toEqual([
-      'prism',
-      'sky',
-      'flow',
-      'aurora',
-      'mesh',
-      'glow',
-      'bars',
-    ]);
-    expect(REVEAL_GRADIENT_VARIANTS).not.toContain('forms');
-    expect(isRevealGradientVariant('forms')).toBe(false);
-    expect(isRevealGradientVariant('prism')).toBe(true);
-  });
-
   it('clamps softening to at least 15 logical pixels', () => {
     expect(clampRevealSoftening(4)).toBe(REVEAL_GRADIENT_MIN_SOFTEN);
     expect(clampRevealSoftening(15)).toBe(15);

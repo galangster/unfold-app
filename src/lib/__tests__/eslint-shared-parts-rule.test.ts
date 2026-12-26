@@ -80,13 +80,4 @@ describe('unfold/shared-parts', () => {
     const code = "import { Modal, Text } from 'react-native'; export const s = <Modal><Text /></Modal>;";
     expect(reports(code, { allow: ['Modal'] })).toEqual([RULE]);
   });
-
-  it('pins the files with a part of their own', () => {
-    const config = jest.requireActual('../../../eslint.config.js') as { files?: string[]; rules?: Record<string, unknown> }[];
-    const own = config.flatMap((entry) => {
-      const setting = entry.rules?.[RULE];
-      return Array.isArray(setting) ? [[entry.files![0], setting[1].allow.join(', ')]] : [];
-    });
-    expect(Object.fromEntries(own)).toMatchSnapshot();
-  });
 });

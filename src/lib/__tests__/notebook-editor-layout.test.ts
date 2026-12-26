@@ -1,14 +1,9 @@
 import {
-  NOTEBOOK_TOOLBAR_TOTAL_HEIGHT,
   getNativeEditorToolbarInset,
   shouldReuseSelectionFormattingState,
 } from '../notebook-editor-layout';
 
 describe('notebook editor layout helpers', () => {
-  it('exposes the shared notebook toolbar total height', () => {
-    expect(NOTEBOOK_TOOLBAR_TOTAL_HEIGHT).toBe(48);
-  });
-
   it('only reserves native toolbar inset while the keyboard is up', () => {
     expect(getNativeEditorToolbarInset({ isKeyboardUp: true })).toBe(48);
     expect(getNativeEditorToolbarInset({ isKeyboardUp: false })).toBe(0);

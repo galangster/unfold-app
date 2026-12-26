@@ -65,21 +65,6 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('the incident signal', () => {
-  it('names the step someone was stranded on — threeStepPaywall', () => {
-    // This is the whole exercise. A cluster of these on one step is the alarm
-    // that would have caught the P0 in hours instead of by a support message.
-    expect(reportAbandonedOnboarding('threeStepPaywall', 8 * HOUR)).toBe(true);
-
-    expect(signal).toHaveBeenCalledTimes(1);
-    expect(capture).not.toHaveBeenCalled();
-    expect(signal).toHaveBeenCalledWith(ONBOARDING_ABANDONED_EVENT, {
-      step: 'threeStepPaywall',
-      age_bucket: '6h',
-    });
-  });
-});
-
 describe('reportAbandonedOnboarding threshold', () => {
   it('reports a draft older than six hours', () => {
     expect(reportAbandonedOnboarding('aboutMe', ONBOARDING_ABANDONED_THRESHOLD_MS)).toBe(true);

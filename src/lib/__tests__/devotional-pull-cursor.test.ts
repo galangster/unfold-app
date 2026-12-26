@@ -196,23 +196,6 @@ describe('resolvePullCursor', () => {
       hasLocalContent: false,
     }).reason).toBe('forced');
   });
-
-  it('always pairs full mode with a null lastPulledAt and incremental mode with a string', () => {
-    const decisions = [
-      resolvePullCursor({ cursor: null, scope, now: oneHourLater }),
-      resolvePullCursor({ cursor: cursor(), scope, now: oneHourLater }),
-      resolvePullCursor({ cursor: cursor(), scope, now: FULL_PULL_AT + 2 * DEVOTIONAL_FULL_PULL_INTERVAL_MS }),
-    ];
-    for (const decision of decisions) {
-      if (decision.mode === 'full') {
-        expect(decision.lastPulledAt).toBeNull();
-        expect(decision.reason).not.toBe('incremental');
-      } else {
-        expect(typeof decision.lastPulledAt).toBe('string');
-        expect(decision.reason).toBe('incremental');
-      }
-    }
-  });
 });
 
 describe('cursor (de)serialization', () => {

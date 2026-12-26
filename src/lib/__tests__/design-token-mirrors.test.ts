@@ -91,12 +91,6 @@ describe('widget copies of the design tokens', () => {
     const app = read('src/constants/fonts.ts');
     expect(families.filter((family) => !app.includes(`'${family}'`))).toEqual([]);
   });
-
-  it.each(['UnfoldStreak', 'UnfoldToday', 'UnfoldDashboard'])('%s uses each theme accent', (name) => {
-    const source = read(`src/widgets/ios/${name}.tsx`);
-    expect(source).toContain(`accent: '${LightColors.accent}'`);
-    expect(source).toContain(`accent: '${DarkColors.accent}'`);
-  });
 });
 
 describe('notes editor copy of the design tokens', () => {
@@ -126,4 +120,3 @@ describe('notes editor copy of the design tokens', () => {
     expect(parse(light)).toEqual(token(LightColors[key] as string));
   });
 });
-

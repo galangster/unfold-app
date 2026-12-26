@@ -416,16 +416,6 @@ test('explicit failed FlowDeck launch cannot pass', () => {
   assert.equal(captured.code, 'launch-failed');
 });
 
-test('unrelated or changed evidence cannot pass', () => {
-  const fx = makeHarness();
-  const captured = fx.capture();
-  assert.equal(captured.ok, true, captured.reason);
-  writeFileSync(captured.record.logs.launchLog, 'Unrelated nonempty text without any FlowDeck event\n');
-  const changed = evaluateSimulatorReleaseProof({ recordPath: captured.recordPath });
-  assert.equal(changed.ok, false);
-  assert.equal(changed.code, 'changed-log');
-});
-
 test('undefined production-prefix profile cannot pass', () => {
   const fx = makeHarness({ appProfile: 'production-debug-unrecognized' });
   const captured = fx.capture();

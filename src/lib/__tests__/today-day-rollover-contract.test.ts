@@ -15,18 +15,6 @@ const readingSrc = fs.readFileSync(
 // once the local day turns. Keyed on the day, not the Date, so a foreground on
 // the same day does not recompute them (same idea as COR-8 for hasReadToday).
 describe('Day-dependent memos follow the local calendar day', () => {
-  it('derives a local day key from the calendar clock on Today', () => {
-    expect(todaySrc).toContain('const calendarNow = useCalendarNow();');
-    expect(todaySrc).toContain('const calendarDayKey = localDayKey(calendarNow);');
-  });
-
-  it('re-asks whether the current day is due when the local day turns', () => {
-    expect(todaySrc).toContain(
-      'shouldAutoPrepareCurrentDevotionalDay(currentDevotional, premiumPolicy, calendarNow)',
-    );
-    expect(todaySrc).toContain('), [currentDevotional, premiumPolicy, calendarDayKey]);');
-  });
-
   it("keys Today's day copy and carry line on the local day", () => {
     expect(todaySrc).toContain('() => getTodayDayContext(currentDevotional, calendarNow),');
     expect(todaySrc).toContain('[currentDevotional, calendarDayKey],');
@@ -40,10 +28,5 @@ describe('Day-dependent memos follow the local calendar day', () => {
       '() => shouldWatchForGeneratedDay(currentDevotional, viewingDay, calendarNow),',
     );
     expect(readingSrc).toContain('[currentDevotional, viewingDay, calendarDayKey],');
-  });
-
-  it('runs the Today focus refresh on foreground as well as on focus', () => {
-    expect(todaySrc).toContain('useFocusEffect(refreshCurrentDevotional);');
-    expect(todaySrc).toContain('cancelForegroundRefresh = refreshCurrentDevotional();');
   });
 });

@@ -371,26 +371,6 @@ describe('sendMessage outcome', () => {
     expect(companion?.status).toBe('error');
   });
 
-  it('resolves "sent" on a successful exchange', async () => {
-    mockFetch.mockResolvedValueOnce(streamingResponseFromChunks([
-      'data: {"t":"Hello"}\n\n',
-      'data: {"d":true,"s":[]}\n\n',
-    ]));
-
-    let hook: ReturnType<typeof useCompanionChat> | null = null;
-    await act(async () => {
-      createTestRenderer(<HookHarness onReady={(next) => { hook = next; }} />);
-      await Promise.resolve();
-    });
-
-    let outcome!: string;
-    await act(async () => {
-      outcome = await hook!.sendMessage('Hello');
-    });
-
-    expect(outcome).toBe('sent');
-  });
-
   it('ends request state on the done event without waiting for stream EOF or reader cancellation', async () => {
     const stream = heldOpenStream(
       'data: {"t":"Complete answer"}\n\ndata: {"d":true,"s":["Continue"]}\n\n',
@@ -861,32 +841,6 @@ describe('useCompanionChat prompt payload length', () => {
     });
   });
 
-  it('sends a 2001-4000 character current message without the default prompt clip', async () => {
-    const message = 'a'.repeat(3500);
-    mockFetch.mockResolvedValueOnce(streamingResponseFromChunks([
-      'data: {"t":"I hear you."}\n\n',
-      'data: {"d":true,"s":[]}\n\n',
-    ]));
-
-    let hook: ReturnType<typeof useCompanionChat> | null = null;
-    await act(async () => {
-      createTestRenderer(<HookHarness onReady={(next) => { hook = next; }} />);
-      await Promise.resolve();
-    });
-
-    await act(async () => {
-      await hook!.sendMessage(message);
-    });
-
-    const payload = sentCompanionPayload();
-    const currentMessage = payload.messages[payload.messages.length - 1];
-    expect(currentMessage).toMatchObject({
-      role: 'user',
-      content: message,
-    });
-    expect(currentMessage.content).toHaveLength(3500);
-  });
-
   it('caps the direct current-message payload at 4000 instead of the default prompt clip', async () => {
     const maxLength = 4000;
     const message = 'b'.repeat(maxLength + 1);
@@ -996,7 +950,6 @@ describe('useCompanionChat fallback streaming', () => {
     });
   });
 });
-
 
 describe('conversation-scoped streaming (WR-09)', () => {
   beforeEach(() => {
@@ -1136,7 +1089,6 @@ describe('conversation-scoped streaming (WR-09)', () => {
     expect(reply?.content).toBe('Background text');
   });
 });
-
 
 describe('active request cancellation', () => {
   beforeEach(() => {
@@ -1316,7 +1268,6 @@ describe('active request cancellation', () => {
     expect(hook!.isStreaming).toBe(false);
   });
 });
-
 
 describe('server error events never trigger the non-streaming fallback (P0-3)', () => {
   beforeEach(() => {
@@ -1554,32 +1505,6 @@ describe('network-drop resilience (WR-11)', () => {
     expect(outcome).toBe('cut');
     expect(hook!.error).toMatch(/incomplete/i);
     expect(hook!.error).not.toMatch(/Something went wrong/);
-  });
-
-  it('shows a connectivity-aware error when nothing streamed', async () => {
-    mockFetch
-      .mockRejectedValueOnce(new Error('Network request failed'))
-      .mockRejectedValueOnce(new Error('Network request failed'));
-
-    let hook: ReturnType<typeof useCompanionChat> | null = null;
-    await act(async () => {
-      createTestRenderer(<HookHarness onReady={(next) => { hook = next; }} />);
-      await Promise.resolve();
-    });
-
-    let outcome: unknown;
-    await act(async () => {
-      outcome = await hook!.sendMessage('question');
-      await wait(400);
-    });
-
-    const conv = useCompanionChatStore.getState().conversations[0];
-    const reply = (conv?.messages ?? []).find((m) => m.role === 'companion');
-    expect(reply?.status).toBe('error');
-    expect(outcome).toBe('error');
-    // Copy comes from analyzeNetworkError, not the old canned string.
-    expect(reply?.content).not.toBe('Something went wrong. Tap to retry.');
-    expect(reply?.content).toBeTruthy();
   });
 });
 

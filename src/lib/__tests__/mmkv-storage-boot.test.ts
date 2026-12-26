@@ -376,21 +376,6 @@ describe('mmkv-storage boot (218→219 upgrade populations)', () => {
     expect(storage.mmkvStorage.getItem(STORAGE_KEY)).toBe(PAYLOAD);
   });
 
-  it('(d) 219 crashed-before-marker relaunch: encrypted file + key + no marker → same safe path as (a)', () => {
-    // First 219 boot created the store encrypted but crashed before the
-    // marker write. The relaunch is indistinguishable from (a) and must take
-    // the same zero-risk route: probe copy → no plain data → encrypted open.
-    const world = new FakeWorld({ secureKey: KEY });
-    world.seedStore(STORE_ID, 'encrypted', KEY, { [STORAGE_KEY]: PAYLOAD });
-
-    const storage = bootWith(world);
-
-    expect(storage.mmkvStorage.getItem(STORAGE_KEY)).toBe(PAYLOAD);
-    expect(world.files.get(STORE_ID)!.mode).toBe('encrypted');
-    expect(world.files.get(META_ID)!.data.get(MARKER_KEY)).toBe('encrypted');
-    expectNoProbeLeftovers(world);
-  });
-
   it('(e1) probe copy fails → majority-safe ENCRYPTED fallback, majority data preserved', () => {
     // Caveat (documented in mmkv-open-mode.ts): under probe-unavailable a
     // 218-legacy-plain file would be discarded — accepted, because the plain

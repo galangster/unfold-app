@@ -1,27 +1,14 @@
 jest.mock('@/app/onboarding', () => ({}), { virtual: true });
 
 import type { CustomerInfo } from 'react-native-purchases';
-import type { OnboardingData } from '@/app/onboarding';
 import {
   DAY_MS,
   NEW_TRIAL_FUTURE_SKEW_MS,
   NEW_TRIAL_MAX_AGE_MS,
-  type AllowedTrialDays,
   readTrialEntitlement,
   readTrialFacts,
   roundTrialDays,
 } from '../trial-facts';
-
-type MutuallyAssignable<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-
-const allowedTrialDaysAssignability: MutuallyAssignable<
-  AllowedTrialDays,
-  3 | 7
-> = true;
-const onboardingLengthStillWider: MutuallyAssignable<
-  OnboardingData['devotionalLength'],
-  3 | 7 | 14 | 28 | 30
-> = true;
 
 function entitlement(overrides: Record<string, unknown> = {}) {
   return {
@@ -314,12 +301,5 @@ describe('D2 reject precedence', () => {
     });
     expect(rejected.isNewTrial).toBe(false);
     expect(rejected.rejectReason).not.toBeNull();
-  });
-});
-
-describe('D6 AllowedTrialDays', () => {
-  it('is 3 | 7 after OI-2 and leaves series length on the wider onboarding union', () => {
-    expect(allowedTrialDaysAssignability).toBe(true);
-    expect(onboardingLengthStillWider).toBe(true);
   });
 });

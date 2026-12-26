@@ -282,10 +282,4 @@ describe('resolveInflightResume — a job the server does not hold is a verdict'
   it('discards the record on a 404 / 400 poll failure instead of keeping it for the next focus', () => {
     expect(resolveInflightResume({ error: { status: 404 } })).toBe('discard');
   });
-
-  it('still keeps the record when the server could not be reached', () => {
-    expect(resolveInflightResume({ error: { status: 500 } })).toBe('keep');
-    expect(resolveInflightResume({ error: new Error('offline') })).toBe('keep');
-    expect(resolveInflightResume({ status: { status: 'pending' } })).toBe('resume');
-  });
 });

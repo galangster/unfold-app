@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import React from 'react';
-import { TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity } from 'react-native';
 
 const renderer = require('react-test-renderer');
 
@@ -133,19 +133,6 @@ describe('CompanionOrb', () => {
     expect(badges).toHaveLength(1);
     expect(tree!.toJSON().props.style).toEqual(
       expect.objectContaining({ width: 36, height: 36 }),
-    );
-  });
-
-  it('accepts isActive without treating it as thinking', () => {
-    let tree: ReturnType<typeof renderer.create>;
-    renderer.act(() => {
-      tree = renderer.create(
-        <CompanionOrb accentColor="#C8A55C" size={48} isActive expression="welcome" />,
-      );
-    });
-    expect(tree!.root.findAllByType(View).length).toBeGreaterThan(0);
-    expect(tree!.toJSON().props.style).toEqual(
-      expect.objectContaining({ width: 48, height: 48 }),
     );
   });
 

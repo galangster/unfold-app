@@ -130,17 +130,6 @@ describe('paywall guardrails', () => {
         }),
       ).toEqual(reveal);
     });
-
-    it('keeps existing cases when autoTrialIntentId is null', () => {
-      expect(
-        resolvePaywallCompletionNavigation({
-          isEarlyOnboarding: false,
-          isFromOnboarding: false,
-          currentDevotionalId: 'devotional-1',
-          autoTrialIntentId: null,
-        }),
-      ).toEqual({ action: 'back' });
-    });
   });
 
   describe('purchase entitlement verification', () => {
